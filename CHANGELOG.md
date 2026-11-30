@@ -2,6 +2,18 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.4.0] - 2026-11-29 (`America/Caracas`, `UTC-4`)
+
+### Added
+- **Repositorio Oficial en GitHub:**
+  - Creación y vinculación del repositorio público [`https://github.com/henryecamposs/encatia`](https://github.com/henryecamposs/encatia) en la rama `main`.
+- **Despliegue Continuo en Cloudflare Pages:**
+  - Proyecto `encatia` creado en Cloudflare Pages con compilación automática vía GitHub (`npm run build`, output `dist`, Node 22).
+  - Configuración de reglas de enrutamiento SPA en [`public/_redirects`](public/_redirects) (`/* /index.html 200`) para navegación y recarga sin error 404.
+- **Dominio Personalizado y DNS con SSL:**
+  - Registro CNAME proxied en la zona de Cloudflare `dpana.com.ve` apuntando a `encatia.pages.dev`.
+  - Certificado SSL/TLS activado y enrutamiento en producción en [`https://encatia.dpana.com.ve`](https://encatia.dpana.com.ve).
+
 ## [0.3.0] - 2026-11-29 (`America/Caracas`, `UTC-4`)
 
 ### Changed
