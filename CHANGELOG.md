@@ -2,6 +2,13 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.5.5] - 2026-11-30 (`America/Caracas`, `UTC-4`)
+
+### Fixed
+- **Fijación Sticky del Header al Hacer Scroll (`AppShell.tsx`, `index.css`):**
+  - Se eliminó `overflow-x: hidden` de los contenedores ancestros (`html`, `body`, `#root` y `AppShell`), reemplazándolo por `overflow-x: clip`, ya que en las especificaciones CSS `overflow: hidden` desactiva el contexto de scroll del viewport para `position: sticky`.
+  - Ahora el header permanece firmemente visible y fijado en `top: 0` (`sticky top-0 z-40`) con su fondo translúcido `backdrop-blur-sm` al desplazarse verticalmente por toda la aplicación en móvil y escritorio.
+
 ## [0.5.4] - 2026-11-30 (`America/Caracas`, `UTC-4`)
 
 ### Changed
