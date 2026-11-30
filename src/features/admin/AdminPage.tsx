@@ -587,8 +587,8 @@ export function AdminPage() {
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="urban-card flex flex-col justify-between gap-3 rounded-2xl bg-asphalt p-5 text-asphalt-foreground sm:flex-row sm:items-center">
+    <div className="w-full max-w-full min-w-0 space-y-6">
+      <div className="urban-card flex w-full max-w-full min-w-0 flex-col justify-between gap-3 rounded-2xl bg-asphalt p-5 text-asphalt-foreground sm:flex-row sm:items-center">
         <div>
           <p className="text-xs font-extrabold tracking-wider text-primary uppercase">
             enCatia Ops · Operación en Catia
@@ -623,7 +623,7 @@ export function AdminPage() {
       )}
 
       {/* Pestañas Admin */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="no-scrollbar flex w-full max-w-full min-w-0 gap-2 overflow-x-auto pb-1">
         {[
           {
             id: 'businesses',

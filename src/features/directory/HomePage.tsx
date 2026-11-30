@@ -77,7 +77,7 @@ export function HomePage() {
     filters.onlyDelivery;
 
   return (
-    <div className="space-y-8">
+    <div className="w-full max-w-full min-w-0 space-y-8">
       {/* Sección 1: OFERTAS CALIENTES HOY (Prioridad Boost > VIP > Comercio > Free) */}
       <section aria-labelledby="offers-heading" className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-2">

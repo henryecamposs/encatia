@@ -89,7 +89,7 @@ export function BusinessDetailPage() {
   };
 
   return (
-    <div className="space-y-6 pb-20 sm:pb-6">
+    <div className="w-full max-w-full min-w-0 space-y-6 pb-20 sm:pb-6">
       <Link
         to="/"
         className="inline-flex items-center gap-1.5 text-xs font-extrabold text-foreground hover:text-primary"

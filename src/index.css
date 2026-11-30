@@ -116,17 +116,30 @@
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    overflow-x: hidden;
+    max-width: 100%;
+    width: 100%;
   }
 
   body {
     background-color: var(--background);
     color: var(--foreground);
+    overflow-x: hidden;
+    max-width: 100%;
+    width: 100%;
+    position: relative;
     /* Grano sutil tipo concreto callejero que respeta Light y Dark */
     background-image:
       radial-gradient(color-mix(in srgb, var(--foreground) 5%, transparent) 1px, transparent 0),
       radial-gradient(color-mix(in srgb, var(--foreground) 3%, transparent) 1px, transparent 0);
     background-size: 24px 24px;
     background-position: 0 0, 12px 12px;
+  }
+
+  #root {
+    overflow-x: hidden;
+    max-width: 100%;
+    width: 100%;
   }
 }
 

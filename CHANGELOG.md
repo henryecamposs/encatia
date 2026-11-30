@@ -2,6 +2,15 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.5.3] - 2026-11-29 (`America/Caracas`, `UTC-4`)
+
+### Fixed
+- **Corrección de Desborde Horizontal y Vacío Lateral en Modo Móvil (`AdminPage.tsx`, `DataTable.tsx`, `AppShell.tsx`, `index.css`):**
+  - **Contención de Tablas TanStack (`DataTable.tsx`):** Se blindó la tarjeta de tablas con `w-full max-w-full min-w-0 overflow-hidden` y el contenedor de scroll con `overflow-x-auto min-w-0`, asegurando que las tablas anchas (Comercios, Ofertas y Leads AIPOS) hagan scroll horizontal estrictamente dentro de su tarjeta sin empujar el ancho de la página ni crear vacíos laterales en teléfonos.
+  - **Menú de Acciones Inteligente (`RowActionsMenu`):** Detecta si la fila está cerca del final de la tabla para desplegarse hacia arriba (`bottom-full mb-1`), evitando recortes o scroll vertical indeseado.
+  - **Barra de Pestañas Móvil:** Se añadió `w-full max-w-full min-w-0 no-scrollbar` al selector de pestañas del Admin y de Mi Negocio para permitir desplazamiento táctil suave sin desbordar el layout.
+  - **Blindaje Global de Viewport (`index.css`, `AppShell.tsx`):** Se restringió `html`, `body` y `#root` con `overflow-x: hidden; max-width: 100%`, y `<main>` con `min-w-0 flex-1`, erradicando el zoom-out no deseado y el fondo vacío en dispositivos móviles.
+
 ## [0.5.2] - 2026-11-29 (`America/Caracas`, `UTC-4`)
 
 ### Added

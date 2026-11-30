@@ -112,7 +112,7 @@ export function StickerQrPrinter({
       <div className="flex items-center justify-center lg:col-span-7">
         <div className="print-sticker-area">
           <div
-            className={`w-[320px] rounded-3xl border-4 border-primary p-6 text-center shadow-xl ${
+            className={`w-full max-w-[320px] rounded-3xl border-4 border-primary p-6 text-center shadow-xl ${
               stickerTheme === 'dark'
                 ? 'bg-asphalt text-asphalt-foreground'
                 : 'bg-background text-foreground'

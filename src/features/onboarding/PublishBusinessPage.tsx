@@ -82,7 +82,7 @@ export function PublishBusinessPage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="w-full max-w-full min-w-0 space-y-8">
       <div className="urban-card rounded-2xl bg-asphalt p-6 text-asphalt-foreground sm:p-8">
         <Badge variant="primary" className="mb-3">
           Cero inventario obligatorio · Solo tu vitrina y tu chat

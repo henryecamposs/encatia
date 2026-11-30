@@ -202,9 +202,9 @@ export function MerchantDashboardPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="w-full max-w-full min-w-0 space-y-6">
       {/* Cabecera de comercio autenticado */}
-      <div className="urban-card flex flex-col justify-between gap-4 rounded-2xl p-5 sm:flex-row sm:items-center">
+      <div className="urban-card flex w-full max-w-full min-w-0 flex-col justify-between gap-4 rounded-2xl p-5 sm:flex-row sm:items-center">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={business.plan === 'vip' ? 'vip' : 'primary'}>
@@ -243,7 +243,7 @@ export function MerchantDashboardPage() {
       </div>
 
       {/* Pestañas Mobile-First */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="no-scrollbar flex w-full max-w-full min-w-0 gap-2 overflow-x-auto pb-1">
         {[
           { id: 'overview', label: 'Resumen & Métricas', icon: BarChart3 },
           { id: 'showcase', label: 'Mi Vitrina', icon: Store },

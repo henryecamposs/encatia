@@ -31,9 +31,11 @@ interface DataTableProps<T> {
 function RowActionsMenu<T>({
   row,
   actions,
+  isNearBottom = false,
 }: {
   row: T;
   actions: RowActionItem<T>[];
+  isNearBottom?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -66,7 +68,9 @@ function RowActionsMenu<T>({
       {open && (
         <div
           role="menu"
-          className="urban-card-sm absolute top-10 right-0 z-30 min-w-48 rounded-xl p-1.5"
+          className={`urban-card-sm absolute right-0 z-30 min-w-48 rounded-xl p-1.5 shadow-xl ${
+            isNearBottom ? 'bottom-full mb-1' : 'top-10'
+          }`}
         >
           {visibleActions.map((action) => (
             <button
@@ -110,7 +114,11 @@ export function DataTable<T>({
         {
           id: '__actions',
           header: () => <span className="sr-only">Acciones</span>,
-          cell: ({ row }) => <RowActionsMenu row={row.original} actions={actions} />,
+          cell: ({ row, table: t }) => {
+            const rows = t.getRowModel().rows;
+            const isNearBottom = rows.length > 2 && row.index >= rows.length - 2;
+            return <RowActionsMenu row={row.original} actions={actions} isNearBottom={isNearBottom} />;
+          },
         },
       ]
     : columns;
@@ -135,10 +143,10 @@ export function DataTable<T>({
   const filteredCount = table.getFilteredRowModel().rows.length;
 
   return (
-    <div className="space-y-3">
+    <div className="w-full max-w-full min-w-0 space-y-3">
       {/* Barra superior de búsqueda y filtros */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1 sm:max-w-sm">
+        <div className="relative w-full flex-1 sm:max-w-sm">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
             type="search"
@@ -151,10 +159,10 @@ export function DataTable<T>({
         {filterSlot && <div className="flex flex-wrap items-center gap-2">{filterSlot}</div>}
       </div>
 
-      {/* Tabla */}
-      <div className="urban-card overflow-visible rounded-2xl">
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
+      {/* Tabla con contención estricta para evitar desborde horizontal en móvil */}
+      <div className="urban-card w-full max-w-full min-w-0 overflow-hidden rounded-2xl">
+        <div className="w-full max-w-full min-w-0 overflow-x-auto">
+          <table className="w-full min-w-[620px] border-collapse text-left text-sm">
             <thead>
               {table.getHeaderGroups().map((headerGroup) => (
                 <tr

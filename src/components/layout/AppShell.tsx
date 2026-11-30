@@ -114,7 +114,7 @@ export function AppShell({ children }: AppShellProps) {
   };
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen w-full max-w-full flex-col overflow-x-hidden">
       {/* Cinta superior informativa de Modo Semilla Demo (solo visible en desarrollo local) */}
       {import.meta.env.DEV && repo.mode === 'demo' && (
         <div className="border-b border-border bg-asphalt px-3 py-1.5 text-[11px] text-asphalt-foreground">
@@ -514,7 +514,7 @@ export function AppShell({ children }: AppShellProps) {
         )}
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
+      <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-6">{children}</main>
 
       <AiposFooterBanner />
       <ChatDrawer />
