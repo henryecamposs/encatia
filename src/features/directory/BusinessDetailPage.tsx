@@ -35,6 +35,7 @@ export function BusinessDetailPage() {
   const { data: business, isLoading } = useBusinessBySlug(slug);
   const { data: offers = [] } = useBusinessOffers(business?.id);
   const openChat = useAppStore((s) => s.openChat);
+  const openImageViewer = useAppStore((s) => s.openImageViewer);
   const recordMetric = useRecordMetricMutation();
   const trackedRef = useRef<string | null>(null);
 
@@ -100,11 +101,20 @@ export function BusinessDetailPage() {
 
       {/* Cabecera Showcase */}
       <div className="urban-card overflow-hidden rounded-2xl">
-        <div className="relative h-56 w-full border-b-2 border-border bg-muted sm:h-72">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => openImageViewer(business.cover_image_url, business.name)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') openImageViewer(business.cover_image_url, business.name);
+          }}
+          title="Clic para ver foto completa"
+          className="group relative h-56 w-full cursor-zoom-in border-b-2 border-border bg-muted sm:h-72"
+        >
           <img
             src={business.cover_image_url}
             alt={business.name}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-asphalt/85 via-asphalt/25 to-transparent" />
 
@@ -244,7 +254,9 @@ export function BusinessDetailPage() {
                             src={srv.image_url}
                             alt={srv.title}
                             loading="lazy"
-                            className="h-12 w-12 shrink-0 rounded-lg border border-border object-cover"
+                            onClick={() => openImageViewer(srv.image_url!, srv.title)}
+                            title="Clic para ampliar imagen"
+                            className="h-12 w-12 shrink-0 cursor-zoom-in rounded-lg border border-border object-cover transition-transform hover:scale-105"
                           />
                         )}
                         <div className="min-w-0">
@@ -278,7 +290,9 @@ export function BusinessDetailPage() {
                       src={url}
                       alt={`${business.name} muestra ${idx + 1}`}
                       loading="lazy"
-                      className="h-32 w-full rounded-xl border-2 border-border object-cover"
+                      onClick={() => openImageViewer(url, `${business.name} - Muestra ${idx + 1}`)}
+                      title="Clic para ampliar imagen"
+                      className="h-32 w-full cursor-zoom-in rounded-xl border-2 border-border object-cover transition-transform hover:scale-105"
                     />
                   ))}
                 </div>

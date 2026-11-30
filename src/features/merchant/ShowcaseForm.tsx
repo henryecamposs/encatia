@@ -1,15 +1,23 @@
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CheckCircle2, Image as ImageIcon, Pencil, Plus, Save, Tag, Trash2, X } from 'lucide-react';
-import { CATIA_SECTORS, DEFAULT_ZONES, PAYMENT_METHODS, SUGGESTED_BUSINESS_TAGS } from '@/domain/constants';
+import { CheckCircle2, Clock, Image as ImageIcon, Pencil, Plus, Save, Tag, Trash2, X } from 'lucide-react';
+import {
+  CATIA_SECTORS,
+  DAY_LABELS,
+  DAY_ORDER,
+  DEFAULT_WEEKLY_SCHEDULE,
+  DEFAULT_ZONES,
+  PAYMENT_METHODS,
+} from '@/domain/constants';
 import {
   serviceItemSchema,
   showcaseBusinessSchema,
   type ShowcaseBusinessFormValues,
 } from '@/domain/schemas';
-import type { Business, BusinessServiceItem, PaymentMethod } from '@/domain/types';
+import type { Business, BusinessServiceItem, DayKey, PaymentMethod, WeeklySchedule } from '@/domain/types';
 import { useUpdateBusinessMutation, useZones } from '@/data/queries';
+import { useAppStore } from '@/store/useAppStore';
 import { Button } from '@/components/ui/Button';
 import { ImageUploadField } from '@/components/ui/ImageUploadField';
 import { ZoneMapPicker } from '@/components/ui/ZoneMapPicker';
@@ -20,6 +28,9 @@ interface ShowcaseFormProps {
 
 export function ShowcaseForm({ business }: ShowcaseFormProps) {
   const updateBusiness = useUpdateBusinessMutation();
+  const openImageViewer = useAppStore((s) => s.openImageViewer);
+  const globalTags = useAppStore((s) => s.globalTags);
+  const addGlobalTag = useAppStore((s) => s.addGlobalTag);
   const { data: zones = DEFAULT_ZONES } = useZones();
   const activeZone =
     zones.find((z) => z.id === (business.zone_id ?? 'zone-catia')) ?? zones[0] ?? DEFAULT_ZONES[0]!;
@@ -45,6 +56,19 @@ export function ShowcaseForm({ business }: ShowcaseFormProps) {
   const [customTagInput, setCustomTagInput] = useState('');
   const [serviceErr, setServiceErr] = useState<string | null>(null);
   const [savedBanner, setSavedBanner] = useState(false);
+  const [schedule, setSchedule] = useState<WeeklySchedule>(
+    business.schedule ?? DEFAULT_WEEKLY_SCHEDULE,
+  );
+
+  const updateDaySchedule = (day: DayKey, patch: Partial<WeeklySchedule[DayKey]>) => {
+    setSchedule((prev) => ({
+      ...prev,
+      [day]: {
+        ...prev[day],
+        ...patch,
+      },
+    }));
+  };
 
   const {
     register,
@@ -81,12 +105,15 @@ export function ShowcaseForm({ business }: ShowcaseFormProps) {
   const currentLat = watch('latitude');
   const currentLng = watch('longitude');
 
+  const allDisplayTags = Array.from(new Set([...globalTags, ...selectedTags]));
+
   const toggleTag = (tag: string) => {
     const clean = tag.trim();
     if (!clean) return;
     if (selectedTags.includes(clean)) {
       setValue('tags', selectedTags.filter((t) => t !== clean));
     } else if (selectedTags.length < 10) {
+      addGlobalTag(clean);
       setValue('tags', [...selectedTags, clean]);
     }
   };
@@ -172,6 +199,7 @@ export function ShowcaseForm({ business }: ShowcaseFormProps) {
         id: business.id,
         input: {
           ...values,
+          schedule,
           services,
         },
       });
@@ -326,31 +354,39 @@ export function ShowcaseForm({ business }: ShowcaseFormProps) {
           }}
         />
 
-        {/* Tags de tipo de negocio */}
+        {/* Tags de tipo de negocio en Grid deslizable de 2 filas */}
         <div className="space-y-2">
-          <label className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-foreground">
-            <Tag className="h-3.5 w-3.5 text-primary" />
-            Etiquetas / Tags del negocio ({selectedTags.length}/10)
-          </label>
-          <div className="flex flex-wrap gap-1.5">
-            {SUGGESTED_BUSINESS_TAGS.map((tg) => {
+          <div className="flex items-center justify-between">
+            <label className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-foreground">
+              <Tag className="h-3.5 w-3.5 text-primary" />
+              Etiquetas / Tags del negocio ({selectedTags.length}/10)
+            </label>
+            <span className="text-[11px] text-muted-foreground">
+              Desliza horizontalmente para explorar más
+            </span>
+          </div>
+
+          <div className="grid grid-rows-2 grid-flow-col auto-cols-max gap-2 overflow-x-auto rounded-xl border border-border-subtle bg-background-elevated p-2.5 no-scrollbar scroll-smooth">
+            {allDisplayTags.map((tg) => {
               const active = selectedTags.includes(tg);
               return (
                 <button
                   key={tg}
                   type="button"
                   onClick={() => toggleTag(tg)}
-                  className={`h-7 cursor-pointer rounded-full border px-2.5 text-[11px] font-bold transition-colors ${
+                  className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-all ${
                     active
-                      ? 'border-border bg-primary text-primary-foreground'
-                      : 'border-border-subtle bg-muted text-foreground hover:border-border'
+                      ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+                      : 'border-border-subtle bg-card text-foreground hover:border-primary/50'
                   }`}
                 >
-                  #{tg}
+                  <span>#{tg}</span>
+                  {active && <CheckCircle2 className="h-3.5 w-3.5" />}
                 </button>
               );
             })}
           </div>
+
           <div className="flex gap-2">
             <input
               type="text"
@@ -359,11 +395,14 @@ export function ShowcaseForm({ business }: ShowcaseFormProps) {
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
-                  toggleTag(customTagInput);
-                  setCustomTagInput('');
+                  if (customTagInput.trim()) {
+                    addGlobalTag(customTagInput.trim());
+                    toggleTag(customTagInput);
+                    setCustomTagInput('');
+                  }
                 }
               }}
-              placeholder="Agregar tag personalizado (ej. Frenos ABS)"
+              placeholder="Agregar tag personalizado (se añade a globales)..."
               className="h-9 flex-1 rounded-xl border-2 border-border-subtle bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
             />
             <Button
@@ -371,10 +410,14 @@ export function ShowcaseForm({ business }: ShowcaseFormProps) {
               variant="outline"
               size="sm"
               onClick={() => {
-                toggleTag(customTagInput);
-                setCustomTagInput('');
+                if (customTagInput.trim()) {
+                  addGlobalTag(customTagInput.trim());
+                  toggleTag(customTagInput);
+                  setCustomTagInput('');
+                }
               }}
             >
+              <Plus className="mr-1 h-3.5 w-3.5" />
               Añadir
             </Button>
           </div>
@@ -441,6 +484,115 @@ export function ShowcaseForm({ business }: ShowcaseFormProps) {
           />
           Ofrecemos servicio Delivery o atención a domicilio en Catia
         </label>
+      </div>
+
+      {/* Horario de Atención Semanal */}
+      <div className="urban-card space-y-4 rounded-2xl p-5">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h3 className="inline-flex items-center gap-2 font-display text-2xl font-black uppercase text-foreground">
+              <Clock className="h-5 w-5 text-primary" />
+              Horario de Atención Semanal
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              Configura los días y horas en que tu local atiende para indicar automáticamente si estás "Abierto ahora" o "Cerrado" a los clientes en Caracas.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const mon = schedule.mon;
+                setSchedule((prev) => ({
+                  ...prev,
+                  tue: { ...mon },
+                  wed: { ...mon },
+                  thu: { ...mon },
+                  fri: { ...mon },
+                }));
+              }}
+              className="inline-flex cursor-pointer items-center rounded-lg border border-border-subtle bg-muted px-2.5 py-1 text-[11px] font-bold text-foreground hover:bg-card"
+            >
+              Copiar Lunes a Lun-Vie
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSchedule((prev) => ({
+                  ...prev,
+                  sun: { ...prev.sun, closed: !prev.sun.closed },
+                }));
+              }}
+              className="inline-flex cursor-pointer items-center rounded-lg border border-border-subtle bg-muted px-2.5 py-1 text-[11px] font-bold text-foreground hover:bg-card"
+            >
+              {schedule.sun.closed ? 'Abrir Domingos' : 'Cerrar Domingos'}
+            </button>
+          </div>
+        </div>
+
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          {DAY_ORDER.map((day) => {
+            const daySched = schedule[day] ?? { open: '08:00', close: '18:00', closed: false };
+            const isClosed = Boolean(daySched.closed);
+
+            return (
+              <div
+                key={day}
+                className={`rounded-xl border p-3 transition-colors ${
+                  isClosed
+                    ? 'border-border-subtle bg-muted/60 opacity-80'
+                    : 'border-border bg-card shadow-sm'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black uppercase text-foreground">
+                    {DAY_LABELS[day]}
+                  </span>
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
+                    <input
+                      type="checkbox"
+                      checked={isClosed}
+                      onChange={(e) => updateDaySchedule(day, { closed: e.target.checked })}
+                      className="h-3.5 w-3.5 accent-primary"
+                    />
+                    Cerrado
+                  </label>
+                </div>
+
+                {!isClosed ? (
+                  <div className="mt-2.5 grid grid-cols-2 gap-2">
+                    <div>
+                      <span className="block text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                        Abre
+                      </span>
+                      <input
+                        type="time"
+                        value={daySched.open}
+                        onChange={(e) => updateDaySchedule(day, { open: e.target.value })}
+                        className="mt-0.5 h-8 w-full rounded-lg border border-border-subtle bg-background-elevated px-2 text-xs font-mono font-bold text-foreground focus:border-primary focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <span className="block text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                        Cierra
+                      </span>
+                      <input
+                        type="time"
+                        value={daySched.close}
+                        onChange={(e) => updateDaySchedule(day, { close: e.target.value })}
+                        className="mt-0.5 h-8 w-full rounded-lg border border-border-subtle bg-background-elevated px-2 text-xs font-mono font-bold text-foreground focus:border-primary focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-2.5 flex h-11 items-center justify-center rounded-lg border border-dashed border-border-subtle bg-muted text-[11px] font-bold text-muted-foreground">
+                    No abre este día
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* Lista de Productos / Servicios con imágenes, miniatura y edición al dar clic en el nombre */}
@@ -531,7 +683,9 @@ export function ShowcaseForm({ business }: ShowcaseFormProps) {
                         <img
                           src={srv.image_url}
                           alt={srv.title}
-                          className="h-11 w-11 shrink-0 rounded-lg border border-border object-cover"
+                          onClick={() => openImageViewer(srv.image_url!, srv.title)}
+                          title="Clic para ver foto ampliada"
+                          className="h-11 w-11 shrink-0 cursor-zoom-in rounded-lg border border-border object-cover transition-transform hover:scale-105"
                         />
                       ) : (
                         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-muted text-muted-foreground">

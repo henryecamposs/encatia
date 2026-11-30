@@ -26,6 +26,7 @@ import { Button } from '@/components/ui/Button';
 import { AiposFooterBanner } from './AiposFooterBanner';
 import { AiposLeadModal } from './AiposLeadModal';
 import { ZoneWelcomeSplash } from './ZoneWelcomeSplash';
+import { ImageViewerModal } from '@/components/ui/ImageViewerModal';
 import { ChatDrawer } from '@/features/chat/ChatDrawer';
 import { MyMessagesDrawer } from '@/features/chat/MyMessagesDrawer';
 import { useQueryClient } from '@tanstack/react-query';
@@ -569,6 +570,7 @@ export function AppShell({ children }: AppShellProps) {
       </button>
 
       <ZoneWelcomeSplash />
+      <ImageViewerModal />
       <ChatDrawer />
       <MyMessagesDrawer />
       <AiposLeadModal />

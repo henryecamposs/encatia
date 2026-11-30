@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
-  Clock,
-  Compass,
   Crosshair,
   Loader2,
   Lock,
@@ -204,42 +202,56 @@ export function ZoneWelcomeSplash() {
             </div>
           )}
 
-          {/* Estados / Ciudades Activas vs Inactivas */}
+          {/* Estados / Ciudades Activas vs Inactivas en modo Carrusel */}
           <div className="space-y-1.5">
-            <p className="text-[11px] font-black tracking-wider text-muted-foreground uppercase">
-              Estados y Ciudades
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {(['Caracas', 'La Guaira'] as const).map((city) => (
-                <button
-                  key={city}
-                  type="button"
-                  onClick={() => setSelectedCity(city)}
-                  className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border-2 px-3 text-xs font-extrabold transition-colors ${
-                    selectedCity === city
-                      ? 'border-border bg-primary text-primary-foreground'
-                      : 'border-border bg-card text-foreground hover:bg-muted'
-                  }`}
-                >
-                  <MapPin className="h-3.5 w-3.5" />
-                  {city}
-                </button>
-              ))}
-
-              {INACTIVE_VENEZUELA_STATES.slice(0, 5).map((st) => (
-                <span
-                  key={st}
-                  title={`${st} — Próximamente`}
-                  className="inline-flex h-8 cursor-not-allowed items-center gap-1 rounded-full border border-border-subtle bg-muted/60 px-2.5 text-[11px] font-semibold text-muted-foreground opacity-60"
-                >
-                  <Lock className="h-3 w-3" />
-                  {st}
-                </span>
-              ))}
+            <div className="flex items-center justify-between">
+              <p className="text-[11px] font-black tracking-wider text-muted-foreground uppercase">
+                Estados y Ciudades (Desliza)
+              </p>
+              <span className="text-[10px] text-muted-foreground">Carrusel nacional</span>
+            </div>
+            <div className="flex items-center gap-2 overflow-x-auto rounded-xl border border-border-subtle bg-background-elevated p-1.5 no-scrollbar scroll-smooth">
+              {[
+                { name: 'Caracas (Distrito Capital)', city: 'Caracas' as const, active: true },
+                { name: 'La Guaira', city: 'La Guaira' as const, active: true },
+                ...INACTIVE_VENEZUELA_STATES.map((st) => ({
+                  name: st,
+                  city: 'Caracas' as const,
+                  active: false,
+                })),
+              ].map((st) => {
+                const isSelected = st.active && selectedCity === st.city;
+                return (
+                  <button
+                    key={st.name}
+                    type="button"
+                    onClick={() => {
+                      if (st.active) {
+                        setSelectedCity(st.city);
+                      } else {
+                        setLocateMsg(
+                          `Expansión a ${st.name} próximamente. Explora Caracas o La Guaira mientras abrimos.`,
+                        );
+                      }
+                    }}
+                    className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-extrabold whitespace-nowrap transition-all ${
+                      isSelected
+                        ? 'border-border bg-primary text-primary-foreground shadow-sm'
+                        : st.active
+                          ? 'border-border bg-card text-foreground hover:bg-muted'
+                          : 'border-border-subtle bg-muted/60 text-muted-foreground opacity-65'
+                    }`}
+                  >
+                    <MapPin className="h-3.5 w-3.5" />
+                    <span>{st.name}</span>
+                    {!st.active && <Lock className="ml-0.5 h-3 w-3" />}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Grid de Iconos de Zonas con Badge +100 */}
+          {/* Grid de Iconos de Zonas: solo logotipo, comercios en top-right, tag de estado abajo */}
           <div className="space-y-2">
             <p className="text-[11px] font-black tracking-wider text-muted-foreground uppercase">
               Zonas disponibles en {selectedCity}
@@ -256,64 +268,65 @@ export function ZoneWelcomeSplash() {
                     type="button"
                     disabled={isInactive}
                     onClick={() => handleSelectZone(z)}
-                    className={`relative flex flex-col items-center justify-center gap-2 rounded-2xl border-2 p-4 text-center transition-all ${
+                    className={`group relative flex min-h-[148px] flex-col items-center justify-between rounded-2xl border-2 p-3 text-center transition-all ${
                       isInactive
-                        ? 'cursor-not-allowed border-border-subtle bg-muted/50 opacity-55 grayscale'
+                        ? 'cursor-not-allowed border-border-subtle bg-muted/40 opacity-60 grayscale'
                         : isPending
-                          ? 'cursor-pointer border-warning/70 bg-warning/10 hover:bg-warning/20'
+                          ? 'cursor-pointer border-warning/70 bg-card hover:border-warning hover:bg-warning/10'
                           : isHighlighted
                             ? 'urban-card cursor-pointer border-primary bg-primary/10 ring-2 ring-primary/40'
                             : 'urban-card-sm cursor-pointer bg-card hover:-translate-y-0.5 hover:border-primary'
                     }`}
                   >
-                    {/* Badge +100 de abundancia */}
+                    {/* Superior Derecha: Comercios */}
                     <span
-                      className={`absolute top-2 right-2 rounded-full px-2 py-0.5 font-mono text-[10px] font-black ${
+                      className={`absolute top-2.5 right-2.5 rounded-full px-2 py-0.5 font-mono text-[10px] font-black shadow-xs ${
                         isInactive
                           ? 'bg-muted text-muted-foreground'
-                          : 'bg-accent-flash text-accent-flash-foreground'
+                          : isPending
+                            ? 'bg-warning text-warning-foreground'
+                            : 'bg-accent-flash text-accent-flash-foreground'
                       }`}
                     >
                       {z.badge_count_label}
                     </span>
 
-                    {/* Badge última consulta / ubicada */}
+                    {/* Superior Izquierda: Tu Zona si aplica */}
                     {isHighlighted && !isInactive && (
-                      <span className="absolute -top-2.5 left-2 inline-flex items-center gap-1 rounded-full border border-border bg-success px-2 py-0.5 text-[9px] font-black text-success-foreground uppercase shadow-xs">
+                      <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full border border-border bg-success px-2 py-0.5 text-[9px] font-black text-success-foreground uppercase shadow-xs">
                         <CheckCircle2 className="h-2.5 w-2.5" />
                         Tu zona
                       </span>
                     )}
 
-                    <div
-                      className={`flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-border ${
-                        isInactive
-                          ? 'bg-muted text-muted-foreground'
-                          : isPending
-                            ? 'bg-warning text-warning-foreground'
-                            : 'bg-asphalt text-primary'
-                      }`}
-                    >
-                      {isInactive ? (
-                        <Lock className="h-5 w-5" />
-                      ) : isPending ? (
-                        <Clock className="h-5 w-5" />
+                    {/* Centro: Solo el logotipo de la zona */}
+                    <div className="my-auto flex h-20 w-full items-center justify-center p-1">
+                      {z.logo_url ? (
+                        <img
+                          src={z.logo_url}
+                          alt={z.name}
+                          className="max-h-16 w-auto max-w-[85%] object-contain transition-transform duration-200 group-hover:scale-105"
+                        />
                       ) : (
-                        <Compass className="h-5 w-5" />
+                        <span className="font-display text-xl font-black uppercase text-foreground">
+                          {z.short_name}
+                        </span>
                       )}
                     </div>
 
-                    <div>
-                      <p className="font-display text-lg font-black uppercase leading-none text-foreground">
-                        {z.short_name}
-                      </p>
-                      <p className="mt-1 text-[10px] font-bold text-muted-foreground">
-                        {isInactive
-                          ? 'Próximamente'
-                          : isPending
-                            ? 'En espera · Pronto'
-                            : 'Activa ahora'}
-                      </p>
+                    {/* Parte Inferior: Tag con los datos de estado activo */}
+                    <div className="w-full pt-1">
+                      <span
+                        className={`inline-flex w-full items-center justify-center rounded-lg px-2 py-1 text-[10px] font-black tracking-wider uppercase ${
+                          isInactive
+                            ? 'bg-muted text-muted-foreground'
+                            : isPending
+                              ? 'border border-warning/40 bg-warning/20 text-warning-foreground'
+                              : 'border border-primary/40 bg-primary/20 text-primary'
+                        }`}
+                      >
+                        {isInactive ? 'Próximamente' : isPending ? 'En espera' : 'Activa'}
+                      </span>
                     </div>
                   </button>
                 );

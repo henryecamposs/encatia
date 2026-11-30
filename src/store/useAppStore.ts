@@ -1,11 +1,18 @@
 import { create } from 'zustand';
 import type { BusinessCategory, CatiaSector, PaymentMethod, UserRole } from '@/domain/types';
+import { SUGGESTED_BUSINESS_TAGS } from '@/domain/constants';
 
 export type ThemeMode = 'light' | 'dark';
 
 export interface ChatTarget {
   businessId: string;
   offerId?: string | null;
+}
+
+export interface ImageViewerState {
+  isOpen: boolean;
+  imageUrl: string;
+  title?: string;
 }
 
 export interface DirectoryFilters {
@@ -54,6 +61,8 @@ interface AppState {
   lastConsultedZoneSlug: string;
   hideWelcomeSplash: boolean;
   welcomeSplashOpen: boolean;
+  imageViewer: ImageViewerState;
+  globalTags: string[];
   setTheme: (theme: ThemeMode, persist?: boolean) => void;
   toggleTheme: () => void;
   setDemoRole: (role: UserRole) => void;
@@ -65,6 +74,10 @@ interface AppState {
   closeMyMessages: () => void;
   openAiposModal: (businessId?: string | null) => void;
   closeAiposModal: () => void;
+  openImageViewer: (imageUrl: string, title?: string) => void;
+  closeImageViewer: () => void;
+  addGlobalTag: (tag: string) => void;
+  removeGlobalTag: (tag: string) => void;
   setFilter: <K extends keyof DirectoryFilters>(key: K, value: DirectoryFilters[K]) => void;
   resetFilters: () => void;
   setVisitorIdentity: (name: string, phone: string) => void;
@@ -83,6 +96,20 @@ const MERCHANT_SESSION_KEY = 'encatia_merchant_session_v1';
 const NOTIFICATIONS_STORAGE_KEY = 'encatia_notifications_v1';
 const LAST_ZONE_STORAGE_KEY = 'encatia_last_zone_v1';
 const HIDE_SPLASH_STORAGE_KEY = 'encatia_hide_splash_v1';
+const GLOBAL_TAGS_STORAGE_KEY = 'encatia_global_tags_v1';
+
+function readInitialGlobalTags(): string[] {
+  if (typeof window === 'undefined') return SUGGESTED_BUSINESS_TAGS;
+  try {
+    const raw = window.localStorage.getItem(GLOBAL_TAGS_STORAGE_KEY);
+    if (!raw) return SUGGESTED_BUSINESS_TAGS;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+  } catch {
+    // fallback
+  }
+  return SUGGESTED_BUSINESS_TAGS;
+}
 
 const DEFAULT_NOTIFICATIONS: AppNotification[] = [
   {
@@ -227,6 +254,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   lastConsultedZoneSlug: readInitialLastZone(),
   hideWelcomeSplash: readInitialHideSplash(),
   welcomeSplashOpen: !readInitialHideSplash(),
+  imageViewer: { isOpen: false, imageUrl: '', title: '' },
+  globalTags: readInitialGlobalTags(),
 
   setTheme: (theme, persist = true) => {
     applyThemeToDom(theme);
@@ -265,6 +294,31 @@ export const useAppStore = create<AppState>((set, get) => ({
   openAiposModal: (businessId = null) =>
     set({ aiposModalOpen: true, aiposPreselectedBusinessId: businessId }),
   closeAiposModal: () => set({ aiposModalOpen: false, aiposPreselectedBusinessId: null }),
+
+  openImageViewer: (imageUrl, title) =>
+    set({ imageViewer: { isOpen: true, imageUrl, title } }),
+  closeImageViewer: () =>
+    set((state) => ({ imageViewer: { ...state.imageViewer, isOpen: false } })),
+
+  addGlobalTag: (tag) => {
+    const clean = tag.trim();
+    if (!clean) return;
+    const current = get().globalTags;
+    if (current.some((t) => t.toLowerCase() === clean.toLowerCase())) return;
+    const next = [...current, clean];
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(GLOBAL_TAGS_STORAGE_KEY, JSON.stringify(next));
+    }
+    set({ globalTags: next });
+  },
+
+  removeGlobalTag: (tag) => {
+    const next = get().globalTags.filter((t) => t !== tag);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(GLOBAL_TAGS_STORAGE_KEY, JSON.stringify(next));
+    }
+    set({ globalTags: next });
+  },
 
   setFilter: (key, value) =>
     set((state) => ({

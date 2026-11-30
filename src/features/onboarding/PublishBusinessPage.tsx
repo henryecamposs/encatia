@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   CreditCard,
   KeyRound,
+  Plus,
   Receipt,
   Sparkles,
   Store,
@@ -19,7 +20,6 @@ import {
   DEFAULT_ZONES,
   ENCATIA_SALES_WHATSAPP,
   PAYMENT_METHODS,
-  SUGGESTED_BUSINESS_TAGS,
 } from '@/domain/constants';
 import { buildWhatsAppUrl } from '@/domain/offer-ranking';
 import {
@@ -82,12 +82,17 @@ export function PublishBusinessPage() {
     },
   });
 
+  const globalTags = useAppStore((s) => s.globalTags);
+  const addGlobalTag = useAppStore((s) => s.addGlobalTag);
+
   const selectedPlan = watch('plan');
   const selectedSector = watch('sector');
   const selectedPayments = watch('payment_methods');
   const selectedTags = watch('tags') ?? [];
   const currentLat = watch('latitude');
   const currentLng = watch('longitude');
+
+  const allDisplayTags = Array.from(new Set([...globalTags, ...selectedTags]));
 
   const togglePayment = (pm: PaymentMethod) => {
     const next = selectedPayments.includes(pm)
@@ -102,6 +107,7 @@ export function PublishBusinessPage() {
     if (selectedTags.includes(clean)) {
       setValue('tags', selectedTags.filter((t) => t !== clean));
     } else if (selectedTags.length < 10) {
+      addGlobalTag(clean);
       setValue('tags', [...selectedTags, clean]);
     }
   };
@@ -522,31 +528,39 @@ export function PublishBusinessPage() {
               }}
             />
 
-            {/* Tags de tipo de negocio */}
+            {/* Tags de tipo de negocio en Grid deslizable de 2 filas */}
             <div className="space-y-2">
-              <label className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-foreground">
-                <Tag className="h-3.5 w-3.5 text-primary" />
-                Etiquetas / Tags del negocio ({selectedTags.length}/10)
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                {SUGGESTED_BUSINESS_TAGS.map((tg) => {
+              <div className="flex items-center justify-between">
+                <label className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-foreground">
+                  <Tag className="h-3.5 w-3.5 text-primary" />
+                  Etiquetas / Tags del negocio ({selectedTags.length}/10)
+                </label>
+                <span className="text-[11px] text-muted-foreground">
+                  Desliza horizontalmente para ver más
+                </span>
+              </div>
+
+              <div className="grid grid-rows-2 grid-flow-col auto-cols-max gap-2 overflow-x-auto rounded-xl border border-border-subtle bg-background-elevated p-2.5 no-scrollbar scroll-smooth">
+                {allDisplayTags.map((tg) => {
                   const active = selectedTags.includes(tg);
                   return (
                     <button
                       key={tg}
                       type="button"
                       onClick={() => toggleTag(tg)}
-                      className={`h-7 cursor-pointer rounded-full border px-2.5 text-[11px] font-bold transition-colors ${
+                      className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-all ${
                         active
-                          ? 'border-border bg-primary text-primary-foreground'
-                          : 'border-border-subtle bg-muted text-foreground hover:border-border'
+                          ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+                          : 'border-border-subtle bg-card text-foreground hover:border-primary/50'
                       }`}
                     >
-                      #{tg}
+                      <span>#{tg}</span>
+                      {active && <CheckCircle2 className="h-3.5 w-3.5" />}
                     </button>
                   );
                 })}
               </div>
+
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -555,11 +569,14 @@ export function PublishBusinessPage() {
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       e.preventDefault();
-                      toggleTag(customTagInput);
-                      setCustomTagInput('');
+                      if (customTagInput.trim()) {
+                        addGlobalTag(customTagInput.trim());
+                        toggleTag(customTagInput);
+                        setCustomTagInput('');
+                      }
                     }
                   }}
-                  placeholder="Agregar tag personalizado (ej. Aire acondicionado)"
+                  placeholder="Agregar tag personalizado (se añade a globales)..."
                   className="h-9 flex-1 rounded-xl border-2 border-border-subtle bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
                 />
                 <Button
@@ -567,10 +584,14 @@ export function PublishBusinessPage() {
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    toggleTag(customTagInput);
-                    setCustomTagInput('');
+                    if (customTagInput.trim()) {
+                      addGlobalTag(customTagInput.trim());
+                      toggleTag(customTagInput);
+                      setCustomTagInput('');
+                    }
                   }}
                 >
+                  <Plus className="mr-1 h-3.5 w-3.5" />
                   Añadir
                 </Button>
               </div>

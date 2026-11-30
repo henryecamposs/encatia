@@ -2,6 +2,23 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.7.0] - 2026-11-30 (`America/Caracas`, `UTC-4`)
+
+### Added
+- **Modal Visor Global de Imagen en Alta Definición (`ImageViewerModal.tsx`, `useAppStore.ts`):**
+  - Al hacer clic en cualquier imagen de producto, fachada, galería o imagen previa en `ShowcaseForm`, `ImageUploadField` o `BusinessDetailPage`, se abre un visor modal centrado con fondo oscuro translúcido `backdrop-blur`, botón de cierre, soporte para tecla Escape, enlace a imagen original y pie de título.
+- **Grid Deslizable de Tags de 2 Filas y Gestión Global en Admin (`ShowcaseForm.tsx`, `PublishBusinessPage.tsx`, `AdminPage.tsx`):**
+  - Selector de tags en un grid de 2 filas con scroll horizontal fluido (`grid-rows-2 auto-cols-max no-scrollbar`).
+  - Al ingresar o seleccionar nuevos tags en el registro o vitrina, se añaden automáticamente a los tags globales del hub (`globalTags`).
+  - Nueva pestaña **Tags Globales** en `/admin` que permite crear nuevos tags, ver el número de comercios activos que los usan, eliminarlos o restaurar los valores sugeridos por defecto.
+- **Configurador de Horario de Atención Semanal en Vitrina (`ShowcaseForm.tsx`):**
+  - Panel interactivo para editar el horario de atención por día de la semana (`Lunes` a `Domingo`), con horas de apertura/cierre, opción de marcar días cerrados, y botones rápidos para *"Copiar Lunes a Lun-Vie"* o *"Cerrar/Abrir Domingos"*. Los datos se guardan directamente en el campo `schedule` del comercio.
+- **Integración de Logotipos Oficiales de Zonas (`public/brand/logos/`, `DEFAULT_ZONES`):**
+  - Incorporación de los logotipos oficiales tipo diana adjuntos por el usuario: `enCatia`, `enChacao`, `enPetare`, `enElValle`, `enMaiquetia` y `enElSilencio`.
+- **Rediseño del Botón de Zona y Carrusel Nacional de Estados en Splash (`ZoneWelcomeSplash.tsx`):**
+  - Los estados se muestran en un carrusel deslizable horizontal (`overflow-x-auto no-scrollbar`) con Caracas y La Guaira activos y el resto de los estados disponibles para exploración futura.
+  - El botón de cada zona muestra únicamente su logotipo oficial en el centro, el badge de comercios (`+100`) en la esquina superior derecha y la etiqueta de estado (`Activa`, `En espera`, `Próximamente`) en la parte inferior.
+
 ## [0.6.0] - 2026-11-30 (`America/Caracas`, `UTC-4`)
 
 ### Added

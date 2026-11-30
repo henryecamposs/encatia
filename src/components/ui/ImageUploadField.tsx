@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
-import { Camera, ImagePlus, Link2, Loader2, Trash2 } from 'lucide-react';
+import { Camera, Eye, ImagePlus, Link2, Loader2, Trash2 } from 'lucide-react';
 import { compressImageToWebpDataUrl } from '@/domain/image-compress';
+import { useAppStore } from '@/store/useAppStore';
 
 interface ImageUploadFieldProps {
   value: string;
@@ -33,6 +34,8 @@ export function ImageUploadField({
       setProcessing(false);
     }
   };
+
+  const openImageViewer = useAppStore((s) => s.openImageViewer);
 
   return (
     <div className="space-y-2">
@@ -123,12 +126,30 @@ export function ImageUploadField({
       {statusNote && <p className="text-xs font-semibold text-success">{statusNote}</p>}
 
       {value && (
-        <div className="relative h-32 w-full overflow-hidden rounded-xl border-2 border-border bg-muted">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => openImageViewer(value, label)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              openImageViewer(value, label);
+            }
+          }}
+          title="Clic para ver en grande / pantalla completa"
+          className="group relative h-32 w-full cursor-zoom-in overflow-hidden rounded-xl border-2 border-border bg-muted transition-all hover:border-primary"
+        >
           <img
             src={value}
             alt="Vista previa"
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
           />
+          <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 backdrop-blur-[1px] transition-opacity group-hover:opacity-100">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-black/75 px-3 py-1 text-xs font-bold text-white shadow-lg">
+              <Eye className="h-3.5 w-3.5 text-primary" />
+              Ver en modal
+            </span>
+          </div>
         </div>
       )}
     </div>

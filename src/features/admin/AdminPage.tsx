@@ -16,14 +16,18 @@ import {
   Plus,
   QrCode,
   Receipt,
+  RotateCcw,
   ShieldCheck,
   Store,
+  Tag,
+  Trash2,
   XCircle,
   Zap,
 } from 'lucide-react';
 import {
   AIPOS_LEAD_STATUS_LABELS,
   BUSINESS_PLANS,
+  SUGGESTED_BUSINESS_TAGS,
   getCategoryShortLabel,
   getSectorShortLabel,
 } from '@/domain/constants';
@@ -56,7 +60,7 @@ import { QuickFieldRegisterForm } from './QuickFieldRegisterForm';
 import { StickerQrPrinter } from './StickerQrPrinter';
 import { ZonesMasterPanel } from './ZonesMasterPanel';
 
-type AdminTab = 'businesses' | 'quick-add' | 'offers' | 'qr' | 'aipos' | 'zones';
+type AdminTab = 'businesses' | 'quick-add' | 'offers' | 'qr' | 'aipos' | 'zones' | 'tags';
 
 function AdminLoginGate() {
   const setAdminAuthenticated = useAppStore((s) => s.setAdminAuthenticated);
@@ -182,6 +186,11 @@ export function AdminPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'pending' | 'paused'>('all');
   const [offerCreateBiz, setOfferCreateBiz] = useState<Business | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const globalTags = useAppStore((s) => s.globalTags);
+  const addGlobalTag = useAppStore((s) => s.addGlobalTag);
+  const removeGlobalTag = useAppStore((s) => s.removeGlobalTag);
+  const [adminNewTagInput, setAdminNewTagInput] = useState('');
 
   const { data: businesses = [] } = useBusinesses(true);
   const { data: offers = [] } = useAllOffers();
@@ -655,6 +664,11 @@ export function AdminPage() {
             label: 'Maestro de Zonas',
             icon: Globe,
           },
+          {
+            id: 'tags',
+            label: `Tags Globales (${globalTags.length})`,
+            icon: Tag,
+          },
         ].map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;
@@ -760,6 +774,103 @@ export function AdminPage() {
       )}
 
       {tab === 'zones' && <ZonesMasterPanel onSaved={showToast} />}
+
+      {tab === 'tags' && (
+        <div className="urban-card space-y-6 rounded-2xl p-6">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="font-display text-2xl font-black uppercase text-foreground">
+                Gestión de Tags Globales ({globalTags.length})
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Controla los tags y especialidades disponibles para todos los comercios del hub. Cada empresa se identifica con los tags que selecciona y los nuevos tags creados se integran aquí automáticamente.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                for (const t of SUGGESTED_BUSINESS_TAGS) addGlobalTag(t);
+                showToast('Tags sugeridos por defecto restaurados.');
+              }}
+              className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Restaurar predeterminados
+            </button>
+          </div>
+
+          {/* Formulario rápido para agregar tag */}
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={adminNewTagInput}
+              onChange={(e) => setAdminNewTagInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  const clean = adminNewTagInput.trim();
+                  if (clean) {
+                    addGlobalTag(clean);
+                    setAdminNewTagInput('');
+                    showToast(`Tag #${clean} añadido a los tags globales.`);
+                  }
+                }
+              }}
+              placeholder="Escribe un nuevo tag global (ej. Pulitura 3M, Cauchera 24h)..."
+              className="h-10 flex-1 rounded-xl border-2 border-border-subtle bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+            />
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => {
+                const clean = adminNewTagInput.trim();
+                if (clean) {
+                  addGlobalTag(clean);
+                  setAdminNewTagInput('');
+                  showToast(`Tag #${clean} añadido a los tags globales.`);
+                }
+              }}
+            >
+              <Plus className="mr-1 h-4 w-4" />
+              Agregar Tag
+            </Button>
+          </div>
+
+          {/* Listado de tags globales */}
+          <div className="flex flex-wrap gap-2.5">
+            {globalTags.map((t) => {
+              const countInBiz = businesses.filter((b) => b.tags?.includes(t)).length;
+              return (
+                <div
+                  key={t}
+                  className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-3 py-1.5 shadow-sm transition-all hover:border-primary"
+                >
+                  <span className="font-mono text-xs font-black text-primary">#{t}</span>
+                  {countInBiz > 0 && (
+                    <span
+                      className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-bold text-muted-foreground"
+                      title={`${countInBiz} comercios usan este tag`}
+                    >
+                      {countInBiz} {countInBiz === 1 ? 'local' : 'locales'}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      removeGlobalTag(t);
+                      showToast(`Tag #${t} eliminado de los tags globales.`);
+                    }}
+                    title={`Eliminar #${t}`}
+                    className="cursor-pointer rounded p-1 text-muted-foreground hover:bg-accent-flash/10 hover:text-accent-flash"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {offerCreateBiz && (
         <OfferFormModal
