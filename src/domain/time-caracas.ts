@@ -151,3 +151,43 @@ export function formatCaracasShortDate(iso: string): string {
     hour12: true,
   }).format(date);
 }
+
+/**
+ * Formatea el tiempo restante para ofertas:
+ * "Quedan 2h", "Quedan 4 días", "Queda 1 semana", "Queda 1 mes", etc.
+ */
+export function formatRemainingTimeCaracas(iso: string, now: Date = new Date()): string {
+  const targetMs = Date.parse(iso);
+  if (Number.isNaN(targetMs)) return '—';
+
+  const diffMs = targetMs - now.getTime();
+  if (diffMs <= 0) return 'Vencida';
+
+  const diffMinutes = Math.round(diffMs / 60_000);
+  const diffHours = Math.round(diffMs / 3_600_000);
+  const diffDays = Math.round(diffMs / 86_400_000);
+
+  if (diffMinutes < 60) {
+    return diffMinutes <= 1 ? 'Queda 1 min' : `Quedan ${diffMinutes} min`;
+  }
+
+  if (diffHours < 24) {
+    return diffHours === 1 ? 'Queda 1h' : `Quedan ${diffHours}h`;
+  }
+
+  if (diffDays < 7) {
+    return diffDays === 1 ? 'Queda 1 día' : `Quedan ${diffDays} días`;
+  }
+
+  const diffWeeks = Math.round(diffDays / 7);
+  if (diffDays < 30) {
+    return diffWeeks === 1 ? 'Queda 1 semana' : `Quedan ${diffWeeks} semanas`;
+  }
+
+  const diffMonths = Math.round(diffDays / 30);
+  if (diffMonths <= 1) {
+    return 'Queda 1 mes';
+  }
+
+  return `Quedan ${diffMonths} meses`;
+}

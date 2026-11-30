@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Copy, Flame, MessageCircle, Ticket } from 'lucide-react';
 import { getSectorShortLabel } from '@/domain/constants';
-import { formatCaracasShortDate } from '@/domain/time-caracas';
+import { formatRemainingTimeCaracas } from '@/domain/time-caracas';
 import type { RankedOffer } from '@/domain/types';
 import { useRecordMetricMutation } from '@/data/queries';
 import { useAppStore } from '@/store/useAppStore';
@@ -131,8 +131,8 @@ export function OfferCard({ offer }: OfferCardProps) {
             <MessageCircle className="h-4 w-4" />
             Chat directo
           </Button>
-          <span className="text-[10px] font-semibold text-muted-foreground">
-            Hasta {formatCaracasShortDate(offer.expires_at).split(',')[0]}
+          <span className="text-[10px] font-bold text-muted-foreground whitespace-nowrap">
+            {formatRemainingTimeCaracas(offer.expires_at)}
           </span>
         </div>
       </div>

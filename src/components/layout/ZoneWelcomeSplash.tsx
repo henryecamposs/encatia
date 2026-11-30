@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Crosshair,
   Loader2,
   Lock,
@@ -37,6 +39,7 @@ export function ZoneWelcomeSplash() {
   const lastConsultedZoneSlug = useAppStore((s) => s.lastConsultedZoneSlug);
   const hideWelcomeSplash = useAppStore((s) => s.hideWelcomeSplash);
   const setHideWelcomeSplash = useAppStore((s) => s.setHideWelcomeSplash);
+  const theme = useAppStore((s) => s.theme);
 
   const { data: zones = [] } = useZones();
   const [selectedCity, setSelectedCity] = useState<'Caracas' | 'La Guaira'>('Caracas');
@@ -44,6 +47,13 @@ export function ZoneWelcomeSplash() {
   const [locating, setLocating] = useState(false);
   const [locateMsg, setLocateMsg] = useState<string | null>(null);
   const [showCopies, setShowCopies] = useState(false);
+  const statesScrollRef = useRef<HTMLDivElement>(null);
+
+  const scrollStates = (direction: 'left' | 'right') => {
+    if (!statesScrollRef.current) return;
+    const delta = direction === 'left' ? -220 : 220;
+    statesScrollRef.current.scrollBy({ left: delta, behavior: 'smooth' });
+  };
 
   // Revelar aviso de copyright ("copies") unos segundos después de abrir el splash
   useEffect(() => {
@@ -128,14 +138,19 @@ export function ZoneWelcomeSplash() {
   };
 
   const handleSelectZone = (zone: ZoneConfig) => {
-    if (zone.status === 'inactive') return;
-    if (zone.status === 'pending') {
-      setLocateMsg(
-        `${zone.short_name} está en etapa de apertura (en espera). Puedes explorar Catia o La Guaira mientras abre.`,
-      );
-      return;
-    }
+    setHighlightedSlug(zone.slug);
     setActiveZoneSlug(zone.slug);
+    if (zone.status === 'active') {
+      closeSplash();
+    } else if (zone.status === 'pending') {
+      setLocateMsg(
+        `${zone.short_name} está en etapa de apertura. Logotipo y portal adaptados a ${zone.short_name}.`,
+      );
+    } else {
+      setLocateMsg(
+        `${zone.short_name} abrirá próximamente. Logotipo y portal adaptados a ${zone.short_name}.`,
+      );
+    }
   };
 
   return (
@@ -202,15 +217,36 @@ export function ZoneWelcomeSplash() {
             </div>
           )}
 
-          {/* Estados / Ciudades Activas vs Inactivas en modo Carrusel */}
+          {/* Estados / Ciudades Activas vs Inactivas en modo Carrusel con scroll horizontal */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <p className="text-[11px] font-black tracking-wider text-muted-foreground uppercase">
                 Estados y Ciudades (Desliza)
               </p>
-              <span className="text-[10px] text-muted-foreground">Carrusel nacional</span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] text-muted-foreground mr-1 hidden sm:inline">Carrusel nacional</span>
+                <button
+                  type="button"
+                  onClick={() => scrollStates('left')}
+                  aria-label="Desplazar estados a la izquierda"
+                  className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg border border-border-subtle bg-card text-foreground hover:bg-muted active:scale-95 transition-transform"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollStates('right')}
+                  aria-label="Desplazar estados a la derecha"
+                  className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg border border-border-subtle bg-card text-foreground hover:bg-muted active:scale-95 transition-transform"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
-            <div className="flex items-center gap-2 overflow-x-auto rounded-xl border border-border-subtle bg-background-elevated p-1.5 no-scrollbar scroll-smooth">
+            <div
+              ref={statesScrollRef}
+              className="flex items-center gap-2 overflow-x-auto rounded-xl border border-border-subtle bg-background-elevated p-1.5 no-scrollbar scroll-smooth"
+            >
               {[
                 { name: 'Caracas (Distrito Capital)', city: 'Caracas' as const, active: true },
                 { name: 'La Guaira', city: 'La Guaira' as const, active: true },
@@ -234,13 +270,12 @@ export function ZoneWelcomeSplash() {
                         );
                       }
                     }}
-                    className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-extrabold whitespace-nowrap transition-all ${
-                      isSelected
+                    className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-extrabold whitespace-nowrap transition-all ${isSelected
                         ? 'border-border bg-primary text-primary-foreground shadow-sm'
                         : st.active
                           ? 'border-border bg-card text-foreground hover:bg-muted'
                           : 'border-border-subtle bg-muted/60 text-muted-foreground opacity-65'
-                    }`}
+                      }`}
                   >
                     <MapPin className="h-3.5 w-3.5" />
                     <span>{st.name}</span>
@@ -251,7 +286,7 @@ export function ZoneWelcomeSplash() {
             </div>
           </div>
 
-          {/* Grid de Iconos de Zonas: solo logotipo, comercios en top-right, tag de estado abajo */}
+          {/* Grid de Iconos de Zonas: sin bordes de card, logo agrandado con sombra tipo botón, badges en esquinas */}
           <div className="space-y-2">
             <p className="text-[11px] font-black tracking-wider text-muted-foreground uppercase">
               Zonas disponibles en {selectedCity}
@@ -262,72 +297,74 @@ export function ZoneWelcomeSplash() {
                 const isInactive = z.status === 'inactive';
                 const isPending = z.status === 'pending';
 
+                // Resolver SVG adaptado a light/dark respetando SVGs vectoriales de /brand
+                const resolvedLogoUrl = z.logo_url
+                  ? theme === 'dark'
+                    ? z.logo_url.replace('-light.svg', '-dark.svg')
+                    : z.logo_url.replace('-dark.svg', '-light.svg')
+                  : '';
+
                 return (
                   <button
                     key={z.id}
                     type="button"
-                    disabled={isInactive}
                     onClick={() => handleSelectZone(z)}
-                    className={`group relative flex min-h-[148px] flex-col items-center justify-between rounded-2xl border-2 p-3 text-center transition-all ${
+                    className={`group relative flex min-h-[160px] sm:min-h-[175px] cursor-pointer flex-col items-center justify-center rounded-2xl border-0 p-3 sm:p-4 text-center transition-all ${
                       isInactive
-                        ? 'cursor-not-allowed border-border-subtle bg-muted/40 opacity-60 grayscale'
+                        ? 'bg-muted/30 opacity-75 hover:opacity-100 hover:bg-muted/50'
                         : isPending
-                          ? 'cursor-pointer border-warning/70 bg-card hover:border-warning hover:bg-warning/10'
+                          ? 'bg-card shadow-xs hover:bg-muted/30 hover:shadow-md'
                           : isHighlighted
-                            ? 'urban-card cursor-pointer border-primary bg-primary/10 ring-2 ring-primary/40'
-                            : 'urban-card-sm cursor-pointer bg-card hover:-translate-y-0.5 hover:border-primary'
+                            ? 'bg-primary/10 shadow-md ring-2 ring-primary/30'
+                            : 'bg-card shadow-xs hover:bg-muted/20 hover:shadow-md'
                     }`}
                   >
-                    {/* Superior Derecha: Comercios */}
-                    <span
-                      className={`absolute top-2.5 right-2.5 rounded-full px-2 py-0.5 font-mono text-[10px] font-black shadow-xs ${
-                        isInactive
-                          ? 'bg-muted text-muted-foreground'
-                          : isPending
-                            ? 'bg-warning text-warning-foreground'
-                            : 'bg-accent-flash text-accent-flash-foreground'
-                      }`}
-                    >
-                      {z.badge_count_label}
-                    </span>
-
                     {/* Superior Izquierda: Tu Zona si aplica */}
                     {isHighlighted && !isInactive && (
-                      <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full border border-border bg-success px-2 py-0.5 text-[9px] font-black text-success-foreground uppercase shadow-xs">
+                      <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-success px-2 py-0.5 text-[9px] font-black text-success-foreground uppercase shadow-xs">
                         <CheckCircle2 className="h-2.5 w-2.5" />
                         Tu zona
                       </span>
                     )}
 
-                    {/* Centro: Solo el logotipo de la zona */}
-                    <div className="my-auto flex h-20 w-full items-center justify-center p-1">
-                      {z.logo_url ? (
+                    {/* Superior Derecha: Comercios (+100 / +50) */}
+                    <span
+                      className={`absolute top-2.5 right-2.5 rounded-full px-2 py-0.5 font-mono text-[10px] font-black shadow-xs ${isInactive
+                          ? 'bg-muted text-muted-foreground'
+                          : isPending
+                            ? 'bg-warning text-warning-foreground'
+                            : 'bg-accent-flash text-accent-flash-foreground'
+                        }`}
+                    >
+                      {z.badge_count_label}
+                    </span>
+
+                    {/* Centro: Logotipo de la zona agrandado y con sombra tipo botón */}
+                    <div className="flex h-24 sm:h-28 w-full items-center justify-center px-1 py-1">
+                      {resolvedLogoUrl ? (
                         <img
-                          src={z.logo_url}
+                          src={resolvedLogoUrl}
                           alt={z.name}
-                          className="max-h-16 w-auto max-w-[85%] object-contain transition-transform duration-200 group-hover:scale-105"
+                          className="max-h-32 sm:max-h-36 w-auto max-w-[88%] object-contain select-none transition-all duration-200 group-hover:scale-105 drop-shadow-[2px_3px_0px_rgba(0,0,0,0.3)] dark:drop-shadow-[2px_3px_0px_rgba(0,0,0,0.65)] group-hover:drop-shadow-[3px_4px_0px_rgba(0,0,0,0.4)] group-active:drop-shadow-[1px_1px_0px_rgba(0,0,0,0.2)]"
                         />
                       ) : (
-                        <span className="font-display text-xl font-black uppercase text-foreground">
+                        <span className="font-display text-2xl font-black uppercase text-foreground">
                           {z.short_name}
                         </span>
                       )}
                     </div>
 
-                    {/* Parte Inferior: Tag con los datos de estado activo */}
-                    <div className="w-full pt-1">
-                      <span
-                        className={`inline-flex w-full items-center justify-center rounded-lg px-2 py-1 text-[10px] font-black tracking-wider uppercase ${
-                          isInactive
-                            ? 'bg-muted text-muted-foreground'
-                            : isPending
-                              ? 'border border-warning/40 bg-warning/20 text-warning-foreground'
-                              : 'border border-primary/40 bg-primary/20 text-primary'
+                    {/* Inferior Derecha: Badge de estado (Activa / En espera / Próximamente) */}
+                    <span
+                      className={`absolute bottom-2.5 right-2.5 rounded-md px-2 py-0.5 text-[9px] font-black tracking-wider uppercase shadow-xs ${isInactive
+                          ? 'bg-muted/80 text-muted-foreground'
+                          : isPending
+                            ? 'bg-warning/20 text-warning-foreground font-extrabold'
+                            : 'bg-primary/20 text-primary font-extrabold'
                         }`}
-                      >
-                        {isInactive ? 'Próximamente' : isPending ? 'En espera' : 'Activa'}
-                      </span>
-                    </div>
+                    >
+                      {isInactive ? 'Próximamente' : isPending ? 'En espera' : 'Activa'}
+                    </span>
                   </button>
                 );
               })}
@@ -354,16 +391,16 @@ export function ZoneWelcomeSplash() {
               size="sm"
               onClick={() => {
                 const target =
-                  zones.find((z) => z.slug === highlightedSlug && z.status === 'active') ??
-                  zones.find((z) => z.status === 'active');
+                  zones.find((z) => z.slug === highlightedSlug) ??
+                  zones.find((z) => z.slug === lastConsultedZoneSlug) ??
+                  zones[0];
                 if (target) {
                   setActiveZoneSlug(target.slug);
-                } else {
-                  closeSplash();
                 }
+                closeSplash();
               }}
             >
-              Entrar a {zones.find((z) => z.slug === highlightedSlug && z.status === 'active')?.short_name ?? 'Catia'}
+              Entrar a {zones.find((z) => z.slug === highlightedSlug)?.short_name ?? 'Catia'}
             </Button>
           </div>
 

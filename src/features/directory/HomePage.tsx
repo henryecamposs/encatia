@@ -1,19 +1,14 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BadgeCheck,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   Flame,
   RotateCcw,
   SlidersHorizontal,
-  Store,
   Truck,
 } from 'lucide-react';
 import {
   BUSINESS_CATEGORIES,
-  BUSINESS_PLANS,
   DEFAULT_ZONES,
   getSectorLabel,
 } from '@/domain/constants';
@@ -21,18 +16,21 @@ import { isBusinessOpenNow } from '@/domain/time-caracas';
 import { useBusinesses, useRankedOffers, useResolvedZone } from '@/data/queries';
 import { useAppStore } from '@/store/useAppStore';
 import { Button } from '@/components/ui/Button';
+import { SectionPagination } from '@/components/ui/SectionPagination';
 import { BusinessCard } from './BusinessCard';
+import { CompactBusinessCard } from './CompactBusinessCard';
 import { OfferCard } from './OfferCard';
 
-const OFFERS_INITIAL_LIMIT = 20;
-const VERIFIED_PAGE_SIZE = 50;
-const UNVERIFIED_PAGE_SIZE = 50;
+const OFFERS_PAGE_SIZE = 10;
+const VERIFIED_PAGE_SIZE = 20;
+const COMMUNITY_PAGE_SIZE = 50;
 
 export function HomePage() {
   const filters = useAppStore((s) => s.filters);
   const setFilter = useAppStore((s) => s.setFilter);
   const resetFilters = useAppStore((s) => s.resetFilters);
   const activeZoneSlug = useAppStore((s) => s.activeZoneSlug);
+  const theme = useAppStore((s) => s.theme);
 
   const { data: activeZone = DEFAULT_ZONES[0]! } = useResolvedZone(activeZoneSlug);
   const { data: rankedOffers = [], isLoading: loadingOffers } = useRankedOffers();
@@ -41,9 +39,47 @@ export function HomePage() {
     activeZone.id,
   );
 
-  const [showAllOffers, setShowAllOffers] = useState(false);
-  const [verifiedLimit, setVerifiedLimit] = useState(VERIFIED_PAGE_SIZE);
-  const [unverifiedPage, setUnverifiedPage] = useState(0);
+  const offersSectionRef = useRef<HTMLElement>(null);
+  const verifiedSectionRef = useRef<HTMLElement>(null);
+  const communitySectionRef = useRef<HTMLElement>(null);
+
+  const [offersPage, setOffersPage] = useState(1);
+  const [verifiedPage, setVerifiedPage] = useState(1);
+  const [communityPage, setCommunityPage] = useState(1);
+
+  // Al cambiar filtros o zona, resetear a página 1
+  useEffect(() => {
+    setOffersPage(1);
+    setVerifiedPage(1);
+    setCommunityPage(1);
+  }, [filters, activeZone.id]);
+
+  const handleOffersPageChange = (page: number) => {
+    setOffersPage(page);
+    window.setTimeout(() => {
+      offersSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 40);
+  };
+
+  const handleVerifiedPageChange = (page: number) => {
+    setVerifiedPage(page);
+    window.setTimeout(() => {
+      verifiedSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 40);
+  };
+
+  const handleCommunityPageChange = (page: number) => {
+    setCommunityPage(page);
+    window.setTimeout(() => {
+      communitySectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 40);
+  };
+
+  const activeZoneLogoUrl = activeZone?.logo_url
+    ? theme === 'dark'
+      ? activeZone.logo_url.replace('-light.svg', '-dark.svg')
+      : activeZone.logo_url.replace('-dark.svg', '-light.svg')
+    : undefined;
 
   const normalizedQuery = filters.query.trim().toLowerCase();
 
@@ -106,21 +142,32 @@ export function HomePage() {
     [filteredBusinesses],
   );
 
-  const visibleOffers = showAllOffers
-    ? filteredOffers
-    : filteredOffers.slice(0, OFFERS_INITIAL_LIMIT);
+  // Paginación: Ofertas Calientes (10 por página)
+  const totalOffersPages = Math.max(1, Math.ceil(filteredOffers.length / OFFERS_PAGE_SIZE));
+  const safeOffersPage = Math.min(offersPage, totalOffersPages);
+  const visibleOffers = useMemo(() => {
+    const start = (safeOffersPage - 1) * OFFERS_PAGE_SIZE;
+    return filteredOffers.slice(start, start + OFFERS_PAGE_SIZE);
+  }, [filteredOffers, safeOffersPage]);
 
-  const visibleVerified = verifiedBusinesses.slice(0, verifiedLimit);
+  // Paginación: Comercios Verificados (20 por página)
+  const totalVerifiedPages = Math.max(1, Math.ceil(verifiedBusinesses.length / VERIFIED_PAGE_SIZE));
+  const safeVerifiedPage = Math.min(verifiedPage, totalVerifiedPages);
+  const visibleVerified = useMemo(() => {
+    const start = (safeVerifiedPage - 1) * VERIFIED_PAGE_SIZE;
+    return verifiedBusinesses.slice(start, start + VERIFIED_PAGE_SIZE);
+  }, [verifiedBusinesses, safeVerifiedPage]);
 
-  const totalUnverifiedPages = Math.max(
+  // Paginación: Directorio Comunitario (50 por página)
+  const totalCommunityPages = Math.max(
     1,
-    Math.ceil(unverifiedBusinesses.length / UNVERIFIED_PAGE_SIZE),
+    Math.ceil(unverifiedBusinesses.length / COMMUNITY_PAGE_SIZE),
   );
-  const safeUnverifiedPage = Math.min(unverifiedPage, totalUnverifiedPages - 1);
-  const visibleUnverified = unverifiedBusinesses.slice(
-    safeUnverifiedPage * UNVERIFIED_PAGE_SIZE,
-    (safeUnverifiedPage + 1) * UNVERIFIED_PAGE_SIZE,
-  );
+  const safeCommunityPage = Math.min(communityPage, totalCommunityPages);
+  const visibleCommunity = useMemo(() => {
+    const start = (safeCommunityPage - 1) * COMMUNITY_PAGE_SIZE;
+    return unverifiedBusinesses.slice(start, start + COMMUNITY_PAGE_SIZE);
+  }, [unverifiedBusinesses, safeCommunityPage]);
 
   const hasActiveFilters =
     filters.query !== '' ||
@@ -262,9 +309,9 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Sección 2: OFERTAS CALIENTES HOY (Prioridad Boost > VIP > Comercio > Free) */}
-      <section aria-labelledby="offers-heading" className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-2">
+      {/* Sección 2: OFERTAS CALIENTES HOY (Paginación de 10 en 10) */}
+      <section ref={offersSectionRef} aria-labelledby="offers-heading" className="space-y-4 scroll-mt-20">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
               <h2
@@ -278,15 +325,25 @@ export function HomePage() {
               </span>
             </div>
             <p className="text-xs font-medium text-muted-foreground sm:text-sm">
-              Promociones reales en Catia ordenadas por prioridad VIP y Flash · Saca tu código o chatea directo.
+              Promociones reales en {activeZone.short_name} ordenadas por prioridad VIP y Flash · Chatea directo o canjea.
             </p>
           </div>
 
-          {filters.sector !== 'all' && (
-            <span className="rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-bold text-foreground">
-              Zona: {getSectorLabel(filters.sector)}
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            {filters.sector !== 'all' && (
+              <span className="hidden sm:inline-flex rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-bold text-foreground">
+                Zona: {getSectorLabel(filters.sector)}
+              </span>
+            )}
+            {totalOffersPages > 1 && (
+              <SectionPagination
+                currentPage={safeOffersPage}
+                totalPages={totalOffersPages}
+                onPageChange={handleOffersPageChange}
+                variant="header"
+              />
+            )}
+          </div>
         </div>
 
         {loadingOffers ? (
@@ -307,7 +364,7 @@ export function HomePage() {
                 onClick={resetFilters}
                 className="cursor-pointer font-bold text-primary underline"
               >
-                Ver todas las ofertas de Catia
+                Ver todas las ofertas de {activeZone.short_name}
               </button>
             )}
           </div>
@@ -318,26 +375,28 @@ export function HomePage() {
                 <OfferCard key={offer.id} offer={offer} />
               ))}
             </div>
-            {filteredOffers.length > OFFERS_INITIAL_LIMIT && (
-              <div className="flex justify-center">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setShowAllOffers((v) => !v)}
-                >
-                  {showAllOffers
-                    ? 'Ver menos ofertas'
-                    : `Ver todas las ofertas (${filteredOffers.length})`}
-                </Button>
+
+            {/* Paginación al Pie a la Derecha */}
+            {totalOffersPages > 1 && (
+              <div className="flex flex-wrap items-center justify-between border-t border-border-subtle pt-3 text-xs gap-2">
+                <span className="font-semibold text-muted-foreground">
+                  {filteredOffers.length} ofertas · Página {safeOffersPage} de {totalOffersPages}
+                </span>
+                <SectionPagination
+                  currentPage={safeOffersPage}
+                  totalPages={totalOffersPages}
+                  onPageChange={handleOffersPageChange}
+                  variant="footer"
+                />
               </div>
             )}
           </div>
         )}
       </section>
 
-      {/* Sección 3: COMERCIOS Y TALLERES VERIFICADOS (hasta 50 + Ver más inteligente) */}
-      <section aria-labelledby="businesses-heading" className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-2">
+      {/* Sección 3: COMERCIOS Y TALLERES VERIFICADOS (Paginación de 20 en 20) */}
+      <section ref={verifiedSectionRef} aria-labelledby="businesses-heading" className="space-y-4 scroll-mt-20">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2
               id="businesses-heading"
@@ -351,6 +410,15 @@ export function HomePage() {
               locales verificados en {activeZone.short_name}.
             </p>
           </div>
+
+          {totalVerifiedPages > 1 && (
+            <SectionPagination
+              currentPage={safeVerifiedPage}
+              totalPages={totalVerifiedPages}
+              onPageChange={handleVerifiedPageChange}
+              variant="header"
+            />
+          )}
         </div>
 
         {loadingBusinesses ? (
@@ -376,7 +444,7 @@ export function HomePage() {
           </div>
         ) : verifiedBusinesses.length === 0 ? (
           <div className="urban-card-sm rounded-2xl p-5 text-center text-sm text-muted-foreground">
-            No hay locales verificados con ese filtro, revisa los Otros Locales abajo.
+            No hay locales verificados con ese filtro, revisa el Directorio Comunitario abajo.
           </div>
         ) : (
           <div className="space-y-4">
@@ -385,84 +453,79 @@ export function HomePage() {
                 <BusinessCard key={biz.id} business={biz} />
               ))}
             </div>
-            {verifiedBusinesses.length > visibleVerified.length && (
-              <div className="flex justify-center">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setVerifiedLimit((prev) => prev + VERIFIED_PAGE_SIZE)}
-                >
-                  Ver más locales verificados ({verifiedBusinesses.length - visibleVerified.length} restantes)
-                </Button>
+
+            {/* Paginación al Pie a la Derecha */}
+            {totalVerifiedPages > 1 && (
+              <div className="flex flex-wrap items-center justify-between border-t border-border-subtle pt-3 text-xs gap-2">
+                <span className="font-semibold text-muted-foreground">
+                  {verifiedBusinesses.length} comercios verificados · Página {safeVerifiedPage} de {totalVerifiedPages}
+                </span>
+                <SectionPagination
+                  currentPage={safeVerifiedPage}
+                  totalPages={totalVerifiedPages}
+                  onPageChange={handleVerifiedPageChange}
+                  variant="footer"
+                />
               </div>
             )}
           </div>
         )}
       </section>
 
-      {/* Sección 4: OTROS LOCALES (NO VERIFICADOS) — Badges de membresía en Card paginado de 50 en 50 */}
+      {/* Sección 4: DIRECTORIO COMUNITARIO (COMERCIOS ESTÁNDAR / GRATIS — Paginación de 50 en 50) */}
       {!filters.onlyVerified && unverifiedBusinesses.length > 0 && (
-        <section aria-labelledby="other-businesses-heading" className="space-y-3">
-          <div className="flex flex-wrap items-end justify-between gap-2">
+        <section ref={communitySectionRef} aria-labelledby="community-heading" className="space-y-4 scroll-mt-20">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2
-                id="other-businesses-heading"
-                className="font-display text-2xl font-black tracking-tight text-foreground uppercase sm:text-3xl"
-              >
-                Otros Locales (En proceso de verificación)
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Comercios con membresía activa o en período de prueba · Toca un badge para ver su vitrina.
+              <div className="flex items-center gap-2">
+                <h2
+                  id="community-heading"
+                  className="font-display text-2xl font-black tracking-tight text-foreground uppercase sm:text-3xl"
+                >
+                  Directorio Comunitario ({activeZone.short_name})
+                </h2>
+                <span className="inline-flex h-7 items-center rounded-md border border-border-subtle bg-muted/70 px-2 font-mono text-[10px] font-black uppercase text-muted-foreground">
+                  Estándar
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground sm:text-sm">
+                Comercios y oficios registrados de la comunidad · Fichas de contacto telefónico directo.
               </p>
             </div>
+
+            {totalCommunityPages > 1 && (
+              <SectionPagination
+                currentPage={safeCommunityPage}
+                totalPages={totalCommunityPages}
+                onPageChange={handleCommunityPageChange}
+                variant="header"
+              />
+            )}
           </div>
 
-          <div className="urban-card space-y-4 rounded-2xl p-4 sm:p-5">
-            <div className="flex flex-wrap gap-2">
-              {visibleUnverified.map((biz) => (
-                <Link
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              {visibleCommunity.map((biz) => (
+                <CompactBusinessCard
                   key={biz.id}
-                  to={`/comercio/${biz.slug}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border-2 border-border bg-background-elevated px-3 py-1.5 text-xs font-extrabold text-foreground transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
-                >
-                  <Store className="h-3.5 w-3.5 shrink-0 text-primary" />
-                  <span>{biz.name}</span>
-                  <span className="rounded-full bg-muted px-1.5 py-0.5 font-mono text-[10px] font-bold text-muted-foreground uppercase">
-                    {BUSINESS_PLANS[biz.plan].label}
-                  </span>
-                </Link>
+                  business={biz}
+                  zoneLogoUrl={activeZoneLogoUrl}
+                />
               ))}
             </div>
 
-            {totalUnverifiedPages > 1 && (
-              <div className="flex items-center justify-between border-t border-border-subtle pt-3 text-xs">
+            {/* Paginación al Pie a la Derecha */}
+            {totalCommunityPages > 1 && (
+              <div className="flex flex-wrap items-center justify-between border-t border-border-subtle pt-3 text-xs gap-2">
                 <span className="font-semibold text-muted-foreground">
-                  {unverifiedBusinesses.length} locales · Página {safeUnverifiedPage + 1} de {totalUnverifiedPages}
+                  {unverifiedBusinesses.length} locales comunitarios · Página {safeCommunityPage} de {totalCommunityPages}
                 </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={safeUnverifiedPage === 0}
-                    onClick={() => setUnverifiedPage((p) => Math.max(0, p - 1))}
-                  >
-                    <ChevronLeft className="h-3.5 w-3.5" />
-                    Anterior
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={safeUnverifiedPage >= totalUnverifiedPages - 1}
-                    onClick={() =>
-                      setUnverifiedPage((p) => Math.min(totalUnverifiedPages - 1, p + 1))
-                    }
-                  >
-                    Siguiente
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
+                <SectionPagination
+                  currentPage={safeCommunityPage}
+                  totalPages={totalCommunityPages}
+                  onPageChange={handleCommunityPageChange}
+                  variant="footer"
+                />
               </div>
             )}
           </div>

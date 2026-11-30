@@ -601,6 +601,85 @@ export function createCatiaSeedSnapshot(now: Date = new Date()): DemoStoreSnapsh
     },
   ];
 
+  // 55 Comercios comunitarios estándar gratuitos (no verificados) para poblar y probar paginación de 50 en 50
+  const freeCommunityNames = [
+    'Pastelería Los Frailes', 'Taller El Padrino', 'Bodega Doña Juana', 'Reparaciones La 14',
+    'Ferretería Popular Sucre', 'Autolavado Magallanes', 'Cerrajería El Chino', 'Abasto El Progreso',
+    'Costuras y Arreglos Carmen', 'Cauchos y Rines Propatria', 'Peluquería Linda Flor', 'Panificadora Gato Negro',
+    'Taller de Calzado Don Pedro', 'Comercializadora Catia Centro', 'Ferre-Materiales La Silsa', 'Pizzería La Redoma',
+    'Electrónica El Rayo', 'Bodegón El Vecindario', 'Bordados y Estampados Alta Vista', 'Repuestos El Amortiguador',
+    'Carnicería Los Compadres', 'Viveres y Charcutería Santa Rosa', 'Librería y Papelería Sucre', 'Técnicos de Neveras Catia',
+    'Distribuidora de Huevos El Sol', 'Multiservicios Pérez Bonalde', 'Frutería La Bendición', 'Carpintería Hermanos Gómez',
+    'Auto-Frenos Casalta', 'Variedades y Regalos La Milagrosa', 'Panadería Dulce Trigo', 'Tapicería Automotriz El Maestro',
+    'Óptica Comunitaria Ruperto Lugo', 'Venta de Gas y Repuestos El Callejón', 'Distribuidora San Juan', 'Moto-Repuestos La Trocha',
+    'Tacos y Hamburguesas El Catire', 'Ferretería El Tornillo Feliz', 'Salón de Belleza Yelitza', 'Repuestos Electro-Hogar',
+    'Agroveterinaria La Colina', 'Mini Market El Esfuerzo', 'Taller de Frenos El Ávila', 'Comidas Rápidas La Esquina',
+    'Peluquería Unisex Los Muchachos', 'Lavamática Express Ruperto', 'Láminas y Maderas Catia', 'Chicha Tradicional Don Beto',
+    'Sopas y Hervidos Doña Rosa', 'Repuestos y Baterías El Cacique', 'Suministros Médicos del Oeste', 'Bodega Mi Esperanza',
+    'Electromecánica Los Amigos', 'Taller Motores La Pastora Oeste', 'Reparación de Celulares FastFix Catia'
+  ];
+
+  const catiaSectorsList = [
+    'perez-bonalde', 'plaza-sucre', 'bulevar-catia', 'propatria',
+    'los-magallanes', 'alta-vista', 'la-silsa', 'los-flores',
+    'casalta', 'gramoven', 'gato-negro', 'ruperto-lugo'
+  ] as const;
+
+  const categoriesList = [
+    'comida', 'tecnicos-reparacion', 'repuestos', 'hogar-servicios',
+    'barberias-estetica', 'salud-farmacia', 'comercio-general'
+  ] as const;
+
+  const sampleImages = [
+    'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=400&q=80',
+    'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=400&q=80',
+    'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=400&q=80',
+    'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=400&q=80',
+    'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=400&q=80',
+    'https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=400&q=80',
+  ];
+
+  const freeBusinesses: Business[] = freeCommunityNames.map((name, idx) => {
+    const num = idx + 1;
+    const sector = catiaSectorsList[idx % catiaSectorsList.length]!;
+    const category = categoriesList[idx % categoriesList.length]!;
+    // Alternar: algunos con imagen real y otros sin imagen (para probar el fallback al logotipo SVG de la localidad)
+    const hasImage = idx % 2 === 0;
+    const coverImage = hasImage ? sampleImages[idx % sampleImages.length]! : '';
+    const phoneSuffix = String(num).padStart(4, '0');
+
+    return {
+      id: `biz-free-${num}`,
+      slug: `comercio-estandar-${num}-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+      owner_id: null,
+      name,
+      tagline: 'Comercio local registrado en enCatia',
+      description: `Atención directa en Catia, sector ${sector}. Productos y servicios a precios accesibles para la comunidad.`,
+      category,
+      sector,
+      landmark_reference: `Sector ${sector}, Catia, Caracas`,
+      whatsapp_phone: `58412${phoneSuffix}`,
+      phone: `0412-555${phoneSuffix.slice(-4)}`,
+      merchant_pin: '0000',
+      cover_image_url: coverImage,
+      gallery_urls: coverImage ? [coverImage] : [],
+      payment_methods: ['pago-movil', 'efectivo-usd', 'efectivo-bs'],
+      has_delivery: idx % 3 === 0,
+      schedule: DEFAULT_WEEKLY_SCHEDULE,
+      welcome_message: `¡Hola! Somos ${name}. Déjanos tu mensaje y te responderemos lo antes posible.`,
+      plan: 'free',
+      is_verified: false,
+      has_aipos_express: false,
+      status: 'active',
+      zone_id: 'zone-catia',
+      services: [],
+      created_at: daysAgo(Math.max(1, 30 - idx)),
+      updated_at: daysAgo(1),
+    };
+  });
+
+  const allBusinesses = [...businesses, ...freeBusinesses];
+
   const offers: Offer[] = [
     {
       id: 'off-barberia-2x1',
@@ -880,7 +959,7 @@ export function createCatiaSeedSnapshot(now: Date = new Date()): DemoStoreSnapsh
   return {
     version: DEMO_SCHEMA_VERSION,
     zones: DEFAULT_ZONES,
-    businesses: businesses.map((b) => ({
+    businesses: allBusinesses.map((b) => ({
       ...b,
       zone_id: b.zone_id ?? 'zone-catia',
       tags: b.tags ?? [],

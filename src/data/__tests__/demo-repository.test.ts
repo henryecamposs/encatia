@@ -9,9 +9,11 @@ describe('DemoLocalRepository', () => {
     repo = new DemoLocalRepository();
   });
 
-  it('loads 12 realistic Catia businesses and ranked approved offers', async () => {
+  it('loads realistic Catia businesses and ranked approved offers', async () => {
     const businesses = await repo.listBusinesses();
-    expect(businesses.length).toBe(12);
+    expect(businesses.length).toBeGreaterThanOrEqual(12);
+    expect(businesses.filter((b) => b.is_verified).length).toBe(12);
+    expect(businesses.filter((b) => !b.is_verified).length).toBe(55);
 
     const rankedOffers = await repo.listRankedOffers();
     expect(rankedOffers.length).toBeGreaterThanOrEqual(6);
@@ -24,7 +26,7 @@ describe('DemoLocalRepository', () => {
   it('recovers gracefully from corrupted localStorage JSON (Review Focus #4)', async () => {
     window.localStorage.setItem(DEMO_STORAGE_KEY, '{corrupted_json_!!!');
     const businesses = await repo.listBusinesses();
-    expect(businesses.length).toBe(12);
+    expect(businesses.length).toBeGreaterThanOrEqual(12);
   });
 
   it('creates business with normalized phone, PIN and collision-free slug', async () => {

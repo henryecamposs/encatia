@@ -62,6 +62,11 @@ export function AppShell({ children }: AppShellProps) {
   const openWelcomeSplash = useAppStore((s) => s.openWelcomeSplash);
   const activeZoneSlug = useAppStore((s) => s.activeZoneSlug);
   const { data: activeZone = DEFAULT_ZONES[0]! } = useResolvedZone(activeZoneSlug);
+  const activeZoneLogoUrl = activeZone?.logo_url
+    ? theme === 'dark'
+      ? activeZone.logo_url.replace('-light.svg', '-dark.svg')
+      : activeZone.logo_url.replace('-dark.svg', '-light.svg')
+    : null;
   const visitorIdentity = useAppStore((s) => s.visitorIdentity);
   const { data: visitorConversations = [] } = useVisitorConversations(visitorIdentity.token);
   const repo = getRepository();
@@ -158,9 +163,17 @@ export function AppShell({ children }: AppShellProps) {
             <Link
               to="/"
               className="relative -my-3 sm:-my-4 flex shrink-0 items-center overflow-visible focus:outline-none"
-              aria-label="Ir al inicio de enCatia"
+              aria-label={`Ir al inicio de ${activeZone.name}`}
             >
-              <EnCatiaLogo variant="navbar" className="drop-shadow-md transition-transform hover:scale-105" />
+              {activeZoneLogoUrl ? (
+                <img
+                  src={activeZoneLogoUrl}
+                  alt={activeZone.name}
+                  className="h-16 sm:h-20 w-auto object-contain drop-shadow-md transition-transform hover:scale-105 select-none"
+                />
+              ) : (
+                <EnCatiaLogo variant="navbar" className="drop-shadow-md transition-transform hover:scale-105" />
+              )}
             </Link>
 
             {/* Acciones en móvil (centradas verticalmente con el logo) */}
@@ -238,8 +251,8 @@ export function AppShell({ children }: AppShellProps) {
                 }}
                 className="h-7 my-auto cursor-pointer whitespace-nowrap bg-transparent pr-1 text-xs font-bold leading-normal text-foreground focus:outline-none"
               >
-                <option value="all">Todo Catia</option>
-                {CATIA_SECTORS.map((s) => (
+                <option value="all">Todo {activeZone.short_name}</option>
+                {(activeZone.sectors ?? CATIA_SECTORS).map((s) => (
                   <option key={s.value} value={s.value}>
                     {s.shortLabel}
                   </option>

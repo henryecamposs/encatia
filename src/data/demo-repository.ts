@@ -75,6 +75,14 @@ export class DemoLocalRepository implements EnCatiaRepository {
         this.save(seeded);
         return seeded;
       }
+      // Si la base local previa no tenía comercios comunitarios estándar, incorporar semilla
+      if (parsed.businesses.filter((b) => !b.is_verified).length < 20) {
+        const fresh = createCatiaSeedSnapshot();
+        const existingIds = new Set(parsed.businesses.map((b) => b.id));
+        const missing = fresh.businesses.filter((b) => !existingIds.has(b.id));
+        parsed.businesses.push(...missing);
+        this.save(parsed);
+      }
       return parsed;
     } catch {
       // Recuperación limpia ante JSON corrupto en localStorage (Review Focus #4)
@@ -97,7 +105,14 @@ export class DemoLocalRepository implements EnCatiaRepository {
 
   async listZones(): Promise<ZoneConfig[]> {
     const db = this.load();
-    return db.zones && db.zones.length > 0 ? db.zones : DEFAULT_ZONES;
+    const baseZones = db.zones && db.zones.length > 0 ? db.zones : DEFAULT_ZONES;
+    return baseZones.map((z) => {
+      const defaultMatch = DEFAULT_ZONES.find((d) => d.slug === z.slug || d.id === z.id);
+      return {
+        ...z,
+        logo_url: defaultMatch?.logo_url ?? z.logo_url,
+      };
+    });
   }
 
   async upsertZone(zone: ZoneConfig): Promise<ZoneConfig> {
