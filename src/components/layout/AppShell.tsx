@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell,
@@ -35,6 +35,14 @@ interface AppShellProps {
 export function AppShell({ children }: AppShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+
+  const menuCardRef = useRef<HTMLDivElement>(null);
+  const notifCardRef = useRef<HTMLDivElement>(null);
+  const menuBtnMobileRef = useRef<HTMLButtonElement>(null);
+  const menuBtnDesktopRef = useRef<HTMLButtonElement>(null);
+  const notifBtnMobileRef = useRef<HTMLButtonElement>(null);
+  const notifBtnDesktopRef = useRef<HTMLButtonElement>(null);
+
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -52,6 +60,51 @@ export function AppShell({ children }: AppShellProps) {
   const repo = getRepository();
   const isHome = location.pathname === '/';
   const unreadNotifCount = notifications.filter((n) => !n.read).length;
+
+  // Cierra los desplegables al hacer click fuera del modal en cualquier resolución o al presionar Escape
+  useEffect(() => {
+    if (!menuOpen && !notifOpen) return;
+
+    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+
+      if (
+        menuOpen &&
+        menuCardRef.current &&
+        !menuCardRef.current.contains(target) &&
+        !menuBtnMobileRef.current?.contains(target) &&
+        !menuBtnDesktopRef.current?.contains(target)
+      ) {
+        setMenuOpen(false);
+      }
+
+      if (
+        notifOpen &&
+        notifCardRef.current &&
+        !notifCardRef.current.contains(target) &&
+        !notifBtnMobileRef.current?.contains(target) &&
+        !notifBtnDesktopRef.current?.contains(target)
+      ) {
+        setNotifOpen(false);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        setNotifOpen(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [menuOpen, notifOpen]);
 
   const handleResetDemo = async () => {
     if (repo.resetDemoData) {
@@ -91,7 +144,7 @@ export function AppShell({ children }: AppShellProps) {
 
       {/* Navbar Principal Urbano */}
       <header className="sticky top-0 z-40 border-b-2 border-border bg-card/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2.5 px-4 py-2 sm:flex-row sm:items-center sm:gap-4 sm:py-2.5">
+        <div className="relative mx-auto flex max-w-6xl flex-col gap-2.5 px-4 py-2 sm:flex-row sm:items-center sm:gap-4 sm:py-2.5">
           {/* Fila superior en móvil: [Logo agrandado] [Publicar] [Menú de tres líneas] */}
           {/* En desktop: Todo se coloca en una sola fila centrada verticalmente */}
           <div className="flex w-full items-center justify-between gap-3 sm:w-auto">
@@ -113,10 +166,11 @@ export function AppShell({ children }: AppShellProps) {
               </Link>
 
               <button
+                ref={menuBtnMobileRef}
                 type="button"
                 onClick={() => {
                   setNotifOpen(false);
-                  setMenuOpen(!menuOpen);
+                  setMenuOpen((prev) => !prev);
                 }}
                 aria-label="Abrir menú de tres líneas"
                 aria-expanded={menuOpen}
@@ -126,10 +180,11 @@ export function AppShell({ children }: AppShellProps) {
               </button>
 
               <button
+                ref={notifBtnMobileRef}
                 type="button"
                 onClick={() => {
                   setMenuOpen(false);
-                  setNotifOpen(!notifOpen);
+                  setNotifOpen((prev) => !prev);
                 }}
                 aria-label="Notificaciones"
                 aria-expanded={notifOpen}
@@ -192,10 +247,11 @@ export function AppShell({ children }: AppShellProps) {
             </Link>
 
             <button
+              ref={menuBtnDesktopRef}
               type="button"
               onClick={() => {
                 setNotifOpen(false);
-                setMenuOpen(!menuOpen);
+                setMenuOpen((prev) => !prev);
               }}
               aria-label="Abrir menú de navegación y opciones"
               aria-expanded={menuOpen}
@@ -205,10 +261,11 @@ export function AppShell({ children }: AppShellProps) {
             </button>
 
             <button
+              ref={notifBtnDesktopRef}
               type="button"
               onClick={() => {
                 setMenuOpen(false);
-                setNotifOpen(!notifOpen);
+                setNotifOpen((prev) => !prev);
               }}
               aria-label="Notificaciones"
               aria-expanded={notifOpen}
@@ -224,232 +281,234 @@ export function AppShell({ children }: AppShellProps) {
           </div>
         </div>
 
+        {/* Backdrop para cerrar al hacer click fuera en cualquier resolución */}
+        {(menuOpen || notifOpen) && (
+          <div
+            className="fixed inset-0 z-40 bg-asphalt/40 backdrop-blur-[1px] sm:bg-transparent cursor-pointer"
+            onClick={() => {
+              setMenuOpen(false);
+              setNotifOpen(false);
+            }}
+            aria-hidden="true"
+          />
+        )}
+
         {/* Desplegable del Menú de Tres Líneas */}
         {menuOpen && (
           <div
-            className="fixed inset-0 z-50 bg-asphalt/50 backdrop-blur-xs sm:absolute sm:inset-auto sm:top-full sm:right-4 sm:w-80 sm:bg-transparent"
-            onClick={() => setMenuOpen(false)}
+            ref={menuCardRef}
+            className="fixed top-16 right-4 left-4 z-50 rounded-2xl border-2 border-border bg-card p-3 shadow-2xl sm:absolute sm:top-full sm:right-4 sm:left-auto sm:w-80"
           >
-            <div
-              className="absolute top-16 right-4 left-4 z-50 rounded-2xl border-2 border-border bg-card p-3 shadow-2xl sm:static sm:w-80"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Encabezado del menú */}
-              <div className="flex items-center justify-between border-b border-border-subtle pb-2.5">
-                <span className="text-xs font-black uppercase tracking-wider text-muted-foreground">
-                  Menú enCatia
+            {/* Encabezado del menú */}
+            <div className="flex items-center justify-between border-b border-border-subtle pb-2.5">
+              <span className="text-xs font-black uppercase tracking-wider text-muted-foreground">
+                Menú enCatia
+              </span>
+              <button
+                type="button"
+                onClick={() => setMenuOpen(false)}
+                className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground sm:hidden"
+                aria-label="Cerrar menú"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Conmutador de Modo Claro / Modo Oscuro */}
+            <div className="mt-3 border-b border-border-subtle pb-3">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="flex w-full cursor-pointer items-center justify-between rounded-xl bg-muted/70 px-3 py-2.5 text-xs font-bold text-foreground transition-colors hover:bg-muted"
+              >
+                <div className="flex items-center gap-2.5">
+                  {theme === 'dark' ? (
+                    <Sun className="h-4 w-4 text-warning" />
+                  ) : (
+                    <Moon className="h-4 w-4 text-primary" />
+                  )}
+                  <span>{theme === 'dark' ? 'Modo Oscuro (Asfalto)' : 'Modo Claro (Concreto)'}</span>
+                </div>
+                <span className="rounded-full border border-border-subtle bg-card px-2 py-0.5 text-[10px] font-mono font-bold uppercase text-primary">
+                  Cambiar
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setMenuOpen(false)}
-                  className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground sm:hidden"
-                  aria-label="Cerrar menú"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
+              </button>
+            </div>
 
-              {/* Conmutador de Modo Claro / Modo Oscuro */}
-              <div className="mt-3 border-b border-border-subtle pb-3">
-                <button
-                  type="button"
-                  onClick={toggleTheme}
-                  className="flex w-full cursor-pointer items-center justify-between rounded-xl bg-muted/70 px-3 py-2.5 text-xs font-bold text-foreground transition-colors hover:bg-muted"
-                >
-                  <div className="flex items-center gap-2.5">
-                    {theme === 'dark' ? (
-                      <Sun className="h-4 w-4 text-warning" />
-                    ) : (
-                      <Moon className="h-4 w-4 text-primary" />
-                    )}
-                    <span>{theme === 'dark' ? 'Modo Oscuro (Asfalto)' : 'Modo Claro (Concreto)'}</span>
-                  </div>
-                  <span className="rounded-full border border-border-subtle bg-card px-2 py-0.5 text-[10px] font-mono font-bold uppercase text-primary">
-                    Cambiar
-                  </span>
-                </button>
-              </div>
-
-              {/* Portales de navegación */}
-              <nav className="mt-3 space-y-1">
-                {[
-                  {
-                    to: '/',
-                    label: 'Explorar Catia',
-                    icon: Compass,
-                    description: 'Directorio, ofertas calientes y mapa',
-                  },
-                  {
-                    to: '/mi-negocio',
-                    label: 'Mi Negocio (PIN)',
-                    icon: Store,
-                    description: 'Portal para dueños de comercios',
-                  },
-                  {
-                    to: '/admin',
-                    label: 'Admin Campo',
-                    icon: ShieldCheck,
-                    description: 'Censo, stickers QR y moderación',
-                  },
-                  {
-                    to: '/publicar',
-                    label: 'Publica tu local',
-                    icon: PlusCircle,
-                    description: 'Registra tu taller o tienda gratis',
-                  },
-                ].map((item) => {
-                  const active =
-                    item.to === '/'
-                      ? location.pathname === '/' || location.pathname.startsWith('/comercio/')
-                      : location.pathname.startsWith(item.to);
-                  const Icon = item.icon;
-                  return (
-                    <Link
-                      key={item.to}
-                      to={item.to}
-                      onClick={() => setMenuOpen(false)}
-                      className={`flex items-start gap-3 rounded-xl p-2.5 text-xs font-bold transition-all ${
-                        active
-                          ? 'border border-primary/20 bg-primary text-primary-foreground shadow-sm'
-                          : 'text-foreground hover:bg-muted'
-                      }`}
-                    >
-                      <Icon className="mt-0.5 h-4 w-4 shrink-0" />
-                      <div>
-                        <div className="font-extrabold">{item.label}</div>
-                        <div
-                          className={`text-[10px] font-normal ${
-                            active ? 'text-primary-foreground/90' : 'text-muted-foreground'
-                          }`}
-                        >
-                          {item.description}
-                        </div>
+            {/* Portales de navegación */}
+            <nav className="mt-3 space-y-1">
+              {[
+                {
+                  to: '/',
+                  label: 'Explorar Catia',
+                  icon: Compass,
+                  description: 'Directorio, ofertas calientes y mapa',
+                },
+                {
+                  to: '/mi-negocio',
+                  label: 'Mi Negocio (PIN)',
+                  icon: Store,
+                  description: 'Portal para dueños de comercios',
+                },
+                {
+                  to: '/admin',
+                  label: 'Admin Campo',
+                  icon: ShieldCheck,
+                  description: 'Censo, stickers QR y moderación',
+                },
+                {
+                  to: '/publicar',
+                  label: 'Publica tu local',
+                  icon: PlusCircle,
+                  description: 'Registra tu taller o tienda gratis',
+                },
+              ].map((item) => {
+                const active =
+                  item.to === '/'
+                    ? location.pathname === '/' || location.pathname.startsWith('/comercio/')
+                    : location.pathname.startsWith(item.to);
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setMenuOpen(false)}
+                    className={`flex items-start gap-3 rounded-xl p-2.5 text-xs font-bold transition-all ${
+                      active
+                        ? 'border border-primary/20 bg-primary text-primary-foreground shadow-sm'
+                        : 'text-foreground hover:bg-muted'
+                    }`}
+                  >
+                    <Icon className="mt-0.5 h-4 w-4 shrink-0" />
+                    <div>
+                      <div className="font-extrabold">{item.label}</div>
+                      <div
+                        className={`text-[10px] font-normal ${
+                          active ? 'text-primary-foreground/90' : 'text-muted-foreground'
+                        }`}
+                      >
+                        {item.description}
                       </div>
-                    </Link>
-                  );
-                })}
+                    </div>
+                  </Link>
+                );
+              })}
 
-                {/* Mis Mensajes en el desplegable */}
+              {/* Mis Mensajes en el desplegable */}
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  openMyMessages();
+                }}
+                className="flex w-full cursor-pointer items-start justify-between gap-3 rounded-xl p-2.5 text-left text-xs font-bold text-foreground transition-all hover:bg-muted"
+              >
+                <div className="flex items-start gap-3">
+                  <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <div>
+                    <div className="font-extrabold">Mis Mensajes</div>
+                    <div className="text-[10px] font-normal text-muted-foreground">
+                      Retoma tus chats con locales de Catia
+                    </div>
+                  </div>
+                </div>
+                {visitorConversations.length > 0 && (
+                  <span className="rounded-full bg-primary px-2 py-0.5 font-mono text-[10px] font-black text-primary-foreground">
+                    {visitorConversations.length}
+                  </span>
+                )}
+              </button>
+            </nav>
+
+            {/* Opción de reiniciar datos si está en demo */}
+            {repo.mode === 'demo' && (
+              <div className="mt-3 border-t border-border-subtle pt-2.5">
                 <button
                   type="button"
                   onClick={() => {
+                    void handleResetDemo();
                     setMenuOpen(false);
-                    openMyMessages();
                   }}
-                  className="flex w-full cursor-pointer items-start justify-between gap-3 rounded-xl p-2.5 text-left text-xs font-bold text-foreground transition-all hover:bg-muted"
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
-                  <div className="flex items-start gap-3">
-                    <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                    <div>
-                      <div className="font-extrabold">Mis Mensajes</div>
-                      <div className="text-[10px] font-normal text-muted-foreground">
-                        Retoma tus chats con locales de Catia
-                      </div>
-                    </div>
-                  </div>
-                  {visitorConversations.length > 0 && (
-                    <span className="rounded-full bg-primary px-2 py-0.5 font-mono text-[10px] font-black text-primary-foreground">
-                      {visitorConversations.length}
-                    </span>
-                  )}
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Reiniciar datos semilla demo</span>
                 </button>
-              </nav>
-
-              {/* Opción de reiniciar datos si está en demo */}
-              {repo.mode === 'demo' && (
-                <div className="mt-3 border-t border-border-subtle pt-2.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void handleResetDemo();
-                      setMenuOpen(false);
-                    }}
-                    className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    <span>Reiniciar datos semilla demo</span>
-                  </button>
-                </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         )}
 
         {/* Desplegable de Notificaciones */}
         {notifOpen && (
           <div
-            className="fixed inset-0 z-50 bg-asphalt/50 backdrop-blur-xs sm:absolute sm:inset-auto sm:top-full sm:right-4 sm:w-88 sm:bg-transparent"
-            onClick={() => setNotifOpen(false)}
+            ref={notifCardRef}
+            className="fixed top-16 right-4 left-4 z-50 rounded-2xl border-2 border-border bg-card p-3 shadow-2xl sm:absolute sm:top-full sm:right-4 sm:left-auto sm:w-88"
           >
-            <div
-              className="absolute top-16 right-4 left-4 z-50 rounded-2xl border-2 border-border bg-card p-3 shadow-2xl sm:static sm:w-88"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between border-b border-border-subtle pb-2.5">
-                <div className="flex items-center gap-2">
-                  <Bell className="h-4 w-4 text-primary" />
-                  <span className="text-xs font-black uppercase tracking-wider text-foreground">
-                    Notificaciones
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  {unreadNotifCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={markAllNotificationsRead}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold text-primary hover:bg-muted"
-                    >
-                      <CheckCheck className="h-3 w-3" />
-                      Marcar leídas
-                    </button>
-                  )}
+            <div className="flex items-center justify-between border-b border-border-subtle pb-2.5">
+              <div className="flex items-center gap-2">
+                <Bell className="h-4 w-4 text-primary" />
+                <span className="text-xs font-black uppercase tracking-wider text-foreground">
+                  Notificaciones
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                {unreadNotifCount > 0 && (
                   <button
                     type="button"
-                    onClick={() => setNotifOpen(false)}
-                    className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground sm:hidden"
-                    aria-label="Cerrar notificaciones"
+                    onClick={markAllNotificationsRead}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold text-primary hover:bg-muted"
                   >
-                    <X className="h-4 w-4" />
+                    <CheckCheck className="h-3 w-3" />
+                    Marcar leídas
                   </button>
-                </div>
-              </div>
-
-              <div className="mt-2.5 max-h-80 space-y-2 overflow-y-auto pr-0.5">
-                {notifications.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-muted-foreground">
-                    No tienes notificaciones nuevas.
-                  </p>
-                ) : (
-                  notifications.map((n) => (
-                    <button
-                      key={n.id}
-                      type="button"
-                      onClick={() => {
-                        markNotificationRead(n.id);
-                        setNotifOpen(false);
-                        if (n.chatTarget) {
-                          openChat(n.chatTarget);
-                        } else if (n.linkTo) {
-                          navigate(n.linkTo);
-                        }
-                      }}
-                      className={`w-full cursor-pointer rounded-xl border p-2.5 text-left transition-colors ${
-                        n.read
-                          ? 'border-border-subtle bg-background-elevated/50 opacity-80 hover:bg-muted'
-                          : 'border-primary/40 bg-primary/5 hover:bg-primary/10'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="text-xs font-extrabold text-foreground">{n.title}</span>
-                        {!n.read && (
-                          <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-accent-flash" />
-                        )}
-                      </div>
-                      <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{n.body}</p>
-                    </button>
-                  ))
                 )}
+                <button
+                  type="button"
+                  onClick={() => setNotifOpen(false)}
+                  className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground sm:hidden"
+                  aria-label="Cerrar notificaciones"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
+            </div>
+
+            <div className="mt-2.5 max-h-80 space-y-2 overflow-y-auto pr-0.5">
+              {notifications.length === 0 ? (
+                <p className="py-6 text-center text-xs text-muted-foreground">
+                  No tienes notificaciones nuevas.
+                </p>
+              ) : (
+                notifications.map((n) => (
+                  <button
+                    key={n.id}
+                    type="button"
+                    onClick={() => {
+                      markNotificationRead(n.id);
+                      setNotifOpen(false);
+                      if (n.chatTarget) {
+                        openChat(n.chatTarget);
+                      } else if (n.linkTo) {
+                        navigate(n.linkTo);
+                      }
+                    }}
+                    className={`w-full cursor-pointer rounded-xl border p-2.5 text-left transition-colors ${
+                      n.read
+                        ? 'border-border-subtle bg-background-elevated/50 opacity-80 hover:bg-muted'
+                        : 'border-primary/40 bg-primary/5 hover:bg-primary/10'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-xs font-extrabold text-foreground">{n.title}</span>
+                      {!n.read && (
+                        <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-accent-flash" />
+                      )}
+                    </div>
+                    <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{n.body}</p>
+                  </button>
+                ))
+              )}
             </div>
           </div>
         )}

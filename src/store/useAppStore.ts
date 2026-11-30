@@ -50,7 +50,7 @@ interface AppState {
     name: string;
     phone: string;
   };
-  setTheme: (theme: ThemeMode) => void;
+  setTheme: (theme: ThemeMode, persist?: boolean) => void;
   toggleTheme: () => void;
   setDemoRole: (role: UserRole) => void;
   setAdminAuthenticated: (ok: boolean) => void;
@@ -112,10 +112,19 @@ function applyThemeToDom(theme: ThemeMode): void {
   }
 }
 
+export function getSystemTheme(): ThemeMode {
+  if (typeof window === 'undefined') return 'light';
+  return typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches
+    ? 'dark'
+    : 'light';
+}
+
 function readInitialTheme(): ThemeMode {
   if (typeof window === 'undefined') return 'light';
   const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-  const resolved: ThemeMode = stored === 'dark' ? 'dark' : 'light';
+  const resolved: ThemeMode =
+    stored === 'dark' || stored === 'light' ? stored : getSystemTheme();
   applyThemeToDom(resolved);
   return resolved;
 }
@@ -188,9 +197,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   notifications: readInitialNotifications(),
   visitorIdentity: readInitialVisitor(),
 
-  setTheme: (theme) => {
+  setTheme: (theme, persist = true) => {
     applyThemeToDom(theme);
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && persist) {
       window.localStorage.setItem(THEME_STORAGE_KEY, theme);
     }
     set({ theme });
@@ -198,7 +207,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   toggleTheme: () => {
     const next: ThemeMode = get().theme === 'light' ? 'dark' : 'light';
-    get().setTheme(next);
+    get().setTheme(next, true);
   },
 
   setDemoRole: (demoRole) => set({ demoRole }),
@@ -278,3 +287,19 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ notifications: updated });
   },
 }));
+
+// Escucha reactiva en tiempo real del tema configurado en el navegador o dispositivo
+if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+  try {
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleSystemThemeChange = (e: MediaQueryListEvent) => {
+      const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+      if (!stored) {
+        useAppStore.getState().setTheme(e.matches ? 'dark' : 'light', false);
+      }
+    };
+    mediaQuery.addEventListener?.('change', handleSystemThemeChange);
+  } catch {
+    // Compatibilidad con navegadores antiguos
+  }
+}

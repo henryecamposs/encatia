@@ -2,7 +2,18 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
-## [0.5.1] - 2026-11-29 (`America/Caracas`, `UTC-4`)
+## [0.5.2] - 2026-11-29 (`America/Caracas`, `UTC-4`)
+
+### Added
+- **Modo Oscuro Adaptativo al Dispositivo (`useAppStore.ts`):**
+  - Detección automática en tiempo real de la preferencia del sistema operativo o navegador (`prefers-color-scheme: dark`).
+  - Si el usuario no ha forzado manualmente un tema, la aplicación se adapta al instante al modo claro u oscuro configurado en su teléfono o computadora.
+  - Se mantiene la opción de conmutar manualmente en cualquier momento desde el menú.
+
+### Changed
+- **Cierre al Hacer Clic Fuera en Desplegables (`AppShell.tsx`):**
+  - Implementación de backdrop completo y detector de eventos `pointerdown` global para cerrar automáticamente tanto el menú `MENÚ ENCATIA` como el desplegable de `Notificaciones` al hacer clic o tap en cualquier lugar exterior de la pantalla.
+  - Soporte para tecla `Escape` y compatibilidad táctil en dispositivos móviles, tablets y monitores de escritorio.
 
 ### Changed
 - **Enlaces a Publicación y Vitrina en el Chat (`ChatDrawer.tsx`):**
