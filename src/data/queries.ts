@@ -30,6 +30,7 @@ export const queryKeys = {
   allOffers: ['offers', 'all'] as const,
   businessOffers: (businessId: string) => ['offers', 'business', businessId] as const,
   conversations: (businessId: string) => ['conversations', businessId] as const,
+  visitorConversations: (token: string) => ['conversations', 'visitor', token] as const,
   visitorConversation: (businessId: string, token: string) =>
     ['conversations', businessId, token] as const,
   messages: (conversationId: string) => ['messages', conversationId] as const,
@@ -111,6 +112,16 @@ export function useVisitorConversation(
         ? getRepository().getVisitorConversation(businessId, visitorToken)
         : null,
     enabled: Boolean(businessId && visitorToken),
+  });
+}
+
+export function useVisitorConversations(visitorToken: string) {
+  return useQuery({
+    queryKey: queryKeys.visitorConversations(visitorToken),
+    queryFn: () =>
+      visitorToken ? getRepository().listVisitorConversations(visitorToken) : [],
+    enabled: Boolean(visitorToken),
+    refetchInterval: 8000,
   });
 }
 
@@ -209,6 +220,9 @@ export function useSendVisitorMessageMutation() {
       void qc.invalidateQueries({ queryKey: queryKeys.conversations(vars.businessId) });
       void qc.invalidateQueries({
         queryKey: queryKeys.visitorConversation(vars.businessId, vars.visitorToken),
+      });
+      void qc.invalidateQueries({
+        queryKey: queryKeys.visitorConversations(vars.visitorToken),
       });
       void qc.invalidateQueries({ queryKey: queryKeys.messages(result.conversation.id) });
       void qc.invalidateQueries({ queryKey: queryKeys.metrics(vars.businessId) });

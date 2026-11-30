@@ -1,9 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
+  ExternalLink,
   MapPin,
   MessageCircle,
+  MessageSquareQuote,
   Phone,
   Send,
   Ticket,
@@ -36,6 +39,8 @@ export function ChatDrawer() {
   const closeChat = useAppStore((s) => s.closeChat);
   const visitorIdentity = useAppStore((s) => s.visitorIdentity);
   const setVisitorIdentity = useAppStore((s) => s.setVisitorIdentity);
+  const [promptsExpanded, setPromptsExpanded] = useState(true);
+  const hasStoredUser = visitorIdentity.name.trim().length > 0;
 
   const { data: business } = useBusinessById(chatTarget?.businessId);
   const { data: offers = [] } = useBusinessOffers(chatTarget?.businessId);
@@ -131,14 +136,20 @@ export function ChatDrawer() {
         className="flex h-full w-full max-w-md flex-col border-l-2 border-border bg-card shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Cabecera del chat */}
-        <div className="flex items-start justify-between gap-3 border-b-2 border-border bg-asphalt p-4 text-asphalt-foreground">
-          <div className="min-w-0">
+        {/* Cabecera del chat (al dar click envía a la publicación) */}
+        <div className="flex items-start justify-between gap-2 border-b-2 border-border bg-asphalt p-4 text-asphalt-foreground">
+          <Link
+            to={`/comercio/${business.slug}`}
+            onClick={closeChat}
+            className="group min-w-0 flex-1 rounded-lg transition-colors hover:text-primary"
+            title="Ver publicación del comercio"
+          >
             <div className="flex items-center gap-2">
               <MessageCircle className="h-4 w-4 shrink-0 text-success" />
-              <h2 className="truncate font-display text-xl font-black uppercase">
+              <h2 className="truncate font-display text-xl font-black uppercase group-hover:underline">
                 {business.name}
               </h2>
+              <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-70 group-hover:opacity-100" />
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-asphalt-foreground/80">
               <span className="inline-flex items-center gap-1">
@@ -150,16 +161,31 @@ export function ChatDrawer() {
                 {openNow ? '• Abierto ahorita' : 'Cerrado (te responden al abrir)'}
               </span>
             </div>
-          </div>
+          </Link>
 
-          <button
-            type="button"
-            onClick={closeChat}
-            aria-label="Cerrar chat"
-            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-asphalt-foreground/25 text-asphalt-foreground hover:bg-primary"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {!promptsExpanded && (
+              <button
+                type="button"
+                onClick={() => setPromptsExpanded(true)}
+                aria-label="Mostrar preguntas predefinidas"
+                title="Mostrar preguntas predefinidas"
+                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-primary/50 bg-primary/20 px-2 text-[11px] font-bold text-primary hover:bg-primary hover:text-primary-foreground"
+              >
+                <MessageSquareQuote className="h-3.5 w-3.5" />
+                <span className="hidden xs:inline">Preguntas</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={closeChat}
+              aria-label="Cerrar chat"
+              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-asphalt-foreground/25 text-asphalt-foreground hover:bg-primary"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         {/* Contexto de oferta si viene de una promo */}
@@ -236,21 +262,34 @@ export function ChatDrawer() {
 
         {/* Preguntas predefinidas en filas (estilo Facebook Chat) + Puente WhatsApp */}
         <div className="space-y-2 border-t border-border-subtle bg-card px-4 pt-2.5">
-          <div className="flex flex-col gap-1.5">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-              Preguntas sugeridas:
-            </span>
-            {QUICK_PROMPTS.map((q) => (
-              <button
-                key={q}
-                type="button"
-                onClick={() => setValue('body', q, { shouldValidate: true })}
-                className="w-full cursor-pointer rounded-xl border border-border-subtle bg-muted/70 px-3 py-2 text-left text-xs font-semibold text-foreground transition-colors hover:border-primary hover:bg-muted"
-              >
-                {q}
-              </button>
-            ))}
-          </div>
+          {promptsExpanded && (
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Preguntas sugeridas:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPromptsExpanded(false)}
+                  aria-label="Minimizar preguntas predefinidas"
+                  title="Minimizar preguntas predefinidas"
+                  className="cursor-pointer rounded-md p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              {QUICK_PROMPTS.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => setValue('body', q, { shouldValidate: true })}
+                  className="w-full cursor-pointer rounded-xl border border-border-subtle bg-muted/70 px-3 py-2 text-left text-xs font-semibold text-foreground transition-colors hover:border-primary hover:bg-muted"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          )}
 
           <button
             type="button"
@@ -268,29 +307,31 @@ export function ChatDrawer() {
           className="space-y-2 border-t border-border-subtle bg-card p-4"
           noValidate
         >
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <input
-                {...register('visitor_name')}
-                placeholder="Tu nombre *"
-                aria-label="Tu nombre"
-                className="h-9 w-full rounded-xl border border-border bg-background-elevated px-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
-              />
-              {errors.visitor_name && (
-                <p className="mt-0.5 text-[10px] font-bold text-accent-flash">
-                  {errors.visitor_name.message}
-                </p>
-              )}
+          {!hasStoredUser && (
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <input
+                  {...register('visitor_name')}
+                  placeholder="Tu nombre *"
+                  aria-label="Tu nombre"
+                  className="h-9 w-full rounded-xl border border-border bg-background-elevated px-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                />
+                {errors.visitor_name && (
+                  <p className="mt-0.5 text-[10px] font-bold text-accent-flash">
+                    {errors.visitor_name.message}
+                  </p>
+                )}
+              </div>
+              <div>
+                <input
+                  {...register('visitor_phone')}
+                  placeholder="Tu WhatsApp (opcional)"
+                  aria-label="Tu WhatsApp opcional"
+                  className="h-9 w-full rounded-xl border border-border-subtle bg-background-elevated px-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
             </div>
-            <div>
-              <input
-                {...register('visitor_phone')}
-                placeholder="Tu WhatsApp (opcional)"
-                aria-label="Tu WhatsApp opcional"
-                className="h-9 w-full rounded-xl border border-border-subtle bg-background-elevated px-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
-              />
-            </div>
-          </div>
+          )}
 
           <div className="flex items-center gap-2">
             <input

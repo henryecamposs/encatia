@@ -1,0 +1,23 @@
+<svg viewBox="0 0 320 170" fill="none" xmlns="http://www.w3.org/2000/svg" class="logo-svg" role="img" aria-label="enMaiquetia — Directorio local de MAIQUETIA">
+  <defs>
+    <filter id="rough-maiquetia-svg-d" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.065" numOctaves="2" seed="7" result="noise" />
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </defs>
+  
+    <g stroke="#505967" stroke-linecap="round" filter="url(#rough-maiquetia-svg-d)" opacity="0.88">
+      <path d="M 160 24 A 62 62 0 0 1 218 70" stroke-width="4.0" stroke-dasharray="70 8 18 5" />
+      <path d="M 220 100 A 62 62 0 0 1 176 146" stroke-width="3.8" stroke-dasharray="46 7 24 6" />
+      <path d="M 144 146 A 62 62 0 0 1 100 100" stroke-width="4.0" stroke-dasharray="50 6 16 4" />
+      <path d="M 102 69 A 62 62 0 0 1 148 25" stroke-width="4.2" stroke-dasharray="56 5 15 5" />
+      <line x1="160" y1="7" x2="160" y2="36" stroke-width="4.6" />
+      <line x1="160" y1="134" x2="160" y2="163" stroke-width="4.6" />
+      <line x1="76" y1="85" x2="107" y2="85" stroke-width="4.2" />
+      <line x1="213" y1="85" x2="244" y2="85" stroke-width="4.2" />
+    </g>
+  
+  <text x="160" y="110" text-anchor="middle" fill="#FFFFFF" style="font-family: 'Barlow Condensed', Impact, sans-serif; font-weight: 900; font-size: 66px; letter-spacing: -1.2px; text-transform: uppercase;">MAIQUETIA</text>
+  <text x="108" y="119" transform="rotate(-9 108 119)" fill="#121417" stroke="#121417" stroke-width="8.5" stroke-linejoin="round" style="font-family: 'Caveat', cursive; font-weight: 700; font-size: 60px;">en</text>
+  <text x="108" y="119" transform="rotate(-9 108 119)" fill="#FF5C33" style="font-family: 'Caveat', cursive; font-weight: 700; font-size: 60px;">en</text>
+</svg>

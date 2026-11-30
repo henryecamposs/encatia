@@ -24,15 +24,27 @@ export interface MerchantSession {
   phone: string;
 }
 
+export interface AppNotification {
+  id: string;
+  title: string;
+  body: string;
+  createdAt: string;
+  read: boolean;
+  linkTo?: string;
+  chatTarget?: ChatTarget;
+}
+
 interface AppState {
   theme: ThemeMode;
   demoRole: UserRole;
   adminAuthenticated: boolean;
   merchantSession: MerchantSession | null;
   chatTarget: ChatTarget | null;
+  myMessagesOpen: boolean;
   aiposModalOpen: boolean;
   aiposPreselectedBusinessId: string | null;
   filters: DirectoryFilters;
+  notifications: AppNotification[];
   visitorIdentity: {
     token: string;
     name: string;
@@ -45,16 +57,41 @@ interface AppState {
   setMerchantSession: (session: MerchantSession | null) => void;
   openChat: (target: ChatTarget) => void;
   closeChat: () => void;
+  openMyMessages: () => void;
+  closeMyMessages: () => void;
   openAiposModal: (businessId?: string | null) => void;
   closeAiposModal: () => void;
   setFilter: <K extends keyof DirectoryFilters>(key: K, value: DirectoryFilters[K]) => void;
   resetFilters: () => void;
   setVisitorIdentity: (name: string, phone: string) => void;
+  addNotification: (n: Omit<AppNotification, 'id' | 'createdAt' | 'read'>) => void;
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: () => void;
 }
 
 const THEME_STORAGE_KEY = 'encatia_theme_v1';
 const VISITOR_STORAGE_KEY = 'encatia_visitor_v1';
 const MERCHANT_SESSION_KEY = 'encatia_merchant_session_v1';
+const NOTIFICATIONS_STORAGE_KEY = 'encatia_notifications_v1';
+
+const DEFAULT_NOTIFICATIONS: AppNotification[] = [
+  {
+    id: 'notif-welcome-1',
+    title: 'Ofertas Calientes en Catia',
+    body: '2x1 en Barbería El Bulevar y -30% Flash en TecnoCatia Express. ¡Saca tu código hoy!',
+    createdAt: new Date().toISOString(),
+    read: false,
+    linkTo: '/',
+  },
+  {
+    id: 'notif-welcome-2',
+    title: '¿Tienes taller o comercio en Catia?',
+    body: 'Publica tu vitrina gratis y recibe chats directos sin llenar inventario.',
+    createdAt: new Date().toISOString(),
+    read: false,
+    linkTo: '/publicar',
+  },
+];
 
 const DEFAULT_FILTERS: DirectoryFilters = {
   query: '',
@@ -126,15 +163,29 @@ function readInitialMerchantSession(): MerchantSession | null {
   }
 }
 
+function readInitialNotifications(): AppNotification[] {
+  if (typeof window === 'undefined') return DEFAULT_NOTIFICATIONS;
+  try {
+    const raw = window.localStorage.getItem(NOTIFICATIONS_STORAGE_KEY);
+    if (!raw) return DEFAULT_NOTIFICATIONS;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as AppNotification[]) : DEFAULT_NOTIFICATIONS;
+  } catch {
+    return DEFAULT_NOTIFICATIONS;
+  }
+}
+
 export const useAppStore = create<AppState>((set, get) => ({
   theme: readInitialTheme(),
   demoRole: 'visitor',
   adminAuthenticated: false,
   merchantSession: readInitialMerchantSession(),
   chatTarget: null,
+  myMessagesOpen: false,
   aiposModalOpen: false,
   aiposPreselectedBusinessId: null,
   filters: { ...DEFAULT_FILTERS },
+  notifications: readInitialNotifications(),
   visitorIdentity: readInitialVisitor(),
 
   setTheme: (theme) => {
@@ -165,8 +216,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ merchantSession });
   },
 
-  openChat: (chatTarget) => set({ chatTarget }),
+  openChat: (chatTarget) => set({ chatTarget, myMessagesOpen: false }),
   closeChat: () => set({ chatTarget: null }),
+
+  openMyMessages: () => set({ myMessagesOpen: true }),
+  closeMyMessages: () => set({ myMessagesOpen: false }),
 
   openAiposModal: (businessId = null) =>
     set({ aiposModalOpen: true, aiposPreselectedBusinessId: businessId }),
@@ -192,5 +246,35 @@ export const useAppStore = create<AppState>((set, get) => ({
       window.localStorage.setItem(VISITOR_STORAGE_KEY, JSON.stringify(updated));
     }
     set({ visitorIdentity: updated });
+  },
+
+  addNotification: (n) => {
+    const next: AppNotification = {
+      ...n,
+      id: `notif-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+      createdAt: new Date().toISOString(),
+      read: false,
+    };
+    const updated = [next, ...get().notifications].slice(0, 20);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(updated));
+    }
+    set({ notifications: updated });
+  },
+
+  markNotificationRead: (id) => {
+    const updated = get().notifications.map((n) => (n.id === id ? { ...n, read: true } : n));
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(updated));
+    }
+    set({ notifications: updated });
+  },
+
+  markAllNotificationsRead: () => {
+    const updated = get().notifications.map((n) => ({ ...n, read: true }));
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(updated));
+    }
+    set({ notifications: updated });
   },
 }));

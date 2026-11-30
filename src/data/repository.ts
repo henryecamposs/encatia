@@ -92,6 +92,7 @@ export interface EnCatiaRepository {
 
   // Chat híbrido
   listConversations(businessId: string): Promise<ChatConversation[]>;
+  listVisitorConversations(visitorToken: string): Promise<ChatConversation[]>;
   getVisitorConversation(
     businessId: string,
     visitorToken: string,

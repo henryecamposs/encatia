@@ -264,6 +264,16 @@ export class SupabaseRepository implements EnCatiaRepository {
     return (data ?? []) as ChatConversation[];
   }
 
+  async listVisitorConversations(visitorToken: string): Promise<ChatConversation[]> {
+    const { data, error } = await this.client
+      .from('chat_conversations')
+      .select('*')
+      .eq('visitor_token', visitorToken)
+      .order('last_message_at', { ascending: false });
+    if (error) throw new Error(error.message);
+    return (data ?? []) as ChatConversation[];
+  }
+
   async getVisitorConversation(
     businessId: string,
     visitorToken: string,

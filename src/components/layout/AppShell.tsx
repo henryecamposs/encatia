@@ -1,9 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
+  Bell,
+  CheckCheck,
   Compass,
   MapPin,
   Menu,
+  MessageSquare,
   Moon,
   PlusCircle,
   RotateCcw,
@@ -15,13 +18,14 @@ import {
 } from 'lucide-react';
 import { CATIA_SECTORS } from '@/domain/constants';
 import type { CatiaSector } from '@/domain/types';
-import { getRepository } from '@/data/queries';
+import { getRepository, useVisitorConversations } from '@/data/queries';
 import { useAppStore } from '@/store/useAppStore';
 import { EnCatiaLogo } from '@/components/brand/EnCatiaLogo';
 import { Button } from '@/components/ui/Button';
 import { AiposFooterBanner } from './AiposFooterBanner';
 import { AiposLeadModal } from './AiposLeadModal';
 import { ChatDrawer } from '@/features/chat/ChatDrawer';
+import { MyMessagesDrawer } from '@/features/chat/MyMessagesDrawer';
 import { useQueryClient } from '@tanstack/react-query';
 
 interface AppShellProps {
@@ -30,6 +34,7 @@ interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -37,8 +42,16 @@ export function AppShell({ children }: AppShellProps) {
   const toggleTheme = useAppStore((s) => s.toggleTheme);
   const filters = useAppStore((s) => s.filters);
   const setFilter = useAppStore((s) => s.setFilter);
+  const notifications = useAppStore((s) => s.notifications);
+  const markNotificationRead = useAppStore((s) => s.markNotificationRead);
+  const markAllNotificationsRead = useAppStore((s) => s.markAllNotificationsRead);
+  const openMyMessages = useAppStore((s) => s.openMyMessages);
+  const openChat = useAppStore((s) => s.openChat);
+  const visitorIdentity = useAppStore((s) => s.visitorIdentity);
+  const { data: visitorConversations = [] } = useVisitorConversations(visitorIdentity.token);
   const repo = getRepository();
   const isHome = location.pathname === '/';
+  const unreadNotifCount = notifications.filter((n) => !n.read).length;
 
   const handleResetDemo = async () => {
     if (repo.resetDemoData) {
@@ -49,8 +62,8 @@ export function AppShell({ children }: AppShellProps) {
 
   return (
     <div className="flex min-h-screen flex-col">
-      {/* Cinta superior informativa de Modo Semilla Demo */}
-      {repo.mode === 'demo' && (
+      {/* Cinta superior informativa de Modo Semilla Demo (solo visible en desarrollo local) */}
+      {import.meta.env.DEV && repo.mode === 'demo' && (
         <div className="border-b border-border bg-asphalt px-3 py-1.5 text-[11px] text-asphalt-foreground">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -101,12 +114,33 @@ export function AppShell({ children }: AppShellProps) {
 
               <button
                 type="button"
-                onClick={() => setMenuOpen(!menuOpen)}
+                onClick={() => {
+                  setNotifOpen(false);
+                  setMenuOpen(!menuOpen);
+                }}
                 aria-label="Abrir menú de tres líneas"
                 aria-expanded={menuOpen}
                 className="urban-btn inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-muted text-foreground"
               >
                 {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setNotifOpen(!notifOpen);
+                }}
+                aria-label="Notificaciones"
+                aria-expanded={notifOpen}
+                className="urban-btn relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-muted text-foreground"
+              >
+                <Bell className="h-4.5 w-4.5" />
+                {unreadNotifCount > 0 && (
+                  <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-flash px-1 font-mono text-[10px] font-black text-white">
+                    {unreadNotifCount}
+                  </span>
+                )}
               </button>
             </div>
           </div>
@@ -148,7 +182,7 @@ export function AppShell({ children }: AppShellProps) {
             </div>
           </div>
 
-          {/* Controles en desktop: Publicar + Menú de 3 líneas */}
+          {/* Controles en desktop: Publicar + Menú de 3 líneas + Notificaciones */}
           <div className="hidden items-center gap-2 sm:flex">
             <Link to="/publicar">
               <Button variant="primary" size="md" className="h-10 px-3.5 text-xs sm:text-sm">
@@ -159,12 +193,33 @@ export function AppShell({ children }: AppShellProps) {
 
             <button
               type="button"
-              onClick={() => setMenuOpen(!menuOpen)}
+              onClick={() => {
+                setNotifOpen(false);
+                setMenuOpen(!menuOpen);
+              }}
               aria-label="Abrir menú de navegación y opciones"
               aria-expanded={menuOpen}
               className="urban-btn inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-muted text-foreground hover:border-primary"
             >
               {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                setNotifOpen(!notifOpen);
+              }}
+              aria-label="Notificaciones"
+              aria-expanded={notifOpen}
+              className="urban-btn relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-muted text-foreground hover:border-primary"
+            >
+              <Bell className="h-5 w-5" />
+              {unreadNotifCount > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-flash px-1 font-mono text-[10px] font-black text-white">
+                  {unreadNotifCount}
+                </span>
+              )}
             </button>
           </div>
         </div>
@@ -273,6 +328,31 @@ export function AppShell({ children }: AppShellProps) {
                     </Link>
                   );
                 })}
+
+                {/* Mis Mensajes en el desplegable */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    openMyMessages();
+                  }}
+                  className="flex w-full cursor-pointer items-start justify-between gap-3 rounded-xl p-2.5 text-left text-xs font-bold text-foreground transition-all hover:bg-muted"
+                >
+                  <div className="flex items-start gap-3">
+                    <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    <div>
+                      <div className="font-extrabold">Mis Mensajes</div>
+                      <div className="text-[10px] font-normal text-muted-foreground">
+                        Retoma tus chats con locales de Catia
+                      </div>
+                    </div>
+                  </div>
+                  {visitorConversations.length > 0 && (
+                    <span className="rounded-full bg-primary px-2 py-0.5 font-mono text-[10px] font-black text-primary-foreground">
+                      {visitorConversations.length}
+                    </span>
+                  )}
+                </button>
               </nav>
 
               {/* Opción de reiniciar datos si está en demo */}
@@ -294,12 +374,92 @@ export function AppShell({ children }: AppShellProps) {
             </div>
           </div>
         )}
+
+        {/* Desplegable de Notificaciones */}
+        {notifOpen && (
+          <div
+            className="fixed inset-0 z-50 bg-asphalt/50 backdrop-blur-xs sm:absolute sm:inset-auto sm:top-full sm:right-4 sm:w-88 sm:bg-transparent"
+            onClick={() => setNotifOpen(false)}
+          >
+            <div
+              className="absolute top-16 right-4 left-4 z-50 rounded-2xl border-2 border-border bg-card p-3 shadow-2xl sm:static sm:w-88"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-border-subtle pb-2.5">
+                <div className="flex items-center gap-2">
+                  <Bell className="h-4 w-4 text-primary" />
+                  <span className="text-xs font-black uppercase tracking-wider text-foreground">
+                    Notificaciones
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {unreadNotifCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={markAllNotificationsRead}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold text-primary hover:bg-muted"
+                    >
+                      <CheckCheck className="h-3 w-3" />
+                      Marcar leídas
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setNotifOpen(false)}
+                    className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground sm:hidden"
+                    aria-label="Cerrar notificaciones"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-2.5 max-h-80 space-y-2 overflow-y-auto pr-0.5">
+                {notifications.length === 0 ? (
+                  <p className="py-6 text-center text-xs text-muted-foreground">
+                    No tienes notificaciones nuevas.
+                  </p>
+                ) : (
+                  notifications.map((n) => (
+                    <button
+                      key={n.id}
+                      type="button"
+                      onClick={() => {
+                        markNotificationRead(n.id);
+                        setNotifOpen(false);
+                        if (n.chatTarget) {
+                          openChat(n.chatTarget);
+                        } else if (n.linkTo) {
+                          navigate(n.linkTo);
+                        }
+                      }}
+                      className={`w-full cursor-pointer rounded-xl border p-2.5 text-left transition-colors ${
+                        n.read
+                          ? 'border-border-subtle bg-background-elevated/50 opacity-80 hover:bg-muted'
+                          : 'border-primary/40 bg-primary/5 hover:bg-primary/10'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-xs font-extrabold text-foreground">{n.title}</span>
+                        {!n.read && (
+                          <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-accent-flash" />
+                        )}
+                      </div>
+                      <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{n.body}</p>
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
 
       <AiposFooterBanner />
       <ChatDrawer />
+      <MyMessagesDrawer />
       <AiposLeadModal />
     </div>
   );

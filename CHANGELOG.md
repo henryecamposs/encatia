@@ -2,6 +2,22 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.5.0] - 2026-11-29 (`America/Caracas`, `UTC-4`)
+
+### Added
+- **Campana de Notificaciones en Navbar (`AppShell.tsx`, `useAppStore.ts`):**
+  - Nuevo botón de notificaciones junto al menú de 3 líneas (móvil y escritorio) con contador de no leídas y panel desplegable interactivo.
+- **Mis Mensajes en el Menú Desplegable (`MyMessagesDrawer.tsx`, `AppShell.tsx`):**
+  - Nueva opción *Mis Mensajes* dentro del menú `MENÚ ENCATIA` con contador de conversaciones activas para retomar cualquier chat directo con locales de Catia.
+  - Nuevo método `listVisitorConversations` en `EnCatiaRepository`, `DemoLocalRepository` y `SupabaseRepository`.
+
+### Changed
+- **Mejoras de UX en el Chat Directo (`ChatDrawer.tsx`):**
+  - **Cabecera clicable:** Hacer clic en el header del chat (nombre/descripción del local) navega directamente a la publicación del comercio (`/comercio/:slug`).
+  - **Preguntas predefinidas minimizables:** Botón `X` para contraer las preguntas sugeridas y botón/icono contraído en el header del chat para volver a expandirlas.
+  - **Datos de usuario persistentes:** Los campos `Tu nombre *` y `Tu WhatsApp (opcional)` solo se muestran si el usuario no ha registrado sus datos; una vez guardados en `localStorage`, quedan ocultos para dar mayor espacio al chat.
+- **Cinta Superior de Modo Semilla:** Restringida exclusivamente a entorno de desarrollo local (`import.meta.env.DEV`) para mantener limpio el encabezado en producción (`encatia.dpana.com.ve`).
+
 ## [0.4.0] - 2026-11-29 (`America/Caracas`, `UTC-4`)
 
 ### Added

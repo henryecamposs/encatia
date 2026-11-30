@@ -315,6 +315,13 @@ export class DemoLocalRepository implements EnCatiaRepository {
       .sort((a, b) => Date.parse(b.last_message_at) - Date.parse(a.last_message_at));
   }
 
+  async listVisitorConversations(visitorToken: string): Promise<ChatConversation[]> {
+    const db = this.load();
+    return db.conversations
+      .filter((c) => c.visitor_token === visitorToken)
+      .sort((a, b) => Date.parse(b.last_message_at) - Date.parse(a.last_message_at));
+  }
+
   async getVisitorConversation(
     businessId: string,
     visitorToken: string,

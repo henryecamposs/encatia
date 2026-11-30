@@ -1,0 +1,23 @@
+<svg viewBox="0 0 290 170" fill="none" xmlns="http://www.w3.org/2000/svg" class="logo-svg" role="img" aria-label="enElValle — Directorio local de EL VALLE">
+  <defs>
+    <filter id="rough-elvalle-svg-d" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.065" numOctaves="2" seed="7" result="noise" />
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </defs>
+  
+    <g stroke="#505967" stroke-linecap="round" filter="url(#rough-elvalle-svg-d)" opacity="0.88">
+      <path d="M 145 24 A 62 62 0 0 1 203 70" stroke-width="4.0" stroke-dasharray="70 8 18 5" />
+      <path d="M 205 100 A 62 62 0 0 1 161 146" stroke-width="3.8" stroke-dasharray="46 7 24 6" />
+      <path d="M 129 146 A 62 62 0 0 1 85 100" stroke-width="4.0" stroke-dasharray="50 6 16 4" />
+      <path d="M 87 69 A 62 62 0 0 1 133 25" stroke-width="4.2" stroke-dasharray="56 5 15 5" />
+      <line x1="145" y1="7" x2="145" y2="36" stroke-width="4.6" />
+      <line x1="145" y1="134" x2="145" y2="163" stroke-width="4.6" />
+      <line x1="61" y1="85" x2="92" y2="85" stroke-width="4.2" />
+      <line x1="198" y1="85" x2="229" y2="85" stroke-width="4.2" />
+    </g>
+  
+  <text x="145" y="110" text-anchor="middle" fill="#FFFFFF" style="font-family: 'Barlow Condensed', Impact, sans-serif; font-weight: 900; font-size: 68px; letter-spacing: -1.0px; text-transform: uppercase;">EL VALLE</text>
+  <text x="93" y="119" transform="rotate(-9 93 119)" fill="#121417" stroke="#121417" stroke-width="8.5" stroke-linejoin="round" style="font-family: 'Caveat', cursive; font-weight: 700; font-size: 60px;">en</text>
+  <text x="93" y="119" transform="rotate(-9 93 119)" fill="#FF5C33" style="font-family: 'Caveat', cursive; font-weight: 700; font-size: 60px;">en</text>
+</svg>
