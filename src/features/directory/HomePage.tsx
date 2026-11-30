@@ -78,71 +78,14 @@ export function HomePage() {
 
   return (
     <div className="w-full max-w-full min-w-0 space-y-8">
-      {/* Sección 1: OFERTAS CALIENTES HOY (Prioridad Boost > VIP > Comercio > Free) */}
-      <section aria-labelledby="offers-heading" className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-2">
-              <h1
-                id="offers-heading"
-                className="font-display text-3xl font-black tracking-tight text-foreground uppercase sm:text-4xl"
-              >
-                Ofertas Calientes Hoy
-              </h1>
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border-2 border-border bg-accent-flash text-accent-flash-foreground">
-                <Flame className="h-5 w-5" />
-              </span>
-            </div>
-            <p className="text-xs font-medium text-muted-foreground sm:text-sm">
-              Promociones reales en Catia ordenadas por prioridad VIP y Flash · Saca tu código o chatea directo.
-            </p>
-          </div>
-
-          {filters.sector !== 'all' && (
-            <span className="rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-bold text-foreground">
-              Zona: {getSectorLabel(filters.sector)}
-            </span>
-          )}
-        </div>
-
-        {loadingOffers ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3].map((n) => (
-              <div
-                key={n}
-                className="urban-card h-72 animate-pulse rounded-2xl bg-card/70"
-              />
-            ))}
-          </div>
-        ) : filteredOffers.length === 0 ? (
-          <div className="urban-card-sm rounded-2xl p-5 text-center text-sm text-muted-foreground">
-            No hay ofertas activas con los filtros actuales.{' '}
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="cursor-pointer font-bold text-primary underline"
-              >
-                Ver todas las ofertas de Catia
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredOffers.slice(0, 6).map((offer) => (
-              <OfferCard key={offer.id} offer={offer} />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Barra de Categorías + Filtros Prácticos de Venezuela */}
-      <section aria-label="Filtros por categoría y pagos" className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Sección 1: Barra de Categorías en Carrusel Móvil + Filtros Rápidos */}
+      <section aria-label="Filtros por categoría y pagos" className="w-full max-w-full min-w-0 space-y-3">
+        {/* Carrusel horizontal de Categorías en móvil / Flex-wrap en escritorio */}
+        <div className="no-scrollbar flex w-full max-w-full min-w-0 items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap">
           <button
             type="button"
             onClick={() => setFilter('category', 'all')}
-            className={`urban-btn h-10 cursor-pointer rounded-full px-4 text-xs font-extrabold transition-colors ${
+            className={`urban-btn h-10 shrink-0 cursor-pointer rounded-full px-4 text-xs font-extrabold transition-colors ${
               filters.category === 'all'
                 ? 'bg-asphalt text-asphalt-foreground'
                 : 'bg-card text-foreground hover:bg-muted'
@@ -159,7 +102,7 @@ export function HomePage() {
                 key={cat.value}
                 type="button"
                 onClick={() => setFilter('category', cat.value)}
-                className={`urban-btn h-10 cursor-pointer rounded-full px-4 text-xs font-bold transition-colors ${
+                className={`urban-btn h-10 shrink-0 cursor-pointer rounded-full px-4 text-xs font-bold transition-colors ${
                   active
                     ? 'bg-primary text-primary-foreground'
                     : 'bg-card text-foreground hover:bg-muted'
@@ -264,7 +207,65 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Sección 2: COMERCIOS Y TALLERES VERIFICADOS */}
+      {/* Sección 2: OFERTAS CALIENTES HOY (Prioridad Boost > VIP > Comercio > Free) */}
+      <section aria-labelledby="offers-heading" className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <div className="flex items-center gap-2">
+              <h2
+                id="offers-heading"
+                className="font-display text-3xl font-black tracking-tight text-foreground uppercase sm:text-4xl"
+              >
+                Ofertas Calientes Hoy
+              </h2>
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border-2 border-border bg-accent-flash text-accent-flash-foreground">
+                <Flame className="h-5 w-5" />
+              </span>
+            </div>
+            <p className="text-xs font-medium text-muted-foreground sm:text-sm">
+              Promociones reales en Catia ordenadas por prioridad VIP y Flash · Saca tu código o chatea directo.
+            </p>
+          </div>
+
+          {filters.sector !== 'all' && (
+            <span className="rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-bold text-foreground">
+              Zona: {getSectorLabel(filters.sector)}
+            </span>
+          )}
+        </div>
+
+        {loadingOffers ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3].map((n) => (
+              <div
+                key={n}
+                className="urban-card h-72 animate-pulse rounded-2xl bg-card/70"
+              />
+            ))}
+          </div>
+        ) : filteredOffers.length === 0 ? (
+          <div className="urban-card-sm rounded-2xl p-5 text-center text-sm text-muted-foreground">
+            No hay ofertas activas con los filtros actuales.{' '}
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="cursor-pointer font-bold text-primary underline"
+              >
+                Ver todas las ofertas de Catia
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredOffers.slice(0, 6).map((offer) => (
+              <OfferCard key={offer.id} offer={offer} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Sección 3: COMERCIOS Y TALLERES VERIFICADOS */}
       <section aria-labelledby="businesses-heading" className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>

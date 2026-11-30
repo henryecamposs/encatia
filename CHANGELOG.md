@@ -2,6 +2,15 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.5.4] - 2026-11-30 (`America/Caracas`, `UTC-4`)
+
+### Changed
+- **Reordenamiento de Filtros debajo del Header (`HomePage.tsx`):**
+  - Se trasladó la sección completa de filtros (Carrusel de Categorías y Filtros Rápidos) directamente debajo del header del portal público para acceso inmediato al entrar al sitio.
+  - **Carrusel de Categorías en Móvil:** Las categorías ya no se apilan en 3 filas verticales desordenadas; ahora se despliegan en un carrusel horizontal con desplazamiento táctil fluido (`overflow-x-auto no-scrollbar`), manteniendo botones legibles con `shrink-0`.
+  - **Contenedor de Filtros Rápidos:** Ubicado justo debajo del carrusel de categorías con las opciones de disponibilidad inmediata, métodos de pago (Cashea, Pago Móvil), delivery y locales verificados.
+  - La sección de *Ofertas Calientes Hoy* y el *Directorio de Comercios y Talleres* se despliegan a continuación, respondiendo de inmediato a los filtros seleccionados.
+
 ## [0.5.3] - 2026-11-29 (`America/Caracas`, `UTC-4`)
 
 ### Fixed
