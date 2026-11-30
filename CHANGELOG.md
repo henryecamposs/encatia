@@ -2,6 +2,13 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.5.1] - 2026-11-29 (`America/Caracas`, `UTC-4`)
+
+### Changed
+- **Enlaces a Publicación y Vitrina en el Chat (`ChatDrawer.tsx`):**
+  - **Título de la Oferta Activa:** Se convirtió en enlace interactivo hacia la publicación del comercio con icono `ExternalLink` (ventana con flecha), subrayado y cambio de color hover.
+  - **Nombre del Comercio en Cabecera:** Enlace directo con icono `ExternalLink` y texto guía `"Ver vitrina"` para enviar al usuario a la vitrina del negocio.
+
 ## [0.5.0] - 2026-11-29 (`America/Caracas`, `UTC-4`)
 
 ### Added

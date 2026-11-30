@@ -136,20 +136,20 @@ export function ChatDrawer() {
         className="flex h-full w-full max-w-md flex-col border-l-2 border-border bg-card shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Cabecera del chat (al dar click envía a la publicación) */}
+        {/* Cabecera del chat (al dar click envía a la vitrina del comercio) */}
         <div className="flex items-start justify-between gap-2 border-b-2 border-border bg-asphalt p-4 text-asphalt-foreground">
           <Link
             to={`/comercio/${business.slug}`}
             onClick={closeChat}
             className="group min-w-0 flex-1 rounded-lg transition-colors hover:text-primary"
-            title="Ver publicación del comercio"
+            title="Ir a la vitrina de este comercio"
           >
             <div className="flex items-center gap-2">
               <MessageCircle className="h-4 w-4 shrink-0 text-success" />
               <h2 className="truncate font-display text-xl font-black uppercase group-hover:underline">
                 {business.name}
               </h2>
-              <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-70 group-hover:opacity-100" />
+              <ExternalLink className="h-4 w-4 shrink-0 text-asphalt-foreground/75 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary" />
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-asphalt-foreground/80">
               <span className="inline-flex items-center gap-1">
@@ -159,6 +159,10 @@ export function ChatDrawer() {
               <span>·</span>
               <span className={openNow ? 'font-bold text-success' : 'text-asphalt-foreground/60'}>
                 {openNow ? '• Abierto ahorita' : 'Cerrado (te responden al abrir)'}
+              </span>
+              <span>·</span>
+              <span className="font-bold text-primary group-hover:underline">
+                Ver vitrina
               </span>
             </div>
           </Link>
@@ -188,18 +192,26 @@ export function ChatDrawer() {
           </div>
         </div>
 
-        {/* Contexto de oferta si viene de una promo */}
+        {/* Contexto de oferta si viene de una promo (enlace a la publicación) */}
         {activeOffer && (
           <div className="flex items-center justify-between gap-2 border-b-2 border-border bg-accent-flash/10 px-4 py-2.5">
-            <div className="min-w-0">
-              <p className="truncate text-xs font-extrabold text-foreground">
-                {activeOffer.title}
-              </p>
+            <Link
+              to={`/comercio/${business.slug}`}
+              onClick={closeChat}
+              className="group min-w-0 flex-1 transition-colors"
+              title="Ver publicación de esta oferta"
+            >
+              <div className="flex items-center gap-1.5">
+                <p className="truncate text-xs font-extrabold text-foreground group-hover:text-primary group-hover:underline">
+                  {activeOffer.title}
+                </p>
+                <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary" />
+              </div>
               <p className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-accent-flash">
                 <Ticket className="h-3 w-3" />
                 Código: {activeOffer.coupon_code}
               </p>
-            </div>
+            </Link>
             <Badge variant="flash" className="shrink-0 text-xs">
               {activeOffer.badge_label}
             </Badge>
