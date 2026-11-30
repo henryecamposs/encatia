@@ -1,4 +1,4 @@
-import { DEFAULT_WEEKLY_SCHEDULE } from '@/domain/constants';
+import { DEFAULT_WEEKLY_SCHEDULE, DEFAULT_ZONES } from '@/domain/constants';
 import { addHoursCaracasIso } from '@/domain/time-caracas';
 import type {
   AiposLead,
@@ -8,10 +8,12 @@ import type {
   MetricEvent,
   Offer,
   WeeklySchedule,
+  ZoneConfig,
 } from '@/domain/types';
 
 export interface DemoStoreSnapshot {
   version: number;
+  zones?: ZoneConfig[];
   businesses: Business[];
   offers: Offer[];
   conversations: ChatConversation[];
@@ -877,7 +879,12 @@ export function createCatiaSeedSnapshot(now: Date = new Date()): DemoStoreSnapsh
 
   return {
     version: DEMO_SCHEMA_VERSION,
-    businesses,
+    zones: DEFAULT_ZONES,
+    businesses: businesses.map((b) => ({
+      ...b,
+      zone_id: b.zone_id ?? 'zone-catia',
+      tags: b.tags ?? [],
+    })),
     offers,
     conversations,
     messages,

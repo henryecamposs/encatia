@@ -6,6 +6,7 @@ import type {
   DayKey,
   PaymentMethod,
   WeeklySchedule,
+  ZoneConfig,
 } from './types';
 
 export const ENCATIA_SALES_WHATSAPP =
@@ -27,6 +28,20 @@ export const CATIA_SECTORS: Array<{ value: CatiaSector; label: string; shortLabe
   { value: 'gramoven', label: 'Gramovén', shortLabel: 'Gramovén' },
   { value: 'gato-negro', label: 'Gato Negro', shortLabel: 'Gato Negro' },
   { value: 'ruperto-lugo', label: 'Ruperto Lugo', shortLabel: 'Ruperto Lugo' },
+  { value: 'otro', label: 'Otro sector (especificar)', shortLabel: 'Otro' },
+];
+
+export const SUGGESTED_BUSINESS_TAGS: string[] = [
+  '24 horas',
+  'Atención inmediata',
+  'Precios al mayor',
+  'Repuestos originales',
+  'Servicio a domicilio',
+  'Garantía escrita',
+  'Escaneo computarizado',
+  'Recién horneado',
+  'Corte clásico / degradado',
+  'Reparación express',
 ];
 
 export const BUSINESS_CATEGORIES: Array<{
@@ -108,6 +123,9 @@ export const BUSINESS_PLANS: Record<
   {
     label: string;
     priceLabel: string;
+    annualPriceLabel: string;
+    monthlyPriceUsd: number;
+    annualPriceUsd: number;
     maxActiveOffers: number;
     priorityBase: number;
     features: string[];
@@ -116,6 +134,9 @@ export const BUSINESS_PLANS: Record<
   free: {
     label: 'Gratis',
     priceLabel: '$0 / mes',
+    annualPriceLabel: '$0 / año',
+    monthlyPriceUsd: 0,
+    annualPriceUsd: 0,
     maxActiveOffers: 1,
     priorityBase: 50,
     features: [
@@ -128,6 +149,9 @@ export const BUSINESS_PLANS: Record<
   comercio: {
     label: 'Comercio',
     priceLabel: '$8 / mes',
+    annualPriceLabel: '$59 / año',
+    monthlyPriceUsd: 8,
+    annualPriceUsd: 59,
     maxActiveOffers: 4,
     priorityBase: 200,
     features: [
@@ -140,6 +164,9 @@ export const BUSINESS_PLANS: Record<
   vip: {
     label: 'VIP',
     priceLabel: '$18 / mes',
+    annualPriceLabel: '$159 / año',
+    monthlyPriceUsd: 18,
+    annualPriceUsd: 159,
     maxActiveOffers: 25,
     priorityBase: 500,
     features: [
@@ -181,11 +208,13 @@ export const AIPOS_LEAD_STATUS_LABELS: Record<AiposLeadStatus, string> = {
   descartado: 'Descartado',
 };
 
-export function getSectorLabel(sector: CatiaSector): string {
+export function getSectorLabel(sector: CatiaSector, customSector?: string): string {
+  if (sector === 'otro' && customSector?.trim()) return customSector.trim();
   return CATIA_SECTORS.find((s) => s.value === sector)?.label ?? sector;
 }
 
-export function getSectorShortLabel(sector: CatiaSector): string {
+export function getSectorShortLabel(sector: CatiaSector, customSector?: string): string {
+  if (sector === 'otro' && customSector?.trim()) return customSector.trim();
   return CATIA_SECTORS.find((s) => s.value === sector)?.shortLabel ?? sector;
 }
 
@@ -207,3 +236,158 @@ export function getCategoryFallbackImage(category: BusinessCategory): string {
 export function getPaymentLabel(method: PaymentMethod): string {
   return PAYMENT_METHODS.find((m) => m.value === method)?.label ?? method;
 }
+
+export const DEFAULT_HUB_PAYMENT_INFO = {
+  holder_name: 'dPana Soft / enCatia Hub',
+  holder_id: 'J-50123456-0',
+  pago_movil_bank: 'Banesco (0134)',
+  pago_movil_phone: '0414-3662876',
+  zelle_email: 'pagos@dpana.com.ve',
+  binance_id: 'dPanaPay-VE',
+};
+
+export const INACTIVE_VENEZUELA_STATES: string[] = [
+  'Miranda',
+  'Carabobo',
+  'Zulia',
+  'Aragua',
+  'Lara',
+  'Bolívar',
+  'Anzoátegui',
+  'Táchira',
+  'Mérida',
+  'Nueva Esparta',
+];
+
+/**
+ * Maestro de Zonas del Hub dPana (Array de sitios web filtrados por dominio).
+ * Catia está activa por defecto; El Valle en espera; Petare/Chacao inactivas; La Guaira activa.
+ */
+export const DEFAULT_ZONES: ZoneConfig[] = [
+  {
+    id: 'zone-catia',
+    slug: 'catia',
+    domain: 'encatia.dpana.com.ve',
+    alt_domains: ['encatia.com', 'www.encatia.com', 'localhost', '127.0.0.1'],
+    name: 'enCatia',
+    short_name: 'Catia',
+    city: 'Caracas',
+    state: 'Distrito Capital',
+    badge_count_label: '+100',
+    status: 'active',
+    is_state_active: true,
+    sectors: CATIA_SECTORS,
+    center_lat: 10.515,
+    center_lng: -66.942,
+    bounds: {
+      north: 10.534,
+      south: 10.494,
+      east: -66.918,
+      west: -66.972,
+    },
+    payment_info: DEFAULT_HUB_PAYMENT_INFO,
+  },
+  {
+    id: 'zone-el-valle',
+    slug: 'el-valle',
+    domain: 'enelvalle.dpana.com.ve',
+    alt_domains: ['enelvalle.com'],
+    name: 'enElValle',
+    short_name: 'El Valle',
+    city: 'Caracas',
+    state: 'Distrito Capital',
+    badge_count_label: '+50',
+    status: 'pending', // En espera
+    is_state_active: true,
+    sectors: [
+      { value: 'los-jardines', label: 'Los Jardines del Valle', shortLabel: 'Los Jardines' },
+      { value: 'coche', label: 'Coche', shortLabel: 'Coche' },
+      { value: 'longaray', label: 'Longaray', shortLabel: 'Longaray' },
+      { value: 'otro', label: 'Otro sector', shortLabel: 'Otro' },
+    ],
+    center_lat: 10.464,
+    center_lng: -66.906,
+    bounds: {
+      north: 10.482,
+      south: 10.442,
+      east: -66.885,
+      west: -66.932,
+    },
+    payment_info: DEFAULT_HUB_PAYMENT_INFO,
+  },
+  {
+    id: 'zone-petare',
+    slug: 'petare',
+    domain: 'enpetare.dpana.com.ve',
+    alt_domains: ['enpetare.com'],
+    name: 'enPetare',
+    short_name: 'Petare',
+    city: 'Caracas',
+    state: 'Distrito Capital',
+    badge_count_label: '+100',
+    status: 'inactive',
+    is_state_active: true,
+    sectors: [{ value: 'otro', label: 'Otro sector', shortLabel: 'Otro' }],
+    center_lat: 10.478,
+    center_lng: -66.809,
+    bounds: {
+      north: 10.495,
+      south: 10.46,
+      east: -66.78,
+      west: -66.835,
+    },
+    payment_info: DEFAULT_HUB_PAYMENT_INFO,
+  },
+  {
+    id: 'zone-chacao',
+    slug: 'chacao',
+    domain: 'enchacao.dpana.com.ve',
+    alt_domains: ['enchacao.com'],
+    name: 'enChacao',
+    short_name: 'Chacao',
+    city: 'Caracas',
+    state: 'Distrito Capital',
+    badge_count_label: '+100',
+    status: 'inactive',
+    is_state_active: true,
+    sectors: [{ value: 'otro', label: 'Otro sector', shortLabel: 'Otro' }],
+    center_lat: 10.496,
+    center_lng: -66.853,
+    bounds: {
+      north: 10.512,
+      south: 10.48,
+      east: -66.835,
+      west: -66.872,
+    },
+    payment_info: DEFAULT_HUB_PAYMENT_INFO,
+  },
+  {
+    id: 'zone-la-guaira',
+    slug: 'la-guaira',
+    domain: 'enlaguaira.dpana.com.ve',
+    alt_domains: ['enlaguaira.com'],
+    name: 'enLaGuaira',
+    short_name: 'La Guaira',
+    city: 'La Guaira',
+    state: 'La Guaira',
+    badge_count_label: '+100',
+    status: 'active',
+    is_state_active: true,
+    sectors: [
+      { value: 'maiquetia', label: 'Maiquetía', shortLabel: 'Maiquetía' },
+      { value: 'catia-la-mar', label: 'Catia La Mar', shortLabel: 'Catia La Mar' },
+      { value: 'macuto', label: 'Macuto', shortLabel: 'Macuto' },
+      { value: 'caraballeda', label: 'Caraballeda', shortLabel: 'Caraballeda' },
+      { value: 'otro', label: 'Otro sector', shortLabel: 'Otro' },
+    ],
+    center_lat: 10.599,
+    center_lng: -66.933,
+    bounds: {
+      north: 10.625,
+      south: 10.575,
+      east: -66.84,
+      west: -67.04,
+    },
+    payment_info: DEFAULT_HUB_PAYMENT_INFO,
+  },
+];

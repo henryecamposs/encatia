@@ -1,8 +1,9 @@
-import { DEFAULT_WEEKLY_SCHEDULE, getCategoryFallbackImage } from '@/domain/constants';
+import { DEFAULT_WEEKLY_SCHEDULE, DEFAULT_ZONES, getCategoryFallbackImage } from '@/domain/constants';
 import {
   createUniqueSlug,
   generateCouponCode,
   generateMerchantPin,
+  isBusinessVisiblePublicly,
   normalizeVenezuelanPhone,
   rankActiveOffers,
 } from '@/domain/offer-ranking';
@@ -17,6 +18,7 @@ import type {
   MetricEventType,
   Offer,
   RankedOffer,
+  ZoneConfig,
 } from '@/domain/types';
 import type {
   CreateAiposLeadInput,
@@ -93,11 +95,50 @@ export class DemoLocalRepository implements EnCatiaRepository {
     }
   }
 
-  async listBusinesses(includeAll = false): Promise<Business[]> {
+  async listZones(): Promise<ZoneConfig[]> {
     const db = this.load();
-    const list = includeAll
+    return db.zones && db.zones.length > 0 ? db.zones : DEFAULT_ZONES;
+  }
+
+  async upsertZone(zone: ZoneConfig): Promise<ZoneConfig> {
+    const db = this.load();
+    const zones = [...(db.zones && db.zones.length > 0 ? db.zones : DEFAULT_ZONES)];
+    const idx = zones.findIndex((z) => z.id === zone.id || z.slug === zone.slug);
+    if (idx === -1) {
+      zones.push(zone);
+    } else {
+      zones[idx] = zone;
+    }
+    db.zones = zones;
+    this.save(db);
+    return zone;
+  }
+
+  async resolveZoneByHost(hostname: string, slugOverride?: string | null): Promise<ZoneConfig> {
+    const zones = await this.listZones();
+    if (slugOverride) {
+      const bySlug = zones.find((z) => z.slug === slugOverride);
+      if (bySlug) return bySlug;
+    }
+    const cleanHost = hostname.toLowerCase().trim();
+    const byDomain = zones.find(
+      (z) =>
+        z.domain.toLowerCase() === cleanHost ||
+        (z.alt_domains ?? []).some((d) => d.toLowerCase() === cleanHost) ||
+        cleanHost.includes(z.slug),
+    );
+    return byDomain ?? zones[0] ?? DEFAULT_ZONES[0]!;
+  }
+
+  async listBusinesses(includeAll = false, zoneId?: string): Promise<Business[]> {
+    const db = this.load();
+    let list = includeAll
       ? db.businesses
-      : db.businesses.filter((b) => b.status === 'active');
+      : db.businesses.filter((b) => isBusinessVisiblePublicly(b));
+
+    if (zoneId) {
+      list = list.filter((b) => (b.zone_id ?? 'zone-catia') === zoneId);
+    }
 
     const planOrder = { vip: 3, comercio: 2, free: 1 };
     return [...list].sort((a, b) => {
@@ -139,15 +180,20 @@ export class DemoLocalRepository implements EnCatiaRepository {
       id,
       slug,
       owner_id: null,
+      zone_id: input.zone_id ?? 'zone-catia',
       name: input.name.trim(),
       tagline: input.tagline.trim(),
       description: input.description?.trim() || input.tagline.trim(),
       category: input.category,
       sector: input.sector,
+      custom_sector: input.custom_sector?.trim() || undefined,
+      tags: input.tags ?? [],
       landmark_reference: input.landmark_reference.trim(),
       maps_url: input.maps_url?.trim() || undefined,
+      latitude: input.latitude,
+      longitude: input.longitude,
       whatsapp_phone: normalizedPhone,
-      merchant_pin: generateMerchantPin(),
+      merchant_pin: input.merchant_pin?.trim() || generateMerchantPin(),
       cover_image_url: coverImage,
       gallery_urls: input.gallery_urls ?? [],
       payment_methods: input.payment_methods,
@@ -155,12 +201,14 @@ export class DemoLocalRepository implements EnCatiaRepository {
       schedule: input.schedule ?? DEFAULT_WEEKLY_SCHEDULE,
       welcome_message: input.welcome_message.trim(),
       plan: input.plan ?? 'free',
+      billing_cycle: input.billing_cycle ?? 'monthly',
+      trial_expires_at: input.trial_expires_at ?? null,
       is_verified: input.is_verified ?? false,
       has_aipos_express: input.has_aipos_express ?? false,
       status: input.status ?? 'active',
       services: (input.services ?? []).map((srv, idx) => ({
         ...srv,
-        id: `srv-${Date.now().toString(36)}-${idx}`,
+        id: srv.id || `srv-${Date.now().toString(36)}-${idx}`,
         business_id: id,
       })),
       created_at: nowIso,

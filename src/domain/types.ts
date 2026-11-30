@@ -10,7 +10,50 @@ export type CatiaSector =
   | 'casalta'
   | 'gramoven'
   | 'gato-negro'
-  | 'ruperto-lugo';
+  | 'ruperto-lugo'
+  | 'otro';
+
+export interface ZoneBounds {
+  north: number;
+  south: number;
+  east: number;
+  west: number;
+}
+
+export interface HubPaymentInfo {
+  holder_name: string;
+  holder_id: string;
+  pago_movil_bank: string;
+  pago_movil_phone: string;
+  zelle_email?: string;
+  binance_id?: string;
+}
+
+export interface ZoneSectorOption {
+  value: string;
+  label: string;
+  shortLabel: string;
+}
+
+export interface ZoneConfig {
+  id: string;
+  slug: string; // ej. 'catia', 'el-valle', 'petare', 'chacao', 'la-guaira'
+  domain: string; // ej. 'encatia.dpana.com.ve'
+  alt_domains?: string[];
+  name: string; // ej. 'enCatia'
+  short_name: string; // ej. 'Catia'
+  city: string; // ej. 'Caracas' | 'La Guaira'
+  state: string; // ej. 'Distrito Capital' | 'La Guaira'
+  logo_url?: string;
+  badge_count_label: string; // ej. '+100'
+  status: 'active' | 'pending' | 'inactive';
+  is_state_active: boolean;
+  sectors: ZoneSectorOption[];
+  center_lat: number;
+  center_lng: number;
+  bounds: ZoneBounds;
+  payment_info: HubPaymentInfo;
+}
 
 export type BusinessCategory =
   | 'talleres'
@@ -52,6 +95,7 @@ export interface BusinessServiceItem {
   title: string;
   description?: string;
   price_label?: string;
+  image_url?: string;
   sort_order: number;
 }
 
@@ -59,13 +103,18 @@ export interface Business {
   id: string;
   slug: string;
   owner_id: string | null;
+  zone_id?: string;
   name: string;
   tagline: string;
   description: string;
   category: BusinessCategory;
   sector: CatiaSector;
+  custom_sector?: string;
+  tags?: string[];
   landmark_reference: string;
   maps_url?: string;
+  latitude?: number;
+  longitude?: number;
   whatsapp_phone: string;
   merchant_pin?: string;
   cover_image_url: string;
@@ -75,6 +124,8 @@ export interface Business {
   schedule: WeeklySchedule;
   welcome_message: string;
   plan: BusinessPlan;
+  billing_cycle?: 'monthly' | 'annual';
+  trial_expires_at?: string | null;
   is_verified: boolean;
   has_aipos_express: boolean;
   status: BusinessStatus;
@@ -113,6 +164,9 @@ export interface RankedOffer extends Offer {
     | 'plan'
     | 'is_verified'
     | 'landmark_reference'
+    | 'zone_id'
+    | 'tags'
+    | 'services'
   >;
   effective_priority: number;
   has_active_boost: boolean;

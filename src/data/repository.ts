@@ -12,17 +12,24 @@ import type {
   Offer,
   OfferModerationStatus,
   RankedOffer,
+  ZoneConfig,
 } from '@/domain/types';
 
 export interface CreateBusinessInput {
+  zone_id?: string;
   name: string;
   tagline: string;
   description: string;
   category: Business['category'];
   sector: Business['sector'];
+  custom_sector?: string;
+  tags?: string[];
   landmark_reference: string;
   maps_url?: string;
+  latitude?: number;
+  longitude?: number;
   whatsapp_phone: string;
+  merchant_pin?: string;
   cover_image_url?: string;
   gallery_urls?: string[];
   payment_methods: Business['payment_methods'];
@@ -30,10 +37,12 @@ export interface CreateBusinessInput {
   schedule?: Business['schedule'];
   welcome_message: string;
   plan?: BusinessPlan;
+  billing_cycle?: 'monthly' | 'annual';
+  trial_expires_at?: string | null;
   is_verified?: boolean;
   has_aipos_express?: boolean;
   status?: BusinessStatus;
-  services?: Array<Omit<BusinessServiceItem, 'id' | 'business_id'>>;
+  services?: Array<Omit<BusinessServiceItem, 'id' | 'business_id'> & { id?: string }>;
 }
 
 export interface UpdateBusinessInput extends Partial<CreateBusinessInput> {
@@ -71,8 +80,13 @@ export interface CreateAiposLeadInput {
 export interface EnCatiaRepository {
   readonly mode: 'demo' | 'supabase';
 
+  // Maestro de Zonas del Hub
+  listZones(): Promise<ZoneConfig[]>;
+  upsertZone(zone: ZoneConfig): Promise<ZoneConfig>;
+  resolveZoneByHost(hostname: string, slugOverride?: string | null): Promise<ZoneConfig>;
+
   // Comercios
-  listBusinesses(includeAll?: boolean): Promise<Business[]>;
+  listBusinesses(includeAll?: boolean, zoneId?: string): Promise<Business[]>;
   getBusinessBySlug(slug: string): Promise<Business | null>;
   getBusinessById(id: string): Promise<Business | null>;
   createBusiness(input: CreateBusinessInput): Promise<Business>;

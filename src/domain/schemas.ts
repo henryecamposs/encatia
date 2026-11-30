@@ -14,6 +14,7 @@ const catiaSectorEnum = z.enum([
   'gramoven',
   'gato-negro',
   'ruperto-lugo',
+  'otro',
 ]);
 
 const businessCategoryEnum = z.enum([
@@ -54,6 +55,8 @@ export const quickFieldBusinessSchema = z.object({
   description: z.string().trim().max(600),
   category: businessCategoryEnum,
   sector: catiaSectorEnum,
+  custom_sector: z.string().trim().max(60).optional().or(z.literal('')),
+  tags: z.array(z.string().trim().min(1).max(32)).max(10).optional(),
   landmark_reference: z
     .string()
     .trim()
@@ -65,13 +68,22 @@ export const quickFieldBusinessSchema = z.object({
     .url('Debe ser un enlace válido de Google Maps')
     .optional()
     .or(z.literal('')),
+  latitude: z.number().optional(),
+  longitude: z.number().optional(),
   whatsapp_phone: venPhoneField,
+  merchant_pin: z
+    .string()
+    .trim()
+    .regex(/^\d{4}$/, 'El PIN debe ser de 4 dígitos')
+    .optional()
+    .or(z.literal('')),
   cover_image_url: z.string().trim().optional().or(z.literal('')),
   payment_methods: z
     .array(paymentMethodEnum)
     .min(1, 'Selecciona al menos un método de pago'),
   has_delivery: z.boolean(),
   plan: businessPlanEnum,
+  billing_cycle: z.enum(['monthly', 'annual']).optional(),
   is_verified: z.boolean(),
   has_aipos_express: z.boolean(),
   welcome_message: z
@@ -88,8 +100,12 @@ export const showcaseBusinessSchema = z.object({
   tagline: z.string().trim().min(4, 'Describe brevemente tu servicio').max(120),
   description: z.string().trim().min(10, 'Cuéntale al vecino qué ofrecen').max(600),
   sector: catiaSectorEnum,
+  custom_sector: z.string().trim().max(60).optional().or(z.literal('')),
+  tags: z.array(z.string().trim().min(1).max(32)).max(10).optional(),
   landmark_reference: z.string().trim().min(6, 'Indica un punto de referencia').max(180),
   maps_url: z.string().trim().url('Enlace inválido').optional().or(z.literal('')),
+  latitude: z.number().optional(),
+  longitude: z.number().optional(),
   whatsapp_phone: venPhoneField,
   cover_image_url: z.string().trim().optional().or(z.literal('')),
   payment_methods: z.array(paymentMethodEnum).min(1, 'Elige al menos un método de pago'),
@@ -103,6 +119,7 @@ export const serviceItemSchema = z.object({
   title: z.string().trim().min(2, 'Nombre del servicio requerido').max(80),
   description: z.string().trim().max(160).optional().or(z.literal('')),
   price_label: z.string().trim().max(32).optional().or(z.literal('')),
+  image_url: z.string().trim().optional().or(z.literal('')),
 });
 
 export type ServiceItemFormValues = z.infer<typeof serviceItemSchema>;

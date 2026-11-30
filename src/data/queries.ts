@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AiposLeadStatus, MetricEventType } from '@/domain/types';
+import type { AiposLeadStatus, MetricEventType, ZoneConfig } from '@/domain/types';
 import { DemoLocalRepository } from './demo-repository';
 import type {
   CreateAiposLeadInput,
@@ -23,7 +23,11 @@ export function getRepository(): EnCatiaRepository {
 }
 
 export const queryKeys = {
-  businesses: (includeAll = false) => ['businesses', includeAll] as const,
+  zones: ['zones'] as const,
+  activeZone: (host: string, slugOverride?: string | null) =>
+    ['zones', 'active', host, slugOverride ?? ''] as const,
+  businesses: (includeAll = false, zoneId?: string) =>
+    ['businesses', includeAll, zoneId ?? 'all'] as const,
   businessBySlug: (slug: string) => ['business', 'slug', slug] as const,
   businessById: (id: string) => ['business', 'id', id] as const,
   rankedOffers: ['offers', 'ranked'] as const,
@@ -38,10 +42,35 @@ export const queryKeys = {
   aiposLeads: ['aipos-leads'] as const,
 };
 
-export function useBusinesses(includeAll = false) {
+export function useZones() {
   return useQuery({
-    queryKey: queryKeys.businesses(includeAll),
-    queryFn: () => getRepository().listBusinesses(includeAll),
+    queryKey: queryKeys.zones,
+    queryFn: () => getRepository().listZones(),
+  });
+}
+
+export function useResolvedZone(slugOverride?: string | null) {
+  const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+  return useQuery({
+    queryKey: queryKeys.activeZone(host, slugOverride),
+    queryFn: () => getRepository().resolveZoneByHost(host, slugOverride),
+  });
+}
+
+export function useUpsertZoneMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (zone: ZoneConfig) => getRepository().upsertZone(zone),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.zones });
+    },
+  });
+}
+
+export function useBusinesses(includeAll = false, zoneId?: string) {
+  return useQuery({
+    queryKey: queryKeys.businesses(includeAll, zoneId),
+    queryFn: () => getRepository().listBusinesses(includeAll, zoneId),
   });
 }
 

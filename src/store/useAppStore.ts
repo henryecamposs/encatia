@@ -50,6 +50,10 @@ interface AppState {
     name: string;
     phone: string;
   };
+  activeZoneSlug: string | null;
+  lastConsultedZoneSlug: string;
+  hideWelcomeSplash: boolean;
+  welcomeSplashOpen: boolean;
   setTheme: (theme: ThemeMode, persist?: boolean) => void;
   toggleTheme: () => void;
   setDemoRole: (role: UserRole) => void;
@@ -67,12 +71,18 @@ interface AppState {
   addNotification: (n: Omit<AppNotification, 'id' | 'createdAt' | 'read'>) => void;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
+  setActiveZoneSlug: (slug: string) => void;
+  setHideWelcomeSplash: (hide: boolean) => void;
+  openWelcomeSplash: () => void;
+  closeWelcomeSplash: () => void;
 }
 
 const THEME_STORAGE_KEY = 'encatia_theme_v1';
 const VISITOR_STORAGE_KEY = 'encatia_visitor_v1';
 const MERCHANT_SESSION_KEY = 'encatia_merchant_session_v1';
 const NOTIFICATIONS_STORAGE_KEY = 'encatia_notifications_v1';
+const LAST_ZONE_STORAGE_KEY = 'encatia_last_zone_v1';
+const HIDE_SPLASH_STORAGE_KEY = 'encatia_hide_splash_v1';
 
 const DEFAULT_NOTIFICATIONS: AppNotification[] = [
   {
@@ -184,6 +194,20 @@ function readInitialNotifications(): AppNotification[] {
   }
 }
 
+function readInitialLastZone(): string {
+  if (typeof window === 'undefined') return 'catia';
+  const params = new URLSearchParams(window.location.search);
+  const fromQuery = params.get('zona');
+  if (fromQuery) return fromQuery;
+  return window.localStorage.getItem(LAST_ZONE_STORAGE_KEY) || 'catia';
+}
+
+function readInitialHideSplash(): boolean {
+  if (typeof window === 'undefined') return true;
+  if (import.meta.env.MODE === 'test') return true;
+  return window.localStorage.getItem(HIDE_SPLASH_STORAGE_KEY) === 'true';
+}
+
 export const useAppStore = create<AppState>((set, get) => ({
   theme: readInitialTheme(),
   demoRole: 'visitor',
@@ -196,6 +220,13 @@ export const useAppStore = create<AppState>((set, get) => ({
   filters: { ...DEFAULT_FILTERS },
   notifications: readInitialNotifications(),
   visitorIdentity: readInitialVisitor(),
+  activeZoneSlug:
+    typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('zona')
+      : null,
+  lastConsultedZoneSlug: readInitialLastZone(),
+  hideWelcomeSplash: readInitialHideSplash(),
+  welcomeSplashOpen: !readInitialHideSplash(),
 
   setTheme: (theme, persist = true) => {
     applyThemeToDom(theme);
@@ -286,6 +317,31 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
     set({ notifications: updated });
   },
+
+  setActiveZoneSlug: (slug) => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(LAST_ZONE_STORAGE_KEY, slug);
+    }
+    set({
+      activeZoneSlug: slug,
+      lastConsultedZoneSlug: slug,
+      welcomeSplashOpen: false,
+    });
+  },
+
+  setHideWelcomeSplash: (hide) => {
+    if (typeof window !== 'undefined') {
+      if (hide) {
+        window.localStorage.setItem(HIDE_SPLASH_STORAGE_KEY, 'true');
+      } else {
+        window.localStorage.removeItem(HIDE_SPLASH_STORAGE_KEY);
+      }
+    }
+    set({ hideWelcomeSplash: hide });
+  },
+
+  openWelcomeSplash: () => set({ welcomeSplashOpen: true }),
+  closeWelcomeSplash: () => set({ welcomeSplashOpen: false }),
 }));
 
 // Escucha reactiva en tiempo real del tema configurado en el navegador o dispositivo

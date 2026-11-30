@@ -1,9 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { DEFAULT_WEEKLY_SCHEDULE, getCategoryFallbackImage } from '@/domain/constants';
+import { DEFAULT_WEEKLY_SCHEDULE, DEFAULT_ZONES, getCategoryFallbackImage } from '@/domain/constants';
 import {
   createUniqueSlug,
   generateCouponCode,
   generateMerchantPin,
+  isBusinessVisiblePublicly,
   normalizeVenezuelanPhone,
   rankActiveOffers,
 } from '@/domain/offer-ranking';
@@ -18,6 +19,7 @@ import type {
   MetricEventType,
   Offer,
   RankedOffer,
+  ZoneConfig,
 } from '@/domain/types';
 import type {
   CreateAiposLeadInput,
@@ -40,19 +42,54 @@ export class SupabaseRepository implements EnCatiaRepository {
     this.client = client;
   }
 
-  async listBusinesses(includeAll = false): Promise<Business[]> {
+  async listZones(): Promise<ZoneConfig[]> {
+    const { data, error } = await this.client.from('zones').select('*');
+    if (error || !data || data.length === 0) {
+      return DEFAULT_ZONES;
+    }
+    return data as ZoneConfig[];
+  }
+
+  async upsertZone(zone: ZoneConfig): Promise<ZoneConfig> {
+    const { data, error } = await this.client
+      .from('zones')
+      .upsert(zone, { onConflict: 'id' })
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return data as ZoneConfig;
+  }
+
+  async resolveZoneByHost(hostname: string, slugOverride?: string | null): Promise<ZoneConfig> {
+    const zones = await this.listZones();
+    if (slugOverride) {
+      const bySlug = zones.find((z) => z.slug === slugOverride);
+      if (bySlug) return bySlug;
+    }
+    const cleanHost = hostname.toLowerCase().trim();
+    const byDomain = zones.find(
+      (z) =>
+        z.domain.toLowerCase() === cleanHost ||
+        (z.alt_domains ?? []).some((d) => d.toLowerCase() === cleanHost) ||
+        cleanHost.includes(z.slug),
+    );
+    return byDomain ?? zones[0] ?? DEFAULT_ZONES[0]!;
+  }
+
+  async listBusinesses(includeAll = false, zoneId?: string): Promise<Business[]> {
     let query = this.client
       .from('businesses')
       .select('*, services:business_services(*)')
       .order('created_at', { ascending: false });
 
-    if (!includeAll) {
-      query = query.eq('status', 'active');
+    if (zoneId) {
+      query = query.eq('zone_id', zoneId);
     }
 
     const { data, error } = await query;
     if (error) throw new Error(error.message);
-    return (data ?? []) as Business[];
+    const all = (data ?? []) as Business[];
+    return includeAll ? all : all.filter((b) => isBusinessVisiblePublicly(b));
   }
 
   async getBusinessBySlug(slug: string): Promise<Business | null> {
@@ -81,19 +118,24 @@ export class SupabaseRepository implements EnCatiaRepository {
     const { data: slugsData } = await this.client.from('businesses').select('slug');
     const existingSlugs = (slugsData ?? []).map((r: { slug: string }) => r.slug);
     const slug = createUniqueSlug(input.name, existingSlugs);
-    const pin = generateMerchantPin();
+    const pin = input.merchant_pin?.trim() || generateMerchantPin();
 
     const { data, error } = await this.client
       .from('businesses')
       .insert({
         slug,
+        zone_id: input.zone_id ?? 'zone-catia',
         name: input.name.trim(),
         tagline: input.tagline.trim(),
         description: input.description?.trim() || input.tagline.trim(),
         category: input.category,
         sector: input.sector,
+        custom_sector: input.custom_sector?.trim() || null,
+        tags: input.tags ?? [],
         landmark_reference: input.landmark_reference.trim(),
         maps_url: input.maps_url?.trim() || null,
+        latitude: input.latitude ?? null,
+        longitude: input.longitude ?? null,
         whatsapp_phone: normalizeVenezuelanPhone(input.whatsapp_phone),
         merchant_pin: pin,
         cover_image_url:
@@ -104,6 +146,8 @@ export class SupabaseRepository implements EnCatiaRepository {
         schedule: input.schedule ?? DEFAULT_WEEKLY_SCHEDULE,
         welcome_message: input.welcome_message.trim(),
         plan: input.plan ?? 'free',
+        billing_cycle: input.billing_cycle ?? 'monthly',
+        trial_expires_at: input.trial_expires_at ?? null,
         is_verified: input.is_verified ?? false,
         has_aipos_express: input.has_aipos_express ?? false,
         status: input.status ?? 'active',

@@ -4,6 +4,7 @@ import {
   Bell,
   CheckCheck,
   Compass,
+  Globe,
   MapPin,
   Menu,
   MessageSquare,
@@ -16,14 +17,15 @@ import {
   Sun,
   X,
 } from 'lucide-react';
-import { CATIA_SECTORS } from '@/domain/constants';
+import { CATIA_SECTORS, DEFAULT_ZONES } from '@/domain/constants';
 import type { CatiaSector } from '@/domain/types';
-import { getRepository, useVisitorConversations } from '@/data/queries';
+import { getRepository, useResolvedZone, useVisitorConversations } from '@/data/queries';
 import { useAppStore } from '@/store/useAppStore';
 import { EnCatiaLogo } from '@/components/brand/EnCatiaLogo';
 import { Button } from '@/components/ui/Button';
 import { AiposFooterBanner } from './AiposFooterBanner';
 import { AiposLeadModal } from './AiposLeadModal';
+import { ZoneWelcomeSplash } from './ZoneWelcomeSplash';
 import { ChatDrawer } from '@/features/chat/ChatDrawer';
 import { MyMessagesDrawer } from '@/features/chat/MyMessagesDrawer';
 import { useQueryClient } from '@tanstack/react-query';
@@ -42,6 +44,7 @@ export function AppShell({ children }: AppShellProps) {
   const menuBtnDesktopRef = useRef<HTMLButtonElement>(null);
   const notifBtnMobileRef = useRef<HTMLButtonElement>(null);
   const notifBtnDesktopRef = useRef<HTMLButtonElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -55,6 +58,9 @@ export function AppShell({ children }: AppShellProps) {
   const markAllNotificationsRead = useAppStore((s) => s.markAllNotificationsRead);
   const openMyMessages = useAppStore((s) => s.openMyMessages);
   const openChat = useAppStore((s) => s.openChat);
+  const openWelcomeSplash = useAppStore((s) => s.openWelcomeSplash);
+  const activeZoneSlug = useAppStore((s) => s.activeZoneSlug);
+  const { data: activeZone = DEFAULT_ZONES[0]! } = useResolvedZone(activeZoneSlug);
   const visitorIdentity = useAppStore((s) => s.visitorIdentity);
   const { data: visitorConversations = [] } = useVisitorConversations(visitorIdentity.token);
   const repo = getRepository();
@@ -200,18 +206,22 @@ export function AppShell({ children }: AppShellProps) {
             </div>
           </div>
 
-          {/* Buscador global + Selector de Sub-sector Catia (centrado verticalmente) */}
-          <div className="flex w-full flex-1 items-center overflow-hidden rounded-xl border-2 border-border bg-card">
+          {/* Buscador global + Selector de Sub-sector (centrado verticalmente) */}
+          <div
+            id="buscador-encatia"
+            className="flex w-full flex-1 items-center overflow-hidden rounded-xl border-2 border-border bg-card"
+          >
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <input
+                ref={searchInputRef}
                 type="search"
                 value={filters.query}
                 onChange={(e) => {
                   setFilter('query', e.target.value);
                   if (!isHome) navigate('/');
                 }}
-                placeholder="¿Qué buscas hoy en Catia? Barbería, mecánico, teléfonos..."
+                placeholder={`¿Qué buscas hoy en ${activeZone.short_name}? Productos, servicios, talleres...`}
                 className="h-10 w-full bg-transparent pr-3 pl-9 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
               />
             </div>
@@ -408,7 +418,7 @@ export function AppShell({ children }: AppShellProps) {
                   <div>
                     <div className="font-extrabold">Mis Mensajes</div>
                     <div className="text-[10px] font-normal text-muted-foreground">
-                      Retoma tus chats con locales de Catia
+                      Retoma tus chats con locales de {activeZone.short_name}
                     </div>
                   </div>
                 </div>
@@ -417,6 +427,29 @@ export function AppShell({ children }: AppShellProps) {
                     {visitorConversations.length}
                   </span>
                 )}
+              </button>
+
+              {/* Más zonas (abre el Splash selector de zonas) */}
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  openWelcomeSplash();
+                }}
+                className="flex w-full cursor-pointer items-start justify-between gap-3 rounded-xl p-2.5 text-left text-xs font-bold text-foreground transition-all hover:bg-muted"
+              >
+                <div className="flex items-start gap-3">
+                  <Globe className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <div>
+                    <div className="font-extrabold">Más zonas</div>
+                    <div className="text-[10px] font-normal text-muted-foreground">
+                      Cambia de zona en Caracas o La Guaira
+                    </div>
+                  </div>
+                </div>
+                <span className="rounded-full border border-border-subtle bg-card px-2 py-0.5 text-[10px] font-bold text-primary">
+                  {activeZone.short_name}
+                </span>
               </button>
             </nav>
 
@@ -517,6 +550,25 @@ export function AppShell({ children }: AppShellProps) {
       <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-6">{children}</main>
 
       <AiposFooterBanner />
+
+      {/* Botón Flotante Buscar: dirige al ancla del buscador y enfoca el input */}
+      <button
+        type="button"
+        onClick={() => {
+          const anchor = document.getElementById('buscador-encatia');
+          anchor?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          window.setTimeout(() => {
+            searchInputRef.current?.focus();
+          }, 250);
+        }}
+        aria-label="Ir al buscador"
+        title="Buscar productos, servicios o locales"
+        className="urban-btn fixed right-4 bottom-5 z-30 inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl hover:scale-105"
+      >
+        <Search className="h-5 w-5" />
+      </button>
+
+      <ZoneWelcomeSplash />
       <ChatDrawer />
       <MyMessagesDrawer />
       <AiposLeadModal />

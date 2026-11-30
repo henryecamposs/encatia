@@ -7,6 +7,7 @@ import {
   Check,
   Crown,
   Flame,
+  Globe,
   KeyRound,
   LogOut,
   Pause,
@@ -53,8 +54,9 @@ import { DataTable, type RowActionItem } from '@/components/ui/DataTable';
 import { OfferFormModal } from '@/features/merchant/OfferFormModal';
 import { QuickFieldRegisterForm } from './QuickFieldRegisterForm';
 import { StickerQrPrinter } from './StickerQrPrinter';
+import { ZonesMasterPanel } from './ZonesMasterPanel';
 
-type AdminTab = 'businesses' | 'quick-add' | 'offers' | 'qr' | 'aipos';
+type AdminTab = 'businesses' | 'quick-add' | 'offers' | 'qr' | 'aipos' | 'zones';
 
 function AdminLoginGate() {
   const setAdminAuthenticated = useAppStore((s) => s.setAdminAuthenticated);
@@ -648,6 +650,11 @@ export function AdminPage() {
             label: `Leads AIPOS Express (${leads.length})`,
             icon: Receipt,
           },
+          {
+            id: 'zones',
+            label: 'Maestro de Zonas',
+            icon: Globe,
+          },
         ].map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;
@@ -751,6 +758,8 @@ export function AdminPage() {
           searchPlaceholder="Buscar prospecto AIPOS Express..."
         />
       )}
+
+      {tab === 'zones' && <ZonesMasterPanel onSaved={showToast} />}
 
       {offerCreateBiz && (
         <OfferFormModal

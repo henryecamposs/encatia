@@ -1,30 +1,53 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, CheckCircle2, Receipt, Store } from 'lucide-react';
+import {
+  Check,
+  CheckCircle2,
+  CreditCard,
+  KeyRound,
+  Receipt,
+  Sparkles,
+  Store,
+  Tag,
+} from 'lucide-react';
 import {
   BUSINESS_CATEGORIES,
   BUSINESS_PLANS,
   CATIA_SECTORS,
+  DEFAULT_ZONES,
   ENCATIA_SALES_WHATSAPP,
   PAYMENT_METHODS,
+  SUGGESTED_BUSINESS_TAGS,
 } from '@/domain/constants';
 import { buildWhatsAppUrl } from '@/domain/offer-ranking';
 import {
   quickFieldBusinessSchema,
   type QuickFieldBusinessFormValues,
 } from '@/domain/schemas';
-import type { PaymentMethod } from '@/domain/types';
-import { useCreateBusinessMutation } from '@/data/queries';
+import { addHoursCaracasIso } from '@/domain/time-caracas';
+import type { Business, BusinessPlan, PaymentMethod } from '@/domain/types';
+import { useCreateBusinessMutation, useResolvedZone } from '@/data/queries';
 import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ImageUploadField } from '@/components/ui/ImageUploadField';
+import { ZoneMapPicker } from '@/components/ui/ZoneMapPicker';
 
 export function PublishBusinessPage() {
+  const navigate = useNavigate();
   const createBusiness = useCreateBusinessMutation();
   const openAiposModal = useAppStore((s) => s.openAiposModal);
-  const [createdName, setCreatedName] = useState<string | null>(null);
+  const setMerchantSession = useAppStore((s) => s.setMerchantSession);
+  const activeZoneSlug = useAppStore((s) => s.activeZoneSlug);
+  const { data: activeZone = DEFAULT_ZONES[0]! } = useResolvedZone(activeZoneSlug);
+
+  const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual');
+  const [createdBiz, setCreatedBiz] = useState<Business | null>(null);
+  const [customTagInput, setCustomTagInput] = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(true);
+  const formSectionRef = useRef<HTMLElement>(null);
 
   const {
     register,
@@ -42,20 +65,29 @@ export function PublishBusinessPage() {
       description: '',
       category: 'talleres',
       sector: 'bulevar-catia',
+      custom_sector: '',
+      tags: [],
       landmark_reference: '',
       maps_url: '',
       whatsapp_phone: '',
+      merchant_pin: '',
       cover_image_url: '',
       payment_methods: ['pago-movil', 'efectivo-usd'],
       has_delivery: false,
-      plan: 'free',
+      plan: 'comercio',
+      billing_cycle: 'annual',
       is_verified: false,
       has_aipos_express: false,
       welcome_message: '¡Hola! Escríbenos por aquí y te atendemos enseguida.',
     },
   });
 
+  const selectedPlan = watch('plan');
+  const selectedSector = watch('sector');
   const selectedPayments = watch('payment_methods');
+  const selectedTags = watch('tags') ?? [];
+  const currentLat = watch('latitude');
+  const currentLng = watch('longitude');
 
   const togglePayment = (pm: PaymentMethod) => {
     const next = selectedPayments.includes(pm)
@@ -64,131 +96,289 @@ export function PublishBusinessPage() {
     setValue('payment_methods', next, { shouldValidate: true });
   };
 
+  const toggleTag = (tag: string) => {
+    const clean = tag.trim();
+    if (!clean) return;
+    if (selectedTags.includes(clean)) {
+      setValue('tags', selectedTags.filter((t) => t !== clean));
+    } else if (selectedTags.length < 10) {
+      setValue('tags', [...selectedTags, clean]);
+    }
+  };
+
+  const handleSelectPlanDirect = (planKey: BusinessPlan) => {
+    setValue('plan', planKey);
+    setValue('billing_cycle', billingCycle);
+    formSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   const onSubmit = async (values: QuickFieldBusinessFormValues) => {
+    if (!acceptedTerms) {
+      setError('root', { message: 'Debes aceptar los Términos y Condiciones para continuar.' });
+      return;
+    }
+    if (values.sector === 'otro' && !values.custom_sector?.trim()) {
+      setError('custom_sector', { message: 'Indica el nombre de tu sector.' });
+      return;
+    }
+
     try {
-      await createBusiness.mutateAsync({
+      // Cuenta en observación para aprobar pago, con 3 días (72h) de permiso inmediato para publicar
+      const trialExpiresAt = addHoursCaracasIso(72);
+      const created = await createBusiness.mutateAsync({
         ...values,
-        // Postulaciones públicas entran pendientes hasta verificación/aprobación en /admin
+        zone_id: activeZone.id,
+        billing_cycle: billingCycle,
         status: 'pending',
+        trial_expires_at: trialExpiresAt,
         is_verified: false,
-        plan: 'free',
       });
-      setCreatedName(values.name);
+
+      // Iniciar sesión automática en Mi Negocio para que pueda publicar durante sus 3 días
+      setMerchantSession({
+        businessId: created.id,
+        businessName: created.name,
+        phone: created.whatsapp_phone,
+      });
+      setCreatedBiz(created);
     } catch (err) {
       setError('root', {
-        message: err instanceof Error ? err.message : 'No se pudo enviar tu registro.',
+        message: err instanceof Error ? err.message : 'No se pudo activar tu cuenta.',
       });
     }
   };
 
   return (
     <div className="w-full max-w-full min-w-0 space-y-8">
+      {/* Banner Principal */}
       <div className="urban-card rounded-2xl bg-asphalt p-6 text-asphalt-foreground sm:p-8">
         <Badge variant="primary" className="mb-3">
-          Cero inventario obligatorio · Solo tu vitrina y tu chat
+          Cero inventario obligatorio · Activa y publica hoy por 3 días
         </Badge>
         <h1 className="font-display text-4xl font-black uppercase sm:text-5xl">
-          Pon tu negocio o taller <span className="text-primary">enCatia</span>
+          Pon tu negocio o taller en <span className="text-primary">{activeZone.name}</span>
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-asphalt-foreground/85">
-          Miles de vecinos pasan a cuadras de tu local sin saber lo que haces. Regístrate en 2 minutos, recibe nuestro sticker QR verificado y conecta tu negocio con <strong>AIPOS Express</strong>.
+          Elige tu plan, crea tu PIN de acceso y empieza a publicar tus ofertas de inmediato mientras validamos tu cuenta.
         </p>
       </div>
 
-      {/* Comparativa de Planes */}
-      <section className="grid gap-4 md:grid-cols-3">
-        {(['free', 'comercio', 'vip'] as const).map((planKey) => {
-          const plan = BUSINESS_PLANS[planKey];
-          const isVip = planKey === 'vip';
-          return (
-            <div
-              key={planKey}
-              className={`urban-card flex flex-col rounded-2xl p-5 ${
-                isVip ? 'ring-2 ring-primary' : ''
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-2xl font-black uppercase text-foreground">
-                  Plan {plan.label}
-                </h2>
-                {isVip && <Badge variant="flash">Más vendido</Badge>}
-              </div>
-              <p className="mt-1 font-display text-3xl font-black text-primary">
-                {plan.priceLabel}
-              </p>
-              <ul className="mt-4 flex-1 space-y-2 text-xs text-muted-foreground">
-                {plan.features.map((feat) => (
-                  <li key={feat} className="flex items-start gap-2 text-foreground">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" />
-                    <span>{feat}</span>
-                  </li>
-                ))}
-              </ul>
-              <a
-                href={buildWhatsAppUrl(
-                  ENCATIA_SALES_WHATSAPP,
-                  `Hola enCatia, me interesa activar el Plan ${plan.label} para mi negocio en Catia.`,
-                )}
-                target="_blank"
-                rel="noreferrer"
-                className="urban-btn mt-5 inline-flex h-10 items-center justify-center rounded-xl bg-muted px-3 text-xs font-extrabold text-foreground hover:bg-primary hover:text-primary-foreground"
-              >
-                Consultar Plan {plan.label} por WhatsApp
-              </a>
-            </div>
-          );
-        })}
+      {/* Publicidad Resaltada AIPOS Express */}
+      <section className="urban-card relative overflow-hidden rounded-2xl border-primary bg-gradient-to-r from-asphalt via-asphalt to-primary/25 p-5 text-asphalt-foreground sm:p-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-black tracking-wider text-primary-foreground uppercase">
+              <Sparkles className="h-3 w-3" />
+              Impulsa tu negocio con AIPOS Express
+            </span>
+            <h2 className="font-display text-2xl font-black uppercase sm:text-3xl">
+              Factura tu negocio, organiza ventas, inventario y contabilidad desde el móvil
+            </h2>
+            <p className="max-w-2xl text-xs text-asphalt-foreground/85 sm:text-sm">
+              <strong>Sin complicaciones:</strong> emite comprobantes, lleva caja diaria con tasa BCV automática y controla tu stock desde tu celular con tarifa preferencial por estar en {activeZone.name}.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="primary"
+            size="lg"
+            onClick={() => openAiposModal(null)}
+            className="shrink-0"
+          >
+            <Receipt className="h-4 w-4" />
+            Activar AIPOS Express
+          </Button>
+        </div>
       </section>
 
-      {/* Formulario de Postulación */}
-      <section className="urban-card rounded-2xl p-5 sm:p-6">
-        {createdName ? (
+      {/* Selector Mensual / Anual + Comparativa de Planes */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-3xl font-black uppercase text-foreground">
+              Elige y activa tu plan
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Ahorra hasta un 38% pagando anual. Activas hoy mismo y publicas al instante.
+            </p>
+          </div>
+
+          <div className="inline-flex rounded-xl border-2 border-border bg-card p-1">
+            <button
+              type="button"
+              onClick={() => setBillingCycle('monthly')}
+              className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                billingCycle === 'monthly'
+                  ? 'bg-asphalt text-asphalt-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              Mensual
+            </button>
+            <button
+              type="button"
+              onClick={() => setBillingCycle('annual')}
+              className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                billingCycle === 'annual'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              Anual (Ahorra)
+            </button>
+          </div>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-3">
+          {(['free', 'comercio', 'vip'] as const).map((planKey) => {
+            const plan = BUSINESS_PLANS[planKey];
+            const isVip = planKey === 'vip';
+            const isSelected = selectedPlan === planKey;
+            const displayPrice =
+              billingCycle === 'annual' ? plan.annualPriceLabel : plan.priceLabel;
+
+            return (
+              <div
+                key={planKey}
+                className={`urban-card flex flex-col rounded-2xl p-5 transition-all ${
+                  isSelected
+                    ? 'ring-2 ring-primary'
+                    : isVip
+                      ? 'border-primary'
+                      : ''
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="font-display text-2xl font-black uppercase text-foreground">
+                    Plan {plan.label}
+                  </h3>
+                  {isVip && <Badge variant="flash">Más vendido</Badge>}
+                </div>
+
+                <div className="mt-1 flex items-baseline gap-2">
+                  <p className="font-display text-3xl font-black text-primary">{displayPrice}</p>
+                  {planKey !== 'free' && billingCycle === 'annual' && (
+                    <span className="text-[11px] font-bold text-muted-foreground line-through">
+                      ${plan.monthlyPriceUsd * 12}/año
+                    </span>
+                  )}
+                </div>
+
+                <ul className="mt-4 flex-1 space-y-2 text-xs text-muted-foreground">
+                  {plan.features.map((feat) => (
+                    <li key={feat} className="flex items-start gap-2 text-foreground">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <Button
+                  type="button"
+                  variant={isSelected ? 'primary' : 'outline'}
+                  size="md"
+                  className="mt-5 w-full"
+                  onClick={() => handleSelectPlanDirect(planKey)}
+                >
+                  {isSelected ? `Plan ${plan.label} seleccionado` : `Activar Plan ${plan.label}`}
+                </Button>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Formulario Directo de Activación */}
+      <section ref={formSectionRef} className="urban-card rounded-2xl p-5 sm:p-6">
+        {createdBiz ? (
           <div className="space-y-4 py-6 text-center">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-border bg-success/15 text-success">
               <CheckCircle2 className="h-8 w-8" />
             </div>
             <h2 className="font-display text-3xl font-black uppercase text-foreground">
-              ¡Recibimos a {createdName}!
+              ¡Cuenta activada para {createdBiz.name}!
             </h2>
-            <p className="mx-auto max-w-md text-sm text-muted-foreground">
-              Tu ficha quedó en cola de verificación presencial en <strong>/admin</strong>. Apenas nuestro equipo la apruebe, recibirás tu <strong>PIN rápido de acceso</strong> y tu sticker QR.
+            <p className="mx-auto max-w-lg text-sm text-muted-foreground">
+              Tu cuenta quedó <strong>en observación para aprobar el plan</strong>, pero{' '}
+              <strong className="text-foreground">ya puedes publicar durante 3 días</strong>. Tu PIN de acceso es{' '}
+              <strong className="font-mono text-primary">{createdBiz.merchant_pin}</strong>.
             </p>
-            <div className="flex flex-wrap justify-center gap-2">
+            <div className="flex flex-wrap justify-center gap-2 pt-2">
+              <Button variant="primary" size="lg" onClick={() => navigate('/mi-negocio')}>
+                Ir a Mi Negocio y publicar ahora
+              </Button>
               <a
                 href={buildWhatsAppUrl(
                   ENCATIA_SALES_WHATSAPP,
-                  `Hola enCatia, acabo de registrar "${createdName}" en la web y quiero coordinar verificación presencial.`,
+                  `Hola enCatia, acabo de activar el Plan ${BUSINESS_PLANS[createdBiz.plan].label} (${billingCycle === 'annual' ? 'Anual' : 'Mensual'}) para "${createdBiz.name}" y envío mi comprobante.`,
                 )}
                 target="_blank"
                 rel="noreferrer"
                 className="urban-btn inline-flex h-11 items-center justify-center rounded-xl bg-success px-4 text-sm font-bold text-success-foreground"
               >
-                Acelerar verificación por WhatsApp
+                Enviar comprobante por WhatsApp
               </a>
-              <Button variant="outline" onClick={() => openAiposModal(null)}>
-                <Receipt className="h-4 w-4 text-primary" />
-                También quiero AIPOS Express
-              </Button>
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-            <div className="flex items-center gap-2 border-b border-border-subtle pb-3">
-              <Store className="h-5 w-5 text-primary" />
-              <div>
-                <h2 className="font-display text-2xl font-black uppercase text-foreground">
-                  Postula tu local gratis ahora
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  Sin cargar inventarios. Te visitamos para darte el sello Verificado en persona.
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3">
+              <div className="flex items-center gap-2">
+                <Store className="h-5 w-5 text-primary" />
+                <div>
+                  <h2 className="font-display text-2xl font-black uppercase text-foreground">
+                    Activa tu cuenta · Plan {BUSINESS_PLANS[selectedPlan].label}
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    Crea tu usuario, define tu PIN de 4 dígitos y publica de inmediato por 3 días mientras aprobamos tu registro.
+                  </p>
+                </div>
+              </div>
+              <Badge variant="primary">
+                {billingCycle === 'annual'
+                  ? BUSINESS_PLANS[selectedPlan].annualPriceLabel
+                  : BUSINESS_PLANS[selectedPlan].priceLabel}
+              </Badge>
+            </div>
+
+            {/* Datos de Pago del Hub (si elige Comercio o VIP) */}
+            {selectedPlan !== 'free' && (
+              <div className="rounded-2xl border-2 border-primary/50 bg-primary/5 p-4">
+                <div className="flex items-center gap-2 text-xs font-black uppercase text-primary">
+                  <CreditCard className="h-4 w-4" />
+                  Datos de pago oficiales ({activeZone.name})
+                </div>
+                <div className="mt-2 grid gap-2 text-xs sm:grid-cols-2">
+                  <p>
+                    <strong>Pago Móvil:</strong> {activeZone.payment_info.pago_movil_bank} ·{' '}
+                    <span className="font-mono font-bold">{activeZone.payment_info.pago_movil_phone}</span>
+                  </p>
+                  <p>
+                    <strong>Titular / RIF:</strong> {activeZone.payment_info.holder_name} ({activeZone.payment_info.holder_id})
+                  </p>
+                  {activeZone.payment_info.zelle_email && (
+                    <p>
+                      <strong>Zelle:</strong>{' '}
+                      <span className="font-mono">{activeZone.payment_info.zelle_email}</span>
+                    </p>
+                  )}
+                  {activeZone.payment_info.binance_id && (
+                    <p>
+                      <strong>Binance Pay:</strong>{' '}
+                      <span className="font-mono">{activeZone.payment_info.binance_id}</span>
+                    </p>
+                  )}
+                </div>
+                <p className="mt-2 text-[11px] text-muted-foreground">
+                  Tu cuenta se activa en observación al instante para que publiques hoy durante 3 días mientras validamos tu pago.
                 </p>
               </div>
-            </div>
+            )}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-bold uppercase text-foreground">
-                  Nombre del local o taller
+                  Nombre del local o taller *
                 </label>
                 <input
                   {...register('name')}
@@ -204,7 +394,7 @@ export function PublishBusinessPage() {
 
               <div>
                 <label className="mb-1 block text-xs font-bold uppercase text-foreground">
-                  WhatsApp del negocio
+                  WhatsApp del negocio (será tu usuario) *
                 </label>
                 <input
                   {...register('whatsapp_phone')}
@@ -219,8 +409,27 @@ export function PublishBusinessPage() {
               </div>
 
               <div>
+                <label className="mb-1 inline-flex items-center gap-1 text-xs font-bold uppercase text-foreground">
+                  <KeyRound className="h-3.5 w-3.5 text-primary" />
+                  Crea tu PIN de acceso rápido (4 dígitos)
+                </label>
+                <input
+                  {...register('merchant_pin')}
+                  type="text"
+                  maxLength={4}
+                  placeholder="Ej. 4589 (opcional, se genera automático)"
+                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 font-mono text-sm text-foreground focus:border-primary focus:outline-none"
+                />
+                {errors.merchant_pin && (
+                  <p className="mt-1 text-xs font-semibold text-accent-flash">
+                    {errors.merchant_pin.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
                 <label className="mb-1 block text-xs font-bold uppercase text-foreground">
-                  Categoría / Rubro
+                  Categoría / Rubro *
                 </label>
                 <select
                   {...register('category')}
@@ -236,7 +445,7 @@ export function PublishBusinessPage() {
 
               <div>
                 <label className="mb-1 block text-xs font-bold uppercase text-foreground">
-                  Sub-sector de Catia
+                  Sector en {activeZone.short_name} *
                 </label>
                 <select
                   {...register('sector')}
@@ -249,11 +458,29 @@ export function PublishBusinessPage() {
                   ))}
                 </select>
               </div>
+
+              {selectedSector === 'otro' && (
+                <div>
+                  <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+                    Indica tu sector *
+                  </label>
+                  <input
+                    {...register('custom_sector')}
+                    placeholder="Ej. Calle Real, Esquina El Cristo..."
+                    className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                  />
+                  {errors.custom_sector && (
+                    <p className="mt-1 text-xs font-semibold text-accent-flash">
+                      {errors.custom_sector.message}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-bold uppercase text-foreground">
-                ¿Qué hacen? (Frase corta)
+                ¿Qué hacen? (Frase corta) *
               </label>
               <input
                 {...register('tagline')}
@@ -269,7 +496,7 @@ export function PublishBusinessPage() {
 
             <div>
               <label className="mb-1 block text-xs font-bold uppercase text-foreground">
-                Punto de referencia exacto en Catia
+                Punto de referencia exacto en {activeZone.short_name} *
               </label>
               <input
                 {...register('landmark_reference')}
@@ -283,6 +510,72 @@ export function PublishBusinessPage() {
               )}
             </div>
 
+            {/* Selector de ubicación en Mapa Leaflet con cerco de zona */}
+            <ZoneMapPicker
+              zone={activeZone}
+              latitude={currentLat}
+              longitude={currentLng}
+              onChange={({ latitude, longitude, mapsUrl }) => {
+                setValue('latitude', latitude);
+                setValue('longitude', longitude);
+                setValue('maps_url', mapsUrl);
+              }}
+            />
+
+            {/* Tags de tipo de negocio */}
+            <div className="space-y-2">
+              <label className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-foreground">
+                <Tag className="h-3.5 w-3.5 text-primary" />
+                Etiquetas / Tags del negocio ({selectedTags.length}/10)
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {SUGGESTED_BUSINESS_TAGS.map((tg) => {
+                  const active = selectedTags.includes(tg);
+                  return (
+                    <button
+                      key={tg}
+                      type="button"
+                      onClick={() => toggleTag(tg)}
+                      className={`h-7 cursor-pointer rounded-full border px-2.5 text-[11px] font-bold transition-colors ${
+                        active
+                          ? 'border-border bg-primary text-primary-foreground'
+                          : 'border-border-subtle bg-muted text-foreground hover:border-border'
+                      }`}
+                    >
+                      #{tg}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={customTagInput}
+                  onChange={(e) => setCustomTagInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      toggleTag(customTagInput);
+                      setCustomTagInput('');
+                    }
+                  }}
+                  placeholder="Agregar tag personalizado (ej. Aire acondicionado)"
+                  className="h-9 flex-1 rounded-xl border-2 border-border-subtle bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    toggleTag(customTagInput);
+                    setCustomTagInput('');
+                  }}
+                >
+                  Añadir
+                </Button>
+              </div>
+            </div>
+
             <Controller
               control={control}
               name="cover_image_url"
@@ -290,7 +583,7 @@ export function PublishBusinessPage() {
                 <ImageUploadField
                   value={field.value ?? ''}
                   onChange={field.onChange}
-                  label="Foto de la fachada o trabajo (opcional, se optimiza a WebP)"
+                  label="Foto de la fachada o negocio (opcional)"
                 />
               )}
             />
@@ -325,13 +618,31 @@ export function PublishBusinessPage() {
               )}
             </div>
 
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={acceptedTerms}
+                onChange={(e) => setAcceptedTerms(e.target.checked)}
+                className="h-4 w-4 accent-primary"
+              />
+              <span>
+                Acepto los{' '}
+                <Link to="/terminos" className="font-bold text-primary underline">
+                  Términos y Condiciones
+                </Link>{' '}
+                de {activeZone.name} Hub.
+              </span>
+            </label>
+
             {errors.root && (
               <p className="text-xs font-bold text-accent-flash">{errors.root.message}</p>
             )}
 
             <div className="flex justify-end pt-2">
               <Button type="submit" variant="primary" size="lg" disabled={isSubmitting}>
-                {isSubmitting ? 'Enviando solicitud...' : 'Enviar solicitud gratuita'}
+                {isSubmitting
+                  ? 'Activando cuenta...'
+                  : `Activar Plan ${BUSINESS_PLANS[selectedPlan].label} y publicar`}
               </Button>
             </div>
           </form>

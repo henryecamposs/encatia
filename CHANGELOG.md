@@ -2,6 +2,32 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.6.0] - 2026-11-30 (`America/Caracas`, `UTC-4`)
+
+### Added
+- **Arquitectura Hub Multi-Zona por Dominio (`zones`, `ZonesMasterPanel.tsx`, `useAppStore.ts`):**
+  - Migración SQL `20261130085000_hub_multizona_v2.sql` con tabla maestra `zones`, cercos geográficos (límites Norte/Sur/Este/Oeste), datos de pago configurables y soporte para múltiples dominios (`encatia.*`, `enelvalle.*`, `enlaguaira.*`, etc.).
+  - Nueva pestaña **Maestro de Zonas** en `/admin` para editar estado, dominio, cerco geográfico y datos de pago oficiales de enCatia.
+- **Splash de Bienvenida Multi-Zona con "Ubícame" (`ZoneWelcomeSplash.tsx`):**
+  - Selector por Ciudad/Estado (**Caracas** y **La Guaira** activos; resto de estados inactivos), grid de zonas con badges `+100`, resaltado automático de la última zona consultada, checkbox *"No mostrar de nuevo"* y aviso de copyright revelado tras unos segundos.
+  - Botón **Ubícame** con geolocalización GPS y fallback automático por IP o última ubicación conocida.
+  - Opción **"Más zonas"** agregada al menú desplegable de tres líneas.
+- **Mapa Interactivo Leaflet con Cerco Geográfico (`ZoneMapPicker.tsx`):**
+  - Integración de `leaflet` y `react-leaflet` para fijar ubicación exacta del local dentro del perímetro configurado para la zona.
+- **Planes Anuales, Activación Directa y Gracia de 3 Días (`PublishBusinessPage.tsx`):**
+  - Planes anuales (**$59/año** Comercio y **$159/año** VIP) con activación directa creando usuario + PIN rápido, datos de pago del Hub y permiso inmediato de publicación por 3 días mientras se aprueba el registro.
+- **Productos/Servicios con Imágenes, Edición Inline y Tags (`ShowcaseForm.tsx`, `BusinessDetailPage.tsx`):**
+  - Miniaturas de imagen en la lista de productos/servicios y nombre convertible en enlace para editar datos, cambiar imagen o eliminar.
+  - Selector de tags de tipo de negocio y opción de sector **"Otro"** con campo manual.
+- **Portada Escalable, Otros Locales, Buscador Extendido y Legales (`HomePage.tsx`, `AppShell.tsx`, `TermsPage.tsx`):**
+  - Ofertas calientes hasta **20** + *"Ver todas"*; Verificados hasta **50** + *"Ver más"*; nueva sección **Otros Locales (No Verificados)** en badges de membresía paginados de 50 en 50.
+  - Buscador global ampliado para localizar productos, servicios y tags; botón flotante **Buscar** hacia `#buscador-encatia`.
+  - Nueva pantalla `/terminos` de **Términos y Condiciones** y publicidad resaltada de **AIPOS Express**.
+
+### Changed
+- **Carga de Imágenes Dual (`ImageUploadField.tsx`):**
+  - Botones separados para **Subir de dispositivo** o **Tomar foto**, eliminando la mención técnica a compresión WebP del título.
+
 ## [0.5.5] - 2026-11-30 (`America/Caracas`, `UTC-4`)
 
 ### Fixed

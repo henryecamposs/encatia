@@ -6,6 +6,7 @@ import { BusinessDetailPage } from '@/features/directory/BusinessDetailPage';
 import { HomePage } from '@/features/directory/HomePage';
 import { MerchantDashboardPage } from '@/features/merchant/MerchantDashboardPage';
 import { PublishBusinessPage } from '@/features/onboarding/PublishBusinessPage';
+import { TermsPage } from '@/features/legal/TermsPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -27,6 +28,7 @@ export function App() {
             <Route path="/publicar" element={<PublishBusinessPage />} />
             <Route path="/mi-negocio" element={<MerchantDashboardPage />} />
             <Route path="/admin" element={<AdminPage />} />
+            <Route path="/terminos" element={<TermsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </AppShell>

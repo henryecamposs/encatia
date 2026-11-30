@@ -5,8 +5,20 @@ import type { Business, Offer, RankedOffer } from './types';
 export const BOOST_PRIORITY_BONUS = 1000;
 
 /**
+ * Un comercio es visible en el directorio público si está activo,
+ * o si está "en observación" (pending) dentro de su período de gracia de 3 días.
+ */
+export function isBusinessVisiblePublicly(biz: Business, now: Date = new Date()): boolean {
+  if (biz.status === 'active') return true;
+  if (biz.status === 'pending' && biz.trial_expires_at) {
+    return !isExpiredTimestamp(biz.trial_expires_at, now);
+  }
+  return false;
+}
+
+/**
  * Ordenamiento determinístico de "OFERTAS CALIENTES HOY":
- * 1) Solo ofertas aprobadas en moderación, activas, no vencidas y de comercios activos.
+ * 1) Solo ofertas aprobadas en moderación, activas, no vencidas y de comercios visibles (activos o en gracia 3d).
  * 2) Puntaje efectivo: Boost vigente (+1000) + Plan (VIP 500, Comercio 200, Free 50) + priority_weight.
  * 3) Desempate: created_at más reciente primero.
  */
@@ -17,7 +29,7 @@ export function rankActiveOffers(
 ): RankedOffer[] {
   const businessMap = new Map<string, Business>();
   for (const biz of businesses) {
-    if (biz.status === 'active') {
+    if (isBusinessVisiblePublicly(biz, now)) {
       businessMap.set(biz.id, biz);
     }
   }
@@ -52,6 +64,9 @@ export function rankActiveOffers(
         plan: biz.plan,
         is_verified: biz.is_verified,
         landmark_reference: biz.landmark_reference,
+        zone_id: biz.zone_id,
+        tags: biz.tags,
+        services: biz.services,
       },
       effective_priority: effectivePriority,
       has_active_boost: hasActiveBoost,

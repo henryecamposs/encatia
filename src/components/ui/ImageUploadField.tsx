@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Camera, Link2, Loader2, Trash2 } from 'lucide-react';
+import { Camera, ImagePlus, Link2, Loader2, Trash2 } from 'lucide-react';
 import { compressImageToWebpDataUrl } from '@/domain/image-compress';
 
 interface ImageUploadFieldProps {
@@ -11,25 +11,26 @@ interface ImageUploadFieldProps {
 export function ImageUploadField({
   value,
   onChange,
-  label = 'Foto de fachada o producto (se comprime a WebP < 300 KB)',
+  label = 'Foto de fachada o producto',
 }: ImageUploadFieldProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [compressing, setCompressing] = useState(false);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const [processing, setProcessing] = useState(false);
   const [statusNote, setStatusNote] = useState<string | null>(null);
 
   const handleFile = async (file: File | undefined) => {
     if (!file) return;
-    setCompressing(true);
+    setProcessing(true);
     setStatusNote(null);
     try {
       const result = await compressImageToWebpDataUrl(file);
       onChange(result.dataUrl);
       const kb = Math.round(result.sizeBytes / 1024);
-      setStatusNote(`Foto optimizada (${kb} KB · ${result.mimeType.replace('image/', '').toUpperCase()})`);
+      setStatusNote(`Foto cargada correctamente (${kb} KB)`);
     } catch (err) {
       setStatusNote(err instanceof Error ? err.message : 'Error al procesar imagen.');
     } finally {
-      setCompressing(false);
+      setProcessing(false);
     }
   };
 
@@ -39,9 +40,21 @@ export function ImageUploadField({
         {label}
       </label>
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        {/* Input para galería / archivos del dispositivo */}
         <input
-          ref={inputRef}
+          ref={galleryInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            void handleFile(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+        />
+        {/* Input directo para cámara */}
+        <input
+          ref={cameraInputRef}
           type="file"
           accept="image/*"
           capture="environment"
@@ -51,21 +64,34 @@ export function ImageUploadField({
             e.target.value = '';
           }}
         />
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          disabled={compressing}
-          className="urban-btn inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl bg-muted px-3 text-xs font-bold text-foreground hover:bg-primary hover:text-primary-foreground"
-        >
-          {compressing ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Camera className="h-4 w-4" />
-          )}
-          {compressing ? 'Optimizando WebP...' : 'Tomar / Subir foto'}
-        </button>
 
-        <div className="relative flex-1">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => galleryInputRef.current?.click()}
+            disabled={processing}
+            className="urban-btn inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-muted px-3 text-xs font-bold text-foreground hover:bg-primary hover:text-primary-foreground"
+          >
+            {processing ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <ImagePlus className="h-4 w-4" />
+            )}
+            Subir de dispositivo
+          </button>
+
+          <button
+            type="button"
+            onClick={() => cameraInputRef.current?.click()}
+            disabled={processing}
+            className="urban-btn inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-muted px-3 text-xs font-bold text-foreground hover:bg-primary hover:text-primary-foreground"
+          >
+            <Camera className="h-4 w-4" />
+            Tomar foto
+          </button>
+        </div>
+
+        <div className="relative min-w-[180px] flex-1">
           <Link2 className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
