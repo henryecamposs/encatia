@@ -1,0 +1,51 @@
+# Changelog — `enCatia`
+
+Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
+
+## [0.3.0] - 2026-11-29 (`America/Caracas`, `UTC-4`)
+
+### Changed
+- **Chat Directo Híbrido (`ChatDrawer.tsx`):**
+  - Transformación de las preguntas predefinidas rápidas (`QUICK_PROMPTS`) de carrusel horizontal a filas verticales apiladas de ancho completo, estilo interactivo de Facebook Messenger, permitiendo lectura y pulsación directa sin deslizamiento horizontal.
+- **Rediseño del Encabezado Urbano (`AppShell.tsx`, `EnCatiaLogo.tsx`):**
+  - **Logotipo Principal en Navbar:** Escala aumentada al doble del tamaño (`variant="navbar"`, `h-16 sm:h-20`), sobresaliendo por encima de la barra con efecto stencil urbano de alto impacto.
+  - **Menú de 3 Líneas (Hamburguesa):** Incorporación de botón de menú de 3 líneas con desplegable accesible donde se reubicaron:
+    - Selector/conmutador de Modo Oscuro (Asfalto) / Modo Claro (Concreto).
+    - Enlaces directos a los portales: *Explorar Catia*, *Mi Negocio (PIN)*, *Admin Campo* y *Publicar mi local*.
+    - Acción de reinicio de datos semilla demo.
+  - **Eliminación de Elementos Redundantes:** Se eliminó el botón suelto de sol/luna del navbar y la sub-barra inferior fija, despejando la visual y ganando espacio vertical.
+- **Optimización Responsive Móvil (`AppShell.tsx`):**
+  - Centrado vertical simétrico (`items-center`) de la fila superior móvil (Logo agrandado, botón Publicar y botón de menú de 3 líneas).
+  - Centrado vertical de la barra de búsqueda y alineación al píxel exacto (`160.78px`) del pin rojo y del selector desplegable de sector `Todo Catia`.
+
+## [0.2.0] - 2026-11-29 (`America/Caracas`, `UTC-4`)
+
+### Added
+- **Expansión de Red Multimarca Hiperlocal (enPetare, enChacao, enElValle, enMaiquetia, enElsilencio):**
+  - Generación y estandarización de la familia completa de logotipos de la red dPana en **Modo Light** (`#E3E6EA`) y **Modo Dark** (`#121417`).
+  - Implementación del componente React [`LocalNetworkLogo.tsx`](src/components/brand/LocalNetworkLogo.tsx) soportando dos modos arquitectónicos:
+    1. `styleMode="mira-on-en"`: Diana táctica rasgada centrada exactamente en el isotipo **`en`** (`#FF5C33`).
+    2. `styleMode="mira-centered"`: Mira centrada en el centro geométrico de cada localidad con **`en`** anclado en la 1ra letra.
+  - Exportación de componentes alias dedicados: `EnPetareLogo`, `EnChacaoLogo`, `EnElValleLogo`, `EnMaiquetiaLogo`, `EnElSilencioLogo`.
+  - Archivos vectoriales SVG independientes de producción guardados en [`public/brand/`](public/brand/).
+  - Muestra visual comparativa de alta resolución generada en [`public/brand/logos_red_dpana_light_dark.png`](public/brand/logos_red_dpana_light_dark.png) y catálogo detallado en el artefacto de memoria.
+
+## [0.1.0] - 2026-11-29 (`America/Caracas`, `UTC-4`)
+
+### Added
+- **Identidad Visual y Sistema de Diseño Rústico-Urbano (`Light Mode` / `Dark Mode`):**
+  - Logotipo oficial **Versión 2** en SVG vectorial (`EnCatiaLogo.tsx`) con mira de líneas rasgadas, `CATIA` condensada con `C` abierta y `en` cursivo `#FF5C33`.
+  - Paleta semántica en Tailwind CSS v4 (`--background: #E3E6EA` Concreto Mira / `#121417` Asfalto Nocturno, `--primary: #FF5C33` Naranja dPana, `--accent-flash: #D90429` Rojo Agresivo, `--success: #10B981` Verde Activo).
+- **Dominio Puro y Disciplina Horaria Venezuela (`America/Caracas`, `UTC-4`):**
+  - Motor determinístico `rankActiveOffers` (`Boost vigente +1000 > VIP +500 > Comercio +200 > Gratis +50`), filtro obligatorio de moderación aprobada y códigos verificables `ENCATIA-XXXX`.
+  - Evaluador `isBusinessOpenNow` con soporte para horarios diurnos y turnos nocturnos cruzando medianoche en `UTC-4`.
+  - Normalización de teléfonos venezolanos (`584XXXXXXXXX`), generación de slugs únicos sin colisión, generador de PIN rápido y compresión automática de fotos en campo a WebP (`< 300 KB`).
+- **Capa Dual Semilla Catia ↔ Supabase:**
+  - `DemoLocalRepository` resiliente en `localStorage` con 12 comercios realistas de Catia (cubriendo los 12 sub-sectores oficiales), 8 ofertas (incluyendo cola pendiente de moderación), conversaciones, métricas y leads de AIPOS Express.
+  - `SupabaseRepository` + migración SQL completa [`20261129193752_encatia_core_schema.sql`](supabase/migrations/20261129193752_encatia_core_schema.sql) con RLS, triggers de protección de campos admin, Realtime para chat y RPCs atómicos (`verify_merchant_pin_rpc`, `record_business_metric_rpc`, `get_business_metrics_summary_rpc`).
+- **3 Portales Funcionales Completos:**
+  - **Portal Público (`/` · `/comercio/:slug` · `/publicar`):** Ofertas Calientes con sellos rojos inclinados, filtros por sub-sector de Catia, categoría, `Abierto ahora`, `Pago Móvil`, `Cashea`, `Delivery` y `Verificados`, vitrina sin inventario obligatorio y embudo hacia **AIPOS Express**.
+  - **Chat Directo Híbrido (`ChatDrawer.tsx`):** Chat web en vivo contextualizado por oferta + botón directo a WhatsApp con tracking de clics (`whatsapp_click` y `chat_started`).
+  - **Panel del Comerciante (`/mi-negocio`):** Acceso rápido por **WhatsApp + PIN numérico**, KPIs reales de 30 días, editor de vitrina/servicios (`react-hook-form` + `zod`), gestor de ofertas sujetas a aprobación manual, bandeja de chat en vivo y solicitud de **AIPOS Express**.
+  - **Panel Admin de Campo (`/admin`):** Alta rápida en calle (`< 2 min`) con envío de PIN por WhatsApp en 1 clic, tablas `@tanstack/react-table` con paginación/filtros/menú `MoreVertical` para Comercios, Moderación de Ofertas & Boosts (24h/72h) y Leads AIPOS Express, más generador de **Sticker QR imprimible** Light/Dark.
+- **Calidad y Verificación:** Suite de 20 pruebas unitarias y de integración (`Vitest` + Testing Library), `tsc --noEmit`, `oxlint` y `vite build` con code-splitting optimizado para redes móviles.

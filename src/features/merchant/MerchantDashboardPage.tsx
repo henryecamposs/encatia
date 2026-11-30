@@ -1,0 +1,607 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  BarChart3,
+  CheckCircle2,
+  ExternalLink,
+  Eye,
+  Flame,
+  KeyRound,
+  LogOut,
+  MessageCircle,
+  Phone,
+  Plus,
+  Receipt,
+  Send,
+  Store,
+  Ticket,
+} from 'lucide-react';
+import { BUSINESS_PLANS, ENCATIA_SALES_WHATSAPP } from '@/domain/constants';
+import { buildWhatsAppUrl } from '@/domain/offer-ranking';
+import { merchantPinLoginSchema, type MerchantPinLoginValues } from '@/domain/schemas';
+import { formatCaracasShortDate } from '@/domain/time-caracas';
+import {
+  getRepository,
+  useBusinessById,
+  useBusinessMetrics,
+  useBusinessOffers,
+  useConversations,
+  useMessages,
+  useSendMerchantReplyMutation,
+  useUpdateOfferMutation,
+} from '@/data/queries';
+import { useAppStore } from '@/store/useAppStore';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { OfferFormModal } from './OfferFormModal';
+import { ShowcaseForm } from './ShowcaseForm';
+
+type MerchantTab = 'overview' | 'showcase' | 'offers' | 'chat' | 'aipos';
+
+function MerchantPinLoginGate() {
+  const setMerchantSession = useAppStore((s) => s.setMerchantSession);
+  const repo = getRepository();
+
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<MerchantPinLoginValues>({
+    resolver: zodResolver(merchantPinLoginSchema),
+    defaultValues: {
+      whatsapp_phone: '',
+      pin: '',
+    },
+  });
+
+  const doPinLogin = async (phone: string, pin: string) => {
+    const auth = await repo.authenticateMerchantByPin(phone, pin);
+    if (!auth) {
+      setError('pin', {
+        message: 'Teléfono o PIN incorrecto. Pídele tu PIN al equipo enCatia.',
+      });
+      return;
+    }
+    setMerchantSession({
+      businessId: auth.business.id,
+      businessName: auth.business.name,
+      phone: auth.business.whatsapp_phone,
+    });
+  };
+
+  const onSubmit = async (values: MerchantPinLoginValues) => {
+    await doPinLogin(values.whatsapp_phone, values.pin);
+  };
+
+  return (
+    <div className="mx-auto max-w-md space-y-5 py-6">
+      <div className="urban-card space-y-5 rounded-2xl p-6">
+        <div className="space-y-1 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-border bg-primary text-primary-foreground">
+            <KeyRound className="h-6 w-6" />
+          </div>
+          <h1 className="font-display text-3xl font-black uppercase text-foreground">
+            Acceso Comerciantes
+          </h1>
+          <p className="text-xs text-muted-foreground">
+            Sin correos ni contraseñas complicadas: entra con el <strong>WhatsApp de tu local</strong> y tu <strong>PIN rápido</strong>.
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5" noValidate>
+          <div>
+            <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+              WhatsApp registrado del local
+            </label>
+            <input
+              {...register('whatsapp_phone')}
+              placeholder="Ej. 0414-2101001"
+              className="h-11 w-full rounded-xl border-2 border-border bg-card px-3.5 text-sm text-foreground focus:border-primary focus:outline-none"
+            />
+            {errors.whatsapp_phone && (
+              <p className="mt-1 text-xs font-semibold text-accent-flash">
+                {errors.whatsapp_phone.message}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+              PIN numérico rápido (4 dígitos)
+            </label>
+            <input
+              {...register('pin')}
+              type="password"
+              inputMode="numeric"
+              placeholder="••••"
+              className="h-11 w-full rounded-xl border-2 border-border bg-card px-3.5 font-mono text-base tracking-widest text-foreground focus:border-primary focus:outline-none"
+            />
+            {errors.pin && (
+              <p className="mt-1 text-xs font-semibold text-accent-flash">
+                {errors.pin.message}
+              </p>
+            )}
+          </div>
+
+          <Button type="submit" variant="primary" size="lg" className="w-full" disabled={isSubmitting}>
+            {isSubmitting ? 'Verificando PIN...' : 'Entrar a Mi Negocio'}
+          </Button>
+        </form>
+
+        {repo.mode === 'demo' && (
+          <div className="space-y-2 border-t border-border-subtle pt-4">
+            <p className="text-[11px] font-extrabold tracking-wide text-muted-foreground uppercase">
+              Acceso rápido de demostración (1 clic):
+            </p>
+            <div className="grid gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="justify-between"
+                onClick={() => void doPinLogin('04142101001', '1234')}
+              >
+                <span>Barbería El Bulevar (VIP)</span>
+                <span className="font-mono text-primary">PIN 1234</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="justify-between"
+                onClick={() => void doPinLogin('04122101002', '2345')}
+              >
+                <span>Taller Los Flores (VIP)</span>
+                <span className="font-mono text-primary">PIN 2345</span>
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function MerchantDashboardPage() {
+  const merchantSession = useAppStore((s) => s.merchantSession);
+  const setMerchantSession = useAppStore((s) => s.setMerchantSession);
+  const openAiposModal = useAppStore((s) => s.openAiposModal);
+
+  const [tab, setTab] = useState<MerchantTab>('overview');
+  const [offerModalOpen, setOfferModalOpen] = useState(false);
+  const [selectedConvId, setSelectedConvId] = useState<string | null>(null);
+  const [replyBody, setReplyBody] = useState('');
+
+  const { data: business, isLoading } = useBusinessById(merchantSession?.businessId);
+  const { data: metrics } = useBusinessMetrics(merchantSession?.businessId);
+  const { data: offers = [] } = useBusinessOffers(merchantSession?.businessId);
+  const { data: conversations = [] } = useConversations(merchantSession?.businessId);
+  const activeConvId = selectedConvId ?? conversations[0]?.id ?? null;
+  const { data: messages = [] } = useMessages(activeConvId);
+
+  const sendReply = useSendMerchantReplyMutation(merchantSession?.businessId ?? '');
+  const updateOffer = useUpdateOfferMutation();
+
+  if (!merchantSession) {
+    return <MerchantPinLoginGate />;
+  }
+
+  if (isLoading || !business) {
+    return <div className="urban-card h-72 animate-pulse rounded-2xl bg-card/70" />;
+  }
+
+  const unreadTotal = conversations.reduce((acc, c) => acc + c.unread_by_merchant, 0);
+  const planInfo = BUSINESS_PLANS[business.plan];
+
+  const handleSendReply = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeConvId || !replyBody.trim()) return;
+    await sendReply.mutateAsync({ conversationId: activeConvId, body: replyBody.trim() });
+    setReplyBody('');
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Cabecera de comercio autenticado */}
+      <div className="urban-card flex flex-col justify-between gap-4 rounded-2xl p-5 sm:flex-row sm:items-center">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant={business.plan === 'vip' ? 'vip' : 'primary'}>
+              Plan {planInfo.label}
+            </Badge>
+            {business.is_verified && <Badge variant="verified">Verificado en persona</Badge>}
+            {business.has_aipos_express && (
+              <Badge variant="primary">AIPOS Express Activo</Badge>
+            )}
+          </div>
+          <h1 className="mt-1 font-display text-3xl font-black uppercase text-foreground">
+            {business.name}
+          </h1>
+          <p className="text-xs text-muted-foreground">
+            Panel de autogestión rápido · Sin inventarios ni papeleo
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to={`/comercio/${business.slug}`}>
+            <Button variant="outline" size="sm">
+              <ExternalLink className="h-3.5 w-3.5" />
+              Ver mi ficha pública
+            </Button>
+          </Link>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setMerchantSession(null)}
+            className="text-accent-flash"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            Salir
+          </Button>
+        </div>
+      </div>
+
+      {/* Pestañas Mobile-First */}
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {[
+          { id: 'overview', label: 'Resumen & Métricas', icon: BarChart3 },
+          { id: 'showcase', label: 'Mi Vitrina', icon: Store },
+          { id: 'offers', label: `Mis Ofertas (${offers.length})`, icon: Flame },
+          {
+            id: 'chat',
+            label: unreadTotal > 0 ? `Chat en Vivo (${unreadTotal})` : 'Chat en Vivo',
+            icon: MessageCircle,
+          },
+          { id: 'aipos', label: 'AIPOS Express', icon: Receipt },
+        ].map((item) => {
+          const Icon = item.icon;
+          const active = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id as MerchantTab)}
+              className={`urban-btn inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3.5 text-xs font-extrabold ${
+                active
+                  ? 'bg-asphalt text-asphalt-foreground'
+                  : 'bg-card text-foreground hover:bg-muted'
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* TAB 1: RESUMEN & MÉTRICAS */}
+      {tab === 'overview' && (
+        <div className="space-y-5">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                label: 'Vistas a tu ficha (30d)',
+                value: metrics?.profile_views ?? 0,
+                icon: Eye,
+                accent: 'text-foreground',
+              },
+              {
+                label: 'Vistas a tus ofertas',
+                value: metrics?.offer_views ?? 0,
+                icon: Flame,
+                accent: 'text-accent-flash',
+              },
+              {
+                label: 'Clics a tu WhatsApp',
+                value: metrics?.whatsapp_clicks ?? 0,
+                icon: Phone,
+                accent: 'text-success',
+              },
+              {
+                label: 'Chats iniciados',
+                value: metrics?.chats_started ?? 0,
+                icon: MessageCircle,
+                accent: 'text-primary',
+              },
+            ].map((kpi) => {
+              const Icon = kpi.icon;
+              return (
+                <div key={kpi.label} className="urban-card rounded-2xl p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-muted-foreground">
+                      {kpi.label}
+                    </span>
+                    <Icon className={`h-5 w-5 ${kpi.accent}`} />
+                  </div>
+                  <p className={`mt-2 font-display text-4xl font-black ${kpi.accent}`}>
+                    {kpi.value}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Activación manual VIP / Boost por WhatsApp (decisión /grill-me) */}
+          <div className="urban-card flex flex-col justify-between gap-4 rounded-2xl bg-asphalt p-5 text-asphalt-foreground sm:flex-row sm:items-center">
+            <div>
+              <p className="text-xs font-extrabold tracking-wider text-primary uppercase">
+                Destaca en la portada de Catia
+              </p>
+              <h2 className="font-display text-2xl font-black uppercase">
+                ¿Quieres activar Plan VIP o un Boost Flash de 24h / 72h?
+              </h2>
+              <p className="mt-1 text-xs text-asphalt-foreground/80">
+                Coordina directo con nuestro equipo en Catia por WhatsApp o pago presencial y activamos tu prioridad en minutos.
+              </p>
+            </div>
+            <a
+              href={buildWhatsAppUrl(
+                ENCATIA_SALES_WHATSAPP,
+                `Hola equipo enCatia, soy ${business.name} y quiero activar un Boost Flash o subir a Plan VIP.`,
+              )}
+              target="_blank"
+              rel="noreferrer"
+              className="urban-btn inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-extrabold text-primary-foreground uppercase"
+            >
+              <Flame className="h-4 w-4" />
+              Pedir VIP / Boost por WhatsApp
+            </a>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: MI VITRINA */}
+      {tab === 'showcase' && <ShowcaseForm business={business} />}
+
+      {/* TAB 3: MIS OFERTAS */}
+      {tab === 'offers' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-2xl font-black uppercase text-foreground">
+                Tus Ofertas y Promociones
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Toda oferta nueva pasa a revisión rápida por el equipo <strong>enCatia</strong> antes de salir en la portada.
+              </p>
+            </div>
+            <Button variant="flash" onClick={() => setOfferModalOpen(true)}>
+              <Plus className="h-4 w-4" />
+              Crear oferta nueva
+            </Button>
+          </div>
+
+          {offers.length === 0 ? (
+            <div className="urban-card rounded-2xl p-8 text-center">
+              <p className="text-sm font-semibold text-muted-foreground">
+                Aún no tienes ofertas creadas. ¡Publica tu primer 2x1 o promo del día!
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              {offers.map((offer) => (
+                <div
+                  key={offer.id}
+                  className="urban-card flex flex-col justify-between gap-3 rounded-2xl p-4"
+                >
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Badge variant="flash">{offer.badge_label}</Badge>
+                      {offer.moderation_status === 'pending' && (
+                        <Badge variant="warning">En revisión por enCatia</Badge>
+                      )}
+                      {offer.moderation_status === 'approved' && (
+                        <Badge variant="verified">Aprobada en portada</Badge>
+                      )}
+                      {offer.moderation_status === 'rejected' && (
+                        <Badge variant="closed">Rechazada</Badge>
+                      )}
+                    </div>
+                    <h3 className="text-base font-extrabold text-foreground">
+                      {offer.title}
+                    </h3>
+                    <p className="text-xs text-muted-foreground">{offer.description}</p>
+                    <p className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-foreground">
+                      <Ticket className="h-3.5 w-3.5 text-accent-flash" />
+                      Cupón: {offer.coupon_code}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        updateOffer.mutate({
+                          id: offer.id,
+                          input: { is_active: !offer.is_active },
+                        })
+                      }
+                    >
+                      {offer.is_active ? 'Pausar oferta' : 'Reactivar'}
+                    </Button>
+
+                    <a
+                      href={buildWhatsAppUrl(
+                        ENCATIA_SALES_WHATSAPP,
+                        `Hola enCatia, soy ${business.name}. Acabo de cargar la oferta "${offer.title}" (${offer.coupon_code}) para aprobación / Boost Flash.`,
+                      )}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs font-extrabold text-primary hover:underline"
+                    >
+                      Avisar por WhatsApp / Pedir Boost →
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <OfferFormModal
+            open={offerModalOpen}
+            onClose={() => setOfferModalOpen(false)}
+            businessId={business.id}
+            businessName={business.name}
+          />
+        </div>
+      )}
+
+      {/* TAB 4: CHAT EN VIVO */}
+      {tab === 'chat' && (
+        <div className="grid gap-4 lg:grid-cols-3">
+          <div className="urban-card overflow-hidden rounded-2xl">
+            <div className="border-b-2 border-border bg-muted/60 px-4 py-3">
+              <h2 className="font-display text-lg font-black uppercase text-foreground">
+                Conversaciones ({conversations.length})
+              </h2>
+            </div>
+            {conversations.length === 0 ? (
+              <p className="p-5 text-xs text-muted-foreground">
+                Todavía no tienes chats recibidos. Cuando un vecino escriba desde tu ficha aparecerá aquí.
+              </p>
+            ) : (
+              <div className="divide-y divide-border-subtle">
+                {conversations.map((conv) => {
+                  const selected = conv.id === activeConvId;
+                  return (
+                    <button
+                      key={conv.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedConvId(conv.id);
+                        void getRepository().markConversationRead(conv.id);
+                      }}
+                      className={`flex w-full cursor-pointer flex-col gap-1 px-4 py-3 text-left transition-colors ${
+                        selected ? 'bg-primary/15' : 'hover:bg-muted/50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-extrabold text-foreground">
+                          {conv.visitor_name}
+                        </span>
+                        {conv.unread_by_merchant > 0 && (
+                          <span className="rounded-full bg-accent-flash px-2 py-0.5 text-[10px] font-extrabold text-accent-flash-foreground">
+                            {conv.unread_by_merchant}
+                          </span>
+                        )}
+                      </div>
+                      <p className="line-clamp-1 text-xs text-muted-foreground">
+                        {conv.last_message_preview}
+                      </p>
+                      <span className="text-[10px] text-muted-foreground">
+                        {formatCaracasShortDate(conv.last_message_at)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="urban-card flex min-h-[420px] flex-col overflow-hidden rounded-2xl lg:col-span-2">
+            {!activeConvId ? (
+              <div className="flex flex-1 items-center justify-center p-6 text-sm text-muted-foreground">
+                Selecciona una conversación para responder en vivo.
+              </div>
+            ) : (
+              <>
+                <div className="flex-1 space-y-3 overflow-y-auto bg-background-elevated p-4">
+                  {messages.map((m) => {
+                    if (m.sender_type === 'system') {
+                      return (
+                        <p
+                          key={m.id}
+                          className="mx-auto rounded-lg bg-muted px-3 py-1 text-center text-[11px] font-semibold text-muted-foreground"
+                        >
+                          {m.body}
+                        </p>
+                      );
+                    }
+                    const isMerchant = m.sender_type === 'merchant';
+                    return (
+                      <div
+                        key={m.id}
+                        className={`flex ${isMerchant ? 'justify-end' : 'justify-start'}`}
+                      >
+                        <div
+                          className={`max-w-[82%] rounded-2xl border-2 border-border px-3.5 py-2 text-xs ${
+                            isMerchant
+                              ? 'rounded-tr-sm bg-asphalt text-asphalt-foreground'
+                              : 'rounded-tl-sm bg-card text-foreground'
+                          }`}
+                        >
+                          <p className="font-medium">{m.body}</p>
+                          <span className="mt-1 block text-right text-[10px] opacity-70">
+                            {formatCaracasShortDate(m.created_at)}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <form
+                  onSubmit={(e) => void handleSendReply(e)}
+                  className="flex items-center gap-2 border-t-2 border-border bg-card p-3"
+                >
+                  <input
+                    type="text"
+                    value={replyBody}
+                    onChange={(e) => setReplyBody(e.target.value)}
+                    placeholder="Responde directo al vecino..."
+                    aria-label="Respuesta del comercio"
+                    className="h-11 flex-1 rounded-xl border-2 border-border bg-background-elevated px-3.5 text-sm text-foreground focus:border-primary focus:outline-none"
+                  />
+                  <Button type="submit" variant="success" disabled={sendReply.isPending}>
+                    <Send className="h-4 w-4" />
+                    Responder
+                  </Button>
+                </form>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 5: AIPOS EXPRESS */}
+      {tab === 'aipos' && (
+        <div className="urban-card space-y-4 rounded-2xl p-6">
+          <div className="flex items-center gap-3">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-border bg-primary text-primary-foreground">
+              <Receipt className="h-6 w-6" />
+            </span>
+            <div>
+              <h2 className="font-display text-3xl font-black uppercase text-foreground">
+                AIPOS Express para afiliados enCatia
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Software de facturación rápida, control de caja, Pago Móvil y tasa BCV oficial por una tarifa mínima preferencial.
+              </p>
+            </div>
+          </div>
+
+          {business.has_aipos_express ? (
+            <div className="flex items-center gap-3 rounded-xl border-2 border-success bg-success/10 p-4 text-sm font-bold text-foreground">
+              <CheckCircle2 className="h-5 w-5 text-success" />
+              Tu comercio ya tiene el sello activo de AIPOS Express enCatia.
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border-2 border-border bg-asphalt p-5 text-asphalt-foreground">
+              <div className="max-w-lg space-y-1">
+                <p className="font-bold text-primary">Beneficio de tu membresía enCatia</p>
+                <p className="text-xs text-asphalt-foreground/85">
+                  Activa comprobantes rápidos, cierres de caja diarios y control de ventas en tu teléfono o PC sin pagar licencias costosas.
+                </p>
+              </div>
+              <Button variant="primary" onClick={() => openAiposModal(business.id)}>
+                Solicitar activación AIPOS Express
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

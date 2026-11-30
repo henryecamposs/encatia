@@ -1,0 +1,196 @@
+@import "tailwindcss";
+
+:root {
+  /* Light Mode — Concreto Mira (derivado de la mira rasgada del Logo v2) */
+  --background: #E3E6EA;
+  --background-elevated: #EDF0F3;
+  --card: #FFFFFF;
+  --card-foreground: #121417;
+  --muted: #D5DAE0;
+  --muted-foreground: #4B5563;
+  --foreground: #121417;
+  --border: #121417;
+  --border-subtle: #B8C0CA;
+  --crosshair: #9CA3AF;
+
+  /* Primario ADN dPana */
+  --primary: #FF5C33;
+  --primary-hover: #D93814;
+  --primary-foreground: #FFFFFF;
+
+  /* Accent Alto Contraste — Rojo Rústico Agresivo (2x1 HOY, VIP, FLASH) */
+  --accent-flash: #D90429;
+  --accent-flash-hover: #B00321;
+  --accent-flash-border: #8A031A;
+  --accent-flash-foreground: #FFFFFF;
+
+  /* Acción Directa / Estado Activo */
+  --success: #10B981;
+  --success-hover: #059669;
+  --success-foreground: #FFFFFF;
+
+  /* Advertencia / Pendiente */
+  --warning: #FFB800;
+  --warning-foreground: #121417;
+
+  /* Superficie Asfalto fija (banners VIP / AIPOS Express / stickers) */
+  --asphalt: #121417;
+  --asphalt-foreground: #F4F5F7;
+
+  /* Sombra dura rústica urbana */
+  --shadow-urban: 3px 3px 0px #121417;
+  --shadow-urban-sm: 2px 2px 0px #121417;
+  --shadow-urban-lg: 5px 5px 0px #121417;
+}
+
+.dark {
+  /* Dark Mode — Asfalto Nocturno */
+  --background: #121417;
+  --background-elevated: #171A1F;
+  --card: #1C2026;
+  --card-foreground: #F4F5F7;
+  --muted: #262B33;
+  --muted-foreground: #9CA3AF;
+  --foreground: #F4F5F7;
+  --border: #333A45;
+  --border-subtle: #2A303A;
+  --crosshair: #4B5563;
+
+  --primary: #FF5C33;
+  --primary-hover: #FF734F;
+  --primary-foreground: #FFFFFF;
+
+  --accent-flash: #E61938;
+  --accent-flash-hover: #FF2E4D;
+  --accent-flash-border: #9E0B1C;
+  --accent-flash-foreground: #FFFFFF;
+
+  --success: #10B981;
+  --success-hover: #34D399;
+  --success-foreground: #071912;
+
+  --warning: #FFB800;
+  --warning-foreground: #121417;
+
+  --asphalt: #0B0D10;
+  --asphalt-foreground: #F4F5F7;
+
+  --shadow-urban: 3px 3px 0px #000000;
+  --shadow-urban-sm: 2px 2px 0px #000000;
+  --shadow-urban-lg: 5px 5px 0px #000000;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-background-elevated: var(--background-elevated);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-border-subtle: var(--border-subtle);
+  --color-crosshair: var(--crosshair);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent-flash: var(--accent-flash);
+  --color-accent-flash-hover: var(--accent-flash-hover);
+  --color-accent-flash-border: var(--accent-flash-border);
+  --color-accent-flash-foreground: var(--accent-flash-foreground);
+  --color-success: var(--success);
+  --color-success-hover: var(--success-hover);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-asphalt: var(--asphalt);
+  --color-asphalt-foreground: var(--asphalt-foreground);
+
+  --font-display: "Barlow Condensed", Impact, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-script: "Caveat", cursive;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    /* Grano sutil tipo concreto callejero que respeta Light y Dark */
+    background-image:
+      radial-gradient(color-mix(in srgb, var(--foreground) 5%, transparent) 1px, transparent 0),
+      radial-gradient(color-mix(in srgb, var(--foreground) 3%, transparent) 1px, transparent 0);
+    background-size: 24px 24px;
+    background-position: 0 0, 12px 12px;
+  }
+}
+
+.urban-card {
+  background-color: var(--card);
+  color: var(--card-foreground);
+  border: 2px solid var(--border);
+  box-shadow: var(--shadow-urban);
+}
+
+.urban-card-sm {
+  background-color: var(--card);
+  color: var(--card-foreground);
+  border: 1.5px solid var(--border);
+  box-shadow: var(--shadow-urban-sm);
+}
+
+.urban-btn {
+  border: 2px solid var(--border);
+  box-shadow: var(--shadow-urban-sm);
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+}
+
+.urban-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--shadow-urban);
+}
+
+.urban-btn:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: none;
+}
+
+.flash-stamp {
+  background-color: var(--accent-flash);
+  color: var(--accent-flash-foreground);
+  border: 2px solid var(--accent-flash-border);
+  box-shadow: 2px 2px 0px color-mix(in srgb, var(--asphalt) 85%, transparent);
+  transform: rotate(3deg);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-sticker-area,
+  .print-sticker-area * {
+    visibility: visible;
+  }
+  .print-sticker-area {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent !important;
+  }
+}

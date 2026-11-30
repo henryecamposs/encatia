@@ -1,0 +1,23 @@
+<svg viewBox="0 0 309 150" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="enCatia — Directorio local de CATIA">
+  <defs>
+    <filter id="rough-catia-el" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.065" numOctaves="2" seed="7" result="noise" />
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.4" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </defs>
+  
+    <g stroke="#9CA3AF" stroke-linecap="round" filter="url(#rough-catia-el)" opacity="0.9">
+      <path d="M 76 26 A 50 50 0 0 1 123 63" stroke-width="4.2" stroke-dasharray="64 8 16 5" />
+      <path d="M 124 87 A 50 50 0 0 1 89 124" stroke-width="3.8" stroke-dasharray="42 7 22 6" />
+      <path d="M 63 124 A 50 50 0 0 1 28 87" stroke-width="4.0" stroke-dasharray="48 6 15 4" />
+      <path d="M 29 62 A 50 50 0 0 1 66 27" stroke-width="4.4" stroke-dasharray="52 5 14 5" />
+      <line x1="76" y1="13" x2="76" y2="36" stroke-width="4.5" />
+      <line x1="76" y1="114" x2="76" y2="137" stroke-width="4.5" />
+      <line x1="8" y1="75" x2="33" y2="75" stroke-width="4.2" />
+      <line x1="119" y1="75" x2="144" y2="75" stroke-width="4.2" />
+    </g>
+  
+  <text x="122" y="99" text-anchor="start" fill="#121417" style="font-family: 'Barlow Condensed', Impact, sans-serif; font-weight: 900; font-size: 74px; letter-spacing: -1.5px;">CATIA</text>
+  <text x="76" y="93" text-anchor="middle" transform="rotate(-9 76 93)" fill="#E3E6EA" stroke="#E3E6EA" stroke-width="9" stroke-linejoin="round" style="font-family: 'Caveat', cursive; font-weight: 700; font-size: 62px;">en</text>
+  <text x="76" y="93" text-anchor="middle" transform="rotate(-9 76 93)" fill="#FF5C33" style="font-family: 'Caveat', cursive; font-weight: 700; font-size: 62px;">en</text>
+</svg>

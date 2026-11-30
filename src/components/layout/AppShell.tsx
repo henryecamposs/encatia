@@ -1,0 +1,306 @@
+import { useState, type ReactNode } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Compass,
+  MapPin,
+  Menu,
+  Moon,
+  PlusCircle,
+  RotateCcw,
+  Search,
+  ShieldCheck,
+  Store,
+  Sun,
+  X,
+} from 'lucide-react';
+import { CATIA_SECTORS } from '@/domain/constants';
+import type { CatiaSector } from '@/domain/types';
+import { getRepository } from '@/data/queries';
+import { useAppStore } from '@/store/useAppStore';
+import { EnCatiaLogo } from '@/components/brand/EnCatiaLogo';
+import { Button } from '@/components/ui/Button';
+import { AiposFooterBanner } from './AiposFooterBanner';
+import { AiposLeadModal } from './AiposLeadModal';
+import { ChatDrawer } from '@/features/chat/ChatDrawer';
+import { useQueryClient } from '@tanstack/react-query';
+
+interface AppShellProps {
+  children: ReactNode;
+}
+
+export function AppShell({ children }: AppShellProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const theme = useAppStore((s) => s.theme);
+  const toggleTheme = useAppStore((s) => s.toggleTheme);
+  const filters = useAppStore((s) => s.filters);
+  const setFilter = useAppStore((s) => s.setFilter);
+  const repo = getRepository();
+  const isHome = location.pathname === '/';
+
+  const handleResetDemo = async () => {
+    if (repo.resetDemoData) {
+      await repo.resetDemoData();
+      await queryClient.invalidateQueries();
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      {/* Cinta superior informativa de Modo Semilla Demo */}
+      {repo.mode === 'demo' && (
+        <div className="border-b border-border bg-asphalt px-3 py-1.5 text-[11px] text-asphalt-foreground">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded bg-primary px-1.5 py-0.5 font-mono text-[10px] font-bold text-primary-foreground uppercase">
+                MODO SEMILLA CATIA
+              </span>
+              <span className="text-asphalt-foreground/85">
+                Prueba Mi Negocio con <strong className="font-mono text-warning">0414-2101001</strong> · PIN{' '}
+                <strong className="font-mono text-warning">1234</strong>
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => void handleResetDemo()}
+                className="inline-flex cursor-pointer items-center gap-1 text-asphalt-foreground/80 underline-offset-2 hover:text-primary hover:underline"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Reiniciar datos
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Navbar Principal Urbano */}
+      <header className="sticky top-0 z-40 border-b-2 border-border bg-card/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2.5 px-4 py-2 sm:flex-row sm:items-center sm:gap-4 sm:py-2.5">
+          {/* Fila superior en móvil: [Logo agrandado] [Publicar] [Menú de tres líneas] */}
+          {/* En desktop: Todo se coloca en una sola fila centrada verticalmente */}
+          <div className="flex w-full items-center justify-between gap-3 sm:w-auto">
+            <Link
+              to="/"
+              className="relative -my-3 sm:-my-4 flex shrink-0 items-center overflow-visible focus:outline-none"
+              aria-label="Ir al inicio de enCatia"
+            >
+              <EnCatiaLogo variant="navbar" className="drop-shadow-md transition-transform hover:scale-105" />
+            </Link>
+
+            {/* Acciones en móvil (centradas verticalmente con el logo) */}
+            <div className="flex items-center gap-2 sm:hidden">
+              <Link to="/publicar">
+                <Button variant="primary" size="sm" className="h-9 px-3 text-xs">
+                  <PlusCircle className="h-3.5 w-3.5" />
+                  <span>Publicar</span>
+                </Button>
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => setMenuOpen(!menuOpen)}
+                aria-label="Abrir menú de tres líneas"
+                aria-expanded={menuOpen}
+                className="urban-btn inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-muted text-foreground"
+              >
+                {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </button>
+            </div>
+          </div>
+
+          {/* Buscador global + Selector de Sub-sector Catia (centrado verticalmente) */}
+          <div className="flex w-full flex-1 items-center overflow-hidden rounded-xl border-2 border-border bg-card">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="search"
+                value={filters.query}
+                onChange={(e) => {
+                  setFilter('query', e.target.value);
+                  if (!isHome) navigate('/');
+                }}
+                placeholder="¿Qué buscas hoy en Catia? Barbería, mecánico, teléfonos..."
+                className="h-10 w-full bg-transparent pr-3 pl-9 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+              />
+            </div>
+
+            <div className="flex h-10 shrink-0 items-center gap-1.5 border-l-2 border-border bg-muted/60 px-2.5">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
+              <select
+                aria-label="Filtrar por sector de Catia"
+                value={filters.sector}
+                onChange={(e) => {
+                  setFilter('sector', e.target.value as CatiaSector | 'all');
+                  if (!isHome) navigate('/');
+                }}
+                className="h-7 my-auto cursor-pointer whitespace-nowrap bg-transparent pr-1 text-xs font-bold leading-normal text-foreground focus:outline-none"
+              >
+                <option value="all">Todo Catia</option>
+                {CATIA_SECTORS.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.shortLabel}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Controles en desktop: Publicar + Menú de 3 líneas */}
+          <div className="hidden items-center gap-2 sm:flex">
+            <Link to="/publicar">
+              <Button variant="primary" size="md" className="h-10 px-3.5 text-xs sm:text-sm">
+                <PlusCircle className="h-4 w-4" />
+                <span>Publica tu local</span>
+              </Button>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setMenuOpen(!menuOpen)}
+              aria-label="Abrir menú de navegación y opciones"
+              aria-expanded={menuOpen}
+              className="urban-btn inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-muted text-foreground hover:border-primary"
+            >
+              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Desplegable del Menú de Tres Líneas */}
+        {menuOpen && (
+          <div
+            className="fixed inset-0 z-50 bg-asphalt/50 backdrop-blur-xs sm:absolute sm:inset-auto sm:top-full sm:right-4 sm:w-80 sm:bg-transparent"
+            onClick={() => setMenuOpen(false)}
+          >
+            <div
+              className="absolute top-16 right-4 left-4 z-50 rounded-2xl border-2 border-border bg-card p-3 shadow-2xl sm:static sm:w-80"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Encabezado del menú */}
+              <div className="flex items-center justify-between border-b border-border-subtle pb-2.5">
+                <span className="text-xs font-black uppercase tracking-wider text-muted-foreground">
+                  Menú enCatia
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen(false)}
+                  className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground sm:hidden"
+                  aria-label="Cerrar menú"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Conmutador de Modo Claro / Modo Oscuro */}
+              <div className="mt-3 border-b border-border-subtle pb-3">
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  className="flex w-full cursor-pointer items-center justify-between rounded-xl bg-muted/70 px-3 py-2.5 text-xs font-bold text-foreground transition-colors hover:bg-muted"
+                >
+                  <div className="flex items-center gap-2.5">
+                    {theme === 'dark' ? (
+                      <Sun className="h-4 w-4 text-warning" />
+                    ) : (
+                      <Moon className="h-4 w-4 text-primary" />
+                    )}
+                    <span>{theme === 'dark' ? 'Modo Oscuro (Asfalto)' : 'Modo Claro (Concreto)'}</span>
+                  </div>
+                  <span className="rounded-full border border-border-subtle bg-card px-2 py-0.5 text-[10px] font-mono font-bold uppercase text-primary">
+                    Cambiar
+                  </span>
+                </button>
+              </div>
+
+              {/* Portales de navegación */}
+              <nav className="mt-3 space-y-1">
+                {[
+                  {
+                    to: '/',
+                    label: 'Explorar Catia',
+                    icon: Compass,
+                    description: 'Directorio, ofertas calientes y mapa',
+                  },
+                  {
+                    to: '/mi-negocio',
+                    label: 'Mi Negocio (PIN)',
+                    icon: Store,
+                    description: 'Portal para dueños de comercios',
+                  },
+                  {
+                    to: '/admin',
+                    label: 'Admin Campo',
+                    icon: ShieldCheck,
+                    description: 'Censo, stickers QR y moderación',
+                  },
+                  {
+                    to: '/publicar',
+                    label: 'Publica tu local',
+                    icon: PlusCircle,
+                    description: 'Registra tu taller o tienda gratis',
+                  },
+                ].map((item) => {
+                  const active =
+                    item.to === '/'
+                      ? location.pathname === '/' || location.pathname.startsWith('/comercio/')
+                      : location.pathname.startsWith(item.to);
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      onClick={() => setMenuOpen(false)}
+                      className={`flex items-start gap-3 rounded-xl p-2.5 text-xs font-bold transition-all ${
+                        active
+                          ? 'border border-primary/20 bg-primary text-primary-foreground shadow-sm'
+                          : 'text-foreground hover:bg-muted'
+                      }`}
+                    >
+                      <Icon className="mt-0.5 h-4 w-4 shrink-0" />
+                      <div>
+                        <div className="font-extrabold">{item.label}</div>
+                        <div
+                          className={`text-[10px] font-normal ${
+                            active ? 'text-primary-foreground/90' : 'text-muted-foreground'
+                          }`}
+                        >
+                          {item.description}
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </nav>
+
+              {/* Opción de reiniciar datos si está en demo */}
+              {repo.mode === 'demo' && (
+                <div className="mt-3 border-t border-border-subtle pt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handleResetDemo();
+                      setMenuOpen(false);
+                    }}
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>Reiniciar datos semilla demo</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </header>
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
+
+      <AiposFooterBanner />
+      <ChatDrawer />
+      <AiposLeadModal />
+    </div>
+  );
+}
