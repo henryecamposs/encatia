@@ -43,7 +43,7 @@ export function PublishBusinessPage() {
   const activeZoneSlug = useAppStore((s) => s.activeZoneSlug);
   const { data: activeZone = DEFAULT_ZONES[0]! } = useResolvedZone(activeZoneSlug);
 
-  const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual');
+  const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
   const [createdBiz, setCreatedBiz] = useState<Business | null>(null);
   const [customTagInput, setCustomTagInput] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(true);
@@ -75,7 +75,7 @@ export function PublishBusinessPage() {
       payment_methods: ['pago-movil', 'efectivo-usd'],
       has_delivery: false,
       plan: 'comercio',
-      billing_cycle: 'annual',
+      billing_cycle: 'monthly',
       is_verified: false,
       has_aipos_express: false,
       welcome_message: '¡Hola! Escríbenos por aquí y te atendemos enseguida.',
@@ -604,6 +604,7 @@ export function PublishBusinessPage() {
                 <ImageUploadField
                   value={field.value ?? ''}
                   onChange={field.onChange}
+                  folder="portadas"
                   label="Foto de la fachada o negocio (opcional)"
                 />
               )}

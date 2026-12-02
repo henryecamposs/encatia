@@ -1,12 +1,27 @@
 import { create } from 'zustand';
 import type { BusinessCategory, CatiaSector, PaymentMethod, UserRole } from '@/domain/types';
 import { SUGGESTED_BUSINESS_TAGS } from '@/domain/constants';
+import { getOrCreateDeviceId } from '@/domain/reputation';
 
 export type ThemeMode = 'light' | 'dark';
 
 export interface ChatTarget {
   businessId: string;
   offerId?: string | null;
+  internalOnly?: boolean;
+}
+
+export interface ReviewModalTarget {
+  businessId: string;
+  businessName: string;
+}
+
+export interface CouponLeadModalTarget {
+  offerId: string;
+  businessId: string;
+  businessName: string;
+  offerTitle: string;
+  couponCode: string;
 }
 
 export interface ImageViewerState {
@@ -53,11 +68,21 @@ interface AppState {
   filters: DirectoryFilters;
   notifications: AppNotification[];
   visitorIdentity: {
+    deviceId: string;
     token: string;
     name: string;
     phone: string;
   };
+  favoriteBusinessIds: string[];
+  favoriteOfferIds: string[];
+  likedBusinessIds: string[];
+  revealedOfferIds: string[];
+  favoritesDrawerOpen: boolean;
+  reviewModalTarget: ReviewModalTarget | null;
+  couponLeadModalTarget: CouponLeadModalTarget | null;
   activeZoneSlug: string | null;
+  activeStateSlug: string | null;
+  stateHeaderZoneFilter: string; // 'all' o zone.id cuando está en subdominio Estado (ej. encaracas)
   lastConsultedZoneSlug: string;
   hideWelcomeSplash: boolean;
   welcomeSplashOpen: boolean;
@@ -72,6 +97,16 @@ interface AppState {
   closeChat: () => void;
   openMyMessages: () => void;
   closeMyMessages: () => void;
+  openFavoritesDrawer: () => void;
+  closeFavoritesDrawer: () => void;
+  openReviewModal: (target: ReviewModalTarget) => void;
+  closeReviewModal: () => void;
+  openCouponLeadModal: (target: CouponLeadModalTarget) => void;
+  closeCouponLeadModal: () => void;
+  toggleFavoriteBusiness: (businessId: string) => boolean;
+  toggleFavoriteOffer: (offerId: string) => boolean;
+  setLikedBusinessState: (businessId: string, liked: boolean) => void;
+  markOfferRevealed: (offerId: string) => void;
   openAiposModal: (businessId?: string | null) => void;
   closeAiposModal: () => void;
   openImageViewer: (imageUrl: string, title?: string) => void;
@@ -84,7 +119,9 @@ interface AppState {
   addNotification: (n: Omit<AppNotification, 'id' | 'createdAt' | 'read'>) => void;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
-  setActiveZoneSlug: (slug: string) => void;
+  setActiveZoneSlug: (slug: string | null) => void;
+  setActiveStateSlug: (slug: string | null) => void;
+  setStateHeaderZoneFilter: (zoneIdOrAll: string) => void;
   setHideWelcomeSplash: (hide: boolean) => void;
   openWelcomeSplash: () => void;
   closeWelcomeSplash: () => void;
@@ -97,6 +134,31 @@ const NOTIFICATIONS_STORAGE_KEY = 'encatia_notifications_v1';
 const LAST_ZONE_STORAGE_KEY = 'encatia_last_zone_v1';
 const HIDE_SPLASH_STORAGE_KEY = 'encatia_hide_splash_v1';
 const GLOBAL_TAGS_STORAGE_KEY = 'encatia_global_tags_v1';
+const FAV_BIZ_STORAGE_KEY = 'encatia_fav_businesses_v1';
+const FAV_OFFERS_STORAGE_KEY = 'encatia_fav_offers_v1';
+const LIKED_BIZ_STORAGE_KEY = 'encatia_liked_businesses_v1';
+const REVEALED_OFFERS_STORAGE_KEY = 'encatia_revealed_offers_v1';
+
+function readStringArray(key: string): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeStringArray(key: string, items: string[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(items));
+  } catch {
+    // ignore quota errors
+  }
+}
 
 function readInitialGlobalTags(): string[] {
   if (typeof window === 'undefined') return SUGGESTED_BUSINESS_TAGS;
@@ -166,9 +228,11 @@ function readInitialTheme(): ThemeMode {
   return resolved;
 }
 
-function readInitialVisitor(): { token: string; name: string; phone: string } {
+function readInitialVisitor(): { deviceId: string; token: string; name: string; phone: string } {
+  const deviceId = getOrCreateDeviceId();
   const fallback = {
-    token: `vis_${Math.random().toString(36).slice(2, 10)}`,
+    deviceId,
+    token: deviceId,
     name: '',
     phone: '',
   };
@@ -180,11 +244,17 @@ function readInitialVisitor(): { token: string; name: string; phone: string } {
       return fallback;
     }
     const parsed = JSON.parse(raw) as Partial<typeof fallback>;
-    return {
-      token: typeof parsed.token === 'string' && parsed.token.length > 0 ? parsed.token : fallback.token,
+    const resolved = {
+      deviceId,
+      token:
+        typeof parsed.token === 'string' && parsed.token.length > 0
+          ? parsed.token
+          : deviceId,
       name: typeof parsed.name === 'string' ? parsed.name : '',
       phone: typeof parsed.phone === 'string' ? parsed.phone : '',
     };
+    window.localStorage.setItem(VISITOR_STORAGE_KEY, JSON.stringify(resolved));
+    return resolved;
   } catch {
     return fallback;
   }
@@ -235,6 +305,41 @@ function readInitialHideSplash(): boolean {
   return window.localStorage.getItem(HIDE_SPLASH_STORAGE_KEY) === 'true';
 }
 
+function shouldOpenSplashInitially(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (import.meta.env.MODE === 'test') return false;
+  if (readInitialHideSplash()) return false;
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('zona')) return false;
+  if (params.get('estado') || params.get('hub') === 'nacional') return true;
+
+  const host = window.location.hostname.toLowerCase().trim();
+  if (host === 'esmasbarato.com' || host === 'www.esmasbarato.com') {
+    return true;
+  }
+  // Subdominios de Estado (ej. encaracas.esmasbarato.com, enlaguaira.esmasbarato.com, enmiranda...)
+  const statePrefixes = [
+    'encaracas.',
+    'enlaguaira.',
+    'enmiranda.',
+    'enzulia.',
+    'encarabobo.',
+    'enlara.',
+    'enaragua.',
+    'enanzoategui.',
+    'enbolivar.',
+    'entachira.',
+    'enmerida.',
+    'enmargarita.',
+  ];
+  if (statePrefixes.some((p) => host.startsWith(p))) {
+    return true;
+  }
+  // Subdominios por Zona (ej. encatia.esmasbarato.com): NO mostrar modal automático al entrar
+  return false;
+}
+
 export const useAppStore = create<AppState>((set, get) => ({
   theme: readInitialTheme(),
   demoRole: 'visitor',
@@ -247,13 +352,25 @@ export const useAppStore = create<AppState>((set, get) => ({
   filters: { ...DEFAULT_FILTERS },
   notifications: readInitialNotifications(),
   visitorIdentity: readInitialVisitor(),
+  favoriteBusinessIds: readStringArray(FAV_BIZ_STORAGE_KEY),
+  favoriteOfferIds: readStringArray(FAV_OFFERS_STORAGE_KEY),
+  likedBusinessIds: readStringArray(LIKED_BIZ_STORAGE_KEY),
+  revealedOfferIds: readStringArray(REVEALED_OFFERS_STORAGE_KEY),
+  favoritesDrawerOpen: false,
+  reviewModalTarget: null,
+  couponLeadModalTarget: null,
   activeZoneSlug:
     typeof window !== 'undefined'
       ? new URLSearchParams(window.location.search).get('zona')
       : null,
+  activeStateSlug:
+    typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('estado')
+      : null,
+  stateHeaderZoneFilter: 'all',
   lastConsultedZoneSlug: readInitialLastZone(),
   hideWelcomeSplash: readInitialHideSplash(),
-  welcomeSplashOpen: !readInitialHideSplash(),
+  welcomeSplashOpen: shouldOpenSplashInitially(),
   imageViewer: { isOpen: false, imageUrl: '', title: '' },
   globalTags: readInitialGlobalTags(),
 
@@ -288,8 +405,52 @@ export const useAppStore = create<AppState>((set, get) => ({
   openChat: (chatTarget) => set({ chatTarget, myMessagesOpen: false }),
   closeChat: () => set({ chatTarget: null }),
 
-  openMyMessages: () => set({ myMessagesOpen: true }),
+  openMyMessages: () => set({ myMessagesOpen: true, favoritesDrawerOpen: false }),
   closeMyMessages: () => set({ myMessagesOpen: false }),
+
+  openFavoritesDrawer: () => set({ favoritesDrawerOpen: true, myMessagesOpen: false }),
+  closeFavoritesDrawer: () => set({ favoritesDrawerOpen: false }),
+
+  openReviewModal: (reviewModalTarget) => set({ reviewModalTarget }),
+  closeReviewModal: () => set({ reviewModalTarget: null }),
+
+  openCouponLeadModal: (couponLeadModalTarget) => set({ couponLeadModalTarget }),
+  closeCouponLeadModal: () => set({ couponLeadModalTarget: null }),
+
+  toggleFavoriteBusiness: (businessId) => {
+    const current = get().favoriteBusinessIds;
+    const exists = current.includes(businessId);
+    const next = exists ? current.filter((id) => id !== businessId) : [businessId, ...current];
+    writeStringArray(FAV_BIZ_STORAGE_KEY, next);
+    set({ favoriteBusinessIds: next });
+    return !exists;
+  },
+
+  toggleFavoriteOffer: (offerId) => {
+    const current = get().favoriteOfferIds;
+    const exists = current.includes(offerId);
+    const next = exists ? current.filter((id) => id !== offerId) : [offerId, ...current];
+    writeStringArray(FAV_OFFERS_STORAGE_KEY, next);
+    set({ favoriteOfferIds: next });
+    return !exists;
+  },
+
+  setLikedBusinessState: (businessId, liked) => {
+    const current = get().likedBusinessIds;
+    const next = liked
+      ? Array.from(new Set([businessId, ...current]))
+      : current.filter((id) => id !== businessId);
+    writeStringArray(LIKED_BIZ_STORAGE_KEY, next);
+    set({ likedBusinessIds: next });
+  },
+
+  markOfferRevealed: (offerId) => {
+    const current = get().revealedOfferIds;
+    if (current.includes(offerId)) return;
+    const next = [offerId, ...current];
+    writeStringArray(REVEALED_OFFERS_STORAGE_KEY, next);
+    set({ revealedOfferIds: next });
+  },
 
   openAiposModal: (businessId = null) =>
     set({ aiposModalOpen: true, aiposPreselectedBusinessId: businessId }),
@@ -373,15 +534,27 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   setActiveZoneSlug: (slug) => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && slug) {
       window.localStorage.setItem(LAST_ZONE_STORAGE_KEY, slug);
     }
-    set({
+    set((state) => ({
       activeZoneSlug: slug,
-      lastConsultedZoneSlug: slug,
+      lastConsultedZoneSlug: slug ?? state.lastConsultedZoneSlug,
       welcomeSplashOpen: false,
-    });
+    }));
   },
+
+  setActiveStateSlug: (slug) =>
+    set({
+      activeStateSlug: slug,
+      activeZoneSlug: null,
+      stateHeaderZoneFilter: 'all',
+    }),
+
+  setStateHeaderZoneFilter: (zoneIdOrAll) =>
+    set({
+      stateHeaderZoneFilter: zoneIdOrAll,
+    }),
 
   setHideWelcomeSplash: (hide) => {
     if (typeof window !== 'undefined') {

@@ -111,9 +111,44 @@ export const showcaseBusinessSchema = z.object({
   payment_methods: z.array(paymentMethodEnum).min(1, 'Elige al menos un método de pago'),
   has_delivery: z.boolean(),
   welcome_message: z.string().trim().min(5, 'Saludo muy corto').max(240),
+  // Datos del propietario (guardados en la ficha)
+  owner_full_name: z.string().trim().max(90).optional().or(z.literal('')),
+  owner_document_id: z.string().trim().max(28).optional().or(z.literal('')),
+  owner_phone: z.string().trim().max(25).optional().or(z.literal('')),
+  owner_email: z.string().trim().email('Correo inválido').optional().or(z.literal('')),
+  owner_role_title: z.string().trim().max(50).optional().or(z.literal('')),
+  // Redes sociales y seguidores
+  instagram_handle: z.string().trim().max(60).optional().or(z.literal('')),
+  instagram_followers: z.number().int().min(0).optional(),
+  tiktok_handle: z.string().trim().max(60).optional().or(z.literal('')),
+  tiktok_followers: z.number().int().min(0).optional(),
+  facebook_url: z.string().trim().max(160).optional().or(z.literal('')),
+  facebook_followers: z.number().int().min(0).optional(),
+  website_url: z.string().trim().url('URL inválida').optional().or(z.literal('')),
+  // Visibilidad pública elegida por el propietario
+  show_likes: z.boolean().optional(),
+  show_reviews: z.boolean().optional(),
+  show_socials: z.boolean().optional(),
+  show_registration_date: z.boolean().optional(),
 });
 
 export type ShowcaseBusinessFormValues = z.infer<typeof showcaseBusinessSchema>;
+
+export const businessReviewSchema = z.object({
+  rating: z.number().int().min(1, 'Selecciona de 1 a 5 estrellas').max(5),
+  author_name: z.string().trim().min(2, 'Tu nombre es obligatorio para publicar la opinión').max(70),
+  author_phone: z.string().trim().max(25).optional().or(z.literal('')),
+  comment: z.string().trim().max(400).optional().or(z.literal('')),
+});
+
+export type BusinessReviewFormValues = z.infer<typeof businessReviewSchema>;
+
+export const couponLeadPromptSchema = z.object({
+  visitor_name: z.string().trim().min(2, 'Ingresa tu nombre (o pulsa Omitir)').max(70),
+  visitor_phone: venPhoneField,
+});
+
+export type CouponLeadPromptValues = z.infer<typeof couponLeadPromptSchema>;
 
 export const serviceItemSchema = z.object({
   title: z.string().trim().min(2, 'Nombre del servicio requerido').max(80),
@@ -173,3 +208,32 @@ export const chatMessageSchema = z.object({
 });
 
 export type ChatMessageFormValues = z.infer<typeof chatMessageSchema>;
+
+export const migrateProspectPhoneSchema = z.object({
+  whatsapp_phone: venPhoneField,
+  landmark_reference: z
+    .string()
+    .trim()
+    .min(6, 'Confirma o ajusta la referencia del punto ancla')
+    .max(180),
+  category: businessCategoryEnum,
+  plan: businessPlanEnum,
+  is_verified: z.boolean(),
+});
+
+export type MigrateProspectPhoneFormValues = z.infer<typeof migrateProspectPhoneSchema>;
+
+export const geoBlockFormSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(3, 'Ej: PB-B05')
+    .max(24)
+    .regex(/^[A-Za-z0-9_-]+$/, 'Usa letras, números o guiones'),
+  label: z.string().trim().min(4, 'Indica el nombre de la cuadra o corredor').max(90),
+  center_lat: z.number().min(-90).max(90),
+  center_lng: z.number().min(-180).max(180),
+  radius_m: z.number().int().min(50).max(1000),
+});
+
+export type GeoBlockFormValues = z.infer<typeof geoBlockFormSchema>;

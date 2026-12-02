@@ -1,0 +1,213 @@
+// Fecha y hora: 2026-12-01 10:02:45-04:00 (America/Caracas)
+import Fastify from 'fastify';
+import { Queue, Worker } from 'bullmq';
+import { Redis } from 'ioredis';
+import { createClient } from '@supabase/supabase-js';
+import { SCANNER_CONFIG } from './config.js';
+import { generateGridBlocksFromBounds, type BoundsBox } from './grid/block-generator.js';
+import { fetchBlockViaGosom } from './providers/gosom-client.js';
+import { searchNearbyGooglePlaces } from './providers/google-places.js';
+
+const redis = new Redis(SCANNER_CONFIG.redisUrl, { maxRetriesPerRequest: null });
+const supabase = createClient(
+  SCANNER_CONFIG.supabaseUrl || 'http://localhost:8080',
+  SCANNER_CONFIG.supabaseServiceRoleKey || 'service-role-placeholder',
+);
+
+const fetchPlacesQueue = new Queue('fetch-places', { connection: redis });
+const enrichSocialQueue = new Queue('enrich-social', { connection: redis });
+
+// Worker 1: Extracción por bloque 200m (Scraping gosom o Google Places) + Deduplicación PostGIS
+new Worker(
+  'fetch-places',
+  async (job) => {
+    const {
+      scanJobId,
+      stateId,
+      zoneId,
+      zoneLabel,
+      sectorId,
+      sectorSlug,
+      blockId,
+      lat,
+      lng,
+      radiusMeters,
+      engine,
+      categories,
+    } = job.data as {
+      scanJobId: string;
+      stateId: string;
+      zoneId: string;
+      zoneLabel: string;
+      sectorId: string;
+      sectorSlug: string;
+      blockId: string;
+      lat: number;
+      lng: number;
+      radiusMeters: number;
+      engine: 'gosom_maps' | 'google_places';
+      categories: string[];
+    };
+
+    const places =
+      engine === 'google_places'
+        ? await searchNearbyGooglePlaces({ lat, lng, radiusMeters, redis })
+        : await fetchBlockViaGosom({
+            lat,
+            lng,
+            radiusMeters,
+            categories: categories.length > 0 ? categories : [...SCANNER_CONFIG.defaultCategories],
+            jobLabel: `${zoneId}:${sectorSlug}:${blockId}`,
+          });
+
+    for (const place of places) {
+      if (place.place_id) {
+        const seenKey = `dedup:place:${place.place_id}`;
+        const alreadyQueued = await redis.get(seenKey);
+        if (alreadyQueued) continue;
+        await redis.setex(seenKey, SCANNER_CONFIG.cacheTtlSeconds, '1');
+      }
+
+      const { data } = await supabase.rpc('upsert_raw_business_rpc', {
+        p_payload: {
+          ...place,
+          scan_job_id: scanJobId,
+          state_id: stateId,
+          zone_id: zoneId,
+          sector_id: sectorId,
+          sector_slug: sectorSlug,
+          block_id: blockId,
+          source_engine: engine,
+        },
+      });
+
+      const record = (data as { deduplicated?: boolean; record?: { id: string } } | null)?.record;
+      const deduplicated = Boolean((data as { deduplicated?: boolean } | null)?.deduplicated);
+
+      if (record?.id && !deduplicated) {
+        await enrichSocialQueue.add(
+          'enrich',
+          { rawId: record.id, place, zoneLabel },
+          { attempts: 3, backoff: { type: 'exponential', delay: 30_000 } },
+        );
+      }
+    }
+  },
+  { connection: redis, concurrency: 2 },
+);
+
+// Worker 2: Enriquecimiento Social (concurrencia estricta = 1 para proteger Instagram)
+new Worker(
+  'enrich-social',
+  async (job) => {
+    const { rawId, place, zoneLabel } = job.data as {
+      rawId: string;
+      place: Record<string, unknown>;
+      zoneLabel: string;
+    };
+
+    const res = await fetch(`${SCANNER_CONFIG.enricherApiUrl}/enrich`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        place_id: place.place_id ?? null,
+        name: place.name,
+        zone_label: zoneLabel,
+        phone_raw: place.phone_raw ?? null,
+        website: place.website ?? null,
+        reviews_count: place.reviews_count ?? 0,
+        is_gbp_claimed: place.is_gbp_claimed ?? null,
+      }),
+    });
+
+    if (!res.ok) {
+      throw new Error(`Enricher HTTP ${res.status}`);
+    }
+
+    const enriched = (await res.json()) as Record<string, unknown>;
+    await supabase
+      .from('raw_businesses')
+      .update({
+        whatsapp_e164: enriched.whatsapp_e164 ?? null,
+        whatsapp_verified: Boolean(enriched.whatsapp_verified),
+        email: enriched.email ?? null,
+        instagram_handle: enriched.instagram_handle ?? null,
+        instagram_followers: enriched.instagram_followers ?? null,
+        tiktok_url: enriched.tiktok_url ?? null,
+        detected_keywords: enriched.detected_keywords ?? [],
+        detected_promos: enriched.detected_promos ?? [],
+        lead_tier: enriched.lead_tier ?? 'C',
+        lead_score: enriched.lead_score ?? 0,
+        status: 'ENRICHED',
+        enriched_at: new Date().toISOString(),
+      })
+      .eq('id', rawId);
+  },
+  {
+    connection: redis,
+    concurrency: 1,
+    limiter: { max: 5, duration: 60_000 },
+  },
+);
+
+const app = Fastify({ logger: true });
+
+app.get('/health', async () => ({
+  status: 'ok',
+  service: 'geo-scanner-orchestrator',
+  tz: 'America/Caracas',
+}));
+
+app.post('/blocks/generate', async (req) => {
+  const body = req.body as {
+    sectorId: string;
+    zoneId: string;
+    sectorSlug: string;
+    bounds: BoundsBox;
+    stepMeters?: number;
+  };
+  const generated = generateGridBlocksFromBounds(
+    body.sectorSlug,
+    body.bounds,
+    body.stepMeters ?? SCANNER_CONFIG.defaultGridStepMeters,
+  );
+  return { count: generated.length, blocks: generated };
+});
+
+app.post('/jobs/scan', async (req) => {
+  const body = req.body as {
+    scanJobId: string;
+    stateId: string;
+    zoneId: string;
+    zoneLabel: string;
+    sectorId: string;
+    sectorSlug: string;
+    blocks: Array<{ id: string; center_lat: number; center_lng: number; radius_m: number }>;
+    engine?: 'gosom_maps' | 'google_places';
+    categories?: string[];
+  };
+
+  for (const blk of body.blocks) {
+    await fetchPlacesQueue.add('scan-block', {
+      scanJobId: body.scanJobId,
+      stateId: body.stateId,
+      zoneId: body.zoneId,
+      zoneLabel: body.zoneLabel,
+      sectorId: body.sectorId,
+      sectorSlug: body.sectorSlug,
+      blockId: blk.id,
+      lat: blk.center_lat,
+      lng: blk.center_lng,
+      radiusMeters: blk.radius_m || 200,
+      engine: body.engine ?? 'gosom_maps',
+      categories: body.categories ?? [],
+    });
+  }
+
+  return { queuedBlocks: body.blocks.length, scanJobId: body.scanJobId };
+});
+
+app.listen({ port: SCANNER_CONFIG.port, host: '0.0.0.0' }).catch((err) => {
+  app.log.error(err);
+  process.exit(1);
+});

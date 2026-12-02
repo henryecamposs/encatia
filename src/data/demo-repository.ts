@@ -1,4 +1,16 @@
-import { DEFAULT_WEEKLY_SCHEDULE, DEFAULT_ZONES, getCategoryFallbackImage } from '@/domain/constants';
+import {
+  DEFAULT_GEO_SECTORS,
+  DEFAULT_GEO_STATES,
+  DEFAULT_WEEKLY_SCHEDULE,
+  DEFAULT_ZONES,
+  getCategoryFallbackImage,
+} from '@/domain/constants';
+import {
+  areRawBusinessesDuplicate,
+  buildBusinessInputFromRaw,
+  generateSectorGridBlocks,
+  resolveTenantContext,
+} from '@/domain/geo-scanner';
 import {
   createUniqueSlug,
   generateCouponCode,
@@ -7,17 +19,34 @@ import {
   normalizeVenezuelanPhone,
   rankActiveOffers,
 } from '@/domain/offer-ranking';
+import {
+  calculateGlobalBusinessScore,
+  DEFAULT_PUBLIC_VISIBILITY,
+} from '@/domain/reputation';
 import { addHoursCaracasIso, getCaracasNow } from '@/domain/time-caracas';
 import type {
   AiposLead,
   AiposLeadStatus,
   Business,
   BusinessMetricsSummary,
+  BusinessReview,
   ChatConversation,
   ChatMessage,
+  GeoAnchor,
+  GeoBlock,
+  GeoSector,
+  GeoState,
+  LeadCaptureRecord,
   MetricEventType,
+  MigrateRawBusinessOverrides,
   Offer,
   RankedOffer,
+  RawBusiness,
+  RawBusinessFilters,
+  RawBusinessStatus,
+  ResolvedTenantContext,
+  RunScanJobInput,
+  ScanJobResult,
   ZoneConfig,
 } from '@/domain/types';
 import type {
@@ -33,6 +62,7 @@ import {
   DEMO_SCHEMA_VERSION,
   type DemoStoreSnapshot,
 } from './seed-catia';
+import { buildSimulatedPilotBatch } from './seed-geo-scanner';
 
 export const DEMO_STORAGE_KEY = 'encatia_demo_db_v1';
 
@@ -75,12 +105,39 @@ export class DemoLocalRepository implements EnCatiaRepository {
         this.save(seeded);
         return seeded;
       }
-      // Si la base local previa no tenía comercios comunitarios estándar, incorporar semilla
-      if (parsed.businesses.filter((b) => !b.is_verified).length < 20) {
+      // Si la base local previa no tenía comercios comunitarios estándar o semilla Geo-Scanner, incorporar
+      if (
+        parsed.businesses.filter((b) => !b.is_verified).length < 20 ||
+        !parsed.geoAnchors ||
+        !parsed.rawBusinesses ||
+        !parsed.geoStates ||
+        !parsed.reviews
+      ) {
         const fresh = createCatiaSeedSnapshot();
         const existingIds = new Set(parsed.businesses.map((b) => b.id));
         const missing = fresh.businesses.filter((b) => !existingIds.has(b.id));
+        parsed.businesses = parsed.businesses.map((b) => {
+          const seedMatch = fresh.businesses.find((fb) => fb.id === b.id);
+          return {
+            ...b,
+            likes_count: b.likes_count ?? seedMatch?.likes_count ?? 0,
+            baseline_rating: b.baseline_rating ?? seedMatch?.baseline_rating,
+            baseline_reviews_count:
+              b.baseline_reviews_count ?? seedMatch?.baseline_reviews_count ?? 0,
+            social_profiles: b.social_profiles ?? seedMatch?.social_profiles,
+            public_visibility:
+              b.public_visibility ?? seedMatch?.public_visibility ?? { ...DEFAULT_PUBLIC_VISIBILITY },
+          };
+        });
         parsed.businesses.push(...missing);
+        parsed.geoStates = parsed.geoStates ?? fresh.geoStates;
+        parsed.geoSectors = parsed.geoSectors ?? fresh.geoSectors;
+        parsed.geoBlocks = parsed.geoBlocks ?? fresh.geoBlocks;
+        parsed.geoAnchors = parsed.geoAnchors ?? fresh.geoAnchors;
+        parsed.rawBusinesses = parsed.rawBusinesses ?? fresh.rawBusinesses;
+        parsed.reviews = parsed.reviews ?? fresh.reviews ?? [];
+        parsed.likedKeys = parsed.likedKeys ?? [];
+        parsed.capturedLeads = parsed.capturedLeads ?? [];
         this.save(parsed);
       }
       return parsed;
@@ -103,46 +160,367 @@ export class DemoLocalRepository implements EnCatiaRepository {
     }
   }
 
-  async listZones(): Promise<ZoneConfig[]> {
+  async listGeoStates(): Promise<GeoState[]> {
+    const db = this.load();
+    const list = db.geoStates && db.geoStates.length > 0 ? db.geoStates : DEFAULT_GEO_STATES;
+    return [...list].sort((a, b) => a.sort_order - b.sort_order);
+  }
+
+  async upsertGeoState(state: GeoState): Promise<GeoState> {
+    const db = this.load();
+    const list = [...(db.geoStates && db.geoStates.length > 0 ? db.geoStates : DEFAULT_GEO_STATES)];
+    const idx = list.findIndex((s) => s.id === state.id || s.slug === state.slug);
+    if (idx === -1) list.push(state);
+    else list[idx] = state;
+    db.geoStates = list;
+    this.save(db);
+    return state;
+  }
+
+  async listZones(stateId?: string): Promise<ZoneConfig[]> {
     const db = this.load();
     const baseZones = db.zones && db.zones.length > 0 ? db.zones : DEFAULT_ZONES;
-    return baseZones.map((z) => {
+    const enriched = baseZones.map((z) => {
       const defaultMatch = DEFAULT_ZONES.find((d) => d.slug === z.slug || d.id === z.id);
       return {
         ...z,
+        state_id: z.state_id ?? defaultMatch?.state_id ?? 'state-distrito-capital',
         logo_url: defaultMatch?.logo_url ?? z.logo_url,
       };
     });
+    return stateId ? enriched.filter((z) => z.state_id === stateId) : enriched;
   }
 
   async upsertZone(zone: ZoneConfig): Promise<ZoneConfig> {
     const db = this.load();
     const zones = [...(db.zones && db.zones.length > 0 ? db.zones : DEFAULT_ZONES)];
-    const idx = zones.findIndex((z) => z.id === zone.id || z.slug === zone.slug);
+    const normalized: ZoneConfig = {
+      ...zone,
+      state_id: zone.state_id ?? 'state-distrito-capital',
+    };
+    const idx = zones.findIndex((z) => z.id === normalized.id || z.slug === normalized.slug);
     if (idx === -1) {
-      zones.push(zone);
+      zones.push(normalized);
     } else {
-      zones[idx] = zone;
+      zones[idx] = normalized;
     }
     db.zones = zones;
     this.save(db);
-    return zone;
+    return normalized;
   }
 
   async resolveZoneByHost(hostname: string, slugOverride?: string | null): Promise<ZoneConfig> {
-    const zones = await this.listZones();
-    if (slugOverride) {
-      const bySlug = zones.find((z) => z.slug === slugOverride);
-      if (bySlug) return bySlug;
-    }
-    const cleanHost = hostname.toLowerCase().trim();
-    const byDomain = zones.find(
-      (z) =>
-        z.domain.toLowerCase() === cleanHost ||
-        (z.alt_domains ?? []).some((d) => d.toLowerCase() === cleanHost) ||
-        cleanHost.includes(z.slug),
+    const ctx = await this.resolveTenantByHost(hostname, slugOverride);
+    return ctx.activeZone ?? DEFAULT_ZONES[0]!;
+  }
+
+  async resolveTenantByHost(
+    hostname: string,
+    zoneSlugOverride?: string | null,
+    stateSlugOverride?: string | null,
+  ): Promise<ResolvedTenantContext> {
+    const [states, zones] = await Promise.all([this.listGeoStates(), this.listZones()]);
+    return resolveTenantContext(hostname, states, zones, zoneSlugOverride, stateSlugOverride);
+  }
+
+  async listGeoSectors(zoneId?: string): Promise<GeoSector[]> {
+    const db = this.load();
+    const list = db.geoSectors && db.geoSectors.length > 0 ? db.geoSectors : DEFAULT_GEO_SECTORS;
+    return zoneId ? list.filter((s) => s.zone_id === zoneId) : list;
+  }
+
+  async listGeoBlocks(sectorId?: string, zoneId?: string): Promise<GeoBlock[]> {
+    const db = this.load();
+    let list = db.geoBlocks ?? [];
+    if (zoneId) list = list.filter((b) => b.zone_id === zoneId);
+    if (sectorId) list = list.filter((b) => b.sector_id === sectorId);
+    return list;
+  }
+
+  async upsertGeoBlock(
+    input: Omit<GeoBlock, 'id' | 'raw_count'> & { id?: string; raw_count?: number },
+  ): Promise<GeoBlock> {
+    const db = this.load();
+    const blocks = [...(db.geoBlocks ?? [])];
+    const block: GeoBlock = {
+      ...input,
+      id: input.id || `blk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+      raw_count: input.raw_count ?? 0,
+    };
+    const idx = blocks.findIndex(
+      (b) => b.id === block.id || (b.sector_id === block.sector_id && b.code === block.code),
     );
-    return byDomain ?? zones[0] ?? DEFAULT_ZONES[0]!;
+    if (idx === -1) blocks.push(block);
+    else blocks[idx] = { ...blocks[idx]!, ...block, id: blocks[idx]!.id };
+    db.geoBlocks = blocks;
+    this.save(db);
+    return block;
+  }
+
+  async deleteGeoBlock(blockId: string): Promise<void> {
+    const db = this.load();
+    db.geoBlocks = (db.geoBlocks ?? []).filter((b) => b.id !== blockId);
+    // Desvincular prospectos que apuntaban a ese bloque sin eliminarlos
+    if (db.rawBusinesses) {
+      db.rawBusinesses = db.rawBusinesses.map((r) =>
+        r.block_id === blockId ? { ...r, block_id: undefined } : r,
+      );
+    }
+    this.save(db);
+  }
+
+  async generateSectorBlocks(sectorId: string, stepMeters = 200): Promise<GeoBlock[]> {
+    const db = this.load();
+    const sectors = db.geoSectors ?? DEFAULT_GEO_SECTORS;
+    const sector = sectors.find((s) => s.id === sectorId);
+    if (!sector) throw new Error('Sector no encontrado para generar cuadrícula.');
+
+    const generated = generateSectorGridBlocks(sector, stepMeters);
+    const existing = [...(db.geoBlocks ?? [])];
+    for (const blk of generated) {
+      if (!existing.some((e) => e.sector_id === blk.sector_id && e.code === blk.code)) {
+        existing.push(blk);
+      }
+    }
+    db.geoBlocks = existing;
+    this.save(db);
+    return existing.filter((b) => b.sector_id === sectorId);
+  }
+
+  async listGeoAnchors(zoneId?: string): Promise<GeoAnchor[]> {
+    const db = this.load();
+    const anchors = db.geoAnchors ?? [];
+    return zoneId ? anchors.filter((a) => a.zone_id === zoneId) : anchors;
+  }
+
+  async upsertGeoAnchor(
+    input: Omit<GeoAnchor, 'id' | 'created_at'> & { id?: string },
+  ): Promise<GeoAnchor> {
+    const db = this.load();
+    const anchors = [...(db.geoAnchors ?? [])];
+    const idx = input.id ? anchors.findIndex((a) => a.id === input.id) : -1;
+    const anchor: GeoAnchor = {
+      ...input,
+      id: input.id || `anc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+      created_at: idx >= 0 ? anchors[idx]!.created_at : getCaracasNow().isoCaracas,
+    };
+    if (idx >= 0) anchors[idx] = anchor;
+    else anchors.push(anchor);
+    db.geoAnchors = anchors;
+    this.save(db);
+    return anchor;
+  }
+
+  async deleteGeoAnchor(anchorId: string): Promise<void> {
+    const db = this.load();
+    db.geoAnchors = (db.geoAnchors ?? []).filter((a) => a.id !== anchorId);
+    this.save(db);
+  }
+
+  async listRawBusinesses(filters?: RawBusinessFilters): Promise<RawBusiness[]> {
+    const db = this.load();
+    let list = [...(db.rawBusinesses ?? [])];
+    if (filters?.stateId && filters.stateId !== 'all') {
+      list = list.filter((r) => r.state_id === filters.stateId);
+    }
+    if (filters?.zoneId && filters.zoneId !== 'all') {
+      list = list.filter((r) => r.zone_id === filters.zoneId);
+    }
+    if (filters?.sectorId && filters.sectorId !== 'all') {
+      list = list.filter((r) => r.sector_id === filters.sectorId);
+    }
+    if (filters?.sectorSlug && filters.sectorSlug !== 'all') {
+      list = list.filter((r) => r.sector_slug === filters.sectorSlug);
+    }
+    if (filters?.blockId && filters.blockId !== 'all') {
+      list = list.filter((r) => r.block_id === filters.blockId);
+    }
+    if (filters?.leadTier && filters.leadTier !== 'all') {
+      list = list.filter((r) => r.lead_tier === filters.leadTier);
+    }
+    if (filters?.status && filters.status !== 'all') {
+      list = list.filter((r) => r.status === filters.status);
+    }
+    if (filters?.keyword && filters.keyword !== 'all') {
+      const kw = filters.keyword.toLowerCase();
+      list = list.filter((r) => r.detected_keywords.some((k) => k.toLowerCase() === kw));
+    }
+    if (filters?.onlyUnclaimedGbp) {
+      list = list.filter((r) => r.is_gbp_claimed === false);
+    }
+
+    const tierRank = { A: 3, B: 2, C: 1 };
+    return list.sort((a, b) => {
+      if (tierRank[b.lead_tier] !== tierRank[a.lead_tier]) {
+        return tierRank[b.lead_tier] - tierRank[a.lead_tier];
+      }
+      return b.lead_score - a.lead_score;
+    });
+  }
+
+  async runGridScanJob(input: RunScanJobInput): Promise<ScanJobResult> {
+    const db = this.load();
+    const sectors = db.geoSectors ?? DEFAULT_GEO_SECTORS;
+    const sector = sectors.find((s) => s.id === input.sector_id);
+    const blocks = (db.geoBlocks ?? []).filter((b) =>
+      input.block_ids && input.block_ids.length > 0
+        ? input.block_ids.includes(b.id)
+        : b.sector_id === input.sector_id,
+    );
+    const centerLat = blocks[0]?.center_lat ?? sector?.center_lat ?? 10.5119;
+    const centerLng = blocks[0]?.center_lng ?? sector?.center_lng ?? -66.9445;
+    const targetBlockId = blocks[0]?.id;
+    const anchors = (db.geoAnchors ?? []).filter((a) => a.zone_id === input.zone_id);
+
+    const incoming = buildSimulatedPilotBatch(
+      input.state_id,
+      input.zone_id,
+      input.sector_id,
+      input.sector_slug,
+      targetBlockId,
+      anchors,
+      centerLat,
+      centerLng,
+    );
+
+    const rawList = [...(db.rawBusinesses ?? [])];
+    let added = 0;
+    let deduplicated = 0;
+    let anchored = 0;
+
+    for (const candidate of incoming) {
+      const dup = rawList.find((existing) => areRawBusinessesDuplicate(existing, candidate));
+      if (dup) {
+        deduplicated += 1;
+        dup.reviews_count = Math.max(dup.reviews_count, candidate.reviews_count);
+      } else {
+        rawList.unshift({ ...candidate, source_engine: input.engine });
+        added += 1;
+        if (candidate.nearest_anchors.length > 0) anchored += 1;
+      }
+    }
+
+    const nowIso = getCaracasNow().isoCaracas;
+    for (const blk of blocks) {
+      blk.last_scanned_at = nowIso;
+      blk.raw_count = rawList.filter((r) => r.block_id === blk.id).length;
+    }
+
+    db.rawBusinesses = rawList;
+    this.save(db);
+
+    return {
+      job_id: `job-${Date.now().toString(36)}`,
+      engine: input.engine,
+      scanned_blocks: Math.max(1, blocks.length),
+      added_count: added,
+      deduplicated_count: deduplicated,
+      anchored_under_300m_count: anchored,
+    };
+  }
+
+  async enrichWithGooglePlaces(rawId: string): Promise<RawBusiness> {
+    const db = this.load();
+    const list = [...(db.rawBusinesses ?? [])];
+    const idx = list.findIndex((r) => r.id === rawId);
+    if (idx === -1) throw new Error('Prospecto no encontrado.');
+
+    const current = list[idx]!;
+    const fallbackPhone =
+      current.whatsapp_e164 || `58414${String(Math.floor(1000000 + Math.random() * 8999999))}`;
+    const cleanSlugHandle = current.name
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '')
+      .slice(0, 20);
+    const updated: RawBusiness = {
+      ...current,
+      whatsapp_e164: fallbackPhone,
+      phone_raw: current.phone_raw || `0${fallbackPhone.slice(2, 5)}-${fallbackPhone.slice(5)}`,
+      whatsapp_verified: true,
+      instagram_handle: current.instagram_handle || `${cleanSlugHandle}.ve`,
+      instagram_followers: current.instagram_followers ?? 1250,
+      google_maps_url:
+        current.google_maps_url ||
+        `https://www.google.com/maps/search/?api=1&query=${current.latitude},${current.longitude}`,
+      rating: current.rating ?? 4.6,
+      reviews_count: current.reviews_count > 0 ? current.reviews_count : 18,
+      opening_hours_raw:
+        Object.keys(current.opening_hours_raw ?? {}).length > 0
+          ? current.opening_hours_raw
+          : { mon: '08:00 - 18:00', tue: '08:00 - 18:00', sat: '09:00 - 16:00' },
+      status: current.status === 'RAW' ? 'ENRICHED' : current.status,
+      source_engine: 'google_places',
+      enriched_at: getCaracasNow().isoCaracas,
+    };
+    list[idx] = updated;
+    db.rawBusinesses = list;
+    this.save(db);
+    return updated;
+  }
+
+  async migrateRawBusiness(
+    rawId: string,
+    overrides?: MigrateRawBusinessOverrides,
+  ): Promise<{ rawBusiness: RawBusiness; business: Business }> {
+    const db = this.load();
+    const list = [...(db.rawBusinesses ?? [])];
+    const idx = list.findIndex((r) => r.id === rawId);
+    if (idx === -1) throw new Error('Prospecto crudo no encontrado.');
+
+    const raw = list[idx]!;
+    if (raw.status === 'MIGRATED' && raw.migrated_business_id) {
+      const existingBiz = db.businesses.find((b) => b.id === raw.migrated_business_id);
+      if (existingBiz) {
+        return { rawBusiness: raw, business: existingBiz };
+      }
+    }
+
+    const bizInput = buildBusinessInputFromRaw(raw, overrides);
+    if (!bizInput.whatsapp_phone || bizInput.whatsapp_phone.length < 12) {
+      throw new Error('Ingresa un número WhatsApp venezolano válido para completar la migración.');
+    }
+
+    const createdBiz = await this.createBusiness(bizInput);
+    const refreshedDb = this.load();
+    const refreshedRawList = [...(refreshedDb.rawBusinesses ?? [])];
+    const refreshedIdx = refreshedRawList.findIndex((r) => r.id === rawId);
+    const nowIso = getCaracasNow().isoCaracas;
+    const updatedRaw: RawBusiness = {
+      ...raw,
+      whatsapp_e164: bizInput.whatsapp_phone,
+      whatsapp_verified: true,
+      status: 'MIGRATED',
+      migrated_business_id: createdBiz.id,
+      migrated_at: nowIso,
+    };
+    if (refreshedIdx !== -1) {
+      refreshedRawList[refreshedIdx] = updatedRaw;
+      refreshedDb.rawBusinesses = refreshedRawList;
+      this.save(refreshedDb);
+    }
+
+    return { rawBusiness: updatedRaw, business: createdBiz };
+  }
+
+  async updateRawBusinessStatus(
+    rawId: string,
+    status: RawBusinessStatus,
+  ): Promise<RawBusiness> {
+    const db = this.load();
+    const list = [...(db.rawBusinesses ?? [])];
+    const idx = list.findIndex((r) => r.id === rawId);
+    if (idx === -1) throw new Error('Prospecto no encontrado.');
+
+    const updated: RawBusiness = {
+      ...list[idx]!,
+      status,
+    };
+    list[idx] = updated;
+    db.rawBusinesses = list;
+    this.save(db);
+    return updated;
   }
 
   async listBusinesses(includeAll = false, zoneId?: string): Promise<Business[]> {
@@ -195,7 +573,10 @@ export class DemoLocalRepository implements EnCatiaRepository {
       id,
       slug,
       owner_id: null,
+      state_id: input.state_id ?? 'state-distrito-capital',
       zone_id: input.zone_id ?? 'zone-catia',
+      sector_id: input.sector_id,
+      block_id: input.block_id,
       name: input.name.trim(),
       tagline: input.tagline.trim(),
       description: input.description?.trim() || input.tagline.trim(),
@@ -226,6 +607,12 @@ export class DemoLocalRepository implements EnCatiaRepository {
         id: srv.id || `srv-${Date.now().toString(36)}-${idx}`,
         business_id: id,
       })),
+      owner_info: input.owner_info,
+      social_profiles: input.social_profiles,
+      public_visibility: input.public_visibility ?? { ...DEFAULT_PUBLIC_VISIBILITY },
+      likes_count: input.likes_count ?? 0,
+      baseline_rating: input.baseline_rating,
+      baseline_reviews_count: input.baseline_reviews_count ?? 0,
       created_at: nowIso,
       updated_at: nowIso,
     };
@@ -542,6 +929,7 @@ export class DemoLocalRepository implements EnCatiaRepository {
     businessId: string,
     eventType: MetricEventType,
     offerId: string | null = null,
+    deviceId?: string,
   ): Promise<void> {
     const db = this.load();
     db.metrics.push({
@@ -549,6 +937,7 @@ export class DemoLocalRepository implements EnCatiaRepository {
       business_id: businessId,
       offer_id: offerId,
       event_type: eventType,
+      device_id: deviceId,
       created_at: getCaracasNow().isoCaracas,
     });
     this.save(db);
@@ -560,6 +949,14 @@ export class DemoLocalRepository implements EnCatiaRepository {
   ): Promise<BusinessMetricsSummary> {
     const db = this.load();
     const cutoff = Date.now() - periodDays * 86_400_000;
+    const biz = db.businesses.find((b) => b.id === businessId);
+    const bizReviews = (db.reviews ?? []).filter((r) => r.business_id === businessId);
+    const ratingSummary = calculateGlobalBusinessScore(
+      bizReviews,
+      biz?.baseline_rating,
+      biz?.baseline_reviews_count,
+    );
+
     const summary: BusinessMetricsSummary = {
       business_id: businessId,
       period_days: periodDays,
@@ -567,6 +964,11 @@ export class DemoLocalRepository implements EnCatiaRepository {
       offer_views: 0,
       whatsapp_clicks: 0,
       chats_started: 0,
+      coupon_leads: 0,
+      likes_count: biz?.likes_count ?? 0,
+      favorites_count: 0,
+      reviews_count: ratingSummary.total_reviews,
+      average_rating: ratingSummary.score,
     };
 
     for (const ev of db.metrics) {
@@ -576,9 +978,141 @@ export class DemoLocalRepository implements EnCatiaRepository {
       if (ev.event_type === 'offer_view') summary.offer_views += 1;
       if (ev.event_type === 'whatsapp_click') summary.whatsapp_clicks += 1;
       if (ev.event_type === 'chat_started') summary.chats_started += 1;
+      if (ev.event_type === 'coupon_reveal') summary.coupon_leads = (summary.coupon_leads ?? 0) + 1;
+      if (ev.event_type === 'favorite_added') {
+        summary.favorites_count = (summary.favorites_count ?? 0) + 1;
+      }
     }
 
     return summary;
+  }
+
+  async listBusinessReviews(businessId?: string): Promise<BusinessReview[]> {
+    const db = this.load();
+    const all = db.reviews ?? [];
+    const filtered = businessId ? all.filter((r) => r.business_id === businessId) : all;
+    return [...filtered].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  }
+
+  async addBusinessReview(input: {
+    businessId: string;
+    deviceId: string;
+    authorName: string;
+    authorPhone?: string;
+    rating: 1 | 2 | 3 | 4 | 5;
+    comment: string;
+  }): Promise<BusinessReview> {
+    const db = this.load();
+    const nowIso = getCaracasNow().isoCaracas;
+    const reviews = [...(db.reviews ?? [])];
+
+    const review: BusinessReview = {
+      id: `rev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+      business_id: input.businessId,
+      device_id: input.deviceId,
+      author_name: input.authorName.trim(),
+      author_phone: input.authorPhone?.trim() || undefined,
+      rating: input.rating,
+      comment: input.comment.trim(),
+      created_at: nowIso,
+    };
+
+    // Si este dispositivo ya había opinado en este comercio, actualizar su reseña más reciente
+    const existingIdx = reviews.findIndex(
+      (r) => r.business_id === input.businessId && r.device_id === input.deviceId,
+    );
+    if (existingIdx !== -1) {
+      reviews[existingIdx] = review;
+    } else {
+      reviews.unshift(review);
+    }
+
+    db.reviews = reviews;
+    db.metrics.push({
+      id: `met-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+      business_id: input.businessId,
+      offer_id: null,
+      event_type: 'review_submitted',
+      device_id: input.deviceId,
+      created_at: nowIso,
+    });
+    this.save(db);
+    return review;
+  }
+
+  async toggleBusinessLike(
+    businessId: string,
+    deviceId: string,
+  ): Promise<{ liked: boolean; likesCount: number }> {
+    const db = this.load();
+    const biz = db.businesses.find((b) => b.id === businessId);
+    if (!biz) throw new Error('Comercio no encontrado.');
+
+    const key = `${businessId}:${deviceId}`;
+    const likedKeys = new Set(db.likedKeys ?? []);
+    const alreadyLiked = likedKeys.has(key);
+
+    if (alreadyLiked) {
+      likedKeys.delete(key);
+      biz.likes_count = Math.max(0, (biz.likes_count ?? 1) - 1);
+    } else {
+      likedKeys.add(key);
+      biz.likes_count = (biz.likes_count ?? 0) + 1;
+      db.metrics.push({
+        id: `met-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+        business_id: businessId,
+        offer_id: null,
+        event_type: 'business_like',
+        device_id: deviceId,
+        created_at: getCaracasNow().isoCaracas,
+      });
+    }
+
+    db.likedKeys = Array.from(likedKeys);
+    this.save(db);
+    return { liked: !alreadyLiked, likesCount: biz.likes_count ?? 0 };
+  }
+
+  async captureLead(
+    input: Omit<LeadCaptureRecord, 'id' | 'created_at'>,
+  ): Promise<LeadCaptureRecord> {
+    const db = this.load();
+    const nowIso = getCaracasNow().isoCaracas;
+    const record: LeadCaptureRecord = {
+      ...input,
+      id: `lcap-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      created_at: nowIso,
+    };
+    db.capturedLeads = [record, ...(db.capturedLeads ?? [])];
+
+    const metricMap: Partial<Record<LeadCaptureRecord['action_type'], MetricEventType>> = {
+      coupon_reveal: 'coupon_reveal',
+      review_submitted: 'review_submitted',
+      business_like: 'business_like',
+      favorite_added: 'favorite_added',
+      claim_click: 'claim_click',
+    };
+    const metricType = metricMap[input.action_type];
+    if (metricType) {
+      db.metrics.push({
+        id: `met-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+        business_id: input.business_id,
+        offer_id: input.offer_id ?? null,
+        event_type: metricType,
+        device_id: input.device_id,
+        created_at: nowIso,
+      });
+    }
+
+    this.save(db);
+    return record;
+  }
+
+  async listCapturedLeads(businessId?: string): Promise<LeadCaptureRecord[]> {
+    const db = this.load();
+    const list = db.capturedLeads ?? [];
+    const filtered = businessId ? list.filter((l) => l.business_id === businessId) : list;
+    return [...filtered].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
   }
 
   async listAiposLeads(): Promise<AiposLead[]> {

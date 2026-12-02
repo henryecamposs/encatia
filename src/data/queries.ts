@@ -1,5 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AiposLeadStatus, MetricEventType, ZoneConfig } from '@/domain/types';
+import type {
+  AiposLeadStatus,
+  GeoAnchor,
+  GeoBlock,
+  GeoState,
+  LeadCaptureRecord,
+  MetricEventType,
+  MigrateRawBusinessOverrides,
+  RawBusinessFilters,
+  RawBusinessStatus,
+  RunScanJobInput,
+  ZoneConfig,
+} from '@/domain/types';
 import { DemoLocalRepository } from './demo-repository';
 import type {
   CreateAiposLeadInput,
@@ -23,9 +35,17 @@ export function getRepository(): EnCatiaRepository {
 }
 
 export const queryKeys = {
-  zones: ['zones'] as const,
+  geoStates: ['geo-states'] as const,
+  zones: (stateId?: string) => ['zones', stateId ?? 'all'] as const,
   activeZone: (host: string, slugOverride?: string | null) =>
     ['zones', 'active', host, slugOverride ?? ''] as const,
+  tenantContext: (host: string, zoneSlug?: string | null, stateSlug?: string | null) =>
+    ['tenant', host, zoneSlug ?? '', stateSlug ?? ''] as const,
+  geoSectors: (zoneId?: string) => ['geo-sectors', zoneId ?? 'all'] as const,
+  geoBlocks: (sectorId?: string, zoneId?: string) =>
+    ['geo-blocks', sectorId ?? 'all', zoneId ?? 'all'] as const,
+  geoAnchors: (zoneId?: string) => ['geo-anchors', zoneId ?? 'all'] as const,
+  rawBusinesses: (filters?: RawBusinessFilters) => ['raw-businesses', filters ?? {}] as const,
   businesses: (includeAll = false, zoneId?: string) =>
     ['businesses', includeAll, zoneId ?? 'all'] as const,
   businessBySlug: (slug: string) => ['business', 'slug', slug] as const,
@@ -39,13 +59,33 @@ export const queryKeys = {
     ['conversations', businessId, token] as const,
   messages: (conversationId: string) => ['messages', conversationId] as const,
   metrics: (businessId: string) => ['metrics', businessId] as const,
+  reviews: (businessId?: string) => ['reviews', businessId ?? 'all'] as const,
+  capturedLeads: (businessId?: string) => ['captured-leads', businessId ?? 'all'] as const,
   aiposLeads: ['aipos-leads'] as const,
 };
 
-export function useZones() {
+export function useGeoStates() {
   return useQuery({
-    queryKey: queryKeys.zones,
-    queryFn: () => getRepository().listZones(),
+    queryKey: queryKeys.geoStates,
+    queryFn: () => getRepository().listGeoStates(),
+  });
+}
+
+export function useUpsertGeoStateMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (state: GeoState) => getRepository().upsertGeoState(state),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.geoStates });
+      void qc.invalidateQueries({ queryKey: ['tenant'] });
+    },
+  });
+}
+
+export function useZones(stateId?: string) {
+  return useQuery({
+    queryKey: queryKeys.zones(stateId),
+    queryFn: () => getRepository().listZones(stateId),
   });
 }
 
@@ -57,12 +97,158 @@ export function useResolvedZone(slugOverride?: string | null) {
   });
 }
 
+export function useResolvedTenant(
+  zoneSlugOverride?: string | null,
+  stateSlugOverride?: string | null,
+) {
+  const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+  return useQuery({
+    queryKey: queryKeys.tenantContext(host, zoneSlugOverride, stateSlugOverride),
+    queryFn: () =>
+      getRepository().resolveTenantByHost(host, zoneSlugOverride, stateSlugOverride),
+  });
+}
+
 export function useUpsertZoneMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (zone: ZoneConfig) => getRepository().upsertZone(zone),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: queryKeys.zones });
+      void qc.invalidateQueries({ queryKey: ['zones'] });
+      void qc.invalidateQueries({ queryKey: ['tenant'] });
+    },
+  });
+}
+
+export function useGeoSectors(zoneId?: string) {
+  return useQuery({
+    queryKey: queryKeys.geoSectors(zoneId),
+    queryFn: () => getRepository().listGeoSectors(zoneId),
+  });
+}
+
+export function useGeoBlocks(sectorId?: string, zoneId?: string) {
+  return useQuery({
+    queryKey: queryKeys.geoBlocks(sectorId, zoneId),
+    queryFn: () => getRepository().listGeoBlocks(sectorId, zoneId),
+  });
+}
+
+export function useUpsertGeoBlockMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      block: Omit<GeoBlock, 'id' | 'raw_count'> & { id?: string; raw_count?: number },
+    ) => getRepository().upsertGeoBlock(block),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['geo-blocks'] });
+    },
+  });
+}
+
+export function useDeleteGeoBlockMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (blockId: string) => getRepository().deleteGeoBlock(blockId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['geo-blocks'] });
+      void qc.invalidateQueries({ queryKey: ['raw-businesses'] });
+    },
+  });
+}
+
+export function useGenerateSectorBlocksMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ sectorId, stepMeters }: { sectorId: string; stepMeters?: number }) =>
+      getRepository().generateSectorBlocks(sectorId, stepMeters),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['geo-blocks'] });
+    },
+  });
+}
+
+export function useGeoAnchors(zoneId?: string) {
+  return useQuery({
+    queryKey: queryKeys.geoAnchors(zoneId),
+    queryFn: () => getRepository().listGeoAnchors(zoneId),
+  });
+}
+
+export function useUpsertGeoAnchorMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (anchor: Omit<GeoAnchor, 'id' | 'created_at'> & { id?: string }) =>
+      getRepository().upsertGeoAnchor(anchor),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['geo-anchors'] });
+    },
+  });
+}
+
+export function useDeleteGeoAnchorMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (anchorId: string) => getRepository().deleteGeoAnchor(anchorId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['geo-anchors'] });
+    },
+  });
+}
+
+export function useRawBusinesses(filters?: RawBusinessFilters) {
+  return useQuery({
+    queryKey: queryKeys.rawBusinesses(filters),
+    queryFn: () => getRepository().listRawBusinesses(filters),
+  });
+}
+
+export function useRunGridScanMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: RunScanJobInput) => getRepository().runGridScanJob(input),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['raw-businesses'] });
+      void qc.invalidateQueries({ queryKey: ['geo-blocks'] });
+    },
+  });
+}
+
+export function useEnrichWithGooglePlacesMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (rawId: string) => getRepository().enrichWithGooglePlaces(rawId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['raw-businesses'] });
+    },
+  });
+}
+
+export function useMigrateRawBusinessMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      rawId,
+      overrides,
+    }: {
+      rawId: string;
+      overrides?: MigrateRawBusinessOverrides;
+    }) => getRepository().migrateRawBusiness(rawId, overrides),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['raw-businesses'] });
+      void qc.invalidateQueries({ queryKey: ['businesses'] });
+      void qc.invalidateQueries({ queryKey: queryKeys.rankedOffers });
+    },
+  });
+}
+
+export function useUpdateRawBusinessStatusMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ rawId, status }: { rawId: string; status: RawBusinessStatus }) =>
+      getRepository().updateRawBusinessStatus(rawId, status),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['raw-businesses'] });
     },
   });
 }
@@ -278,10 +464,76 @@ export function useRecordMetricMutation() {
       businessId: string;
       eventType: MetricEventType;
       offerId?: string | null;
-    }) => getRepository().recordMetric(params.businessId, params.eventType, params.offerId),
+      deviceId?: string;
+    }) =>
+      getRepository().recordMetric(
+        params.businessId,
+        params.eventType,
+        params.offerId,
+        params.deviceId,
+      ),
     onSuccess: (_data, vars) => {
       void qc.invalidateQueries({ queryKey: queryKeys.metrics(vars.businessId) });
     },
+  });
+}
+
+export function useBusinessReviews(businessId?: string) {
+  return useQuery({
+    queryKey: queryKeys.reviews(businessId),
+    queryFn: () => getRepository().listBusinessReviews(businessId),
+  });
+}
+
+export function useAddBusinessReviewMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      businessId: string;
+      deviceId: string;
+      authorName: string;
+      authorPhone?: string;
+      rating: 1 | 2 | 3 | 4 | 5;
+      comment: string;
+    }) => getRepository().addBusinessReview(input),
+    onSuccess: (_rev, vars) => {
+      void qc.invalidateQueries({ queryKey: ['reviews'] });
+      void qc.invalidateQueries({ queryKey: queryKeys.metrics(vars.businessId) });
+      void qc.invalidateQueries({ queryKey: ['businesses'] });
+    },
+  });
+}
+
+export function useToggleBusinessLikeMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ businessId, deviceId }: { businessId: string; deviceId: string }) =>
+      getRepository().toggleBusinessLike(businessId, deviceId),
+    onSuccess: (_res, vars) => {
+      void qc.invalidateQueries({ queryKey: ['businesses'] });
+      void qc.invalidateQueries({ queryKey: ['business'] });
+      void qc.invalidateQueries({ queryKey: queryKeys.rankedOffers });
+      void qc.invalidateQueries({ queryKey: queryKeys.metrics(vars.businessId) });
+    },
+  });
+}
+
+export function useCaptureLeadMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<LeadCaptureRecord, 'id' | 'created_at'>) =>
+      getRepository().captureLead(input),
+    onSuccess: (_rec, vars) => {
+      void qc.invalidateQueries({ queryKey: ['captured-leads'] });
+      void qc.invalidateQueries({ queryKey: queryKeys.metrics(vars.business_id) });
+    },
+  });
+}
+
+export function useCapturedLeads(businessId?: string) {
+  return useQuery({
+    queryKey: queryKeys.capturedLeads(businessId),
+    queryFn: () => getRepository().listCapturedLeads(businessId),
   });
 }
 

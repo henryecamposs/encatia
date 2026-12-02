@@ -1,7 +1,20 @@
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CheckCircle2, Clock, Image as ImageIcon, Pencil, Plus, Save, Tag, Trash2, X } from 'lucide-react';
+import {
+  CheckCircle2,
+  Clock,
+  Eye,
+  Image as ImageIcon,
+  Pencil,
+  Plus,
+  Save,
+  Share2,
+  Tag,
+  Trash2,
+  UserCheck,
+  X,
+} from 'lucide-react';
 import {
   CATIA_SECTORS,
   DAY_LABELS,
@@ -10,6 +23,7 @@ import {
   DEFAULT_ZONES,
   PAYMENT_METHODS,
 } from '@/domain/constants';
+import { DEFAULT_PUBLIC_VISIBILITY, formatFollowersWithPlus } from '@/domain/reputation';
 import {
   serviceItemSchema,
   showcaseBusinessSchema,
@@ -96,6 +110,27 @@ export function ShowcaseForm({ business }: ShowcaseFormProps) {
       payment_methods: business.payment_methods,
       has_delivery: business.has_delivery,
       welcome_message: business.welcome_message,
+      owner_full_name: business.owner_info?.full_name ?? '',
+      owner_document_id: business.owner_info?.document_id ?? '',
+      owner_phone: business.owner_info?.owner_phone ?? business.whatsapp_phone,
+      owner_email: business.owner_info?.owner_email ?? '',
+      owner_role_title: business.owner_info?.role_title ?? 'Propietario',
+      instagram_handle: business.social_profiles?.instagram_handle ?? '',
+      instagram_followers: business.social_profiles?.instagram_followers ?? 0,
+      tiktok_handle: business.social_profiles?.tiktok_handle ?? '',
+      tiktok_followers: business.social_profiles?.tiktok_followers ?? 0,
+      facebook_url: business.social_profiles?.facebook_url ?? '',
+      facebook_followers: business.social_profiles?.facebook_followers ?? 0,
+      website_url: business.social_profiles?.website_url ?? '',
+      show_likes:
+        business.public_visibility?.show_likes ?? DEFAULT_PUBLIC_VISIBILITY.show_likes,
+      show_reviews:
+        business.public_visibility?.show_reviews ?? DEFAULT_PUBLIC_VISIBILITY.show_reviews,
+      show_socials:
+        business.public_visibility?.show_socials ?? DEFAULT_PUBLIC_VISIBILITY.show_socials,
+      show_registration_date:
+        business.public_visibility?.show_registration_date ??
+        DEFAULT_PUBLIC_VISIBILITY.show_registration_date,
     },
   });
 
@@ -180,12 +215,12 @@ export function ShowcaseForm({ business }: ShowcaseFormProps) {
       prev.map((item, i) =>
         i === idx
           ? {
-              ...item,
-              title: parsed.data.title,
-              price_label: parsed.data.price_label || undefined,
-              description: parsed.data.description || undefined,
-              image_url: parsed.data.image_url || undefined,
-            }
+            ...item,
+            title: parsed.data.title,
+            price_label: parsed.data.price_label || undefined,
+            description: parsed.data.description || undefined,
+            image_url: parsed.data.image_url || undefined,
+          }
           : item,
       ),
     );
@@ -195,12 +230,60 @@ export function ShowcaseForm({ business }: ShowcaseFormProps) {
   const onSubmit = async (values: ShowcaseBusinessFormValues) => {
     setSavedBanner(false);
     try {
+      const {
+        owner_full_name,
+        owner_document_id,
+        owner_phone,
+        owner_email,
+        owner_role_title,
+        instagram_handle,
+        instagram_followers,
+        tiktok_handle,
+        tiktok_followers,
+        facebook_url,
+        facebook_followers,
+        website_url,
+        show_likes,
+        show_reviews,
+        show_socials,
+        show_registration_date,
+        ...coreValues
+      } = values;
+
       await updateBusiness.mutateAsync({
         id: business.id,
         input: {
-          ...values,
+          ...coreValues,
           schedule,
           services,
+          owner_info:
+            owner_full_name || owner_phone || owner_document_id || owner_email
+              ? {
+                full_name: owner_full_name?.trim() || '',
+                document_id: owner_document_id?.trim() || undefined,
+                owner_phone: owner_phone?.trim() || coreValues.whatsapp_phone,
+                owner_email: owner_email?.trim() || undefined,
+                role_title: owner_role_title?.trim() || 'Propietario',
+              }
+              : undefined,
+          social_profiles: {
+            instagram_handle: instagram_handle?.trim().replace(/^@/, '') || undefined,
+            instagram_followers:
+              instagram_followers && instagram_followers > 0 ? instagram_followers : undefined,
+            tiktok_handle: tiktok_handle?.trim().replace(/^@/, '') || undefined,
+            tiktok_followers:
+              tiktok_followers && tiktok_followers > 0 ? tiktok_followers : undefined,
+            facebook_url: facebook_url?.trim() || undefined,
+            facebook_followers:
+              facebook_followers && facebook_followers > 0 ? facebook_followers : undefined,
+            website_url: website_url?.trim() || undefined,
+          },
+          public_visibility: {
+            show_likes: Boolean(show_likes),
+            show_reviews: Boolean(show_reviews),
+            show_socials: Boolean(show_socials),
+            show_registration_date: Boolean(show_registration_date),
+          },
         },
       });
       setSavedBanner(true);
@@ -374,11 +457,10 @@ export function ShowcaseForm({ business }: ShowcaseFormProps) {
                   key={tg}
                   type="button"
                   onClick={() => toggleTag(tg)}
-                  className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-all ${
-                    active
-                      ? 'border-primary bg-primary text-primary-foreground shadow-sm'
-                      : 'border-border-subtle bg-card text-foreground hover:border-primary/50'
-                  }`}
+                  className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-all ${active
+                    ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+                    : 'border-border-subtle bg-card text-foreground hover:border-primary/50'
+                    }`}
                 >
                   <span>#{tg}</span>
                   {active && <CheckCircle2 className="h-3.5 w-3.5" />}
@@ -442,7 +524,12 @@ export function ShowcaseForm({ business }: ShowcaseFormProps) {
           control={control}
           name="cover_image_url"
           render={({ field }) => (
-            <ImageUploadField value={field.value ?? ''} onChange={field.onChange} />
+            <ImageUploadField
+              value={field.value ?? ''}
+              onChange={field.onChange}
+              folder="portadas"
+              entityId={business.slug}
+            />
           )}
         />
 
@@ -458,11 +545,10 @@ export function ShowcaseForm({ business }: ShowcaseFormProps) {
                   key={pm.value}
                   type="button"
                   onClick={() => togglePayment(pm.value)}
-                  className={`h-9 cursor-pointer rounded-xl border-2 px-3 text-xs font-bold ${
-                    checked
-                      ? 'border-border bg-primary text-primary-foreground'
-                      : 'border-border-subtle bg-muted text-foreground'
-                  }`}
+                  className={`h-9 cursor-pointer rounded-xl border-2 px-3 text-xs font-bold ${checked
+                    ? 'border-border bg-primary text-primary-foreground'
+                    : 'border-border-subtle bg-muted text-foreground'
+                    }`}
                 >
                   {pm.label}
                 </button>
@@ -538,11 +624,10 @@ export function ShowcaseForm({ business }: ShowcaseFormProps) {
             return (
               <div
                 key={day}
-                className={`rounded-xl border p-3 transition-colors ${
-                  isClosed
-                    ? 'border-border-subtle bg-muted/60 opacity-80'
-                    : 'border-border bg-card shadow-sm'
-                }`}
+                className={`rounded-xl border p-3 transition-colors ${isClosed
+                  ? 'border-border-subtle bg-muted/60 opacity-80'
+                  : 'border-border bg-card shadow-sm'
+                  }`}
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-black uppercase text-foreground">
@@ -651,6 +736,8 @@ export function ShowcaseForm({ business }: ShowcaseFormProps) {
                     <ImageUploadField
                       value={editImageUrl}
                       onChange={setEditImageUrl}
+                      folder="productos"
+                      entityId={business.slug}
                       label="Imagen del producto o servicio"
                     />
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -758,6 +845,8 @@ export function ShowcaseForm({ business }: ShowcaseFormProps) {
           <ImageUploadField
             value={newImageUrl}
             onChange={setNewImageUrl}
+            folder="productos"
+            entityId={business.slug}
             label="Imagen del producto o servicio (opcional)"
           />
           <Button
@@ -772,6 +861,240 @@ export function ShowcaseForm({ business }: ShowcaseFormProps) {
           </Button>
         </div>
         {serviceErr && <p className="text-xs font-bold text-accent-flash">{serviceErr}</p>}
+      </div>
+
+      {/* Redes Sociales y Seguidores (mostrados con signo +) */}
+      <div className="urban-card space-y-4 rounded-2xl p-5">
+        <div className="flex items-center gap-2">
+          <Share2 className="h-5 w-5 text-primary" />
+          <div>
+            <h2 className="font-display text-2xl font-black text-foreground uppercase">
+              Redes Sociales y Comunidad (+)
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Los seguidores se mostrarán con el signo + delante en tu ficha pública (ej.{' '}
+              {formatFollowersWithPlus(watch('instagram_followers') || 12500)} seg.).
+            </p>
+          </div>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+              Usuario de Instagram
+            </label>
+            <input
+              {...register('instagram_handle')}
+              placeholder="@mitaller.catia"
+              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+              Seguidores en Instagram
+            </label>
+            <input
+              type="number"
+              min={0}
+              {...register('instagram_followers', { valueAsNumber: true })}
+              placeholder="Ej. 18400"
+              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+              Usuario de TikTok
+            </label>
+            <input
+              {...register('tiktok_handle')}
+              placeholder="@mitallercatia"
+              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+              Seguidores en TikTok
+            </label>
+            <input
+              type="number"
+              min={0}
+              {...register('tiktok_followers', { valueAsNumber: true })}
+              placeholder="Ej. 5200"
+              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+              Página de Facebook (enlace)
+            </label>
+            <input
+              {...register('facebook_url')}
+              placeholder="https://facebook.com/..."
+              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+              Seguidores en Facebook
+            </label>
+            <input
+              type="number"
+              min={0}
+              {...register('facebook_followers', { valueAsNumber: true })}
+              placeholder="Ej. 3100"
+              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+              Sitio Web Oficial (opcional)
+            </label>
+            <input
+              {...register('website_url')}
+              placeholder="https://..."
+              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+            />
+            {errors.website_url && (
+              <p className="mt-1 text-xs font-semibold text-accent-flash">
+                {errors.website_url.message}
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Configuración de Visibilidad en Ficha Pública */}
+      <div className="urban-card space-y-3 rounded-2xl p-5">
+        <div className="flex items-center gap-2">
+          <Eye className="h-5 w-5 text-primary" />
+          <div>
+            <h2 className="font-display text-2xl font-black text-foreground uppercase">
+              Qué Mostrar en tu Ficha Pública
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Elige qué indicadores sociales y de confianza deseas mostrar a los clientes que visiten tu vitrina.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border-subtle bg-background-elevated p-3 text-xs font-bold text-foreground">
+            <input
+              type="checkbox"
+              {...register('show_reviews')}
+              className="h-4 w-4 rounded accent-primary"
+            />
+            <span>Mostrar puntuación en estrellas (1 a 5 ★) y comentarios</span>
+          </label>
+
+          <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border-subtle bg-background-elevated p-3 text-xs font-bold text-foreground">
+            <input
+              type="checkbox"
+              {...register('show_likes')}
+              className="h-4 w-4 rounded accent-primary"
+            />
+            <span>Mostrar contador de Me gusta (👍)</span>
+          </label>
+
+          <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border-subtle bg-background-elevated p-3 text-xs font-bold text-foreground">
+            <input
+              type="checkbox"
+              {...register('show_socials')}
+              className="h-4 w-4 rounded accent-primary"
+            />
+            <span>Mostrar redes sociales y seguidores (+seguidores)</span>
+          </label>
+
+          <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border-subtle bg-background-elevated p-3 text-xs font-bold text-foreground">
+            <input
+              type="checkbox"
+              {...register('show_registration_date')}
+              className="h-4 w-4 rounded accent-primary"
+            />
+            <span>Mostrar fecha de inscripción en la plataforma</span>
+          </label>
+        </div>
+      </div>
+
+      {/* Datos del Propietario (Resguardo administrativo) */}
+      <div className="urban-card space-y-4 rounded-2xl p-5">
+        <div className="flex items-center gap-2">
+          <UserCheck className="h-5 w-5 text-success" />
+          <div>
+            <h2 className="font-display text-2xl font-black text-foreground uppercase">
+              Datos del Propietario / Titular
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Información interna de titularidad del negocio (no se publica en la vitrina abierta).
+            </p>
+          </div>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+              Nombre completo del titular
+            </label>
+            <input
+              {...register('owner_full_name')}
+              placeholder="Ej. José Gregorio Flores"
+              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+              Cédula o RIF
+            </label>
+            <input
+              {...register('owner_document_id')}
+              placeholder="Ej. V-14555666 o J-40123456-7"
+              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+              Cargo / Rol
+            </label>
+            <input
+              {...register('owner_role_title')}
+              placeholder="Propietario / Encargado"
+              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+              Teléfono directo del titular
+            </label>
+            <input
+              {...register('owner_phone')}
+              placeholder="0414-0000000"
+              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+              Correo electrónico del titular
+            </label>
+            <input
+              type="email"
+              {...register('owner_email')}
+              placeholder="propietario@correo.com"
+              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+            />
+            {errors.owner_email && (
+              <p className="mt-1 text-xs font-semibold text-accent-flash">
+                {errors.owner_email.message}
+              </p>
+            )}
+          </div>
+        </div>
       </div>
 
       {errors.root && (

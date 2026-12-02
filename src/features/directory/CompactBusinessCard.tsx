@@ -1,8 +1,14 @@
-// Fecha y hora: 2026-11-30 11:47:00-04:00
+// Fecha y hora: 2026-12-01 18:10:00-04:00
 import { Link } from 'react-router-dom';
-import { MapPin, Phone, Sparkles } from 'lucide-react';
+import { MapPin, Phone, ShieldAlert, Sparkles } from 'lucide-react';
 import { getCategoryShortLabel, getSectorShortLabel } from '@/domain/constants';
+import {
+  buildClaimBusinessWhatsAppUrl,
+  collectPermittedDeviceMetadata,
+} from '@/domain/reputation';
 import type { Business } from '@/domain/types';
+import { useCaptureLeadMutation } from '@/data/queries';
+import { useAppStore } from '@/store/useAppStore';
 
 interface CompactBusinessCardProps {
   business: Business;
@@ -13,8 +19,25 @@ export function CompactBusinessCard({
   business,
   zoneLogoUrl,
 }: CompactBusinessCardProps) {
+  const visitorIdentity = useAppStore((s) => s.visitorIdentity);
+  const captureLead = useCaptureLeadMutation();
   const displayImage = business.cover_image_url;
   const fallbackLogo = zoneLogoUrl || '/brand/encatia-light.svg';
+
+  const handleClaimBusiness = () => {
+    captureLead.mutate({
+      device_id: visitorIdentity.deviceId,
+      business_id: business.id,
+      offer_id: null,
+      action_type: 'claim_click',
+      visitor_name: visitorIdentity.name || undefined,
+      visitor_phone: visitorIdentity.phone || undefined,
+      skipped_identity: !visitorIdentity.name,
+      device_meta: collectPermittedDeviceMetadata(visitorIdentity.deviceId),
+    });
+    const url = buildClaimBusinessWhatsAppUrl(business);
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
 
   return (
     <article className="group relative flex overflow-hidden rounded-xl border border-border-subtle bg-card shadow-xs transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md">
@@ -47,9 +70,8 @@ export function CompactBusinessCard({
         </span>
       </div>
 
-      {/* Columna Derecha: Datos comerciales, contacto telefónico y botón para subir de nivel */}
-      <div className="flex min-w-0 flex-1 flex-col justify-between p-2.5 sm:p-3 gap-1.5">
-        {/* Cabecera: Categoría + Nombre */}
+      {/* Columna Derecha: Datos comerciales, teléfono, verificar y reclamar */}
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-1.5 p-2.5 sm:p-3">
         <div>
           <div className="flex items-center justify-between gap-1 text-[10px] font-extrabold text-primary uppercase">
             <span className="truncate">{getCategoryShortLabel(business.category)}</span>
@@ -60,38 +82,55 @@ export function CompactBusinessCard({
 
           <Link
             to={`/comercio/${business.slug}`}
-            className="mt-0.5 block line-clamp-1 text-sm font-extrabold text-foreground hover:text-primary transition-colors"
+            className="mt-0.5 block line-clamp-1 text-sm font-extrabold text-foreground transition-colors hover:text-primary"
           >
             {business.name}
           </Link>
 
-          {/* Dirección física breve */}
           <div className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
             <MapPin className="h-3 w-3 shrink-0 text-muted-foreground/80" />
             <span className="line-clamp-1">{business.landmark_reference || 'Ubicación local'}</span>
           </div>
         </div>
 
-        {/* Fila de Contacto Telefónico (Sin Chat Directo de la plataforma) */}
-        <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-border-subtle/60">
-          <a
-            href={`tel:${business.whatsapp_phone}`}
-            className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-background-elevated px-2 py-0.5 font-mono text-[11px] font-extrabold text-foreground hover:border-primary hover:text-primary transition-colors"
-            title="Llamar directamente por teléfono"
-          >
-            <Phone className="h-3 w-3 text-primary" />
-            <span>{business.whatsapp_phone}</span>
-          </a>
+        <div className="space-y-1 border-t border-border-subtle/60 pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <a
+              href={`tel:${business.whatsapp_phone}`}
+              className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-background-elevated px-2 py-0.5 font-mono text-[11px] font-extrabold text-foreground transition-colors hover:border-primary hover:text-primary"
+              title="Llamar directamente por teléfono"
+            >
+              <Phone className="h-3 w-3 text-primary" />
+              <span>{business.whatsapp_phone}</span>
+            </a>
 
-          {/* Upsell / Gatillo psicológico para subir a Verificado */}
-          <Link
-            to="/publicar"
-            className="inline-flex items-center gap-1 text-[10px] font-black text-warning hover:text-primary transition-colors underline-offset-2 hover:underline"
-            title="Este negocio es de ficha estándar. Activa plan verificado para chat en vivo y catálogo."
-          >
-            <Sparkles className="h-3 w-3 shrink-0" />
-            <span>Verificar comercio</span>
-          </Link>
+            <Link
+              to="/publicar"
+              className="inline-flex items-center gap-1 text-[10px] font-black text-warning underline-offset-2 transition-colors hover:text-primary hover:underline"
+              title="Activa plan verificado para chat directo y catálogo completo."
+            >
+              <Sparkles className="h-3 w-3 shrink-0" />
+              <span>Verificar comercio</span>
+            </Link>
+          </div>
+
+          <div className="flex items-center justify-between text-[9.5px] text-muted-foreground/75">
+            <Link
+              to={`/comercio/${business.slug}`}
+              className="font-semibold hover:text-foreground hover:underline"
+            >
+              Ver detalle
+            </Link>
+            <button
+              type="button"
+              onClick={handleClaimBusiness}
+              className="inline-flex cursor-pointer items-center gap-0.5 font-medium underline-offset-2 transition-colors hover:text-primary hover:underline"
+              title="Reclamar titularidad de este comercio con soporte"
+            >
+              <ShieldAlert className="h-2.5 w-2.5" />
+              Reclamar comercio
+            </button>
+          </div>
         </div>
       </div>
     </article>

@@ -35,10 +35,26 @@ export interface ZoneSectorOption {
   shortLabel: string;
 }
 
+export type GeoEntityStatus = 'active' | 'pending' | 'inactive';
+
+export interface GeoState {
+  id: string; // ej. 'state-distrito-capital'
+  slug: string; // ej. 'caracas', 'la-guaira'
+  name: string; // ej. 'Distrito Capital'
+  display_city: string; // ej. 'Caracas'
+  subdomain?: string; // ej. 'encaracas.esmasbarato.com'
+  alt_domains?: string[];
+  status: GeoEntityStatus;
+  center_lat: number;
+  center_lng: number;
+  sort_order: number;
+}
+
 export interface ZoneConfig {
   id: string;
+  state_id?: string; // FK relacional a GeoState.id
   slug: string; // ej. 'catia', 'el-valle', 'petare', 'chacao', 'la-guaira'
-  domain: string; // ej. 'encatia.dpana.com.ve'
+  domain: string; // ej. 'encatia.esmasbarato.com'
   alt_domains?: string[];
   name: string; // ej. 'enCatia'
   short_name: string; // ej. 'Catia'
@@ -46,13 +62,49 @@ export interface ZoneConfig {
   state: string; // ej. 'Distrito Capital' | 'La Guaira'
   logo_url?: string;
   badge_count_label: string; // ej. '+100'
-  status: 'active' | 'pending' | 'inactive';
+  status: GeoEntityStatus;
   is_state_active: boolean;
   sectors: ZoneSectorOption[];
   center_lat: number;
   center_lng: number;
   bounds: ZoneBounds;
   payment_info: HubPaymentInfo;
+}
+
+export interface GeoSector {
+  id: string; // ej. 'sec-catia-perez-bonalde'
+  zone_id: string;
+  slug: string; // ej. 'perez-bonalde'
+  name: string;
+  short_label: string;
+  center_lat: number;
+  center_lng: number;
+  bounds: ZoneBounds;
+  is_active: boolean;
+}
+
+export interface GeoBlock {
+  id: string;
+  sector_id: string;
+  zone_id: string;
+  code: string; // ej. 'PB-R01-C01'
+  label: string; // ej. 'Salida Metro Pérez Bonalde / Av. España'
+  center_lat: number;
+  center_lng: number;
+  radius_m: number;
+  bounds: ZoneBounds;
+  is_manual: boolean;
+  last_scanned_at?: string | null;
+  raw_count: number;
+}
+
+export type TenantMode = 'national' | 'state' | 'zone';
+
+export interface ResolvedTenantContext {
+  mode: TenantMode;
+  activeState: GeoState | null;
+  activeZone: ZoneConfig | null;
+  availableZonesInScope: ZoneConfig[];
 }
 
 export type BusinessCategory =
@@ -99,11 +151,93 @@ export interface BusinessServiceItem {
   sort_order: number;
 }
 
+export interface VisitorDeviceMetadata {
+  device_id: string;
+  user_agent: string;
+  platform: string;
+  language: string;
+  timezone: string;
+  screen_resolution: string;
+  viewport: string;
+  touch_points: number;
+  color_scheme?: string;
+  connection_type?: string;
+  referrer?: string;
+  captured_at: string;
+}
+
+export type LeadActionType =
+  | 'coupon_reveal'
+  | 'review_submitted'
+  | 'business_like'
+  | 'favorite_added'
+  | 'claim_click'
+  | 'internal_chat';
+
+export interface LeadCaptureRecord {
+  id: string;
+  device_id: string;
+  business_id: string;
+  offer_id?: string | null;
+  action_type: LeadActionType;
+  visitor_name?: string;
+  visitor_phone?: string;
+  skipped_identity: boolean;
+  device_meta: VisitorDeviceMetadata;
+  created_at: string;
+}
+
+export interface BusinessOwnerInfo {
+  full_name: string;
+  document_id?: string;
+  owner_phone: string;
+  owner_email?: string;
+  role_title?: string;
+}
+
+export interface BusinessSocialProfiles {
+  instagram_handle?: string;
+  instagram_followers?: number;
+  tiktok_handle?: string;
+  tiktok_followers?: number;
+  facebook_url?: string;
+  facebook_followers?: number;
+  website_url?: string;
+}
+
+export interface BusinessPublicVisibility {
+  show_likes: boolean;
+  show_reviews: boolean;
+  show_socials: boolean;
+  show_registration_date: boolean;
+}
+
+export interface BusinessReview {
+  id: string;
+  business_id: string;
+  device_id: string;
+  author_name: string;
+  author_phone?: string;
+  rating: 1 | 2 | 3 | 4 | 5;
+  comment: string;
+  created_at: string;
+}
+
+export interface GlobalRatingSummary {
+  score: number;
+  total_reviews: number;
+  has_ratings: boolean;
+  distribution: Record<1 | 2 | 3 | 4 | 5, number>;
+}
+
 export interface Business {
   id: string;
   slug: string;
   owner_id: string | null;
+  state_id?: string;
   zone_id?: string;
+  sector_id?: string;
+  block_id?: string;
   name: string;
   tagline: string;
   description: string;
@@ -130,6 +264,12 @@ export interface Business {
   has_aipos_express: boolean;
   status: BusinessStatus;
   services: BusinessServiceItem[];
+  owner_info?: BusinessOwnerInfo;
+  social_profiles?: BusinessSocialProfiles;
+  public_visibility?: BusinessPublicVisibility;
+  likes_count?: number;
+  baseline_rating?: number;
+  baseline_reviews_count?: number;
   created_at: string;
   updated_at: string;
 }
@@ -167,6 +307,10 @@ export interface RankedOffer extends Offer {
     | 'zone_id'
     | 'tags'
     | 'services'
+    | 'likes_count'
+    | 'baseline_rating'
+    | 'baseline_reviews_count'
+    | 'public_visibility'
   >;
   effective_priority: number;
   has_active_boost: boolean;
@@ -199,13 +343,19 @@ export type MetricEventType =
   | 'profile_view'
   | 'offer_view'
   | 'whatsapp_click'
-  | 'chat_started';
+  | 'chat_started'
+  | 'coupon_reveal'
+  | 'review_submitted'
+  | 'business_like'
+  | 'favorite_added'
+  | 'claim_click';
 
 export interface MetricEvent {
   id: string;
   business_id: string;
   offer_id: string | null;
   event_type: MetricEventType;
+  device_id?: string;
   created_at: string;
 }
 
@@ -216,6 +366,11 @@ export interface BusinessMetricsSummary {
   offer_views: number;
   whatsapp_clicks: number;
   chats_started: number;
+  coupon_leads?: number;
+  likes_count?: number;
+  favorites_count?: number;
+  reviews_count?: number;
+  average_rating?: number;
 }
 
 export type AiposLeadStatus =
@@ -236,4 +391,123 @@ export interface AiposLead {
   status: AiposLeadStatus;
   notes?: string;
   created_at: string;
+}
+
+export type GeoAnchorType = 'BANK' | 'RETAIL_CHAIN' | 'METRO' | 'PLAZA' | 'MALL' | 'LANDMARK';
+export type LeadTier = 'A' | 'B' | 'C';
+export type RawBusinessStatus = 'RAW' | 'ENRICHED' | 'MIGRATED' | 'DISCARDED';
+export type ScanEngine = 'gosom_maps' | 'google_places' | 'demo_simulation';
+
+export interface GeoAnchor {
+  id: string;
+  zone_id: string;
+  sector_id?: string;
+  block_id?: string;
+  sector_slug?: string;
+  name: string;
+  anchor_type: GeoAnchorType;
+  address_short: string;
+  latitude: number;
+  longitude: number;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface NearestAnchorRef {
+  anchor_id: string;
+  name: string;
+  anchor_type: GeoAnchorType;
+  distance_m: number;
+}
+
+export interface DetectedPromoSignal {
+  keyword: string;
+  snippet: string;
+  source: 'bio' | 'post' | 'website' | 'maps';
+  captured_at: string;
+}
+
+export interface RawBusiness {
+  id: string;
+  place_id: string | null;
+  cid?: string;
+  scan_job_id?: string | null;
+  state_id: string;
+  zone_id: string;
+  sector_id?: string;
+  sector_slug: string;
+  block_id?: string;
+  name: string;
+  category: string;
+  suggested_category: BusinessCategory;
+  phone_raw?: string;
+  whatsapp_e164?: string;
+  whatsapp_verified: boolean;
+  email?: string;
+  website?: string;
+  instagram_handle?: string;
+  instagram_followers?: number;
+  tiktok_url?: string;
+  google_maps_url?: string;
+  is_gbp_claimed?: boolean;
+  opening_hours_raw?: Record<string, string>;
+  photos_urls?: string[];
+  address_raw: string;
+  latitude: number;
+  longitude: number;
+  rating?: number;
+  reviews_count: number;
+  nearest_anchors: NearestAnchorRef[];
+  landmark_reference: string;
+  detected_keywords: string[];
+  detected_promos: DetectedPromoSignal[];
+  lead_tier: LeadTier;
+  lead_score: number;
+  status: RawBusinessStatus;
+  migrated_business_id?: string | null;
+  source_engine: ScanEngine;
+  enriched_at?: string | null;
+  migrated_at?: string | null;
+  created_at: string;
+}
+
+export interface RawBusinessFilters {
+  stateId?: string;
+  zoneId?: string;
+  sectorId?: string;
+  sectorSlug?: string;
+  blockId?: string;
+  leadTier?: LeadTier | 'all';
+  status?: RawBusinessStatus | 'all';
+  keyword?: string;
+  onlyUnclaimedGbp?: boolean;
+}
+
+export interface MigrateRawBusinessOverrides {
+  whatsapp_phone?: string;
+  category?: BusinessCategory;
+  sector?: CatiaSector;
+  custom_sector?: string;
+  plan?: BusinessPlan;
+  is_verified?: boolean;
+  status?: BusinessStatus;
+  landmark_reference?: string;
+}
+
+export interface RunScanJobInput {
+  state_id: string;
+  zone_id: string;
+  sector_id: string;
+  sector_slug: string;
+  block_ids?: string[];
+  engine: ScanEngine;
+}
+
+export interface ScanJobResult {
+  job_id: string;
+  engine: ScanEngine;
+  scanned_blocks: number;
+  added_count: number;
+  deduplicated_count: number;
+  anchored_under_300m_count: number;
 }

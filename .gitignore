@@ -7,3 +7,5 @@ dist-ssr
 .DS_Store
 coverage
 scratch
+__pycache__/
+*.pyc

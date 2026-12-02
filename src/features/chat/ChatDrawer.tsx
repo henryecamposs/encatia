@@ -14,11 +14,13 @@ import {
 } from 'lucide-react';
 import { getSectorShortLabel } from '@/domain/constants';
 import { buildWhatsAppUrl } from '@/domain/offer-ranking';
+import { collectPermittedDeviceMetadata } from '@/domain/reputation';
 import { chatMessageSchema, type ChatMessageFormValues } from '@/domain/schemas';
 import { formatCaracasShortDate, isBusinessOpenNow } from '@/domain/time-caracas';
 import {
   useBusinessById,
   useBusinessOffers,
+  useCaptureLeadMutation,
   useMessages,
   useRecordMetricMutation,
   useSendVisitorMessageMutation,
@@ -39,6 +41,7 @@ export function ChatDrawer() {
   const closeChat = useAppStore((s) => s.closeChat);
   const visitorIdentity = useAppStore((s) => s.visitorIdentity);
   const setVisitorIdentity = useAppStore((s) => s.setVisitorIdentity);
+  const revealedOfferIds = useAppStore((s) => s.revealedOfferIds);
   const [promptsExpanded, setPromptsExpanded] = useState(true);
   const hasStoredUser = visitorIdentity.name.trim().length > 0;
 
@@ -52,6 +55,7 @@ export function ChatDrawer() {
 
   const sendMessage = useSendVisitorMessageMutation();
   const recordMetric = useRecordMetricMutation();
+  const captureLead = useCaptureLeadMutation();
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const activeOffer = chatTarget?.offerId
@@ -91,6 +95,7 @@ export function ChatDrawer() {
 
   if (!chatTarget || !business) return null;
 
+  const isInternalInboxOnly = Boolean(chatTarget.internalOnly) || !business.is_verified;
   const openNow = isBusinessOpenNow(business.schedule);
 
   const onSubmit = async (values: ChatMessageFormValues) => {
@@ -103,6 +108,18 @@ export function ChatDrawer() {
       visitorPhone: values.visitor_phone,
       body: values.body,
     });
+    if (isInternalInboxOnly) {
+      captureLead.mutate({
+        device_id: visitorIdentity.deviceId,
+        business_id: business.id,
+        offer_id: activeOffer?.id ?? null,
+        action_type: 'internal_chat',
+        visitor_name: values.visitor_name.trim(),
+        visitor_phone: values.visitor_phone?.trim() || undefined,
+        skipped_identity: false,
+        device_meta: collectPermittedDeviceMetadata(visitorIdentity.deviceId),
+      });
+    }
     setValue('body', '');
   };
 
@@ -209,7 +226,9 @@ export function ChatDrawer() {
               </div>
               <p className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-accent-flash">
                 <Ticket className="h-3 w-3" />
-                Código: {activeOffer.coupon_code}
+                {revealedOfferIds.includes(activeOffer.id)
+                  ? `Código: ${activeOffer.coupon_code}`
+                  : 'Código promocional activo'}
               </p>
             </Link>
             <Badge variant="flash" className="shrink-0 text-xs">
@@ -303,14 +322,20 @@ export function ChatDrawer() {
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={handleWhatsAppHandoff}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-success bg-success/10 px-3 py-2 text-xs font-extrabold text-foreground hover:bg-success hover:text-success-foreground"
-          >
-            <Phone className="h-3.5 w-3.5" />
-            ¿Prefieres WhatsApp? Seguir chat directo por WhatsApp
-          </button>
+          {isInternalInboxOnly ? (
+            <div className="rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-[11px] font-semibold text-foreground">
+              Buzón interno de la plataforma: Tu consulta queda registrada para notificar al comercio apenas active su ficha verificada.
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={handleWhatsAppHandoff}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-success bg-success/10 px-3 py-2 text-xs font-extrabold text-foreground hover:bg-success hover:text-success-foreground"
+            >
+              <Phone className="h-3.5 w-3.5" />
+              ¿Prefieres WhatsApp? Seguir chat directo por WhatsApp
+            </button>
+          )}
         </div>
 
         {/* Formulario de envío */}

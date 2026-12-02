@@ -1,0 +1,211 @@
+# Fecha y hora: 2026-12-01 09:56:52-04:00 (America/Caracas)
+# Pack Unificado Full-Stack esmasbarato.com para VPS Linveo (/opt/esmasbarato-stack/)
+# 100% aislado de /opt/aipos-stack/ — conectado a dokploy-network / Traefik (:443 -> api.esmasbarato.com)
+
+services:
+  esmasbarato-postgis:
+    image: postgis/postgis:17-3.5-alpine
+    container_name: esmasbarato-postgis
+    restart: unless-stopped
+    environment:
+      TZ: America/Caracas
+      POSTGRES_DB: ${POSTGRES_DB:-esmasbarato}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - effective_cache_size=2GB
+      - -c
+      - max_connections=120
+      - -c
+      - timezone=America/Caracas
+    volumes:
+      - esmasbarato_pgdata:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-esmasbarato}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - esmasbarato-internal
+
+  esmasbarato-redis:
+    image: redis:7.4-alpine
+    container_name: esmasbarato-redis
+    restart: unless-stopped
+    environment:
+      TZ: America/Caracas
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "512mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - esmasbarato_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - esmasbarato-internal
+
+  esmasbarato-postgrest:
+    image: postgrest/postgrest:v12.2.3
+    container_name: esmasbarato-postgrest
+    restart: unless-stopped
+    depends_on:
+      esmasbarato-postgis:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: postgres://${AUTHENTICATOR_USER:-authenticator}:${AUTHENTICATOR_PASSWORD}@esmasbarato-postgis:5432/${POSTGRES_DB:-esmasbarato}
+      PGRST_DB_SCHEMAS: public,storage
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+    networks:
+      - esmasbarato-internal
+
+  esmasbarato-auth:
+    image: supabase/gotrue:v2.158.1
+    container_name: esmasbarato-auth
+    restart: unless-stopped
+    depends_on:
+      esmasbarato-postgis:
+        condition: service_healthy
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: https://api.esmasbarato.com
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@esmasbarato-postgis:5432/${POSTGRES_DB:-esmasbarato}?search_path=auth
+      GOTRUE_SITE_URL: https://esmasbarato.com
+      GOTRUE_URI_ALLOW_LIST: https://*.esmasbarato.com,https://esmasbarato.com,https://*.dpana.com.ve,http://localhost:5173
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+    networks:
+      - esmasbarato-internal
+
+  esmasbarato-gosom:
+    image: gosom/google-maps-scraper:latest
+    container_name: esmasbarato-gosom
+    restart: unless-stopped
+    command: ["-web", "-addr", ":8080", "-data-folder", "/gmapsdata"]
+    volumes:
+      - esmasbarato_gosom:/gmapsdata
+    networks:
+      - esmasbarato-internal
+
+  esmasbarato-enricher:
+    build:
+      context: ../../services/geo-scanner/enricher
+      dockerfile: Dockerfile
+    container_name: esmasbarato-enricher
+    restart: unless-stopped
+    depends_on:
+      esmasbarato-redis:
+        condition: service_healthy
+    environment:
+      TZ: America/Caracas
+      REDIS_URL: redis://esmasbarato-redis:6379/0
+      CACHE_TTL_SECONDS: 2592000
+      SEARCH_API_KEY: ${SEARCH_API_KEY:-}
+      IG_USERNAME: ${IG_USERNAME:-}
+      IG_SESSION_FILE: ${IG_SESSION_FILE:-}
+    networks:
+      - esmasbarato-internal
+
+  esmasbarato-orchestrator:
+    build:
+      context: ../../services/geo-scanner/orchestrator
+      dockerfile: Dockerfile
+    container_name: esmasbarato-orchestrator
+    restart: unless-stopped
+    depends_on:
+      esmasbarato-postgis:
+        condition: service_healthy
+      esmasbarato-redis:
+        condition: service_healthy
+      esmasbarato-enricher:
+        condition: service_started
+    environment:
+      TZ: America/Caracas
+      PORT: 3040
+      REDIS_URL: redis://esmasbarato-redis:6379/0
+      SUPABASE_URL: http://esmasbarato-gateway:8080
+      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_JWT}
+      JWT_SECRET: ${JWT_SECRET}
+      GOSOM_API_URL: http://esmasbarato-gosom:8080
+      ENRICHER_API_URL: http://esmasbarato-enricher:8090
+      GOOGLE_PLACES_API_KEY: ${GOOGLE_PLACES_API_KEY:-}
+      PLACES_DAILY_QUOTA_MAX: ${PLACES_DAILY_QUOTA_MAX:-250}
+    networks:
+      - esmasbarato-internal
+
+  esmasbarato-garage:
+    image: dxflrs/garage:v1.0.1
+    container_name: esmasbarato-garage
+    restart: unless-stopped
+    environment:
+      TZ: America/Caracas
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET}
+    volumes:
+      - ./garage/garage.toml:/etc/garage.toml:ro
+      - esmasbarato_garage_meta:/var/lib/garage/meta
+      - esmasbarato_garage_data:/var/lib/garage/data
+    networks:
+      - esmasbarato-internal
+
+  esmasbarato-media:
+    build:
+      context: ../../services/media-storage
+      dockerfile: Dockerfile
+    container_name: esmasbarato-media
+    restart: unless-stopped
+    depends_on:
+      - esmasbarato-garage
+    environment:
+      TZ: America/Caracas
+      PORT: 3050
+      S3_ENDPOINT: http://esmasbarato-garage:3900
+      S3_REGION: garage
+      S3_BUCKET: ${GARAGE_S3_BUCKET:-esmasbarato-media}
+      S3_ACCESS_KEY_ID: ${GARAGE_S3_ACCESS_KEY_ID}
+      S3_SECRET_ACCESS_KEY: ${GARAGE_S3_SECRET_ACCESS_KEY}
+      PUBLIC_MEDIA_BASE_URL: https://api.esmasbarato.com/media
+      JWT_SECRET: ${JWT_SECRET}
+      ANON_JWT: ${ANON_JWT}
+      SERVICE_ROLE_JWT: ${SERVICE_ROLE_JWT}
+    networks:
+      - esmasbarato-internal
+
+  esmasbarato-gateway:
+    image: nginx:1.27-alpine
+    container_name: esmasbarato-gateway
+    restart: unless-stopped
+    depends_on:
+      - esmasbarato-postgrest
+      - esmasbarato-auth
+      - esmasbarato-orchestrator
+      - esmasbarato-media
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - esmasbarato-internal
+      - dokploy-network
+
+volumes:
+  esmasbarato_pgdata:
+  esmasbarato_redis:
+  esmasbarato_gosom:
+  esmasbarato_garage_meta:
+  esmasbarato_garage_data:
+
+networks:
+  esmasbarato-internal:
+    driver: bridge
+  dokploy-network:
+    external: true

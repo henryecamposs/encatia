@@ -1,24 +1,50 @@
-import { DEFAULT_WEEKLY_SCHEDULE, DEFAULT_ZONES } from '@/domain/constants';
+import {
+  DEFAULT_GEO_SECTORS,
+  DEFAULT_GEO_STATES,
+  DEFAULT_WEEKLY_SCHEDULE,
+  DEFAULT_ZONES,
+} from '@/domain/constants';
 import { addHoursCaracasIso } from '@/domain/time-caracas';
+import { DEFAULT_PUBLIC_VISIBILITY } from '@/domain/reputation';
 import type {
   AiposLead,
   Business,
+  BusinessReview,
   ChatConversation,
   ChatMessage,
+  GeoAnchor,
+  GeoBlock,
+  GeoSector,
+  GeoState,
+  LeadCaptureRecord,
   MetricEvent,
   Offer,
+  RawBusiness,
   WeeklySchedule,
   ZoneConfig,
 } from '@/domain/types';
+import {
+  createGeoAnchorsSeed,
+  createGeoBlocksSeed,
+  createRawBusinessesSeed,
+} from './seed-geo-scanner';
 
 export interface DemoStoreSnapshot {
   version: number;
+  geoStates?: GeoState[];
   zones?: ZoneConfig[];
+  geoSectors?: GeoSector[];
+  geoBlocks?: GeoBlock[];
+  geoAnchors?: GeoAnchor[];
+  rawBusinesses?: RawBusiness[];
   businesses: Business[];
   offers: Offer[];
   conversations: ChatConversation[];
   messages: ChatMessage[];
   metrics: MetricEvent[];
+  reviews?: BusinessReview[];
+  likedKeys?: string[]; // `${businessId}:${deviceId}`
+  capturedLeads?: LeadCaptureRecord[];
   aiposLeads: AiposLead[];
 }
 
@@ -956,18 +982,152 @@ export function createCatiaSeedSnapshot(now: Date = new Date()): DemoStoreSnapsh
     },
   ];
 
+  const geoAnchors = createGeoAnchorsSeed(now);
+  const geoBlocks = createGeoBlocksSeed(now);
+  const rawBusinesses = createRawBusinessesSeed(geoAnchors, now);
+
+  const seedReviews: BusinessReview[] = [
+    {
+      id: 'rev-seed-1',
+      business_id: 'biz-barberia-bulevar',
+      device_id: 'dev_seed_101',
+      author_name: 'Carlos Mendoza',
+      author_phone: '584141112233',
+      rating: 5,
+      comment: 'Excelente degradado y atención rápida sin tanta cola en el Bulevar.',
+      created_at: daysAgo(4),
+    },
+    {
+      id: 'rev-seed-2',
+      business_id: 'biz-barberia-bulevar',
+      device_id: 'dev_seed_102',
+      author_name: 'Gabriel Rivas',
+      rating: 5,
+      comment: 'La promo 2x1 salió brutal, aceptaron Pago Móvil al instante.',
+      created_at: daysAgo(2),
+    },
+    {
+      id: 'rev-seed-3',
+      business_id: 'biz-tecnocatia-express',
+      device_id: 'dev_seed_103',
+      author_name: 'Mariana Gómez',
+      rating: 5,
+      comment: 'Cambiaron la pantalla de mi Redmi en 40 minutos con garantía escrita.',
+      created_at: daysAgo(3),
+    },
+    {
+      id: 'rev-seed-4',
+      business_id: 'biz-taller-los-flores',
+      device_id: 'dev_seed_104',
+      author_name: 'Pedro Hernández',
+      rating: 4,
+      comment: 'Revisión honesta del tren delantero y buenos precios de mano de obra.',
+      created_at: daysAgo(5),
+    },
+    {
+      id: 'rev-seed-5',
+      business_id: 'biz-panaderia-plaza-sucre',
+      device_id: 'dev_seed_105',
+      author_name: 'Luisa Bolívar',
+      rating: 5,
+      comment: 'Los mejores cachitos recién horneados frente a Plaza Sucre.',
+      created_at: daysAgo(1),
+    },
+  ];
+
+  const socialSeedMap: Record<
+    string,
+    { ig: string; igFollowers: number; tt?: string; ttFollowers?: number; likes: number; baseRating: number; baseCount: number }
+  > = {
+    'biz-barberia-bulevar': {
+      ig: 'barberiaelbulevar.ccs',
+      igFollowers: 18400,
+      tt: 'barberiaelbulevar',
+      ttFollowers: 9200,
+      likes: 64,
+      baseRating: 4.8,
+      baseCount: 42,
+    },
+    'biz-taller-los-flores': {
+      ig: 'tallerlosflores_catia',
+      igFollowers: 7500,
+      likes: 39,
+      baseRating: 4.7,
+      baseCount: 28,
+    },
+    'biz-tecnocatia-express': {
+      ig: 'tecnocatia.express',
+      igFollowers: 22600,
+      tt: 'tecnocatia',
+      ttFollowers: 15300,
+      likes: 81,
+      baseRating: 4.9,
+      baseCount: 55,
+    },
+    'biz-panaderia-plaza-sucre': {
+      ig: 'panaderiaplazasucre',
+      igFollowers: 14100,
+      likes: 52,
+      baseRating: 4.8,
+      baseCount: 37,
+    },
+  };
+
   return {
     version: DEMO_SCHEMA_VERSION,
+    geoStates: DEFAULT_GEO_STATES,
     zones: DEFAULT_ZONES,
-    businesses: allBusinesses.map((b) => ({
-      ...b,
-      zone_id: b.zone_id ?? 'zone-catia',
-      tags: b.tags ?? [],
-    })),
+    geoSectors: DEFAULT_GEO_SECTORS,
+    geoBlocks,
+    geoAnchors,
+    rawBusinesses,
+    businesses: allBusinesses.map((b, i) => {
+      const socialPreset = socialSeedMap[b.id];
+      if (socialPreset) {
+        return {
+          ...b,
+          state_id: b.state_id ?? 'state-distrito-capital',
+          zone_id: b.zone_id ?? 'zone-catia',
+          tags: b.tags ?? [],
+          likes_count: b.likes_count ?? socialPreset.likes,
+          baseline_rating: b.baseline_rating ?? socialPreset.baseRating,
+          baseline_reviews_count: b.baseline_reviews_count ?? socialPreset.baseCount,
+          social_profiles: b.social_profiles ?? {
+            instagram_handle: socialPreset.ig,
+            instagram_followers: socialPreset.igFollowers,
+            tiktok_handle: socialPreset.tt,
+            tiktok_followers: socialPreset.ttFollowers,
+          },
+          public_visibility: b.public_visibility ?? { ...DEFAULT_PUBLIC_VISIBILITY },
+        };
+      }
+
+      return {
+        ...b,
+        state_id: b.state_id ?? 'state-distrito-capital',
+        zone_id: b.zone_id ?? 'zone-catia',
+        tags: b.tags ?? [],
+        likes_count: b.likes_count ?? (b.is_verified ? 14 + (i % 19) : 0),
+        baseline_rating: b.baseline_rating ?? (b.is_verified ? 4.6 : undefined),
+        baseline_reviews_count: b.baseline_reviews_count ?? (b.is_verified ? 8 + (i % 12) : 0),
+        social_profiles:
+          b.social_profiles ??
+          (b.is_verified
+            ? {
+                instagram_handle: `${b.slug.replace(/-/g, '')}.ccs`,
+                instagram_followers: 2400 + i * 650,
+              }
+            : undefined),
+        public_visibility: b.public_visibility ?? { ...DEFAULT_PUBLIC_VISIBILITY },
+      };
+    }),
     offers,
     conversations,
     messages,
     metrics,
+    reviews: seedReviews,
+    likedKeys: [],
+    capturedLeads: [],
     aiposLeads,
   };
 }

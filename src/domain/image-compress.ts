@@ -2,6 +2,18 @@
  * Compresión automática client-side a WebP (< 300 KB, máx 1280px)
  * para fotos tomadas desde la cámara o galería del celular en campo.
  */
+function dataUrlToBlob(dataUrl: string, fallbackMime = 'image/webp'): Blob {
+  const [header = '', base64 = ''] = dataUrl.split(',');
+  const mimeMatch = header.match(/data:([^;]+);base64/i);
+  const mimeType = mimeMatch?.[1] || fallbackMime;
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: mimeType });
+}
+
 export async function compressImageToWebpDataUrl(
   file: File,
   maxWidth = 1280,
@@ -51,4 +63,19 @@ export async function compressImageToWebpDataUrl(
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
+}
+
+export async function compressImageToWebpBlob(
+  file: File,
+  maxWidth = 1280,
+  targetBytes = 300 * 1024,
+): Promise<{ blob: Blob; dataUrl: string; sizeBytes: number; mimeType: string }> {
+  const result = await compressImageToWebpDataUrl(file, maxWidth, targetBytes);
+  const blob = dataUrlToBlob(result.dataUrl, result.mimeType);
+  return {
+    blob,
+    dataUrl: result.dataUrl,
+    sizeBytes: blob.size || result.sizeBytes,
+    mimeType: blob.type || result.mimeType,
+  };
 }

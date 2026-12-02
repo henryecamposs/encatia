@@ -191,3 +191,29 @@ export function formatRemainingTimeCaracas(iso: string, now: Date = new Date()):
 
   return `Quedan ${diffMonths} meses`;
 }
+
+/**
+ * Formatea la antigüedad de suscripción o publicación ("Hace 5 días", "Hoy").
+ * Si tiene 4 días o menos (`<= 4`), marca `isNew: true` para mostrar el badge "Nuevo".
+ */
+export function formatPublishedAgeCaracas(
+  iso: string,
+  now: Date = new Date(),
+): { label: string; isNew: boolean } {
+  const createdMs = Date.parse(iso);
+  if (Number.isNaN(createdMs)) return { label: 'Reciente', isNew: false };
+
+  const diffMs = Math.max(0, now.getTime() - createdMs);
+  const diffDays = Math.floor(diffMs / 86_400_000);
+  const isNew = diffDays <= 4;
+
+  if (diffDays === 0) return { label: 'Hoy', isNew };
+  if (diffDays === 1) return { label: 'Hace 1 día', isNew };
+  if (diffDays < 30) return { label: `Hace ${diffDays} días`, isNew };
+
+  const diffMonths = Math.max(1, Math.floor(diffDays / 30));
+  return {
+    label: diffMonths === 1 ? 'Hace 1 mes' : `Hace ${diffMonths} meses`,
+    isNew: false,
+  };
+}

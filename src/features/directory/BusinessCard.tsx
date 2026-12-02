@@ -1,8 +1,12 @@
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   BadgeCheck,
+  Heart,
   MapPin,
   MessageCircle,
+  Star,
+  ThumbsUp,
   Truck,
 } from 'lucide-react';
 import {
@@ -10,8 +14,17 @@ import {
   getPaymentLabel,
   getSectorShortLabel,
 } from '@/domain/constants';
-import { isBusinessOpenNow } from '@/domain/time-caracas';
+import {
+  calculateGlobalBusinessScore,
+  collectPermittedDeviceMetadata,
+} from '@/domain/reputation';
+import { formatPublishedAgeCaracas, isBusinessOpenNow } from '@/domain/time-caracas';
 import type { Business } from '@/domain/types';
+import {
+  useBusinessReviews,
+  useCaptureLeadMutation,
+  useToggleBusinessLikeMutation,
+} from '@/data/queries';
 import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -22,11 +35,83 @@ interface BusinessCardProps {
 
 export function BusinessCard({ business }: BusinessCardProps) {
   const openChat = useAppStore((s) => s.openChat);
+  const openReviewModal = useAppStore((s) => s.openReviewModal);
+  const visitorIdentity = useAppStore((s) => s.visitorIdentity);
+  const favoriteBusinessIds = useAppStore((s) => s.favoriteBusinessIds);
+  const toggleFavoriteBusiness = useAppStore((s) => s.toggleFavoriteBusiness);
+  const likedBusinessIds = useAppStore((s) => s.likedBusinessIds);
+  const setLikedBusinessState = useAppStore((s) => s.setLikedBusinessState);
+
+  const { data: allReviews = [] } = useBusinessReviews();
+  const captureLead = useCaptureLeadMutation();
+  const toggleLikeMutation = useToggleBusinessLikeMutation();
+
   const openNow = isBusinessOpenNow(business.schedule);
+  const isFavorite = favoriteBusinessIds.includes(business.id);
+  const isLiked = likedBusinessIds.includes(business.id);
+  const ageInfo = useMemo(
+    () => formatPublishedAgeCaracas(business.created_at),
+    [business.created_at],
+  );
+
+  const ratingSummary = useMemo(() => {
+    const bizReviews = allReviews.filter((r) => r.business_id === business.id);
+    return calculateGlobalBusinessScore(
+      bizReviews,
+      business.baseline_rating,
+      business.baseline_reviews_count,
+    );
+  }, [allReviews, business.id, business.baseline_rating, business.baseline_reviews_count]);
+
+  const handleToggleFavorite = () => {
+    const added = toggleFavoriteBusiness(business.id);
+    if (added) {
+      captureLead.mutate({
+        device_id: visitorIdentity.deviceId,
+        business_id: business.id,
+        offer_id: null,
+        action_type: 'favorite_added',
+        visitor_name: visitorIdentity.name || undefined,
+        visitor_phone: visitorIdentity.phone || undefined,
+        skipped_identity: !visitorIdentity.name,
+        device_meta: collectPermittedDeviceMetadata(visitorIdentity.deviceId),
+      });
+    }
+  };
+
+  const handleToggleLike = async () => {
+    try {
+      const res = await toggleLikeMutation.mutateAsync({
+        businessId: business.id,
+        deviceId: visitorIdentity.deviceId,
+      });
+      setLikedBusinessState(business.id, res.liked);
+      if (res.liked) {
+        // Al dar me gusta, se agrega automáticamente a Mi Lista de Favoritos
+        if (!favoriteBusinessIds.includes(business.id)) {
+          toggleFavoriteBusiness(business.id);
+        }
+        captureLead.mutate({
+          device_id: visitorIdentity.deviceId,
+          business_id: business.id,
+          offer_id: null,
+          action_type: 'business_like',
+          visitor_name: visitorIdentity.name || undefined,
+          visitor_phone: visitorIdentity.phone || undefined,
+          skipped_identity: !visitorIdentity.name,
+          device_meta: collectPermittedDeviceMetadata(visitorIdentity.deviceId),
+        });
+      }
+    } catch {
+      // ignore transient error
+    }
+  };
+
+  const likesCount = business.likes_count ?? 0;
 
   return (
     <article className="urban-card flex flex-col overflow-hidden rounded-2xl transition-transform hover:-translate-y-0.5">
-      <div className="relative h-40 w-full overflow-hidden border-b-2 border-border bg-muted">
+      <div className="relative h-36 w-full overflow-hidden border-b-2 border-border bg-muted">
         <Link to={`/comercio/${business.slug}`} className="block h-full w-full">
           <img
             src={business.cover_image_url}
@@ -37,88 +122,148 @@ export function BusinessCard({ business }: BusinessCardProps) {
         </Link>
 
         {/* Estado Abierto / Cerrado (Hora Caracas UTC-4) */}
-        <div className="absolute bottom-2.5 left-2.5">
+        <div className="absolute bottom-2 left-2">
           <Badge variant={openNow ? 'open' : 'closed'}>
             <span
-              className={`h-2 w-2 rounded-full ${
-                openNow ? 'bg-success' : 'bg-muted-foreground'
-              }`}
+              className={`h-2 w-2 rounded-full ${openNow ? 'bg-success' : 'bg-muted-foreground'
+                }`}
             />
             {openNow ? 'Abierto' : 'Cerrado'}
           </Badge>
         </div>
 
         {/* Plan VIP + Verificado en persona */}
-        <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+        <div className="absolute top-2 right-2 flex items-center gap-1">
           {business.plan === 'vip' && <Badge variant="vip">VIP</Badge>}
           {business.is_verified && (
             <span
-              title="Verificado en persona por enCatia"
-              className="inline-flex items-center gap-1 rounded-md border border-border bg-card/95 px-2 py-0.5 text-[10px] font-extrabold text-foreground"
+              title="Verificado en persona"
+              className="inline-flex items-center gap-1 rounded-md border border-border bg-card/95 px-1.5 py-0.5 text-[10px] font-extrabold text-foreground"
             >
-              <BadgeCheck className="h-3.5 w-3.5 text-success" />
+              <BadgeCheck className="h-3 w-3 text-success" />
               Verificado
             </span>
           )}
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-2.5 p-4">
+      <div className="flex flex-1 flex-col gap-2 p-3">
         <div>
-          <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-primary uppercase">
-            <span>{getCategoryShortLabel(business.category)}</span>
-            <span className="text-muted-foreground">
+          <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-primary uppercase">
+            <span className="truncate">{getCategoryShortLabel(business.category)}</span>
+            <span className="shrink-0 text-muted-foreground">
               {getSectorShortLabel(business.sector)}
             </span>
           </div>
 
           <Link
             to={`/comercio/${business.slug}`}
-            className="mt-0.5 block line-clamp-1 text-base font-extrabold text-foreground hover:text-primary"
+            className="mt-0.5 block line-clamp-1 text-sm font-extrabold text-foreground hover:text-primary"
           >
             {business.name}
           </Link>
 
-          <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+          <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground">
             {business.tagline}
           </p>
 
-          <p className="mt-1.5 flex items-start gap-1 text-xs font-medium text-foreground/90">
-            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent-flash" />
+          <p className="mt-1 flex items-start gap-1 text-[11px] font-medium text-foreground/90">
+            <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-accent-flash" />
             <span className="line-clamp-2">{business.landmark_reference}</span>
           </p>
         </div>
 
         {/* Métodos de pago venezolanos + Delivery */}
-        <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-1">
+        <div className="mt-auto flex flex-wrap items-center gap-1 pt-0.5">
           {business.payment_methods.slice(0, 3).map((pm) => (
-            <Badge key={pm} variant="payment">
+            <Badge key={pm} variant="payment" className="text-[10px]">
               {getPaymentLabel(pm)}
             </Badge>
           ))}
           {business.has_delivery && (
-            <Badge variant="verified">
-              <Truck className="h-3 w-3" />
+            <Badge variant="verified" className="text-[10px]">
+              <Truck className="h-2.5 w-2.5" />
               Delivery
             </Badge>
           )}
         </div>
 
+        {/* Fila Superior: Los dos botones (Chat directo + Ver vitrina centrado) */}
         <div className="flex items-center gap-2 pt-1">
           <Button
             variant="success"
             size="sm"
-            className="flex-1"
+            className="h-8 flex-1 justify-center px-2 text-[11px]"
             onClick={() => openChat({ businessId: business.id })}
           >
-            <MessageCircle className="h-4 w-4" />
+            <MessageCircle className="h-3.5 w-3.5 shrink-0" />
             Chat directo
           </Button>
-          <Link to={`/comercio/${business.slug}`}>
-            <Button variant="outline" size="sm">
+          <Link to={`/comercio/${business.slug}`} className="flex-1">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 w-full justify-center px-2 text-[11px]"
+            >
               Ver vitrina
             </Button>
           </Link>
+        </div>
+
+        {/* Fila Inferior: Badge Nuevo (sin días) o fecha de inscripción a la izquierda + Iconos sin bordes a la derecha */}
+        <div className="flex items-center justify-between gap-2 border-t border-border-subtle/50 pt-1.5">
+          <div className="flex min-w-0 items-center gap-1.5 text-[10px]">
+            {ageInfo.isNew ? (
+              <Badge variant="flash" className="px-1.5 py-0 text-[9px]">
+                Nuevo
+              </Badge>
+            ) : (
+              <span className="truncate font-semibold text-muted-foreground">
+                {ageInfo.label}
+              </span>
+            )}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                openReviewModal({
+                  businessId: business.id,
+                  businessName: business.name,
+                })
+              }
+              title={`Calificar a ${business.name} (${ratingSummary.total_reviews} opiniones)`}
+              aria-label={`Calificar a ${business.name}`}
+              className="inline-flex cursor-pointer items-center gap-1 bg-transparent p-0.5 text-[11px] font-extrabold text-foreground transition-transform hover:scale-105"
+            >
+              <Star className="h-3.5 w-3.5 fill-warning text-warning" />
+              <span>{ratingSummary.has_ratings ? ratingSummary.score.toFixed(1) : '—'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleToggleFavorite}
+              title={isFavorite ? 'Quitar de Mi Lista de Favoritos' : 'Guardar en Mi Lista de Favoritos'}
+              aria-label="Guardar comercio en favoritos"
+              className={`inline-flex cursor-pointer items-center justify-center bg-transparent p-0.5 transition-transform hover:scale-110 ${isFavorite ? 'text-accent-flash' : 'text-muted-foreground hover:text-accent-flash'
+                }`}
+            >
+              <Heart className={`h-3.5 w-3.5 ${isFavorite ? 'fill-accent-flash' : ''}`} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleToggleLike()}
+              title="Me gusta este comercio (se agrega a tus favoritos)"
+              aria-label="Dar me gusta al comercio"
+              className={`inline-flex cursor-pointer items-center gap-1 bg-transparent p-0.5 text-[11px] font-bold transition-transform hover:scale-105 ${isLiked ? 'text-primary' : 'text-muted-foreground hover:text-primary'
+                }`}
+            >
+              <ThumbsUp className={`h-3.5 w-3.5 ${isLiked ? 'fill-primary' : ''}`} />
+              {likesCount > 0 && <span>{likesCount}</span>}
+            </button>
+          </div>
         </div>
       </div>
     </article>

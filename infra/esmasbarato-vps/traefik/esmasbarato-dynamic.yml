@@ -1,0 +1,18 @@
+# Fecha y hora: 2026-12-01 09:56:52-04:00 (America/Caracas)
+# Configuración dinámica Traefik en Dokploy (/etc/dokploy/traefik/dynamic/esmasbarato.yml)
+
+http:
+  routers:
+    esmasbarato-api-router:
+      rule: "Host(`api.esmasbarato.com`)"
+      entryPoints:
+        - websecure
+      service: esmasbarato-gateway-svc
+      tls:
+        certResolver: letsencrypt
+
+  services:
+    esmasbarato-gateway-svc:
+      loadBalancer:
+        servers:
+          - url: "http://esmasbarato-gateway:8080"

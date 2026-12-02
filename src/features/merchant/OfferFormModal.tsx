@@ -169,6 +169,8 @@ export function OfferFormModal({
             <ImageUploadField
               value={field.value ?? ''}
               onChange={field.onChange}
+              folder="esmasbarato"
+              entityId={businessId}
               label="Foto de la oferta (opcional; si la dejas vacía usa tu portada)"
             />
           )}

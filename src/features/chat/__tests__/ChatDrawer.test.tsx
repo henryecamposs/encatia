@@ -35,7 +35,7 @@ describe('ChatDrawer (Chat Directo Híbrido)', () => {
     expect(
       await screen.findByRole('heading', { name: /Barbería El Bulevar/i }),
     ).toBeInTheDocument();
-    expect(await screen.findByText(/ENCATIA-2X1B/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Afeitado \+ Corte 2x1 Hoy/i)).toBeInTheDocument();
 
     await user.type(screen.getByLabelText(/Tu nombre/i), 'Luis');
     await user.type(

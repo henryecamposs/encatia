@@ -1,6 +1,81 @@
-# Changelog — `enCatia`
+# Changelog — `enCatia` / Hub `esmasbarato.com`
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
+
+## [0.9.1] - 2026-12-01 (`America/Caracas`, `UTC-4`)
+
+### Added
+- **Full-Stack Independiente en Linveo + Storage S3 con Garage y Optimización WebP (`specs/05-linveo-fullstack-garage-s3.spec.md`):**
+  - Servicio **Garage S3** (`dxflrs/garage:v1.0.1`, [`garage.toml`](infra/esmasbarato-vps/garage/garage.toml)) y microservicio **`services/media-storage/`** (Node 22 + Fastify + `sharp` + `@aws-sdk/client-s3`) que optimiza automáticamente toda imagen a **WebP** (sin EXIF, `<280 KB`) y almacena por directorio S3 (`esmasbarato/`, `portadas/`, `productos/`) expuesto en `https://api.esmasbarato.com/media/*`.
+  - Bootstrap SQL [`00_bootstrap_roles_auth.sql`](infra/esmasbarato-vps/init/00_bootstrap_roles_auth.sql) para PostgREST/GoTrue sobre PostgreSQL 17 puro sin Supabase Cloud.
+  - Migración [`20261201192500_linveo_fullstack_rls_and_pin_rpcs.sql`](supabase/migrations/20261201192500_linveo_fullstack_rls_and_pin_rpcs.sql) con políticas RLS operativas de chat híbrido, flexibilidad multi-zona en `businesses.sector` y RPCs `SECURITY DEFINER` autenticados por PIN para `/mi-negocio`.
+  - Scripts de inicialización [`20261201_192700_init_linveo_stack.sh`](infra/esmasbarato-vps/scripts/20261201_192700_init_linveo_stack.sh) y respaldo nocturno [`20261201_192800_backup_linveo.sh`](infra/esmasbarato-vps/scripts/20261201_192800_backup_linveo.sh).
+  - Cliente de subida [`media-upload.ts`](src/data/media-upload.ts) integrado en `ImageUploadField.tsx` y todos los formularios (`portadas`, `productos`, `esmasbarato`), más soporte a `VITE_ESMASBARATO_API_URL` / `VITE_ESMASBARATO_ANON_KEY` y pruebas en `media-upload.test.ts`.
+- **Puntos de Referencia Escritos + Pin en Mapa para Cuadras y Sectores (`GeoTreeSelector.tsx`, `20261201190300_geo_anchors_landmark_block.sql`):**
+  - Captura y eliminación de referencias personalizadas (`anchor_type = 'LANDMARK'`) con pin interactivo en Leaflet tanto en edición de cuadras (`block_id`) como en sectores, además de zoom con rueda del mouse, pestañas Admin en 2 filas, enlaces Google Maps/Business, badge `Nuevo` limpio y plan mensual por defecto.
+
+### Fixed
+- **Incompatibilidad `TEXT` vs `UUID` en [`20261201180630_engagement_leads_owner_socials.sql`](supabase/migrations/20261201180630_engagement_leads_owner_socials.sql):** Corrección de claves foráneas `business_id` a `UUID`, política `UPDATE` en `business_reviews`, columna `device_id` en `business_metric_events` y firma actualizada de `record_business_metric_rpc` / `get_business_metrics_summary_rpc`.
+
+### Recomendaciones y Pruebas de QA
+- **Seguridad, RLS y RPCs por PIN (`20261201192500_linveo_fullstack_rls_and_pin_rpcs.sql`):**
+  - Verificar en el PostgreSQL 17/PostGIS de Linveo que un cliente con `ANON_JWT` **no puede** mutar directamente `businesses` ni `offers` vía `PATCH/DELETE` en `/rest/v1/*`, y que únicamente los RPCs `SECURITY DEFINER` con verificación de `whatsapp + quick_pin` permiten actualizar vitrina, visibilidad pública y crear ofertas en estado `pending`.
+  - Validar en modo producción que `admin_role` autenticado en GoTrue (`/auth/v1/token`) puede moderar ofertas, gestionar `geo_states / zones / geo_sectors / geo_blocks / geo_anchors` y migrar `raw_businesses`, mientras que un visitante anónimo recibe `401/403` en tablas protegidas.
+- **Almacenamiento S3 Garage y Optimización WebP (`services/media-storage` + `media-upload.ts`):**
+  - Probar subida de imágenes `JPG/PNG/HEIC` de gran tamaño (`> 5 MB`) en los tres directorios (`portadas/`, `productos/`, `esmasbarato/`) verificando doble compresión, eliminación de metadatos EXIF, formato final `image/webp` (`< 280 KB`), respuesta `Cache-Control: public, max-age=31536000, immutable` y fallback seguro a data URL cuando `VITE_MEDIA_UPLOAD_URL` no está configurado.
+  - Probar payloads inválidos (archivos no-imagen, MIME falsificado, nombres de carpeta fuera de la lista blanca) confirmando rechazo HTTP `400/415` sin escritura en bucket.
+- **Engagement, `device_id` y Conversión Comunitario vs Verificado:**
+  - Ejecutar escenarios de regresión en `/` y `/comercio/:slug`: enmascarado inicial del cupón → *Descubrir código* con y sin datos de contacto (verificando persistencia de `device_id` en `visitor_leads`), cálculo Bayesiano de estrellas (`1.0–5.0 ★`), toggle de *Me gusta* sin duplicados por dispositivo (`toggle_business_like_rpc`) y persistencia de *Mi Lista de Favoritos*.
+  - Confirmar que un comercio del **Directorio Comunitario** (no verificado) oculta el salto a WhatsApp externo y dirige exclusivamente al buzón interno y a los botones *Verificar comercio* / *Reclamar comercio*.
+- **Multi-Tenant por Subdominio y Consola Geo-Scanner (`/admin`):**
+  - Validar resolución de contexto en `esmasbarato.com` (selector nacional), `encaracas.esmasbarato.com` (modal de zonas + `<select>` de zonas) y `encatia.esmasbarato.com` (sin modal inicial + `<select>` de sectores).
+  - Probar en `/admin` el trazado manual de cerco en Leaflet, creación/eliminación de bloques `200m` y anclas `LANDMARK`, deduplicación espacial (`< 15m` + similitud trigram `> 85%`) y migración en 1 clic a **Sticker QR**.
+- **Orden Estricto de Migraciones y Respaldo en Linveo:**
+  - Ejecutar `20261201_192700_init_linveo_stack.sh` en una base limpia validando que las 6 migraciones (`20261129193752` hasta `20261201192500`) aplican sin errores tras `00_bootstrap_roles_auth.sql` y el arranque inicial de GoTrue, seguido de una prueba de respaldo y restauración con `20261201_192800_backup_linveo.sh`.
+  - Evaluar en la siguiente iteración *code-splitting* adicional del chunk principal `dist/assets/index-*.js` (`645 kB`, gzip `169 kB`) mediante `React.lazy` para rutas `/admin` y `/mi-negocio`.
+
+## [0.9.0] - 2026-12-01 (`America/Caracas`, `UTC-4`)
+
+### Added
+- **Engagement Tipo Google Business (`1.0–5.0 ★`), Me Gusta, Favoritos y Leads con `device_id` (`reputation.ts`, `ReviewModal.tsx`, `FavoritesDrawer.tsx`, `CouponRevealModal.tsx`):**
+  - Generador persistente de identificador único de dispositivo (`dev_...`) y captura de metadatos permitidos del navegador para asociar cada interacción/lead incluso cuando el visitante omite llenar sus datos.
+  - Enlace **"Descubrir código"** en `OfferCard` y detalle de vitrina que enmascara inicialmente el cupón, solicita datos una sola vez (con opción *Omitir y ver código*) y registra leads `coupon_reveal` reflejados en las métricas de `/mi-negocio`.
+  - Calculador global Bayesiano ponderado (`1.0 a 5.0 ★`) con barras de distribución `5★..1★`, reseñas verificadas con nombre obligatorio y teléfono opcional, contador de **Me gusta (`👍`)** y directorio personal **"Mi Lista de Favoritos"** accesible desde `Menú enCatia`.
+- **Diferenciación Comunitario vs Verificado, Reclamo Universal y Datos de Propietario (`BusinessDetailPage.tsx`, `ShowcaseForm.tsx`, `AiposFooterBanner.tsx`):**
+  - Vista restringida para comercios del **Directorio Comunitario** mostrando solo ubicación, teléfono, fecha de inscripción, botón **Verificar comercio**, botón discreto **Reclamar comercio** y **Buzón de chat interno** en plataforma (sin salto a WhatsApp externo).
+  - En fichas verificadas: visualización de likes, estrellas con comentarios, fecha de inscripción y **redes sociales con seguidores en formato `+18.400`**, gobernados por interruptores de visibilidad pública configurables por el propietario en `/mi-negocio` junto con sus **Datos del Propietario** (`owner_info`).
+  - Botón discreto **Reclamar comercio** presente en todas las tarjetas y vistas de detalle conectado al WhatsApp de soporte oficial; inclusión de **Soporte**, **Términos y Condiciones** y **`ventas@esmasbarato.com`** en el footer global.
+  - Migración SQL [`20261201180630_engagement_leads_owner_socials.sql`](supabase/migrations/20261201180630_engagement_leads_owner_socials.sql) con tablas `business_reviews`, `business_likes`, `visitor_leads`, RLS y RPC atómico `toggle_business_like_rpc`.
+- **Cerco Geográfico Interactivo en Leaflet y Mejoras de Consola Admin (`ZonesMasterPanel.tsx`, `GeoTreeSelector.tsx`, `GeoScannerPanel.tsx`, `AdminPage.tsx`):**
+  - Buscador geográfico de zonas en Venezuela + botón **Mostrar/Contraer mapa** + trazado manual del cerco en **Leaflet** (esquinas arrastrables `NO`/`SE` y modo *Trazar con 2 clics*) que rellena automáticamente los topes Norte, Sur, Este y Oeste.
+  - Carrusel de pestañas en `/admin` con desplazamiento horizontal y flechas laterales.
+  - Iconos **Editar** y **Eliminar bloque/cuadra** en `GeoTreeSelector.tsx` y filtrado exclusivo de puntos de referencia cercanos pertenecientes al bloque seleccionado.
+
+### Changed & Fixed
+- **Fichas más compactas y subtítulos dinámicos de filtro (`HomePage.tsx`, `OfferCard.tsx`, `BusinessCard.tsx`):** Grilla de 4 columnas en escritorio con botón *Chat directo* compacto junto a controles `★ / ♥ / 👍`, paginación únicamente al pie de cada sección, contador de filtrados en la barra de filtros rápidos y subtítulo contextual según el filtro activo (ej. *"Mostrando 2 de 2 talleres verificados enCatia"*).
+- **Contención de `<select>`, Contraste Light Mode y Lenguaje Comercial (`GeoTreeSelector.tsx`, `GeoScannerPanel.tsx`, `index.css`):**
+  - Encapsulado de `.urban-card`, `.urban-card-sm`, `.urban-btn` y `.flash-stamp` en `@layer components` corrigiendo textos blancos invisibles sobre tarjetas oscuras (`bg-asphalt`) en modo claro.
+  - Selectores cerrados con ancho fijo (`min-w-0 truncate`) sin deformar la grilla por nombres largos.
+  - Sustitución integral de jerga técnica interna por español comercial claro en toda la interfaz.
+
+## [0.8.0] - 2026-12-01 (`America/Caracas`, `UTC-4`)
+
+### Added
+- **Árbol Geográfico Relacional Multi-Tenant (`geo_states → zones → geo_sectors → geo_blocks`):**
+  - Migración SQL PostGIS [`20261201095652_geo_scanner_schema.sql`](supabase/migrations/20261201095652_geo_scanner_schema.sql) con `postgis`, `pg_trgm`, `unaccent`, llave foránea `zones.state_id`, bloques híbridos de `200m`, semilla de **10 puntos ancla reales de Catia** (`geo_anchors`), trigger espacial `<300m` (`nearest_anchors` + `landmark_reference`) y RPC `upsert_raw_business_rpc` con deduplicación por `place_id` o `<15m` + similitud trigram `>85%`.
+  - Resolución dinámica de subdominios (`resolveTenantContext` en `src/domain/geo-scanner.ts`):
+    - `esmasbarato.com` → selector nacional desde `geo_states` + `zones`.
+    - `encaracas.esmasbarato.com` → abre modal de zonas de Caracas y convierte el `<select>` del header en selector de **Zonas**.
+    - `encatia.esmasbarato.com` → entra directo a la zona sin modal inicial y muestra el `<select>` de **Sectores** en el header, manteniendo *"Más zonas"* en el menú desplegable.
+- **Pack Unificado Linveo VPS y Workers Desacoplados (`infra/esmasbarato-vps/`, `services/geo-scanner/`):**
+  - Stack Docker Compose aislado de AIPOS (`/opt/esmasbarato-stack/` → `https://api.esmasbarato.com`) con `postgis/postgis:17-3.5-alpine`, `PostgREST`, `GoTrue`, `Redis 7`, `Nginx Gateway` (CORS `*.esmasbarato.com`) y `gosom/google-maps-scraper`.
+  - Orquestador `services/geo-scanner/orchestrator/` (Node 22 + TypeScript + BullMQ) con cuadrícula `200m`, extracción Google Business Profile (`is_gbp_claimed`, horarios, fotos, CID) y switch hacia `Google Places API (New)` con tope diario en Redis.
+  - Enricher `services/geo-scanner/enricher/` (Python FastAPI + `unclecode/crawl4ai` + `site:instagram.com` + `instaloader` rate-limited con caché Redis de 30 días + diccionario de señales venezolanas `Cashea`, `Krece`, `Pago Móvil`, `Delivery`, `2x1` y Lead Scoring `Tier A/B/C`).
+- **Consola "Escáner & Prospectos" en `/admin` (`GeoTreeSelector.tsx`, `GeoScannerPanel.tsx`, `ZonesMasterPanel.tsx`):**
+  - Selector jerárquico interactivo `Estado → Zona → Sector → Bloque` con autogeneración de grilla `200m`, creación/edición manual de bloques y vista opcional en mapa Leaflet.
+  - Tabla `DataTable` (`@tanstack/react-table`) con filtros por Tier, Estado, keywords (`Cashea`, `Delivery`, `2x1`) y `GBP sin reclamar`, más acción **Migrar a enCatia (1 clic)** conectada directo al generador de **Sticker QR**.
+- **Skill de Proyecto y Especificación SDD v2.0:**
+  - Incorporación de `.agents/skills/escaner-comercial-venezuela/SKILL.md` y consolidación de `specs/03-geo-scanner-pipeline.spec.md`.
 
 ## [0.7.0] - 2026-11-30 (`America/Caracas`, `UTC-4`)
 

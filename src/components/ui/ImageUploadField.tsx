@@ -1,18 +1,22 @@
 import { useRef, useState } from 'react';
 import { Camera, Eye, ImagePlus, Link2, Loader2, Trash2 } from 'lucide-react';
-import { compressImageToWebpDataUrl } from '@/domain/image-compress';
+import { uploadOptimizedImage, type MediaFolder } from '@/data/media-upload';
 import { useAppStore } from '@/store/useAppStore';
 
 interface ImageUploadFieldProps {
   value: string;
   onChange: (value: string) => void;
   label?: string;
+  folder?: MediaFolder;
+  entityId?: string;
 }
 
 export function ImageUploadField({
   value,
   onChange,
   label = 'Foto de fachada o producto',
+  folder = 'portadas',
+  entityId,
 }: ImageUploadFieldProps) {
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -24,10 +28,14 @@ export function ImageUploadField({
     setProcessing(true);
     setStatusNote(null);
     try {
-      const result = await compressImageToWebpDataUrl(file);
-      onChange(result.dataUrl);
-      const kb = Math.round(result.sizeBytes / 1024);
-      setStatusNote(`Foto cargada correctamente (${kb} KB)`);
+      const result = await uploadOptimizedImage(file, { folder, entityId });
+      onChange(result.url);
+      const kb = Math.max(1, Math.round(result.sizeBytes / 1024));
+      setStatusNote(
+        result.storage === 'garage-s3'
+          ? `Foto optimizada y guardada en nube (${kb} KB)`
+          : `Foto optimizada correctamente (${kb} KB)`,
+      );
     } catch (err) {
       setStatusNote(err instanceof Error ? err.message : 'Error al procesar imagen.');
     } finally {

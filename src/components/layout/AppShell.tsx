@@ -5,6 +5,7 @@ import {
   CheckCheck,
   Compass,
   Globe,
+  Heart,
   MapPin,
   Menu,
   MessageSquare,
@@ -19,7 +20,12 @@ import {
 } from 'lucide-react';
 import { CATIA_SECTORS, DEFAULT_ZONES } from '@/domain/constants';
 import type { CatiaSector } from '@/domain/types';
-import { getRepository, useResolvedZone, useVisitorConversations } from '@/data/queries';
+import {
+  getRepository,
+  useResolvedTenant,
+  useResolvedZone,
+  useVisitorConversations,
+} from '@/data/queries';
 import { useAppStore } from '@/store/useAppStore';
 import { EnCatiaLogo } from '@/components/brand/EnCatiaLogo';
 import { Button } from '@/components/ui/Button';
@@ -29,6 +35,9 @@ import { ZoneWelcomeSplash } from './ZoneWelcomeSplash';
 import { ImageViewerModal } from '@/components/ui/ImageViewerModal';
 import { ChatDrawer } from '@/features/chat/ChatDrawer';
 import { MyMessagesDrawer } from '@/features/chat/MyMessagesDrawer';
+import { CouponRevealModal } from '@/features/directory/CouponRevealModal';
+import { FavoritesDrawer } from '@/features/directory/FavoritesDrawer';
+import { ReviewModal } from '@/features/directory/ReviewModal';
 import { useQueryClient } from '@tanstack/react-query';
 
 interface AppShellProps {
@@ -58,10 +67,19 @@ export function AppShell({ children }: AppShellProps) {
   const markNotificationRead = useAppStore((s) => s.markNotificationRead);
   const markAllNotificationsRead = useAppStore((s) => s.markAllNotificationsRead);
   const openMyMessages = useAppStore((s) => s.openMyMessages);
+  const openFavoritesDrawer = useAppStore((s) => s.openFavoritesDrawer);
+  const favoriteBusinessIds = useAppStore((s) => s.favoriteBusinessIds);
+  const favoriteOfferIds = useAppStore((s) => s.favoriteOfferIds);
+  const totalFavoritesCount = favoriteBusinessIds.length + favoriteOfferIds.length;
   const openChat = useAppStore((s) => s.openChat);
   const openWelcomeSplash = useAppStore((s) => s.openWelcomeSplash);
   const activeZoneSlug = useAppStore((s) => s.activeZoneSlug);
+  const activeStateSlug = useAppStore((s) => s.activeStateSlug);
+  const stateHeaderZoneFilter = useAppStore((s) => s.stateHeaderZoneFilter);
+  const setStateHeaderZoneFilter = useAppStore((s) => s.setStateHeaderZoneFilter);
   const { data: activeZone = DEFAULT_ZONES[0]! } = useResolvedZone(activeZoneSlug);
+  const { data: tenant } = useResolvedTenant(activeZoneSlug, activeStateSlug);
+  const isStateHubMode = tenant?.mode === 'state' && !activeZoneSlug;
   const activeZoneLogoUrl = activeZone?.logo_url
     ? theme === 'dark'
       ? activeZone.logo_url.replace('-light.svg', '-dark.svg')
@@ -156,7 +174,7 @@ export function AppShell({ children }: AppShellProps) {
 
       {/* Navbar Principal Urbano */}
       <header className="sticky top-0 z-40 border-b-2 border-border bg-card/95 backdrop-blur-sm">
-        <div className="relative mx-auto flex max-w-6xl flex-col gap-2.5 px-4 py-2 sm:flex-row sm:items-center sm:gap-4 sm:py-2.5">
+        <div className="relative mx-auto flex max-w-7xl flex-col gap-2.5 px-4 py-2 sm:flex-row sm:items-center sm:gap-4 sm:py-2.5">
           {/* Fila superior en móvil: [Logo agrandado] [Publicar] [Menú de tres líneas] */}
           {/* En desktop: Todo se coloca en una sola fila centrada verticalmente */}
           <div className="flex w-full items-center justify-between gap-3 sm:w-auto">
@@ -242,22 +260,44 @@ export function AppShell({ children }: AppShellProps) {
 
             <div className="flex h-10 shrink-0 items-center gap-1.5 border-l-2 border-border bg-muted/60 px-2.5">
               <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
-              <select
-                aria-label="Filtrar por sector de Catia"
-                value={filters.sector}
-                onChange={(e) => {
-                  setFilter('sector', e.target.value as CatiaSector | 'all');
-                  if (!isHome) navigate('/');
-                }}
-                className="h-7 my-auto cursor-pointer whitespace-nowrap bg-transparent pr-1 text-xs font-bold leading-normal text-foreground focus:outline-none"
-              >
-                <option value="all">Todo {activeZone.short_name}</option>
-                {(activeZone.sectors ?? CATIA_SECTORS).map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.shortLabel}
+              {isStateHubMode ? (
+                <select
+                  aria-label={`Filtrar por zona de ${tenant?.activeState?.display_city ?? 'Caracas'}`}
+                  value={stateHeaderZoneFilter}
+                  onChange={(e) => {
+                    setStateHeaderZoneFilter(e.target.value);
+                    setFilter('sector', 'all');
+                    if (!isHome) navigate('/');
+                  }}
+                  className="my-auto h-7 cursor-pointer bg-transparent pr-1 text-xs leading-normal font-bold whitespace-nowrap text-foreground focus:outline-none"
+                >
+                  <option value="all">
+                    Zonas {tenant?.activeState?.display_city ?? 'Caracas'}
                   </option>
-                ))}
-              </select>
+                  {(tenant?.availableZonesInScope ?? []).map((z) => (
+                    <option key={z.id} value={z.id}>
+                      {z.short_name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <select
+                  aria-label={`Filtrar por sector de ${activeZone.short_name}`}
+                  value={filters.sector}
+                  onChange={(e) => {
+                    setFilter('sector', e.target.value as CatiaSector | 'all');
+                    if (!isHome) navigate('/');
+                  }}
+                  className="my-auto h-7 cursor-pointer bg-transparent pr-1 text-xs leading-normal font-bold whitespace-nowrap text-foreground focus:outline-none"
+                >
+                  <option value="all">Todo {activeZone.short_name}</option>
+                  {(activeZone.sectors ?? CATIA_SECTORS).map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.shortLabel}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
           </div>
 
@@ -418,6 +458,31 @@ export function AppShell({ children }: AppShellProps) {
                 );
               })}
 
+              {/* Mi Lista de Favoritos en el desplegable */}
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  openFavoritesDrawer();
+                }}
+                className="flex w-full cursor-pointer items-start justify-between gap-3 rounded-xl p-2.5 text-left text-xs font-bold text-foreground transition-all hover:bg-muted"
+              >
+                <div className="flex items-start gap-3">
+                  <Heart className="mt-0.5 h-4 w-4 shrink-0 text-accent-flash" />
+                  <div>
+                    <div className="font-extrabold">Mi Lista de Favoritos</div>
+                    <div className="text-[10px] font-normal text-muted-foreground">
+                      Tu directorio personal de comercios y ofertas guardadas
+                    </div>
+                  </div>
+                </div>
+                {totalFavoritesCount > 0 && (
+                  <span className="rounded-full bg-accent-flash px-2 py-0.5 font-mono text-[10px] font-black text-white">
+                    {totalFavoritesCount}
+                  </span>
+                )}
+              </button>
+
               {/* Mis Mensajes en el desplegable */}
               <button
                 type="button"
@@ -457,7 +522,7 @@ export function AppShell({ children }: AppShellProps) {
                   <div>
                     <div className="font-extrabold">Más zonas</div>
                     <div className="text-[10px] font-normal text-muted-foreground">
-                      Cambia de zona en Caracas o La Guaira
+                      Explora otros Estados y Zonas del Hub
                     </div>
                   </div>
                 </div>
@@ -561,7 +626,7 @@ export function AppShell({ children }: AppShellProps) {
         )}
       </header>
 
-      <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-6">{children}</main>
+      <main className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 py-6">{children}</main>
 
       <AiposFooterBanner />
 
@@ -586,6 +651,9 @@ export function AppShell({ children }: AppShellProps) {
       <ImageViewerModal />
       <ChatDrawer />
       <MyMessagesDrawer />
+      <FavoritesDrawer />
+      <ReviewModal />
+      <CouponRevealModal />
       <AiposLeadModal />
     </div>
   );

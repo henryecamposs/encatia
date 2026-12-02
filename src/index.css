@@ -132,42 +132,44 @@
   }
 }
 
-.urban-card {
-  background-color: var(--card);
-  color: var(--card-foreground);
-  border: 2px solid var(--border);
-  box-shadow: var(--shadow-urban);
-}
+@layer components {
+  .urban-card {
+    background-color: var(--card);
+    color: var(--card-foreground);
+    border: 2px solid var(--border);
+    box-shadow: var(--shadow-urban);
+  }
 
-.urban-card-sm {
-  background-color: var(--card);
-  color: var(--card-foreground);
-  border: 1.5px solid var(--border);
-  box-shadow: var(--shadow-urban-sm);
-}
+  .urban-card-sm {
+    background-color: var(--card);
+    color: var(--card-foreground);
+    border: 1.5px solid var(--border);
+    box-shadow: var(--shadow-urban-sm);
+  }
 
-.urban-btn {
-  border: 2px solid var(--border);
-  box-shadow: var(--shadow-urban-sm);
-  transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
-}
+  .urban-btn {
+    border: 2px solid var(--border);
+    box-shadow: var(--shadow-urban-sm);
+    transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+  }
 
-.urban-btn:hover:not(:disabled) {
-  transform: translate(-1px, -1px);
-  box-shadow: var(--shadow-urban);
-}
+  .urban-btn:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: var(--shadow-urban);
+  }
 
-.urban-btn:active:not(:disabled) {
-  transform: translate(1px, 1px);
-  box-shadow: none;
-}
+  .urban-btn:active:not(:disabled) {
+    transform: translate(1px, 1px);
+    box-shadow: none;
+  }
 
-.flash-stamp {
-  background-color: var(--accent-flash);
-  color: var(--accent-flash-foreground);
-  border: 2px solid var(--accent-flash-border);
-  box-shadow: 2px 2px 0px color-mix(in srgb, var(--asphalt) 85%, transparent);
-  transform: rotate(3deg);
+  .flash-stamp {
+    background-color: var(--accent-flash);
+    color: var(--accent-flash-foreground);
+    border: 2px solid var(--accent-flash-border);
+    box-shadow: 2px 2px 0px color-mix(in srgb, var(--asphalt) 85%, transparent);
+    transform: rotate(3deg);
+  }
 }
 
 .no-scrollbar {

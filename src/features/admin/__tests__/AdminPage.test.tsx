@@ -59,7 +59,7 @@ describe('AdminPage (/admin — Campo, Moderación, Sticker QR y AIPOS Leads)', 
     useAppStore.getState().setAdminAuthenticated(true);
     renderAdmin();
 
-    await user.click(screen.getByRole('button', { name: /Ofertas & Boosts/i }));
+    await user.click(screen.getByRole('button', { name: /Ofertas & Destacados/i }));
     await user.click(screen.getByRole('button', { name: /Ver solo pendientes/i }));
 
     expect(await screen.findByText(/Mantenimiento Aire Split/i)).toBeInTheDocument();
@@ -71,4 +71,37 @@ describe('AdminPage (/admin — Campo, Moderación, Sticker QR y AIPOS Leads)', 
       expect(screen.getByText(/aprobada y visible en portada/i)).toBeInTheDocument();
     });
   });
+
+  it('filters prospects in Búsqueda & Prospectos by sector + Cashea, runs search, and publishes in 1 click to Sticker QR', async () => {
+    const user = userEvent.setup({ delay: null });
+    useAppStore.getState().setAdminAuthenticated(true);
+    renderAdmin();
+
+    await user.click(await screen.findByRole('button', { name: /Búsqueda & Prospectos/i }));
+    expect(
+      await screen.findByText(/Explorador Comercial por Cuadras/i),
+    ).toBeInTheDocument();
+
+    // Filter by Cashea keyword chip inside Pérez Bonalde (default selected sector in tree)
+    await user.click(screen.getByRole('button', { name: 'Cashea' }));
+    expect(await screen.findByText(/Multitiendas Calzado Urbano PB/i)).toBeInTheDocument();
+
+    // Trigger search on selected node and verify deduplication feedback
+    await user.click(screen.getByRole('button', { name: /Buscar comercios aquí/i }));
+    expect(await screen.findByText(/duplicados filtrados/i)).toBeInTheDocument();
+
+    // Publish first prospect in 1 click via MoreVertical menu
+    const actionMenus = screen.getAllByRole('button', { name: /Abrir menú de acciones/i });
+    await user.click(actionMenus[0]!);
+    await user.click(screen.getByRole('menuitem', { name: /Publicar en directorio \(1 clic\)/i }));
+
+    const qrShortcut = await screen.findByRole('button', {
+      name: /Generar Sticker QR ahora/i,
+    });
+    await user.click(qrShortcut);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Generador de Sticker QR de Calle/i)).toBeInTheDocument();
+    });
+  }, 15000);
 });

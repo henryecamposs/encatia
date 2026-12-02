@@ -278,7 +278,7 @@ export function MerchantDashboardPage() {
       {/* TAB 1: RESUMEN & MÉTRICAS */}
       {tab === 'overview' && (
         <div className="space-y-5">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
             {[
               {
                 label: 'Vistas a tu ficha (30d)',
@@ -287,8 +287,8 @@ export function MerchantDashboardPage() {
                 accent: 'text-foreground',
               },
               {
-                label: 'Vistas a tus ofertas',
-                value: metrics?.offer_views ?? 0,
+                label: 'Códigos descubiertos (Leads)',
+                value: metrics?.coupon_leads ?? 0,
                 icon: Flame,
                 accent: 'text-accent-flash',
               },
@@ -320,6 +320,33 @@ export function MerchantDashboardPage() {
                 </div>
               );
             })}
+          </div>
+
+          {/* Indicadores de Reputación, Me gusta y Favoritos */}
+          <div className="grid grid-cols-3 gap-3 rounded-2xl border border-border-subtle bg-card p-3.5 text-center text-xs">
+            <div>
+              <span className="block font-bold text-muted-foreground">Calificación Global</span>
+              <strong className="mt-0.5 block font-display text-2xl font-black text-warning">
+                {metrics?.average_rating ? `${metrics.average_rating.toFixed(1)} ★` : '—'}
+              </strong>
+              <span className="text-[10px] text-muted-foreground">
+                {metrics?.reviews_count ?? 0} opiniones
+              </span>
+            </div>
+            <div className="border-x border-border-subtle">
+              <span className="block font-bold text-muted-foreground">Me gusta recibidos</span>
+              <strong className="mt-0.5 block font-display text-2xl font-black text-primary">
+                {metrics?.likes_count ?? business.likes_count ?? 0}
+              </strong>
+              <span className="text-[10px] text-muted-foreground">clientes satisfechos</span>
+            </div>
+            <div>
+              <span className="block font-bold text-muted-foreground">En Favoritos</span>
+              <strong className="mt-0.5 block font-display text-2xl font-black text-accent-flash">
+                {metrics?.favorites_count ?? 0}
+              </strong>
+              <span className="text-[10px] text-muted-foreground">guardados recientes</span>
+            </div>
           </div>
 
           {/* Activación manual VIP / Boost por WhatsApp (decisión /grill-me) */}

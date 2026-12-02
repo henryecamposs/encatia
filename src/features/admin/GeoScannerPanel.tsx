@@ -1,0 +1,841 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import type { ColumnDef } from '@tanstack/react-table';
+import {
+  ArrowRightCircle,
+  CheckCircle2,
+  Crosshair,
+  ExternalLink,
+  Eye,
+  MapPin,
+  Phone,
+  QrCode,
+  RefreshCw,
+  Sparkles,
+  XCircle,
+} from 'lucide-react';
+import {
+  BUSINESS_CATEGORIES,
+  BUSINESS_PLANS,
+  DEFAULT_GEO_SECTORS,
+  DEFAULT_GEO_STATES,
+  DEFAULT_ZONES,
+  getCategoryShortLabel,
+} from '@/domain/constants';
+import { buildWhatsAppUrl } from '@/domain/offer-ranking';
+import { formatFollowersWithPlus } from '@/domain/reputation';
+import {
+  migrateProspectPhoneSchema,
+  type MigrateProspectPhoneFormValues,
+} from '@/domain/schemas';
+import type {
+  LeadTier,
+  RawBusiness,
+  RawBusinessStatus,
+  ScanEngine,
+} from '@/domain/types';
+import {
+  useEnrichWithGooglePlacesMutation,
+  useGeoAnchors,
+  useGeoBlocks,
+  useGeoSectors,
+  useGeoStates,
+  useMigrateRawBusinessMutation,
+  useRawBusinesses,
+  useRunGridScanMutation,
+  useUpdateRawBusinessStatusMutation,
+  useZones,
+} from '@/data/queries';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { DataTable, type RowActionItem } from '@/components/ui/DataTable';
+import { Dialog } from '@/components/ui/Dialog';
+import { GeoTreeSelector } from './GeoTreeSelector';
+
+interface GeoScannerPanelProps {
+  onOpenQr: (businessId: string) => void;
+  onToast: (msg: string) => void;
+}
+
+const PROSPECT_STATUS_LABELS: Record<RawBusinessStatus, string> = {
+  RAW: 'Por revisar',
+  ENRICHED: 'Listo',
+  MIGRATED: 'Publicado',
+  DISCARDED: 'Descartado',
+};
+
+export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
+  const { data: states = DEFAULT_GEO_STATES } = useGeoStates();
+  const { data: zones = DEFAULT_ZONES } = useZones();
+  const { data: allSectors = DEFAULT_GEO_SECTORS } = useGeoSectors();
+
+  const [selectedStateId, setSelectedStateId] = useState<string>('state-distrito-capital');
+  const [selectedZoneId, setSelectedZoneId] = useState<string>('zone-catia');
+  const [selectedSectorId, setSelectedSectorId] = useState<string>('sec-catia-perez-bonalde');
+  const [selectedBlockId, setSelectedBlockId] = useState<string>('all');
+
+  const [engine, setEngine] = useState<ScanEngine>('gosom_maps');
+  const [tierFilter, setTierFilter] = useState<LeadTier | 'all'>('all');
+  const [statusFilter, setStatusFilter] = useState<RawBusinessStatus | 'all'>('all');
+  const [keywordFilter, setKeywordFilter] = useState<string>('all');
+  const [onlyUnclaimedGbp, setOnlyUnclaimedGbp] = useState<boolean>(false);
+
+  const [detailTarget, setDetailTarget] = useState<RawBusiness | null>(null);
+  const [migrateModalTarget, setMigrateModalTarget] = useState<RawBusiness | null>(null);
+  const [enrichNotice, setEnrichNotice] = useState<string | null>(null);
+  const [lastMigratedBiz, setLastMigratedBiz] = useState<{
+    id: string;
+    name: string;
+    slug: string;
+  } | null>(null);
+
+  const { data: blocks = [] } = useGeoBlocks(undefined, selectedZoneId);
+  const { data: anchors = [] } = useGeoAnchors(selectedZoneId);
+
+  const activeSector = useMemo(
+    () => allSectors.find((s) => s.id === selectedSectorId),
+    [allSectors, selectedSectorId],
+  );
+
+  // Mantener coherencia en cascada Estado -> Zona -> Sector -> Cuadra
+  useEffect(() => {
+    const stateZones = zones.filter(
+      (z) => (z.state_id ?? 'state-distrito-capital') === selectedStateId,
+    );
+    if (stateZones.length > 0 && !stateZones.some((z) => z.id === selectedZoneId)) {
+      setSelectedZoneId(stateZones[0]!.id);
+    }
+  }, [selectedStateId, zones, selectedZoneId]);
+
+  useEffect(() => {
+    const zoneSectors = allSectors.filter((s) => s.zone_id === selectedZoneId);
+    if (zoneSectors.length > 0 && !zoneSectors.some((s) => s.id === selectedSectorId)) {
+      setSelectedSectorId(zoneSectors[0]!.id);
+      setSelectedBlockId('all');
+    }
+  }, [selectedZoneId, allSectors, selectedSectorId]);
+
+  const { data: prospects = [] } = useRawBusinesses({
+    stateId: selectedStateId,
+    zoneId: selectedZoneId,
+    sectorId: selectedSectorId,
+    blockId: selectedBlockId,
+    leadTier: tierFilter,
+    status: statusFilter,
+    keyword: keywordFilter,
+    onlyUnclaimedGbp,
+  });
+
+  const runScan = useRunGridScanMutation();
+  const enrichPlaces = useEnrichWithGooglePlacesMutation();
+  const migrateProspect = useMigrateRawBusinessMutation();
+  const updateRawStatus = useUpdateRawBusinessStatusMutation();
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<MigrateProspectPhoneFormValues>({
+    resolver: zodResolver(migrateProspectPhoneSchema),
+    defaultValues: {
+      whatsapp_phone: '',
+      landmark_reference: '',
+      category: 'comercio-general',
+      plan: 'free',
+      is_verified: false,
+    },
+  });
+
+  const openMigrateModal = (raw: RawBusiness) => {
+    reset({
+      whatsapp_phone: raw.phone_raw || raw.whatsapp_e164 || '',
+      landmark_reference: raw.landmark_reference || raw.address_raw,
+      category: raw.suggested_category,
+      plan: 'free',
+      is_verified: false,
+    });
+    setMigrateModalTarget(raw);
+  };
+
+  const handleQuickMigrate = async (raw: RawBusiness) => {
+    if (!raw.whatsapp_e164 || raw.whatsapp_e164.length < 12) {
+      openMigrateModal(raw);
+      return;
+    }
+    try {
+      const { business } = await migrateProspect.mutateAsync({ rawId: raw.id });
+      setLastMigratedBiz({ id: business.id, name: business.name, slug: business.slug });
+      onToast(
+        `"${business.name}" publicado en el directorio (/${business.slug}) con clave PIN ${business.merchant_pin}.`,
+      );
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : 'Error al publicar comercio.');
+    }
+  };
+
+  const onSubmitMigrateModal = async (values: MigrateProspectPhoneFormValues) => {
+    if (!migrateModalTarget) return;
+    try {
+      const { business } = await migrateProspect.mutateAsync({
+        rawId: migrateModalTarget.id,
+        overrides: {
+          whatsapp_phone: values.whatsapp_phone,
+          landmark_reference: values.landmark_reference,
+          category: values.category,
+          plan: values.plan,
+          is_verified: values.is_verified,
+        },
+      });
+      setMigrateModalTarget(null);
+      setLastMigratedBiz({ id: business.id, name: business.name, slug: business.slug });
+      onToast(`"${business.name}" publicado exitosamente en el directorio.`);
+    } catch (err) {
+      setError('whatsapp_phone', {
+        message: err instanceof Error ? err.message : 'No se pudo completar el registro.',
+      });
+    }
+  };
+
+  const handleExecuteScan = async () => {
+    if (!activeSector) return;
+    const res = await runScan.mutateAsync({
+      state_id: selectedStateId,
+      zone_id: selectedZoneId,
+      sector_id: activeSector.id,
+      sector_slug: activeSector.slug,
+      block_ids: selectedBlockId === 'all' ? undefined : [selectedBlockId],
+      engine,
+    });
+    onToast(
+      `Búsqueda completada: +${res.added_count} comercios nuevos · ${res.deduplicated_count} duplicados filtrados · ${res.anchored_under_300m_count} con referencia cercana.`,
+    );
+  };
+
+  const stats = useMemo(() => {
+    const total = prospects.length;
+    const tierA = prospects.filter((p) => p.lead_tier === 'A').length;
+    const tierB = prospects.filter((p) => p.lead_tier === 'B').length;
+    const tierC = prospects.filter((p) => p.lead_tier === 'C').length;
+    const withWa = prospects.filter((p) => Boolean(p.whatsapp_e164)).length;
+    const withIg = prospects.filter((p) => Boolean(p.instagram_handle)).length;
+    const withAnchors = prospects.filter((p) => p.nearest_anchors.length > 0).length;
+    const unclaimedGbp = prospects.filter((p) => p.is_gbp_claimed === false).length;
+    return {
+      total,
+      tierA,
+      tierB,
+      tierC,
+      waPct: total > 0 ? Math.round((withWa / total) * 100) : 0,
+      igPct: total > 0 ? Math.round((withIg / total) * 100) : 0,
+      anchorPct: total > 0 ? Math.round((withAnchors / total) * 100) : 100,
+      unclaimedGbp,
+    };
+  }, [prospects]);
+
+  const columns: ColumnDef<RawBusiness, unknown>[] = [
+    {
+      accessorKey: 'name',
+      header: 'Comercio y Referencias Cercanas',
+      cell: ({ row }) => {
+        const r = row.original;
+        return (
+          <div className="max-w-xs space-y-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-extrabold text-foreground">{r.name}</span>
+              {r.is_gbp_claimed === false && (
+                <Badge variant="warning" className="text-[10px]">
+                  Sin reclamar
+                </Badge>
+              )}
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              {getCategoryShortLabel(r.suggested_category)} · {r.landmark_reference}
+            </p>
+            {r.nearest_anchors.length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {r.nearest_anchors.map((a) => (
+                  <span
+                    key={a.anchor_id}
+                    className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-bold text-foreground"
+                  >
+                    <MapPin className="h-2.5 w-2.5 text-primary" />
+                    {a.name} ({a.distance_m}m)
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: 'lead_tier',
+      header: 'Potencial y Medios de Pago',
+      cell: ({ row }) => {
+        const r = row.original;
+        const badgeVariant =
+          r.lead_tier === 'A' ? 'vip' : r.lead_tier === 'B' ? 'primary' : 'muted';
+        const planHint =
+          r.lead_tier === 'A'
+            ? 'Ideal Plan VIP'
+            : r.lead_tier === 'B'
+              ? 'Plan Comercio'
+              : 'Ficha Estándar';
+        return (
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-1.5">
+              <Badge variant={badgeVariant}>Nivel {r.lead_tier}</Badge>
+              <span className="font-mono text-[11px] font-bold text-muted-foreground">
+                {r.lead_score} pts · {planHint}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {r.detected_keywords.slice(0, 5).map((kw) => (
+                <Badge
+                  key={kw}
+                  variant={kw === 'cashea' || kw === '2x1' ? 'flash' : 'payment'}
+                  className="text-[10px]"
+                >
+                  {kw}
+                </Badge>
+              ))}
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: 'whatsapp_e164',
+      header: 'Teléfono y Redes',
+      cell: ({ row }) => {
+        const r = row.original;
+        const igFollowers = formatFollowersWithPlus(r.instagram_followers);
+        return (
+          <div className="space-y-0.5 text-xs">
+            {r.whatsapp_e164 ? (
+              <p className="font-mono font-bold text-success">+{r.whatsapp_e164}</p>
+            ) : (
+              <p className="font-semibold text-accent-flash">Sin móvil (consultar en local)</p>
+            )}
+            <p className="text-[11px] text-muted-foreground">
+              {r.instagram_handle
+                ? `@${r.instagram_handle}${igFollowers ? ` (${igFollowers} seg.)` : ''}`
+                : 'Sin cuenta de Instagram'}
+            </p>
+            <p className="text-[10px] text-muted-foreground">
+              Valoración previa: {r.rating ?? '—'} ★ ({r.reviews_count} opiniones)
+            </p>
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: 'status',
+      header: 'Estado',
+      cell: ({ row }) => {
+        const s = row.original.status;
+        if (s === 'MIGRATED') return <Badge variant="verified">{PROSPECT_STATUS_LABELS[s]}</Badge>;
+        if (s === 'ENRICHED') return <Badge variant="primary">{PROSPECT_STATUS_LABELS[s]}</Badge>;
+        if (s === 'DISCARDED') return <Badge variant="closed">{PROSPECT_STATUS_LABELS[s]}</Badge>;
+        return <Badge variant="warning">{PROSPECT_STATUS_LABELS[s]}</Badge>;
+      },
+    },
+  ];
+
+  const actions: RowActionItem<RawBusiness>[] = [
+    {
+      label: 'Publicar en directorio (1 clic)',
+      icon: <ArrowRightCircle className="h-3.5 w-3.5 text-success" />,
+      hidden: (r) => r.status === 'MIGRATED' || r.status === 'DISCARDED',
+      onClick: (r) => {
+        void handleQuickMigrate(r);
+      },
+    },
+    {
+      label: 'Abrir Sticker QR del comercio',
+      icon: <QrCode className="h-3.5 w-3.5 text-primary" />,
+      hidden: (r) => r.status !== 'MIGRATED' || !r.migrated_business_id,
+      onClick: (r) => {
+        if (r.migrated_business_id) onOpenQr(r.migrated_business_id);
+      },
+    },
+    {
+      label: 'Completar datos comerciales',
+      icon: <RefreshCw className="h-3.5 w-3.5 text-primary" />,
+      hidden: (r) => r.status === 'MIGRATED' || r.status === 'DISCARDED',
+      onClick: (r) => {
+        void enrichPlaces
+          .mutateAsync(r.id)
+          .then((updated) => {
+            const msg = `Datos de "${updated.name}" completados (+${updated.whatsapp_e164}${updated.instagram_handle ? ` · @${updated.instagram_handle}` : ''}).`;
+            setEnrichNotice(msg);
+            onToast(msg);
+          })
+          .catch((err) => {
+            const msg = err instanceof Error ? err.message : 'No se pudieron completar los datos.';
+            setEnrichNotice(msg);
+            onToast(msg);
+          });
+      },
+    },
+    {
+      label: 'Ver detalle, promociones y referencias',
+      icon: <Eye className="h-3.5 w-3.5" />,
+      onClick: (r) => setDetailTarget(r),
+    },
+    {
+      label: 'Escribir por WhatsApp',
+      icon: <Phone className="h-3.5 w-3.5 text-success" />,
+      hidden: (r) => !r.whatsapp_e164,
+      onClick: (r) => {
+        if (!r.whatsapp_e164) return;
+        const url = buildWhatsAppUrl(
+          r.whatsapp_e164,
+          `¡Hola ${r.name}! Te saludamos del equipo de esmasbarato.com (${r.landmark_reference}). Preparamos la vitrina digital de tu comercio.`,
+        );
+        window.open(url, '_blank', 'noopener,noreferrer');
+      },
+    },
+    {
+      label: 'Abrir Instagram',
+      icon: <ExternalLink className="h-3.5 w-3.5" />,
+      hidden: (r) => !r.instagram_handle,
+      onClick: (r) => {
+        if (!r.instagram_handle) return;
+        window.open(
+          `https://instagram.com/${r.instagram_handle}`,
+          '_blank',
+          'noopener,noreferrer',
+        );
+      },
+    },
+    {
+      label: 'Descartar registro',
+      icon: <XCircle className="h-3.5 w-3.5" />,
+      danger: true,
+      hidden: (r) => r.status === 'DISCARDED' || r.status === 'MIGRATED',
+      onClick: (r) => {
+        updateRawStatus.mutate({ rawId: r.id, status: 'DISCARDED' });
+        onToast(`Comercio "${r.name}" marcado como descartado.`);
+      },
+    },
+  ];
+
+  return (
+    <div className="space-y-5">
+      {/* 1. Selector Estado -> Zona -> Sector -> Cuadra */}
+      <GeoTreeSelector
+        states={states}
+        zones={zones}
+        sectors={allSectors}
+        blocks={blocks}
+        anchors={anchors}
+        selectedStateId={selectedStateId}
+        selectedZoneId={selectedZoneId}
+        selectedSectorId={selectedSectorId}
+        selectedBlockId={selectedBlockId}
+        onSelectState={setSelectedStateId}
+        onSelectZone={setSelectedZoneId}
+        onSelectSector={(secId) => {
+          setSelectedSectorId(secId);
+          setSelectedBlockId('all');
+        }}
+        onSelectBlock={setSelectedBlockId}
+        onToast={onToast}
+      />
+
+      {/* 2. Barra de Búsqueda Comercial + Indicadores (Contraste corregido img5) */}
+      <div className="urban-card flex flex-col gap-4 rounded-2xl bg-asphalt p-4 text-asphalt-foreground sm:p-5">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="font-display text-2xl font-black text-asphalt-foreground uppercase">
+              Explorador Comercial por Cuadras
+            </h2>
+            <p className="text-xs text-asphalt-foreground/80">
+              Descubre comercios activos en el sector o cuadra seleccionada, ubica sus puntos de referencia cercanos y evita duplicados.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Seleccionar modo de búsqueda"
+              value={engine}
+              onChange={(e) => setEngine(e.target.value as ScanEngine)}
+              className="h-10 rounded-xl border-2 border-border bg-card px-3 text-xs font-extrabold text-foreground"
+            >
+              <option value="gosom_maps">Búsqueda estándar en mapa</option>
+              <option value="google_places">Búsqueda ampliada de fichas</option>
+            </select>
+
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              onClick={() => void handleExecuteScan()}
+              disabled={runScan.isPending}
+            >
+              <Crosshair className="h-4 w-4" />
+              {runScan.isPending ? 'Buscando comercios...' : 'Buscar comercios aquí'}
+            </Button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5 border-t border-asphalt-foreground/15 pt-3 text-xs sm:grid-cols-4">
+          <div className="rounded-xl bg-white/10 px-3 py-2">
+            <span className="block text-[10px] font-bold text-asphalt-foreground/75 uppercase">
+              Comercios en zona
+            </span>
+            <strong className="font-mono text-lg font-black text-primary">
+              {stats.total}
+            </strong>
+            <span className="ml-1.5 text-[11px] text-asphalt-foreground/85">
+              (A:{stats.tierA} · B:{stats.tierB} · C:{stats.tierC})
+            </span>
+          </div>
+          <div className="rounded-xl bg-white/10 px-3 py-2">
+            <span className="block text-[10px] font-bold text-asphalt-foreground/75 uppercase">
+              Con referencia cercana
+            </span>
+            <strong className="font-mono text-lg font-black text-success">
+              {stats.anchorPct}%
+            </strong>
+            <span className="ml-1.5 text-[11px] text-asphalt-foreground/85">ubicados</span>
+          </div>
+          <div className="rounded-xl bg-white/10 px-3 py-2">
+            <span className="block text-[10px] font-bold text-asphalt-foreground/75 uppercase">
+              Con WhatsApp / Redes
+            </span>
+            <strong className="font-mono text-lg font-black text-asphalt-foreground">
+              {stats.waPct}% / {stats.igPct}%
+            </strong>
+          </div>
+          <div className="rounded-xl bg-white/10 px-3 py-2">
+            <span className="block text-[10px] font-bold text-asphalt-foreground/75 uppercase">
+              Fichas sin reclamar
+            </span>
+            <strong className="font-mono text-lg font-black text-warning">
+              {stats.unclaimedGbp}
+            </strong>
+            <span className="ml-1.5 text-[11px] text-asphalt-foreground/85">disponibles</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Banner de completado comercial (img4) */}
+      {enrichNotice && (
+        <div className="urban-card-sm flex flex-wrap items-center justify-between gap-3 rounded-2xl border-primary bg-primary/10 px-4 py-3 text-xs font-bold text-foreground">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
+            <span>{enrichNotice}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setEnrichNotice(null)}
+            className="cursor-pointer text-[11px] font-extrabold text-primary hover:underline"
+          >
+            Ocultar
+          </button>
+        </div>
+      )}
+
+      {/* Banner de publicación recién completada con atajo directo al Sticker QR */}
+      {lastMigratedBiz && (
+        <div className="urban-card-sm flex flex-wrap items-center justify-between gap-3 rounded-2xl border-success bg-success/15 px-4 py-3">
+          <div className="flex items-center gap-2 text-xs font-bold text-foreground">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
+            <span>
+              <strong>{lastMigratedBiz.name}</strong> ya está publicado en el directorio (`/comercio/
+              {lastMigratedBiz.slug}`).
+            </span>
+          </div>
+          <Button
+            type="button"
+            variant="asphalt"
+            size="sm"
+            onClick={() => onOpenQr(lastMigratedBiz.id)}
+          >
+            <QrCode className="h-3.5 w-3.5" />
+            Generar Sticker QR ahora
+          </Button>
+        </div>
+      )}
+
+      {/* 3. Listado de Comercios por Incorporar */}
+      <DataTable
+        data={prospects}
+        columns={columns}
+        actions={actions}
+        searchPlaceholder="Buscar por nombre, @usuario, punto de referencia o calle..."
+        emptyMessage="No hay comercios en esta cuadra o filtro. Pulsa 'Buscar comercios aquí' para explorar el sector."
+        filterSlot={
+          <div className="flex flex-wrap items-center gap-1.5">
+            <select
+              aria-label="Filtrar por nivel comercial"
+              value={tierFilter}
+              onChange={(e) => setTierFilter(e.target.value as LeadTier | 'all')}
+              className="h-9 rounded-xl border-2 border-border bg-card px-2.5 text-xs font-bold text-foreground"
+            >
+              <option value="all">Todos los niveles</option>
+              <option value="A">Nivel A (Alto movimiento)</option>
+              <option value="B">Nivel B (Comercio activo)</option>
+              <option value="C">Nivel C (Estándar)</option>
+            </select>
+
+            <select
+              aria-label="Filtrar por estado"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as RawBusinessStatus | 'all')}
+              className="h-9 rounded-xl border-2 border-border bg-card px-2.5 text-xs font-bold text-foreground"
+            >
+              <option value="all">Todos los estados</option>
+              <option value="ENRICHED">Listos</option>
+              <option value="RAW">Por revisar</option>
+              <option value="MIGRATED">Publicados</option>
+              <option value="DISCARDED">Descartados</option>
+            </select>
+
+            {[
+              { id: 'cashea', label: 'Cashea' },
+              { id: 'delivery', label: 'Delivery' },
+              { id: '2x1', label: '2x1' },
+            ].map((chip) => {
+              const active = keywordFilter === chip.id;
+              return (
+                <button
+                  key={chip.id}
+                  type="button"
+                  onClick={() => setKeywordFilter(active ? 'all' : chip.id)}
+                  className={`h-9 cursor-pointer rounded-xl border-2 px-2.5 text-xs font-extrabold transition-colors ${
+                    active
+                      ? 'border-border bg-primary text-primary-foreground'
+                      : 'border-border-subtle bg-card text-foreground hover:bg-muted'
+                  }`}
+                >
+                  {chip.label}
+                </button>
+              );
+            })}
+
+            <button
+              type="button"
+              onClick={() => setOnlyUnclaimedGbp((v) => !v)}
+              className={`inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl border-2 px-2.5 text-xs font-extrabold ${
+                onlyUnclaimedGbp
+                  ? 'border-border bg-warning text-warning-foreground'
+                  : 'border-border-subtle bg-card text-foreground hover:bg-muted'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Sin reclamar
+            </button>
+          </div>
+        }
+      />
+
+      {/* Modal Detalle Comercial */}
+      <Dialog
+        open={Boolean(detailTarget)}
+        onClose={() => setDetailTarget(null)}
+        title={detailTarget?.name ?? 'Detalle del Comercio'}
+        subtitle={detailTarget?.landmark_reference}
+      >
+        {detailTarget && (
+          <div className="space-y-4 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="primary">Nivel {detailTarget.lead_tier}</Badge>
+              <Badge variant={detailTarget.is_gbp_claimed ? 'verified' : 'warning'}>
+                {detailTarget.is_gbp_claimed
+                  ? 'Ficha con propietario registrado'
+                  : 'Ficha libre sin reclamar'}
+              </Badge>
+            </div>
+
+            {/* Enlaces directos a Google Maps y Google Business (img3) */}
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={
+                  detailTarget.google_maps_url ||
+                  `https://www.google.com/maps/search/?api=1&query=${detailTarget.latitude},${detailTarget.longitude}`
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-bold text-foreground transition-colors hover:border-primary hover:text-primary"
+              >
+                <MapPin className="h-3.5 w-3.5 text-accent-flash" />
+                Abrir en Google Maps
+                <ExternalLink className="h-3 w-3" />
+              </a>
+              <a
+                href={
+                  detailTarget.cid
+                    ? `https://maps.google.com/?cid=${detailTarget.cid}`
+                    : `https://www.google.com/search?q=${encodeURIComponent(`${detailTarget.name} ${detailTarget.landmark_reference}`)}`
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-bold text-foreground transition-colors hover:border-primary hover:text-primary"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-primary" />
+                Ver perfil en Google Business
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+
+            <div className="space-y-1.5 rounded-xl border border-border-subtle bg-background-elevated p-3">
+              <p className="font-black text-foreground uppercase">
+                Puntos de referencia cercanos
+              </p>
+              {detailTarget.nearest_anchors.length === 0 ? (
+                <p className="text-muted-foreground">Sin puntos cercanos registrados.</p>
+              ) : (
+                detailTarget.nearest_anchors.map((a) => (
+                  <p key={a.anchor_id} className="font-mono text-foreground">
+                    • {a.name} — <strong>a {a.distance_m} metros</strong>
+                  </p>
+                ))
+              )}
+            </div>
+
+            {detailTarget.detected_promos.length > 0 && (
+              <div className="space-y-1.5 rounded-xl border border-border-subtle bg-background-elevated p-3">
+                <p className="font-black text-foreground uppercase">
+                  Ofertas y Servicios Detectados
+                </p>
+                {detailTarget.detected_promos.map((pr, idx) => (
+                  <p key={`${pr.keyword}-${idx}`} className="text-muted-foreground">
+                    <strong className="text-accent-flash uppercase">[{pr.keyword}]</strong>{' '}
+                    {pr.snippet}
+                  </p>
+                ))}
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="ghost" size="sm" onClick={() => setDetailTarget(null)}>
+                Cerrar
+              </Button>
+              {detailTarget.status !== 'MIGRATED' && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    const target = detailTarget;
+                    setDetailTarget(null);
+                    void handleQuickMigrate(target);
+                  }}
+                >
+                  <ArrowRightCircle className="h-3.5 w-3.5" />
+                  Publicar en directorio
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+      </Dialog>
+
+      {/* Modal de Completado Rápido cuando el comercio no tiene teléfono registrado */}
+      <Dialog
+        open={Boolean(migrateModalTarget)}
+        onClose={() => setMigrateModalTarget(null)}
+        title="Confirmar Teléfono del Comercio"
+        subtitle={
+          migrateModalTarget
+            ? `Ingresa el número de contacto de ${migrateModalTarget.name} para activar su ficha y generar su clave PIN.`
+            : undefined
+        }
+      >
+        <form onSubmit={handleSubmit(onSubmitMigrateModal)} className="space-y-3.5" noValidate>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+              WhatsApp / Teléfono del Comercio *
+            </label>
+            <input
+              {...register('whatsapp_phone')}
+              placeholder="0414-1234567"
+              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+            />
+            {errors.whatsapp_phone && (
+              <p className="mt-1 text-xs font-semibold text-accent-flash">
+                {errors.whatsapp_phone.message}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+              Dirección o Punto de Referencia
+            </label>
+            <input
+              {...register('landmark_reference')}
+              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground"
+            />
+            {errors.landmark_reference && (
+              <p className="mt-1 text-xs font-semibold text-accent-flash">
+                {errors.landmark_reference.message}
+              </p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+                Categoría
+              </label>
+              <select
+                {...register('category')}
+                className="h-10 w-full rounded-xl border-2 border-border bg-card px-2.5 text-xs text-foreground"
+              >
+                {BUSINESS_CATEGORIES.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.shortLabel}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+                Plan Inicial
+              </label>
+              <select
+                {...register('plan')}
+                className="h-10 w-full rounded-xl border-2 border-border bg-card px-2.5 text-xs text-foreground"
+              >
+                {(['free', 'comercio', 'vip'] as const).map((pl) => (
+                  <option key={pl} value={pl}>
+                    {BUSINESS_PLANS[pl].label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-foreground">
+            <input
+              type="checkbox"
+              {...register('is_verified')}
+              className="h-4 w-4 rounded accent-primary"
+            />
+            Marcar como Verificado en persona por el equipo
+          </label>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setMigrateModalTarget(null)}
+            >
+              Cancelar
+            </Button>
+            <Button type="submit" variant="primary" size="sm" disabled={isSubmitting}>
+              Publicar y generar PIN
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+    </div>
+  );
+}

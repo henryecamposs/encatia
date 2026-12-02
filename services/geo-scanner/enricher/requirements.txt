@@ -1,0 +1,8 @@
+# Fecha y hora: 2026-12-01 10:00:35-04:00 (America/Caracas)
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+redis>=5.2.0
+crawl4ai>=0.4.247
+instaloader>=4.14
+httpx>=0.28.0
+pytest>=8.3.0

@@ -39,7 +39,7 @@ export function SectionPagination({
   variant = 'footer',
   className = '',
 }: SectionPaginationProps) {
-  if (totalPages <= 1) return null;
+  if (totalPages < 1) return null;
 
   const items = getPaginationItems(currentPage, totalPages);
   const isHeader = variant === 'header';

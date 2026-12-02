@@ -1,0 +1,26 @@
+# Fecha y hora: 2026-12-01 19:24:00-04:00 (America/Caracas)
+# Configuración de Garage S3 (nodo único en VPS Linveo /opt/esmasbarato-stack/)
+# El secreto RPC (GARAGE_RPC_SECRET) se inyecta por variable de entorno desde .env
+
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "sqlite"
+
+replication_factor = 1
+compression_level = 1
+
+rpc_bind_addr = "[::]:3901"
+rpc_public_addr = "127.0.0.1:3901"
+
+[s3_api]
+s3_region = "garage"
+api_bind_addr = "[::]:3900"
+root_domain = ".s3.esmasbarato.internal"
+
+[s3_web]
+bind_addr = "[::]:3902"
+root_domain = ".web.esmasbarato.internal"
+index = "index.html"
+
+[admin]
+api_bind_addr = "[::]:3903"

@@ -1,5 +1,16 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { DEFAULT_WEEKLY_SCHEDULE, DEFAULT_ZONES, getCategoryFallbackImage } from '@/domain/constants';
+import {
+  DEFAULT_GEO_SECTORS,
+  DEFAULT_GEO_STATES,
+  DEFAULT_WEEKLY_SCHEDULE,
+  DEFAULT_ZONES,
+  getCategoryFallbackImage,
+} from '@/domain/constants';
+import {
+  buildBusinessInputFromRaw,
+  generateSectorGridBlocks,
+  resolveTenantContext,
+} from '@/domain/geo-scanner';
 import {
   createUniqueSlug,
   generateCouponCode,
@@ -8,17 +19,30 @@ import {
   normalizeVenezuelanPhone,
   rankActiveOffers,
 } from '@/domain/offer-ranking';
-import { addHoursCaracasIso } from '@/domain/time-caracas';
+import { addHoursCaracasIso, getCaracasNow } from '@/domain/time-caracas';
 import type {
   AiposLead,
   AiposLeadStatus,
   Business,
   BusinessMetricsSummary,
+  BusinessReview,
   ChatConversation,
   ChatMessage,
+  GeoAnchor,
+  GeoBlock,
+  GeoSector,
+  GeoState,
+  LeadCaptureRecord,
   MetricEventType,
+  MigrateRawBusinessOverrides,
   Offer,
   RankedOffer,
+  RawBusiness,
+  RawBusinessFilters,
+  RawBusinessStatus,
+  ResolvedTenantContext,
+  RunScanJobInput,
+  ScanJobResult,
   ZoneConfig,
 } from '@/domain/types';
 import type {
@@ -42,10 +66,33 @@ export class SupabaseRepository implements EnCatiaRepository {
     this.client = client;
   }
 
-  async listZones(): Promise<ZoneConfig[]> {
-    const { data, error } = await this.client.from('zones').select('*');
+  async listGeoStates(): Promise<GeoState[]> {
+    const { data, error } = await this.client
+      .from('geo_states')
+      .select('*')
+      .order('sort_order', { ascending: true });
     if (error || !data || data.length === 0) {
-      return DEFAULT_ZONES;
+      return DEFAULT_GEO_STATES;
+    }
+    return data as GeoState[];
+  }
+
+  async upsertGeoState(state: GeoState): Promise<GeoState> {
+    const { data, error } = await this.client
+      .from('geo_states')
+      .upsert(state, { onConflict: 'id' })
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return data as GeoState;
+  }
+
+  async listZones(stateId?: string): Promise<ZoneConfig[]> {
+    let query = this.client.from('zones').select('*');
+    if (stateId) query = query.eq('state_id', stateId);
+    const { data, error } = await query;
+    if (error || !data || data.length === 0) {
+      return stateId ? DEFAULT_ZONES.filter((z) => z.state_id === stateId) : DEFAULT_ZONES;
     }
     return data as ZoneConfig[];
   }
@@ -61,19 +108,274 @@ export class SupabaseRepository implements EnCatiaRepository {
   }
 
   async resolveZoneByHost(hostname: string, slugOverride?: string | null): Promise<ZoneConfig> {
-    const zones = await this.listZones();
-    if (slugOverride) {
-      const bySlug = zones.find((z) => z.slug === slugOverride);
-      if (bySlug) return bySlug;
+    const ctx = await this.resolveTenantByHost(hostname, slugOverride);
+    return ctx.activeZone ?? DEFAULT_ZONES[0]!;
+  }
+
+  async resolveTenantByHost(
+    hostname: string,
+    zoneSlugOverride?: string | null,
+    stateSlugOverride?: string | null,
+  ): Promise<ResolvedTenantContext> {
+    const [states, zones] = await Promise.all([this.listGeoStates(), this.listZones()]);
+    return resolveTenantContext(hostname, states, zones, zoneSlugOverride, stateSlugOverride);
+  }
+
+  async listGeoSectors(zoneId?: string): Promise<GeoSector[]> {
+    let query = this.client.from('geo_sectors').select('*');
+    if (zoneId) query = query.eq('zone_id', zoneId);
+    const { data, error } = await query;
+    if (error || !data || data.length === 0) {
+      return zoneId
+        ? DEFAULT_GEO_SECTORS.filter((s) => s.zone_id === zoneId)
+        : DEFAULT_GEO_SECTORS;
     }
-    const cleanHost = hostname.toLowerCase().trim();
-    const byDomain = zones.find(
-      (z) =>
-        z.domain.toLowerCase() === cleanHost ||
-        (z.alt_domains ?? []).some((d) => d.toLowerCase() === cleanHost) ||
-        cleanHost.includes(z.slug),
-    );
-    return byDomain ?? zones[0] ?? DEFAULT_ZONES[0]!;
+    return data as GeoSector[];
+  }
+
+  async listGeoBlocks(sectorId?: string, zoneId?: string): Promise<GeoBlock[]> {
+    let query = this.client.from('geo_blocks').select('*').order('code', { ascending: true });
+    if (zoneId) query = query.eq('zone_id', zoneId);
+    if (sectorId) query = query.eq('sector_id', sectorId);
+    const { data, error } = await query;
+    if (error) throw new Error(error.message);
+    return (data ?? []) as GeoBlock[];
+  }
+
+  async upsertGeoBlock(
+    block: Omit<GeoBlock, 'id' | 'raw_count'> & { id?: string; raw_count?: number },
+  ): Promise<GeoBlock> {
+    const payload: Record<string, unknown> = {
+      sector_id: block.sector_id,
+      zone_id: block.zone_id,
+      code: block.code,
+      label: block.label,
+      center_lat: block.center_lat,
+      center_lng: block.center_lng,
+      radius_m: block.radius_m,
+      bounds: block.bounds,
+      is_manual: block.is_manual,
+    };
+    if (block.id) payload.id = block.id;
+
+    const { data, error } = await this.client
+      .from('geo_blocks')
+      .upsert(payload, { onConflict: 'sector_id,code' })
+      .select('*')
+      .single();
+    if (error) throw new Error(error.message);
+    return data as GeoBlock;
+  }
+
+  async deleteGeoBlock(blockId: string): Promise<void> {
+    await this.client
+      .from('raw_businesses')
+      .update({ block_id: null })
+      .eq('block_id', blockId);
+    const { error } = await this.client.from('geo_blocks').delete().eq('id', blockId);
+    if (error) throw new Error(error.message);
+  }
+
+  async generateSectorBlocks(sectorId: string, stepMeters = 200): Promise<GeoBlock[]> {
+    const sectors = await this.listGeoSectors();
+    const sector = sectors.find((s) => s.id === sectorId);
+    if (!sector) throw new Error('Sector no encontrado.');
+
+    const generated = generateSectorGridBlocks(sector, stepMeters);
+    const rows = generated.map((g) => ({
+      sector_id: g.sector_id,
+      zone_id: g.zone_id,
+      code: g.code,
+      label: g.label,
+      center_lat: g.center_lat,
+      center_lng: g.center_lng,
+      radius_m: g.radius_m,
+      bounds: g.bounds,
+      is_manual: false,
+    }));
+    const { error } = await this.client
+      .from('geo_blocks')
+      .upsert(rows, { onConflict: 'sector_id,code', ignoreDuplicates: true });
+    if (error) throw new Error(error.message);
+    return this.listGeoBlocks(sectorId);
+  }
+
+  async listGeoAnchors(zoneId?: string): Promise<GeoAnchor[]> {
+    let query = this.client.from('geo_anchors').select('*').order('name', { ascending: true });
+    if (zoneId) query = query.eq('zone_id', zoneId);
+    const { data, error } = await query;
+    if (error) throw new Error(error.message);
+    return (data ?? []) as GeoAnchor[];
+  }
+
+  async upsertGeoAnchor(
+    input: Omit<GeoAnchor, 'id' | 'created_at'> & { id?: string },
+  ): Promise<GeoAnchor> {
+    const payload: Record<string, unknown> = {
+      zone_id: input.zone_id,
+      sector_id: input.sector_id ?? null,
+      block_id: input.block_id ?? null,
+      sector_slug: input.sector_slug ?? null,
+      name: input.name,
+      anchor_type: input.anchor_type,
+      address_short: input.address_short,
+      latitude: input.latitude,
+      longitude: input.longitude,
+      is_active: input.is_active,
+    };
+    if (input.id) payload.id = input.id;
+    const { data, error } = await this.client
+      .from('geo_anchors')
+      .upsert(payload, { onConflict: input.id ? 'id' : 'zone_id,name' })
+      .select('*')
+      .single();
+    if (error) throw new Error(error.message);
+    return data as GeoAnchor;
+  }
+
+  async deleteGeoAnchor(anchorId: string): Promise<void> {
+    const { error } = await this.client.from('geo_anchors').delete().eq('id', anchorId);
+    if (error) throw new Error(error.message);
+  }
+
+  async listRawBusinesses(filters?: RawBusinessFilters): Promise<RawBusiness[]> {
+    let query = this.client
+      .from('raw_businesses')
+      .select('*')
+      .order('lead_score', { ascending: false });
+    if (filters?.stateId && filters.stateId !== 'all') query = query.eq('state_id', filters.stateId);
+    if (filters?.zoneId && filters.zoneId !== 'all') query = query.eq('zone_id', filters.zoneId);
+    if (filters?.sectorId && filters.sectorId !== 'all') query = query.eq('sector_id', filters.sectorId);
+    if (filters?.sectorSlug && filters.sectorSlug !== 'all') {
+      query = query.eq('sector_slug', filters.sectorSlug);
+    }
+    if (filters?.blockId && filters.blockId !== 'all') query = query.eq('block_id', filters.blockId);
+    if (filters?.leadTier && filters.leadTier !== 'all') query = query.eq('lead_tier', filters.leadTier);
+    if (filters?.status && filters.status !== 'all') query = query.eq('status', filters.status);
+    if (filters?.keyword && filters.keyword !== 'all') {
+      query = query.contains('detected_keywords', [filters.keyword]);
+    }
+    if (filters?.onlyUnclaimedGbp) {
+      query = query.eq('is_gbp_claimed', false);
+    }
+
+    const { data, error } = await query;
+    if (error) throw new Error(error.message);
+    return (data ?? []) as RawBusiness[];
+  }
+
+  async runGridScanJob(input: RunScanJobInput): Promise<ScanJobResult> {
+    const blocks = await this.listGeoBlocks(input.sector_id, input.zone_id);
+    const selectedBlocks =
+      input.block_ids && input.block_ids.length > 0
+        ? blocks.filter((b) => input.block_ids!.includes(b.id))
+        : blocks;
+
+    const { data: jobRow, error } = await this.client
+      .from('scan_jobs')
+      .insert({
+        state_id: input.state_id,
+        zone_id: input.zone_id,
+        sector_id: input.sector_id,
+        block_ids: selectedBlocks.map((b) => b.id),
+        engine: input.engine,
+        status: 'RUNNING',
+        total_blocks: selectedBlocks.length,
+        started_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+    if (error) throw new Error(error.message);
+
+    const scannerApi =
+      (import.meta.env.VITE_SCANNER_API_URL as string | undefined)?.trim() || '';
+    if (scannerApi && selectedBlocks.length > 0) {
+      const zones = await this.listZones();
+      const zoneLabel = zones.find((z) => z.id === input.zone_id)?.short_name ?? 'Catia';
+      await fetch(`${scannerApi.replace(/\/$/, '')}/jobs/scan`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          scanJobId: (jobRow as { id: string }).id,
+          stateId: input.state_id,
+          zoneId: input.zone_id,
+          zoneLabel,
+          sectorId: input.sector_id,
+          sectorSlug: input.sector_slug,
+          blocks: selectedBlocks,
+          engine: input.engine === 'google_places' ? 'google_places' : 'gosom_maps',
+        }),
+      });
+    }
+
+    return {
+      job_id: (jobRow as { id: string }).id,
+      engine: input.engine,
+      scanned_blocks: selectedBlocks.length,
+      added_count: 0,
+      deduplicated_count: 0,
+      anchored_under_300m_count: 0,
+    };
+  }
+
+  async enrichWithGooglePlaces(rawId: string): Promise<RawBusiness> {
+    const { data, error } = await this.client
+      .from('raw_businesses')
+      .update({ source_engine: 'google_places', status: 'ENRICHED', enriched_at: new Date().toISOString() })
+      .eq('id', rawId)
+      .select('*')
+      .single();
+    if (error) throw new Error(error.message);
+    return data as RawBusiness;
+  }
+
+  async migrateRawBusiness(
+    rawId: string,
+    overrides?: MigrateRawBusinessOverrides,
+  ): Promise<{ rawBusiness: RawBusiness; business: Business }> {
+    const { data: rawData, error: rawErr } = await this.client
+      .from('raw_businesses')
+      .select('*')
+      .eq('id', rawId)
+      .single();
+    if (rawErr || !rawData) throw new Error(rawErr?.message || 'Prospecto no encontrado.');
+
+    const raw = rawData as RawBusiness;
+    const bizInput = buildBusinessInputFromRaw(raw, overrides);
+    if (!bizInput.whatsapp_phone || bizInput.whatsapp_phone.length < 12) {
+      throw new Error('Ingresa un número WhatsApp venezolano válido para migrar.');
+    }
+
+    const createdBiz = await this.createBusiness(bizInput);
+    const { data: updatedRaw, error: updErr } = await this.client
+      .from('raw_businesses')
+      .update({
+        whatsapp_e164: bizInput.whatsapp_phone,
+        whatsapp_verified: true,
+        status: 'MIGRATED',
+        migrated_business_id: createdBiz.id,
+        migrated_at: new Date().toISOString(),
+      })
+      .eq('id', rawId)
+      .select('*')
+      .single();
+    if (updErr) throw new Error(updErr.message);
+
+    return { rawBusiness: updatedRaw as RawBusiness, business: createdBiz };
+  }
+
+  async updateRawBusinessStatus(
+    rawId: string,
+    status: RawBusinessStatus,
+  ): Promise<RawBusiness> {
+    const { data, error } = await this.client
+      .from('raw_businesses')
+      .update({ status })
+      .eq('id', rawId)
+      .select('*')
+      .single();
+    if (error) throw new Error(error.message);
+    return data as RawBusiness;
   }
 
   async listBusinesses(includeAll = false, zoneId?: string): Promise<Business[]> {
@@ -124,7 +426,10 @@ export class SupabaseRepository implements EnCatiaRepository {
       .from('businesses')
       .insert({
         slug,
+        state_id: input.state_id ?? 'state-distrito-capital',
         zone_id: input.zone_id ?? 'zone-catia',
+        sector_id: input.sector_id ?? null,
+        block_id: input.block_id ?? null,
         name: input.name.trim(),
         tagline: input.tagline.trim(),
         description: input.description?.trim() || input.tagline.trim(),
@@ -431,11 +736,13 @@ export class SupabaseRepository implements EnCatiaRepository {
     businessId: string,
     eventType: MetricEventType,
     offerId: string | null = null,
+    deviceId?: string,
   ): Promise<void> {
     await this.client.rpc('record_business_metric_rpc', {
       p_business_id: businessId,
       p_event_type: eventType,
       p_offer_id: offerId,
+      p_device_id: deviceId ?? null,
     });
   }
 
@@ -455,9 +762,112 @@ export class SupabaseRepository implements EnCatiaRepository {
         offer_views: 0,
         whatsapp_clicks: 0,
         chats_started: 0,
+        coupon_leads: 0,
+        likes_count: 0,
+        favorites_count: 0,
+        reviews_count: 0,
+        average_rating: 0,
       };
     }
     return data as BusinessMetricsSummary;
+  }
+
+  async listBusinessReviews(businessId?: string): Promise<BusinessReview[]> {
+    let query = this.client
+      .from('business_reviews')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (businessId) query = query.eq('business_id', businessId);
+    const { data, error } = await query;
+    if (error) return [];
+    return (data ?? []) as BusinessReview[];
+  }
+
+  async addBusinessReview(input: {
+    businessId: string;
+    deviceId: string;
+    authorName: string;
+    authorPhone?: string;
+    rating: 1 | 2 | 3 | 4 | 5;
+    comment: string;
+  }): Promise<BusinessReview> {
+    const payload = {
+      business_id: input.businessId,
+      device_id: input.deviceId,
+      author_name: input.authorName.trim(),
+      author_phone: input.authorPhone?.trim() || null,
+      rating: input.rating,
+      comment: input.comment.trim(),
+    };
+    const { data, error } = await this.client
+      .from('business_reviews')
+      .upsert(payload, { onConflict: 'business_id,device_id' })
+      .select('*')
+      .single();
+    if (error) throw new Error(error.message);
+    await this.recordMetric(input.businessId, 'review_submitted', null, input.deviceId);
+    return data as BusinessReview;
+  }
+
+  async toggleBusinessLike(
+    businessId: string,
+    deviceId: string,
+  ): Promise<{ liked: boolean; likesCount: number }> {
+    const { data, error } = await this.client.rpc('toggle_business_like_rpc', {
+      p_business_id: businessId,
+      p_device_id: deviceId,
+    });
+    if (error || !data) {
+      throw new Error(error?.message || 'No se pudo actualizar Me gusta.');
+    }
+    const row = data as { liked: boolean; likes_count: number };
+    return { liked: Boolean(row.liked), likesCount: Number(row.likes_count ?? 0) };
+  }
+
+  async captureLead(
+    input: Omit<LeadCaptureRecord, 'id' | 'created_at'>,
+  ): Promise<LeadCaptureRecord> {
+    const { data, error } = await this.client
+      .from('visitor_leads')
+      .insert({
+        device_id: input.device_id,
+        business_id: input.business_id,
+        offer_id: input.offer_id ?? null,
+        action_type: input.action_type,
+        visitor_name: input.visitor_name ?? null,
+        visitor_phone: input.visitor_phone ?? null,
+        skipped_identity: input.skipped_identity,
+        device_meta: input.device_meta,
+      })
+      .select('*')
+      .single();
+
+    await this.recordMetric(
+      input.business_id,
+      input.action_type === 'internal_chat' ? 'chat_started' : input.action_type,
+      input.offer_id ?? null,
+      input.device_id,
+    );
+
+    if (error || !data) {
+      return {
+        ...input,
+        id: `lcap-${Date.now().toString(36)}`,
+        created_at: getCaracasNow().isoCaracas,
+      };
+    }
+    return data as LeadCaptureRecord;
+  }
+
+  async listCapturedLeads(businessId?: string): Promise<LeadCaptureRecord[]> {
+    let query = this.client
+      .from('visitor_leads')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (businessId) query = query.eq('business_id', businessId);
+    const { data, error } = await query;
+    if (error) return [];
+    return (data ?? []) as LeadCaptureRecord[];
   }
 
   async listAiposLeads(): Promise<AiposLead[]> {

@@ -3,20 +3,39 @@ import type {
   AiposLeadStatus,
   Business,
   BusinessMetricsSummary,
+  BusinessOwnerInfo,
   BusinessPlan,
+  BusinessPublicVisibility,
+  BusinessReview,
   BusinessServiceItem,
+  BusinessSocialProfiles,
   BusinessStatus,
   ChatConversation,
   ChatMessage,
+  GeoAnchor,
+  GeoBlock,
+  GeoSector,
+  GeoState,
+  LeadCaptureRecord,
   MetricEventType,
+  MigrateRawBusinessOverrides,
   Offer,
   OfferModerationStatus,
   RankedOffer,
+  RawBusiness,
+  RawBusinessFilters,
+  RawBusinessStatus,
+  ResolvedTenantContext,
+  RunScanJobInput,
+  ScanJobResult,
   ZoneConfig,
 } from '@/domain/types';
 
 export interface CreateBusinessInput {
+  state_id?: string;
   zone_id?: string;
+  sector_id?: string;
+  block_id?: string;
   name: string;
   tagline: string;
   description: string;
@@ -43,6 +62,12 @@ export interface CreateBusinessInput {
   has_aipos_express?: boolean;
   status?: BusinessStatus;
   services?: Array<Omit<BusinessServiceItem, 'id' | 'business_id'> & { id?: string }>;
+  owner_info?: BusinessOwnerInfo;
+  social_profiles?: BusinessSocialProfiles;
+  public_visibility?: BusinessPublicVisibility;
+  likes_count?: number;
+  baseline_rating?: number;
+  baseline_reviews_count?: number;
 }
 
 export interface UpdateBusinessInput extends Partial<CreateBusinessInput> {
@@ -80,10 +105,39 @@ export interface CreateAiposLeadInput {
 export interface EnCatiaRepository {
   readonly mode: 'demo' | 'supabase';
 
-  // Maestro de Zonas del Hub
-  listZones(): Promise<ZoneConfig[]>;
+  // Maestro Multi-Tenant: Estados -> Zonas -> Sectores -> Bloques
+  listGeoStates(): Promise<GeoState[]>;
+  upsertGeoState(state: GeoState): Promise<GeoState>;
+  listZones(stateId?: string): Promise<ZoneConfig[]>;
   upsertZone(zone: ZoneConfig): Promise<ZoneConfig>;
   resolveZoneByHost(hostname: string, slugOverride?: string | null): Promise<ZoneConfig>;
+  resolveTenantByHost(
+    hostname: string,
+    zoneSlugOverride?: string | null,
+    stateSlugOverride?: string | null,
+  ): Promise<ResolvedTenantContext>;
+  listGeoSectors(zoneId?: string): Promise<GeoSector[]>;
+  listGeoBlocks(sectorId?: string, zoneId?: string): Promise<GeoBlock[]>;
+  upsertGeoBlock(
+    block: Omit<GeoBlock, 'id' | 'raw_count'> & { id?: string; raw_count?: number },
+  ): Promise<GeoBlock>;
+  deleteGeoBlock(blockId: string): Promise<void>;
+  generateSectorBlocks(sectorId: string, stepMeters?: number): Promise<GeoBlock[]>;
+
+  // Escáner Comercial, Puntos Ancla y Prospectos Crudos
+  listGeoAnchors(zoneId?: string): Promise<GeoAnchor[]>;
+  upsertGeoAnchor(
+    anchor: Omit<GeoAnchor, 'id' | 'created_at'> & { id?: string },
+  ): Promise<GeoAnchor>;
+  deleteGeoAnchor(anchorId: string): Promise<void>;
+  listRawBusinesses(filters?: RawBusinessFilters): Promise<RawBusiness[]>;
+  runGridScanJob(input: RunScanJobInput): Promise<ScanJobResult>;
+  enrichWithGooglePlaces(rawId: string): Promise<RawBusiness>;
+  migrateRawBusiness(
+    rawId: string,
+    overrides?: MigrateRawBusinessOverrides,
+  ): Promise<{ rawBusiness: RawBusiness; business: Business }>;
+  updateRawBusinessStatus(rawId: string, status: RawBusinessStatus): Promise<RawBusiness>;
 
   // Comercios
   listBusinesses(includeAll?: boolean, zoneId?: string): Promise<Business[]>;
@@ -126,13 +180,31 @@ export interface EnCatiaRepository {
   }): Promise<ChatMessage>;
   markConversationRead(conversationId: string): Promise<void>;
 
-  // Métricas
+  // Métricas, Reputación, Likes y Captura de Leads por Dispositivo
   recordMetric(
     businessId: string,
     eventType: MetricEventType,
     offerId?: string | null,
+    deviceId?: string,
   ): Promise<void>;
   getBusinessMetrics(businessId: string, periodDays?: number): Promise<BusinessMetricsSummary>;
+  listBusinessReviews(businessId?: string): Promise<BusinessReview[]>;
+  addBusinessReview(input: {
+    businessId: string;
+    deviceId: string;
+    authorName: string;
+    authorPhone?: string;
+    rating: 1 | 2 | 3 | 4 | 5;
+    comment: string;
+  }): Promise<BusinessReview>;
+  toggleBusinessLike(
+    businessId: string,
+    deviceId: string,
+  ): Promise<{ liked: boolean; likesCount: number }>;
+  captureLead(
+    input: Omit<LeadCaptureRecord, 'id' | 'created_at'>,
+  ): Promise<LeadCaptureRecord>;
+  listCapturedLeads(businessId?: string): Promise<LeadCaptureRecord[]>;
 
   // Leads AIPOS Express
   listAiposLeads(): Promise<AiposLead[]>;

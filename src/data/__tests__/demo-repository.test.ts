@@ -91,4 +91,49 @@ describe('DemoLocalRepository', () => {
     const msgs = await repo.listMessages(conversation.id);
     expect(msgs.some((m) => m.sender_type === 'visitor' && m.body.includes('Corsa'))).toBe(true);
   });
+
+  it('loads 4-level Geo-Tree, 10 Catia anchors, deduplicates pilot grid scans, and migrates prospects in 1 click', async () => {
+    const states = await repo.listGeoStates();
+    expect(states.some((s) => s.id === 'state-distrito-capital')).toBe(true);
+
+    const caracasZones = await repo.listZones('state-distrito-capital');
+    expect(caracasZones.some((z) => z.id === 'zone-catia')).toBe(true);
+
+    const sectors = await repo.listGeoSectors('zone-catia');
+    expect(sectors.length).toBeGreaterThanOrEqual(12);
+
+    const anchors = await repo.listGeoAnchors('zone-catia');
+    expect(anchors).toHaveLength(10);
+
+    const pilotRaw = await repo.listRawBusinesses({
+      zoneId: 'zone-catia',
+      sectorSlug: 'perez-bonalde',
+    });
+    expect(pilotRaw.length).toBeGreaterThanOrEqual(6);
+    expect(pilotRaw.every((r) => r.nearest_anchors.length > 0)).toBe(true);
+
+    // Run pilot scan on Pérez Bonalde (includes 1 intentional duplicate place_id)
+    const scanRes = await repo.runGridScanJob({
+      state_id: 'state-distrito-capital',
+      zone_id: 'zone-catia',
+      sector_id: 'sec-catia-perez-bonalde',
+      sector_slug: 'perez-bonalde',
+      engine: 'gosom_maps',
+    });
+    expect(scanRes.deduplicated_count).toBeGreaterThanOrEqual(1);
+    expect(scanRes.added_count).toBeGreaterThanOrEqual(2);
+
+    // Verify 0 duplicate place_ids across entire rawBusinesses table
+    const allRaw = await repo.listRawBusinesses();
+    const nonNullPlaceIds = allRaw.map((r) => r.place_id).filter(Boolean);
+    expect(new Set(nonNullPlaceIds).size).toBe(nonNullPlaceIds.length);
+
+    // 1-click migrate a prospect into businesses
+    const target = pilotRaw.find((r) => Boolean(r.whatsapp_e164))!;
+    const { rawBusiness, business } = await repo.migrateRawBusiness(target.id);
+    expect(rawBusiness.status).toBe('MIGRATED');
+    expect(rawBusiness.migrated_business_id).toBe(business.id);
+    expect(business.whatsapp_phone).toMatch(/^58\d{10}$/);
+    expect(business.landmark_reference.length).toBeGreaterThan(8);
+  });
 });

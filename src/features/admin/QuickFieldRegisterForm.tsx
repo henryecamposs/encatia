@@ -257,7 +257,7 @@ export function QuickFieldRegisterForm({ onOpenQr }: QuickFieldRegisterFormProps
         control={control}
         name="cover_image_url"
         render={({ field }) => (
-          <ImageUploadField value={field.value ?? ''} onChange={field.onChange} />
+          <ImageUploadField value={field.value ?? ''} onChange={field.onChange} folder="portadas" />
         )}
       />
 

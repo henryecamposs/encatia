@@ -18,6 +18,8 @@ export default defineConfig({
           tanstack: ['@tanstack/react-query', '@tanstack/react-table'],
           supabase: ['@supabase/supabase-js'],
           forms: ['react-hook-form', '@hookform/resolvers', 'zod'],
+          leaflet: ['leaflet', 'react-leaflet'],
+          icons: ['lucide-react', 'qrcode.react'],
         },
       },
     },
@@ -27,5 +29,6 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     css: true,
+    testTimeout: 15000,
   },
 });

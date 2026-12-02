@@ -9,13 +9,27 @@
 - [x] Panel Comerciante (`/mi-negocio` con PIN rápido) + Panel Admin de Campo (`/admin` + Sticker QR + Leads AIPOS Express).
 - [x] Suite de 20 pruebas (`Vitest`), `tsc --noEmit`, `oxlint` y `vite build` en verde.
 
-## Fase 2 — Piloto Real en Catia & Producción Supabase (Siguiente)
-- [ ] Crear proyecto Supabase productivo y aplicar `supabase/migrations/20261129193752_encatia_core_schema.sql` + bucket `encatia-media`.
-- [ ] Subir fotos a Supabase Storage (actualmente dataUrl WebP optimizado en demo) y habilitar suscripción Realtime en `ChatDrawer` y `/mi-negocio`.
-- [ ] Configurar dominio `encatia.com` / `encatia.com.ve` y despliegue en Cloudflare Pages / Linveo VPS.
-- [ ] Afiliar primeros 100–150 comercios semilla en Bulevar de Catia, Pérez Bonalde y Los Flores con Sticker QR físico.
+## Fase 2 — Hub Multi-Tenant `esmasbarato.com` & Pipeline Geo-Scanner (Completada en Código · 2026-12-01)
+- [x] Skill de proyecto `.agents/skills/escaner-comercial-venezuela/SKILL.md` y especificación SDD consolidada (`specs/03-geo-scanner-pipeline.spec.md` v2.0).
+- [x] Migración `20261201095652_geo_scanner_schema.sql` con PostGIS, `pg_trgm`, árbol relacional 4 niveles (`geo_states → zones → geo_sectors → geo_blocks`), 10 puntos ancla en Catia (`<300m`), deduplicación (`<15m + >85%`) y RLS admin.
+- [x] Pack unificado `infra/esmasbarato-vps/` para VPS Linveo (`/opt/esmasbarato-stack/` · `api.esmasbarato.com`) + workers `services/geo-scanner/` (`orchestrator` BullMQ + `enricher` Python `crawl4ai`/`instaloader`).
+- [x] Resolución Multi-Tenant por subdominio (`esmasbarato.com`, `encaracas.esmasbarato.com`, `encatia.esmasbarato.com`) y consola `/admin` → **Escáner & Prospectos** con migración 1-clic a Sticker QR.
+- [ ] Desplegar `/opt/esmasbarato-stack/` en VPS Linveo (`50.114.206.105`), conectar DNS `api.esmasbarato.com` y subdominios en Cloudflare Pages, y correr el piloto real de `1 km²` en Pérez Bonalde / Plaza Sucre.
+
+## Fase 2.5 — Engagement, Leads por Dispositivo, Reclamo de Comercios y UX Admin (Completada · 2026-12-01)
+- [x] Especificación SDD `specs/04-engagement-reclamo-y-mejoras-admin.spec.md` consensuada vía `/grill-me`.
+- [x] Enlace *Descubrir código* con captura de leads + `device_id` persistente, calculador global `1.0–5.0 ★` estilo Google Business, Likes (`👍`) y directorio personal *Mi Lista de Favoritos* (`♥`).
+- [x] Fichas más compactas (4 columnas), detalle diferenciado Comunitario (buzón interno sin WhatsApp directo) vs Verificado (redes con `+seguidores`, reseñas, visibilidad configurable y datos del propietario), botón *Reclamar comercio* universal y enlaces legales/comerciales en footer (`ventas@esmasbarato.com`).
+- [x] Buscador geográfico y cerco manual en Leaflet (`ZonesMasterPanel`), scroll horizontal en pestañas Admin, corrección de `<select>` y contraste `@layer components`, edición/eliminación de bloques, anclas filtradas por bloque y limpieza integral de jerga técnica.
 
 ## Fase 3 — Crecimiento & Integración Profunda con AIPOS Express
 - [ ] Búsqueda inversa (*"Necesito un presupuesto"* con alerta a técnicos verificados del sector).
 - [ ] Sincronización en 1 clic de catálogo/ofertas desde **AIPOS Express** hacia `enCatia`.
 - [ ] Expansión multi-zona bajo arquitectura `en[Zona]` (`enPetare`, `enLaGuaira`, `enElValle`).
+
+
+## Fase 2.6 — Independencia Total en Linveo + Garage S3 WebP (Completada en Código · 2026-12-01)
+- [x] Especificación SDD `specs/05-linveo-fullstack-garage-s3.spec.md`.
+- [x] Bootstrap SQL `00_bootstrap_roles_auth.sql`, corrección `UUID`/métricas en `20261201180630` y migración RLS/PIN `20261201192500`.
+- [x] Garage S3 (`dxflrs/garage`) + microservicio `services/media-storage/` (optimización WebP + prefijos `esmasbarato/`, `portadas/`, `productos/`) integrados en `docker-compose.yml` y `nginx/default.conf`.
+- [x] Frontend conectado a `VITE_ESMASBARATO_API_URL`, `VITE_ESMASBARATO_ANON_KEY` y `VITE_MEDIA_UPLOAD_URL` con `ImageUploadField` por carpeta y scripts de inicialización/backup en Linveo.

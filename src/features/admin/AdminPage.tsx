@@ -5,6 +5,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import {
   BadgeCheck,
   Check,
+  Crosshair,
   Crown,
   Flame,
   Globe,
@@ -45,6 +46,7 @@ import {
   useAiposLeads,
   useAllOffers,
   useBusinesses,
+  useRawBusinesses,
   useRotatePinMutation,
   useUpdateAiposLeadStatusMutation,
   useUpdateBusinessMutation,
@@ -56,11 +58,20 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { DataTable, type RowActionItem } from '@/components/ui/DataTable';
 import { OfferFormModal } from '@/features/merchant/OfferFormModal';
+import { GeoScannerPanel } from './GeoScannerPanel';
 import { QuickFieldRegisterForm } from './QuickFieldRegisterForm';
 import { StickerQrPrinter } from './StickerQrPrinter';
 import { ZonesMasterPanel } from './ZonesMasterPanel';
 
-type AdminTab = 'businesses' | 'quick-add' | 'offers' | 'qr' | 'aipos' | 'zones' | 'tags';
+type AdminTab =
+  | 'businesses'
+  | 'scanner'
+  | 'quick-add'
+  | 'offers'
+  | 'qr'
+  | 'aipos'
+  | 'zones'
+  | 'tags';
 
 function AdminLoginGate() {
   const setAdminAuthenticated = useAppStore((s) => s.setAdminAuthenticated);
@@ -87,7 +98,7 @@ function AdminLoginGate() {
         password: values.password,
       });
       if (error) {
-        setError('password', { message: 'Credenciales inválidas en Supabase Auth.' });
+        setError('password', { message: 'Correo o contraseña inválidos.' });
         return;
       }
       setAdminAuthenticated(true);
@@ -195,6 +206,7 @@ export function AdminPage() {
   const { data: businesses = [] } = useBusinesses(true);
   const { data: offers = [] } = useAllOffers();
   const { data: leads = [] } = useAiposLeads();
+  const { data: rawProspects = [] } = useRawBusinesses();
 
   const updateBusiness = useUpdateBusinessMutation();
   const rotatePin = useRotatePinMutation();
@@ -229,6 +241,9 @@ export function AdminPage() {
   const pendingOffersCount = offers.filter((o) => o.moderation_status === 'pending').length;
   const pendingBizCount = businesses.filter((b) => b.status === 'pending').length;
   const newLeadsCount = leads.filter((l) => l.status === 'nuevo').length;
+  const readyProspectsCount = rawProspects.filter(
+    (r) => r.status === 'ENRICHED' || r.status === 'RAW',
+  ).length;
 
   const businessColumns: ColumnDef<Business, unknown>[] = [
     {
@@ -539,7 +554,7 @@ export function AdminPage() {
     },
     {
       accessorKey: 'status',
-      header: 'Estado CRM',
+      header: 'Seguimiento',
       cell: ({ row }) => {
         const s = row.original.status;
         const variant =
@@ -633,8 +648,8 @@ export function AdminPage() {
         </div>
       )}
 
-      {/* Pestañas Admin */}
-      <div className="no-scrollbar flex w-full max-w-full min-w-0 gap-2 overflow-x-auto pb-1">
+      {/* Pestañas Admin en 2 filas sin scroll horizontal (img2) */}
+      <div className="grid w-full max-w-full grid-cols-2 gap-2 sm:grid-cols-4">
         {[
           {
             id: 'businesses',
@@ -644,19 +659,24 @@ export function AdminPage() {
                 : `Comercios (${businesses.length})`,
             icon: Store,
           },
+          {
+            id: 'scanner',
+            label: `Búsqueda & Prospectos (${readyProspectsCount})`,
+            icon: Crosshair,
+          },
           { id: 'quick-add', label: 'Alta Rápida en Calle', icon: Zap },
           {
             id: 'offers',
             label:
               pendingOffersCount > 0
-                ? `Ofertas & Boosts (${pendingOffersCount} pend.)`
-                : `Ofertas & Boosts (${offers.length})`,
+                ? `Ofertas & Destacados (${pendingOffersCount} pend.)`
+                : `Ofertas & Destacados (${offers.length})`,
             icon: Flame,
           },
           { id: 'qr', label: 'Sticker QR Imprimible', icon: QrCode },
           {
             id: 'aipos',
-            label: `Leads AIPOS Express (${leads.length})`,
+            label: `Solicitudes AIPOS (${leads.length})`,
             icon: Receipt,
           },
           {
@@ -666,7 +686,7 @@ export function AdminPage() {
           },
           {
             id: 'tags',
-            label: `Tags Globales (${globalTags.length})`,
+            label: `Etiquetas Globales (${globalTags.length})`,
             icon: Tag,
           },
         ].map((item) => {
@@ -677,14 +697,14 @@ export function AdminPage() {
               key={item.id}
               type="button"
               onClick={() => setTab(item.id as AdminTab)}
-              className={`urban-btn inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3.5 text-xs font-extrabold ${
+              className={`urban-btn inline-flex h-10 w-full min-w-0 cursor-pointer items-center justify-center gap-2 rounded-xl px-2.5 text-xs font-extrabold ${
                 active
                   ? 'bg-primary text-primary-foreground'
                   : 'bg-card text-foreground hover:bg-muted'
               }`}
             >
-              <Icon className="h-4 w-4" />
-              {item.label}
+              <Icon className="h-4 w-4 shrink-0" />
+              <span className="truncate">{item.label}</span>
             </button>
           );
         })}
@@ -720,6 +740,16 @@ export function AdminPage() {
               ))}
             </div>
           }
+        />
+      )}
+
+      {tab === 'scanner' && (
+        <GeoScannerPanel
+          onOpenQr={(bizId) => {
+            setQrBusinessId(bizId);
+            setTab('qr');
+          }}
+          onToast={showToast}
         />
       )}
 
