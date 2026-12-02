@@ -40,6 +40,7 @@ import {
 import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 import { TurnstileWidget } from '@/components/ui/TurnstileWidget';
 import { OfferFormModal } from './OfferFormModal';
 import { ShowcaseForm } from './ShowcaseForm';
@@ -189,12 +190,11 @@ function MerchantPinLoginGate() {
             <label className="mb-1 block text-xs font-bold uppercase text-foreground">
               PIN numérico rápido (4 dígitos)
             </label>
-            <input
+            <PasswordInput
               {...register('pin')}
-              type="password"
               inputMode="numeric"
               placeholder="••••"
-              className="h-11 w-full rounded-xl border-2 border-border bg-card px-3.5 font-mono text-base tracking-widest text-foreground focus:border-primary focus:outline-none"
+              inputClassName="h-11 px-3.5 font-mono text-base tracking-widest"
             />
             {errors.pin && (
               <p className="mt-1 text-xs font-semibold text-accent-flash">

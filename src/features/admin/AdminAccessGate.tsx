@@ -15,6 +15,7 @@ import { getRepository } from '@/data/queries';
 import { getSupabaseClient } from '@/data/supabase-client';
 import { useAppStore } from '@/store/useAppStore';
 import { Button } from '@/components/ui/Button';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 import { TurnstileWidget } from '@/components/ui/TurnstileWidget';
 
 const REMEMBERED_ADMIN_EMAIL_KEY = 'esmasbarato_admin_saved_email';
@@ -230,12 +231,10 @@ export function RegisterAdminForm({ requireSetupKey, onSuccess }: RegisterAdminF
             <label className="mb-1 block text-xs font-bold uppercase text-foreground">
               Contraseña
             </label>
-            <input
+            <PasswordInput
               {...register('password')}
-              type="password"
               autoComplete="new-password"
               placeholder="Mínimo 8 caracteres"
-              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
             />
             {errors.password && (
               <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -250,11 +249,9 @@ export function RegisterAdminForm({ requireSetupKey, onSuccess }: RegisterAdminF
                 <KeyRound className="h-3.5 w-3.5 text-primary" />
                 Clave Maestra de Autorización
               </label>
-              <input
+              <PasswordInput
                 {...register('setup_key')}
-                type="password"
                 placeholder="Clave de autorización del servidor"
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
               />
               {errors.setup_key && (
                 <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -389,11 +386,9 @@ function RecoverAdminForm({ onRecovered }: { onRecovered: (email: string) => voi
           <KeyRound className="h-3.5 w-3.5 text-primary" />
           Clave Maestra de Autorización
         </label>
-        <input
+        <PasswordInput
           {...register('setup_key')}
-          type="password"
           placeholder="Clave de autorización del servidor"
-          className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
         />
         {errors.setup_key && (
           <p className="mt-1 text-xs font-semibold text-accent-flash">{errors.setup_key.message}</p>
@@ -404,12 +399,10 @@ function RecoverAdminForm({ onRecovered }: { onRecovered: (email: string) => voi
         <label className="mb-1 block text-xs font-bold uppercase text-foreground">
           Nueva Contraseña
         </label>
-        <input
+        <PasswordInput
           {...register('new_password')}
-          type="password"
           autoComplete="new-password"
           placeholder="Mínimo 8 caracteres"
-          className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
         />
         {errors.new_password && (
           <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -579,12 +572,10 @@ export function AdminAccessGate() {
               <label className="mb-1 block text-xs font-bold uppercase text-foreground">
                 Contraseña
               </label>
-              <input
+              <PasswordInput
                 {...register('password')}
-                type="password"
                 autoComplete="current-password"
                 placeholder="••••••••"
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
               />
               {errors.password && (
                 <p className="mt-1 text-xs font-semibold text-accent-flash">
