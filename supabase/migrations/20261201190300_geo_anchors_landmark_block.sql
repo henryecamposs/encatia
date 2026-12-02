@@ -4,7 +4,7 @@
 BEGIN;
 
 ALTER TABLE public.geo_anchors
-  ADD COLUMN IF NOT EXISTS block_id TEXT REFERENCES public.geo_blocks(id) ON DELETE CASCADE;
+  ADD COLUMN IF NOT EXISTS block_id UUID REFERENCES public.geo_blocks(id) ON DELETE CASCADE;
 
 ALTER TABLE public.geo_anchors DROP CONSTRAINT IF EXISTS geo_anchors_anchor_type_check;
 ALTER TABLE public.geo_anchors

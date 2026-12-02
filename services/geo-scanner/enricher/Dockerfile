@@ -1,4 +1,4 @@
-# Fecha y hora: 2026-12-01 10:00:35-04:00 (America/Caracas)
+# Fecha y hora: 2026-12-01 21:26:00-04:00 (America/Caracas)
 FROM python:3.11-slim
 
 ENV TZ=America/Caracas \
@@ -12,7 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt && crawl4ai-setup || true
+RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 

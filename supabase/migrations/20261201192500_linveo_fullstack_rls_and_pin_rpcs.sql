@@ -7,9 +7,10 @@
 
 BEGIN;
 
--- 1. Permitir sectores de cualquier zona del Hub (incluyendo 'otro')
+-- 1. Permitir sectores de cualquier zona del Hub (incluyendo 'otro') y enlace de Google Business
 ALTER TABLE public.businesses
-  DROP CONSTRAINT IF EXISTS businesses_sector_check;
+  DROP CONSTRAINT IF EXISTS businesses_sector_check,
+  ADD COLUMN IF NOT EXISTS google_business_url TEXT;
 
 -- 2. Permitir lectura pública de comercios activos o dentro de su periodo de gracia de 3 días
 DROP POLICY IF EXISTS businesses_public_read ON public.businesses;

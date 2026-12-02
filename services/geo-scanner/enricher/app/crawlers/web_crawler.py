@@ -1,11 +1,14 @@
-# Fecha y hora: 2026-12-01 10:00:35-04:00 (America/Caracas)
-"""Crawler asíncrono con unclecode/crawl4ai para extraer redes, wa.me y emails desde webs/Linktrees."""
+# Fecha y hora: 2026-12-01 21:26:00-04:00 (America/Caracas)
+"""Crawler asíncrono ligero (httpx + BeautifulSoup / Crawl4AI opcional) para extraer redes, wa.me y emails."""
 
 from __future__ import annotations
 
 import hashlib
 import re
 from typing import Any
+
+import httpx
+from bs4 import BeautifulSoup
 
 from app.cache import EnricherCache
 
@@ -18,7 +21,7 @@ IGNORED_IG_PATHS = {"p", "reel", "reels", "stories", "explore", "accounts"}
 
 
 def parse_social_links_from_text(content: str) -> dict[str, Any]:
-    """Parser puro reutilizable sobre markdown/HTML devuelto por Crawl4AI."""
+    """Parser puro reutilizable sobre texto/HTML extraído."""
     ig_handle = None
     for match in IG_HANDLE_RE.finditer(content):
         candidate = match.group(1).strip("./")
@@ -39,7 +42,7 @@ def parse_social_links_from_text(content: str) -> dict[str, Any]:
 
 
 async def crawl_business_website(url: str, cache: EnricherCache) -> dict[str, Any]:
-    """Ejecuta Crawl4AI con caché de 30 días por URL."""
+    """Ejecuta extracción web con caché de 30 días por URL."""
     key = f"web:crawl:{hashlib.sha256(url.strip().lower().encode()).hexdigest()[:24]}"
     cached = cache.get_json(key)
     if cached is not None:
@@ -54,14 +57,21 @@ async def crawl_business_website(url: str, cache: EnricherCache) -> dict[str, An
     }
 
     try:
-        from crawl4ai import AsyncWebCrawler  # type: ignore
-
-        async with AsyncWebCrawler() as crawler:
-            res = await crawler.arun(url=url)
-            combined = f"{getattr(res, 'markdown', '')}\n{getattr(res, 'html', '')}"
+        async with httpx.AsyncClient(
+            timeout=12.0,
+            follow_redirects=True,
+            headers={"User-Agent": "Mozilla/5.0 (compatible; esmasbaratoBot/1.0)"},
+        ) as client:
+            resp = await client.get(url)
+            html = resp.text or ""
+            soup = BeautifulSoup(html, "html.parser")
+            for tag in soup(["script", "style", "noscript"]):
+                tag.decompose()
+            visible_text = " ".join(soup.get_text(" ").split())
+            combined = f"{visible_text}\n{html}"
             parsed = parse_social_links_from_text(combined)
             result_data.update(parsed)
-            result_data["markdown_excerpt"] = (getattr(res, "markdown", "") or "")[:2500]
+            result_data["markdown_excerpt"] = visible_text[:2500]
     except Exception as exc:
         result_data["crawl_error"] = str(exc)
 

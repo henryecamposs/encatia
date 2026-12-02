@@ -14,7 +14,8 @@
 - [x] Migración `20261201095652_geo_scanner_schema.sql` con PostGIS, `pg_trgm`, árbol relacional 4 niveles (`geo_states → zones → geo_sectors → geo_blocks`), 10 puntos ancla en Catia (`<300m`), deduplicación (`<15m + >85%`) y RLS admin.
 - [x] Pack unificado `infra/esmasbarato-vps/` para VPS Linveo (`/opt/esmasbarato-stack/` · `api.esmasbarato.com`) + workers `services/geo-scanner/` (`orchestrator` BullMQ + `enricher` Python `crawl4ai`/`instaloader`).
 - [x] Resolución Multi-Tenant por subdominio (`esmasbarato.com`, `encaracas.esmasbarato.com`, `encatia.esmasbarato.com`) y consola `/admin` → **Escáner & Prospectos** con migración 1-clic a Sticker QR.
-- [ ] Desplegar `/opt/esmasbarato-stack/` en VPS Linveo (`50.114.206.105`), conectar DNS `api.esmasbarato.com` y subdominios en Cloudflare Pages, y correr el piloto real de `1 km²` en Pérez Bonalde / Plaza Sucre.
+- [x] Desplegar `/opt/esmasbarato-stack/` en VPS Linveo (`50.114.206.105`), conectar DNS `api.esmasbarato.com` y subdominios en Cloudflare Pages, sembrar 67 comercios / 8 ofertas / 12 estados / 7 zonas y activar TLS + Garage S3 WebP en vivo.
+- [ ] Correr el piloto real de escaneo de `1 km²` en Pérez Bonalde / Plaza Sucre desde `/admin`.
 
 ## Fase 2.5 — Engagement, Leads por Dispositivo, Reclamo de Comercios y UX Admin (Completada · 2026-12-01)
 - [x] Especificación SDD `specs/04-engagement-reclamo-y-mejoras-admin.spec.md` consensuada vía `/grill-me`.
