@@ -225,7 +225,7 @@ export const geoBlockFormSchema = z.object({
     .min(3, 'Ej: PB-B05')
     .max(24)
     .regex(/^[A-Za-z0-9_-]+$/, 'Usa letras, números o guiones'),
-  label: z.string().trim().min(4, 'Indica el nombre de la cuadra o corredor').max(90),
+  label: z.string().trim().max(90),
   center_lat: z.number().min(-90).max(90),
   center_lng: z.number().min(-180).max(180),
   radius_m: z.number().int().min(50).max(1000),

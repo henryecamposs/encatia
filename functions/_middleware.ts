@@ -71,7 +71,7 @@ async function resolveEdgeSeo(url: URL, env: Env): Promise<EdgeSeoPayload> {
   const host = url.hostname.toLowerCase();
   const pathname = url.pathname.replace(/\/+$/, '') || '/';
 
-  if (pathname === '/admin' || pathname === '/mi-negocio') {
+  if (pathname === '/admin' || pathname === '/mi-negocio' || pathname === '/logos') {
     return {
       title: 'Panel Privado | esmasbarato.com',
       description: 'Acceso privado para gestión comercial en esmasbarato.com.',
@@ -84,6 +84,48 @@ async function resolveEdgeSeo(url: URL, env: Env): Promise<EdgeSeoPayload> {
       lng: -66.9036,
       noindex: true,
       jsonLd: {},
+    };
+  }
+
+  if (pathname === '/publicar') {
+    return {
+      title: 'Publica tu Comercio o Servicio en Venezuela | esmasbarato.com',
+      description:
+        'Registra tu comercio, taller o emprendimiento en esmasbarato.com (enCaracas, enCatia y los 24 estados). Activación inmediata, ofertas flash y contacto directo por WhatsApp.',
+      canonicalUrl: `${ROOT_URL}/publicar`,
+      ogImage: DEFAULT_OG,
+      ogType: 'website',
+      isoRegion: 'VE',
+      placename: 'Venezuela',
+      lat: 10.4806,
+      lng: -66.9036,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        name: 'Publicar Comercio en esmasbarato.com',
+        url: `${ROOT_URL}/publicar`,
+      },
+    };
+  }
+
+  if (pathname === '/terminos') {
+    return {
+      title: 'Términos y Condiciones de Uso | esmasbarato.com',
+      description:
+        'Políticas de uso, verificación de comercios, períodos de gracia y moderación de ofertas en esmasbarato.com y su red de portales hiperlocales.',
+      canonicalUrl: `${ROOT_URL}/terminos`,
+      ogImage: DEFAULT_OG,
+      ogType: 'website',
+      isoRegion: 'VE',
+      placename: 'Venezuela',
+      lat: 10.4806,
+      lng: -66.9036,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        name: 'Términos y Condiciones · esmasbarato.com',
+        url: `${ROOT_URL}/terminos`,
+      },
     };
   }
 
@@ -362,6 +404,15 @@ export const onRequest = async (context: {
         el.setAttribute('content', seo.description);
       },
     })
+    .on(
+      'meta[name="robots"], meta[name="geo.region"], meta[name="geo.placename"], meta[name="geo.position"], meta[name="ICBM"], meta[property="og:locale"], meta[property="og:site_name"], meta[property="og:type"], meta[property="og:title"], meta[property="og:description"], meta[property="og:url"], meta[property="og:image"], meta[name="twitter:card"], meta[name="twitter:title"], meta[name="twitter:description"], meta[name="twitter:image"], link[rel="canonical"]',
+      {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        element(el: any) {
+          el.remove();
+        },
+      },
+    )
     .on('head', {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       element(el: any) {

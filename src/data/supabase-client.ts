@@ -26,6 +26,7 @@ export function getApiAnonKey(): string {
 }
 
 export function hasSupabaseEnv(): boolean {
+  if (import.meta.env.MODE === 'test') return false;
   const mode = (import.meta.env.VITE_DATA_MODE as string | undefined)?.toLowerCase();
   const url = getApiBaseUrl();
   const anonKey = getApiAnonKey();

@@ -1,10 +1,41 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft, FileText, ShieldCheck } from 'lucide-react';
+import {
+  buildBreadcrumbsSchema,
+  buildOrganizationSchema,
+  CANONICAL_ROOT_DOMAIN,
+  DEFAULT_OG_IMAGE,
+} from '@/domain/seo';
+import { SeoHead } from '@/components/seo/SeoHead';
 import { Button } from '@/components/ui/Button';
+
+const TERMS_SEO = {
+  title: 'Términos y Condiciones de Uso | esmasbarato.com',
+  description:
+    'Políticas de uso, verificación de comercios, períodos de gracia y moderación de ofertas en esmasbarato.com y su red de portales hiperlocales.',
+  canonicalUrl: `${CANONICAL_ROOT_DOMAIN}/terminos`,
+  h1: 'Términos y Condiciones de Uso',
+  answerSummary:
+    'Condiciones oficiales de uso, verificación documental/presencial y moderación de ofertas en esmasbarato.com.',
+  keywords: ['términos y condiciones esmasbarato', 'políticas enCatia', 'verificación comercios'],
+  isoRegion: 'VE',
+  placename: 'Venezuela',
+  latitude: 10.4806,
+  longitude: -66.9036,
+  ogImage: DEFAULT_OG_IMAGE,
+  jsonLdGraph: [
+    buildOrganizationSchema(),
+    buildBreadcrumbsSchema([
+      { name: 'Inicio', url: `${CANONICAL_ROOT_DOMAIN}/` },
+      { name: 'Términos y Condiciones', url: `${CANONICAL_ROOT_DOMAIN}/terminos` },
+    ]),
+  ],
+};
 
 export function TermsPage() {
   return (
     <div className="mx-auto w-full max-w-3xl min-w-0 space-y-6">
+      <SeoHead seo={TERMS_SEO} />
       <Link
         to="/"
         className="inline-flex items-center gap-1.5 text-xs font-extrabold text-foreground hover:text-primary"

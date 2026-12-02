@@ -166,9 +166,22 @@ describe('Geo-Scanner Domain (Señales VE, Scoring, Anclas <300m, Dedup y Subdom
       is_active: true,
     };
 
-    const blocks = generateSectorGridBlocks(sector, 200);
+    const anchorInside: GeoAnchor = {
+      id: 'anc-inside-1',
+      zone_id: 'zone-catia',
+      sector_id: 'sec-catia-perez-bonalde',
+      name: 'Banco Banesco Plaza Sucre',
+      anchor_type: 'BANK',
+      address_short: 'Av. Sucre',
+      latitude: 10.508,
+      longitude: -66.9485,
+      is_active: true,
+      created_at: '2026-12-02T12:00:00-04:00',
+    };
+    const blocks = generateSectorGridBlocks(sector, 200, [anchorInside]);
     expect(blocks.length).toBeGreaterThanOrEqual(16);
-    expect(blocks[0]!.radius_m).toBe(200);
+    expect(blocks[0]!.radius_m).toBe(100);
+    expect(blocks.some((b) => b.label.includes('Banco Banesco Plaza Sucre'))).toBe(true);
 
     const raw: RawBusiness = {
       id: 'raw-1',

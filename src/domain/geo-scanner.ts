@@ -18,6 +18,7 @@ import type {
   RawBusiness,
   ResolvedTenantContext,
   WeeklySchedule,
+  ZoneBounds,
   ZoneConfig,
 } from './types';
 
@@ -38,40 +39,40 @@ const SIGNAL_RULES: Array<{
   canonical: string;
   regex: RegExp;
 }> = [
-  // Pagos
-  { group: 'payment', canonical: 'cashea', regex: /\bcashea\b/i },
-  { group: 'payment', canonical: 'krece', regex: /\bkrece\b/i },
-  { group: 'payment', canonical: 'pago-movil', regex: /\bpago\s*movil\b/i },
-  { group: 'payment', canonical: 'zelle', regex: /\bzelle\b/i },
-  { group: 'payment', canonical: 'binance', regex: /\b(binance|usdt)\b/i },
-  { group: 'payment', canonical: 'bcv', regex: /\b(tasa\s*)?bcv\b/i },
-  { group: 'payment', canonical: 'divisas', regex: /\b(divisas|efectivo\s*\$|dolares)\b/i },
-  { group: 'payment', canonical: 'punto', regex: /\bpunto(\s+de\s+venta)?\b/i },
-  // Servicios
-  { group: 'service', canonical: 'delivery', regex: /\b(delivery|motorizado)\b/i },
-  { group: 'service', canonical: 'envios', regex: /\benvios?\b/i },
-  { group: 'service', canonical: 'pick-up', regex: /\b(pick\s*-?\s*up|retiro\s+en\s+tienda)\b/i },
-  { group: 'service', canonical: '24-horas', regex: /\b(24\s*horas|24h|24\/7)\b/i },
-  {
-    group: 'service',
-    canonical: 'mayor-y-detal',
-    regex: /\b(mayor\s+y\s+detal|al\s+mayor|por\s+mayor)\b/i,
-  },
-  // Promociones
-  { group: 'promo', canonical: '2x1', regex: /\b2\s*x\s*1\b/i },
-  { group: 'promo', canonical: '3x2', regex: /\b3\s*x\s*2\b/i },
-  { group: 'promo', canonical: 'combo', regex: /\bcombos?\b/i },
-  { group: 'promo', canonical: 'oferta', regex: /\bofertas?\b/i },
-  { group: 'promo', canonical: 'promo', regex: /\bpromos?(cion(es)?)?\b/i },
-  { group: 'promo', canonical: 'descuento', regex: /\bdescuentos?\b/i },
-  {
-    group: 'promo',
-    canonical: 'porcentaje',
-    regex: /(-\s*\d{1,2}\s*%|\b\d{1,2}\s*%\s*(off|desc|descuento|menos))/i,
-  },
-  { group: 'promo', canonical: 'gratis', regex: /\bgratis\b/i },
-  { group: 'promo', canonical: 'regalo', regex: /\b(regalos?|obsequios?)\b/i },
-];
+    // Pagos
+    { group: 'payment', canonical: 'cashea', regex: /\bcashea\b/i },
+    { group: 'payment', canonical: 'krece', regex: /\bkrece\b/i },
+    { group: 'payment', canonical: 'pago-movil', regex: /\bpago\s*movil\b/i },
+    { group: 'payment', canonical: 'zelle', regex: /\bzelle\b/i },
+    { group: 'payment', canonical: 'binance', regex: /\b(binance|usdt)\b/i },
+    { group: 'payment', canonical: 'bcv', regex: /\b(tasa\s*)?bcv\b/i },
+    { group: 'payment', canonical: 'divisas', regex: /\b(divisas|efectivo\s*\$|dolares)\b/i },
+    { group: 'payment', canonical: 'punto', regex: /\bpunto(\s+de\s+venta)?\b/i },
+    // Servicios
+    { group: 'service', canonical: 'delivery', regex: /\b(delivery|motorizado)\b/i },
+    { group: 'service', canonical: 'envios', regex: /\benvios?\b/i },
+    { group: 'service', canonical: 'pick-up', regex: /\b(pick\s*-?\s*up|retiro\s+en\s+tienda)\b/i },
+    { group: 'service', canonical: '24-horas', regex: /\b(24\s*horas|24h|24\/7)\b/i },
+    {
+      group: 'service',
+      canonical: 'mayor-y-detal',
+      regex: /\b(mayor\s+y\s+detal|al\s+mayor|por\s+mayor)\b/i,
+    },
+    // Promociones
+    { group: 'promo', canonical: '2x1', regex: /\b2\s*x\s*1\b/i },
+    { group: 'promo', canonical: '3x2', regex: /\b3\s*x\s*2\b/i },
+    { group: 'promo', canonical: 'combo', regex: /\bcombos?\b/i },
+    { group: 'promo', canonical: 'oferta', regex: /\bofertas?\b/i },
+    { group: 'promo', canonical: 'promo', regex: /\bpromos?(cion(es)?)?\b/i },
+    { group: 'promo', canonical: 'descuento', regex: /\bdescuentos?\b/i },
+    {
+      group: 'promo',
+      canonical: 'porcentaje',
+      regex: /(-\s*\d{1,2}\s*%|\b\d{1,2}\s*%\s*(off|desc|descuento|menos))/i,
+    },
+    { group: 'promo', canonical: 'gratis', regex: /\bgratis\b/i },
+    { group: 'promo', canonical: 'regalo', regex: /\b(regalos?|obsequios?)\b/i },
+  ];
 
 export function stripAccentsLower(input: string): string {
   return input
@@ -299,8 +300,42 @@ export function areRawBusinessesDuplicate(
   return computeNameSimilarity(existing.name, candidate.name) > 0.85;
 }
 
-export function generateSectorGridBlocks(sector: GeoSector, stepMeters = 100): GeoBlock[] {
-  const safeStep = Math.max(80, Math.min(400, stepMeters));
+/**
+ * Builds exact 100m x 100m square bounds (±50m from center) without overlap.
+ */
+export function buildSquare100x100Bounds(centerLat: number, centerLng: number): ZoneBounds {
+  const halfLat = 50 / 110_574;
+  const latRad = (centerLat * Math.PI) / 180;
+  const halfLng = 50 / (111_320 * Math.max(0.25, Math.cos(latRad)));
+  return {
+    north: Number((centerLat + halfLat).toFixed(6)),
+    south: Number((centerLat - halfLat).toFixed(6)),
+    east: Number((centerLng + halfLng).toFixed(6)),
+    west: Number((centerLng - halfLng).toFixed(6)),
+  };
+}
+
+/**
+ * Finds the best geo-anchor located inside the given square bounds to auto-name a block.
+ */
+export function findAnchorInsideBounds(bounds: ZoneBounds, anchors: GeoAnchor[]): GeoAnchor | undefined {
+  return anchors.find(
+    (anchor) =>
+      anchor.latitude >= bounds.south &&
+      anchor.latitude <= bounds.north &&
+      anchor.longitude >= bounds.west &&
+      anchor.longitude <= bounds.east,
+  );
+}
+
+export function generateSectorGridBlocks(
+  sector: GeoSector,
+  stepMeters = 100,
+  anchors: GeoAnchor[] = [],
+): GeoBlock[] {
+  // Always enforce 100m x 100m non-overlapping square cells
+  void stepMeters;
+  const safeStep = 100;
   const midLatRad = (((sector.bounds.north + sector.bounds.south) / 2) * Math.PI) / 180;
   const latStep = safeStep / 110_574;
   const lngStep = safeStep / (111_320 * Math.max(0.25, Math.cos(midLatRad)));
@@ -310,27 +345,37 @@ export function generateSectorGridBlocks(sector: GeoSector, stepMeters = 100): G
     .join('')
     .slice(0, 3);
 
+  const sectorAnchors = anchors.filter(
+    (a) => a.sector_id === sector.id || a.zone_id === sector.zone_id,
+  );
+
   const blocks: GeoBlock[] = [];
   let row = 1;
   for (let lat = sector.bounds.south + latStep / 2; lat <= sector.bounds.north; lat += latStep) {
     let col = 1;
     for (let lng = sector.bounds.west + lngStep / 2; lng <= sector.bounds.east; lng += lngStep) {
       const code = `${prefix}-R${String(row).padStart(2, '0')}-C${String(col).padStart(2, '0')}`;
+      const centerLat = Number(lat.toFixed(6));
+      const centerLng = Number(lng.toFixed(6));
+      const bounds: ZoneBounds = {
+        north: Number((lat + latStep / 2).toFixed(6)),
+        south: Number((lat - latStep / 2).toFixed(6)),
+        east: Number((lng + lngStep / 2).toFixed(6)),
+        west: Number((lng - lngStep / 2).toFixed(6)),
+      };
+      const insideAnchor = findAnchorInsideBounds(bounds, sectorAnchors);
       blocks.push({
         id: `blk-${sector.slug}-${code.toLowerCase()}`,
         sector_id: sector.id,
         zone_id: sector.zone_id,
         code,
-        label: `Cuadra ${code} · ${sector.short_label}`,
-        center_lat: Number(lat.toFixed(6)),
-        center_lng: Number(lng.toFixed(6)),
+        label: insideAnchor
+          ? `${code} · ${insideAnchor.name}`
+          : `Cuadra ${code} · ${sector.short_label}`,
+        center_lat: centerLat,
+        center_lng: centerLng,
         radius_m: safeStep,
-        bounds: {
-          north: Number((lat + latStep / 2).toFixed(6)),
-          south: Number((lat - latStep / 2).toFixed(6)),
-          east: Number((lng + lngStep / 2).toFixed(6)),
-          west: Number((lng - lngStep / 2).toFixed(6)),
-        },
+        bounds,
         is_manual: false,
         last_scanned_at: null,
         raw_count: 0,
@@ -456,11 +501,11 @@ export function buildBusinessInputFromRaw(
     social_profiles:
       raw.website || raw.instagram_handle || raw.tiktok_url
         ? {
-            website_url: raw.website || undefined,
-            instagram_handle: raw.instagram_handle || undefined,
-            instagram_followers: raw.instagram_followers || undefined,
-            tiktok_handle: raw.tiktok_url || undefined,
-          }
+          website_url: raw.website || undefined,
+          instagram_handle: raw.instagram_handle || undefined,
+          instagram_followers: raw.instagram_followers || undefined,
+          tiktok_handle: raw.tiktok_url || undefined,
+        }
         : undefined,
     baseline_rating: raw.rating,
     baseline_reviews_count: raw.reviews_count ?? 0,

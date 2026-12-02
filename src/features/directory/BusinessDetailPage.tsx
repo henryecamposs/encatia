@@ -39,7 +39,7 @@ import {
   DEFAULT_PUBLIC_VISIBILITY,
   formatFollowersWithPlus,
 } from '@/domain/reputation';
-import { LocalNetworkLogo } from '@/components/brand/LocalNetworkLogo';
+import { ZoneCrosshairLogo } from '@/components/brand/ZoneCrosshairLogo';
 import { SeoHead } from '@/components/seo/SeoHead';
 import { buildBusinessSeo, buildSocialShareKit } from '@/domain/seo';
 import {
@@ -67,7 +67,6 @@ export function BusinessDetailPage() {
   const { data: reviews = [] } = useBusinessReviews(business?.id);
 
   const activeZoneSlug = useAppStore((s) => s.activeZoneSlug);
-  const theme = useAppStore((s) => s.theme);
   const { data: activeZone = DEFAULT_ZONES[0]! } = useResolvedZone(activeZoneSlug);
 
   const openChat = useAppStore((s) => s.openChat);
@@ -146,12 +145,6 @@ export function BusinessDetailPage() {
   const isFavorite = favoriteBusinessIds.includes(business.id);
   const isLiked = likedBusinessIds.includes(business.id);
   const likesCount = business.likes_count ?? 0;
-
-  const zoneLogoUrl = activeZone?.logo_url
-    ? theme === 'dark'
-      ? activeZone.logo_url.replace('-light.svg', '-dark.svg')
-      : activeZone.logo_url.replace('-dark.svg', '-light.svg')
-    : null;
 
   const registrationDateText = formatCaracasShortDate(business.created_at);
 
@@ -249,18 +242,9 @@ export function BusinessDetailPage() {
                   alt={business.name}
                   className="h-full w-full rounded-xl object-cover"
                 />
-              ) : zoneLogoUrl ? (
-                <img
-                  src={zoneLogoUrl}
-                  alt={activeZone.name}
-                  className="max-h-16 w-auto object-contain"
-                />
               ) : (
-                <LocalNetworkLogo
-                  locality={activeZone.slug}
-                  zoneName={activeZone.short_name}
-                  zoneLabel={activeZone.name}
-                  variant="compact"
+                <ZoneCrosshairLogo
+                  zone={activeZone.short_name}
                   className="max-h-16 w-auto"
                 />
               )}

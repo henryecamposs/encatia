@@ -10,7 +10,7 @@ const SEED_CATIA_PATH = path.join(ROOT, 'src/data/seed-catia.ts');
 const OUT_SITEMAP = path.join(ROOT, 'public/sitemap.xml');
 
 const ROOT_URL = 'https://esmasbarato.com';
-const today = '2026-12-02';
+const today = new Date().toISOString().slice(0, 10);
 
 function escXml(str) {
   return String(str)

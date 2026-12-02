@@ -16,6 +16,9 @@ const MerchantDashboardPage = lazy(() =>
   })),
 );
 const ExploreVenezuelaPage = lazy(() => import('@/features/directory/ExploreVenezuelaPage'));
+const LogoShowcasePage = lazy(() =>
+  import('@/features/brand/LogoShowcasePage').then((m) => ({ default: m.LogoShowcasePage })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -48,6 +51,7 @@ export function App() {
               <Route path="/publicar" element={<PublishBusinessPage />} />
               <Route path="/mi-negocio" element={<MerchantDashboardPage />} />
               <Route path="/admin" element={<AdminPage />} />
+              <Route path="/logos" element={<LogoShowcasePage />} />
               <Route path="/terminos" element={<TermsPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

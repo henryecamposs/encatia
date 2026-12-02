@@ -283,13 +283,21 @@ export class DemoLocalRepository implements EnCatiaRepository {
     this.save(db);
   }
 
-  async generateSectorBlocks(sectorId: string, stepMeters = 100): Promise<GeoBlock[]> {
+  async generateSectorBlocks(
+    sectorId: string,
+    stepMeters = 100,
+    excludeCodes: string[] = [],
+  ): Promise<GeoBlock[]> {
     const db = this.load();
     const sectors = db.geoSectors ?? DEFAULT_GEO_SECTORS;
     const sector = sectors.find((s) => s.id === sectorId);
     if (!sector) throw new Error('Sector no encontrado para generar cuadrícula.');
 
-    const generated = generateSectorGridBlocks(sector, stepMeters);
+    const excluded = new Set(excludeCodes);
+    const anchors = db.geoAnchors ?? [];
+    const generated = generateSectorGridBlocks(sector, stepMeters, anchors).filter(
+      (b) => !excluded.has(b.code),
+    );
     const existing = [...(db.geoBlocks ?? [])];
     for (const blk of generated) {
       if (!existing.some((e) => e.sector_id === blk.sector_id && e.code === blk.code)) {
@@ -716,6 +724,26 @@ export class DemoLocalRepository implements EnCatiaRepository {
     db.rawBusinesses = list;
     this.save(db);
     return updated;
+  }
+
+  async clearRawProspects(params: {
+    zoneId?: string;
+    sectorId?: string;
+  }): Promise<{ deleted_raw: number; deleted_jobs: number }> {
+    const db = this.load();
+    const prevRaw = db.rawBusinesses ?? [];
+    const nextRaw = prevRaw.filter((r) => {
+      if (r.status === 'MIGRATED') return true;
+      if (params.sectorId && params.sectorId !== 'all') return r.sector_id !== params.sectorId;
+      if (params.zoneId && params.zoneId !== 'all') return r.zone_id !== params.zoneId;
+      return false;
+    });
+    db.rawBusinesses = nextRaw;
+    this.save(db);
+    return {
+      deleted_raw: prevRaw.length - nextRaw.length,
+      deleted_jobs: 0,
+    };
   }
 
   async listBusinesses(includeAll = false, zoneId?: string): Promise<Business[]> {

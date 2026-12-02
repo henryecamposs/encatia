@@ -2,8 +2,16 @@ import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import 'leaflet/dist/leaflet.css';
-import { Circle, CircleMarker, MapContainer, TileLayer, Tooltip, useMapEvents } from 'react-leaflet';
 import {
+  CircleMarker,
+  MapContainer,
+  Rectangle,
+  TileLayer,
+  Tooltip,
+  useMapEvents,
+} from 'react-leaflet';
+import {
+  ArrowRightLeft,
   ChevronRight,
   Grid,
   Layers,
@@ -15,9 +23,23 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { haversineMeters } from '@/domain/geo-scanner';
+import {
+  buildSquare100x100Bounds,
+  findAnchorInsideBounds,
+  generateSectorGridBlocks,
+  haversineMeters,
+} from '@/domain/geo-scanner';
 import { geoBlockFormSchema, type GeoBlockFormValues } from '@/domain/schemas';
-import type { GeoAnchor, GeoBlock, GeoSector, GeoState, ZoneConfig } from '@/domain/types';
+import type {
+  Business,
+  GeoAnchor,
+  GeoBlock,
+  GeoSector,
+  GeoState,
+  RawBusiness,
+  ZoneBounds,
+  ZoneConfig,
+} from '@/domain/types';
 import {
   useDeleteGeoAnchorMutation,
   useDeleteGeoBlockMutation,
@@ -35,6 +57,8 @@ interface GeoTreeSelectorProps {
   sectors: GeoSector[];
   blocks: GeoBlock[];
   anchors: GeoAnchor[];
+  businesses?: Business[];
+  rawBusinesses?: RawBusiness[];
   selectedStateId: string;
   selectedZoneId: string;
   selectedSectorId: string;
@@ -61,38 +85,198 @@ function MapCoordinatePicker({
 
 type LatLngTuple = [number, number];
 
+interface PendingLandmarkDraft {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
+interface MapLocalPlace {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
 /**
- * Mapa compacto reutilizable para sectores y cuadras: muestra (opcionalmente) el círculo de la cuadra
- * y el pin del punto de referencia. Cada clic en el mapa se delega a `onMapClick`.
+ * Mapa compacto reutilizable para sectores y cuadras: muestra área del sector, círculo de cuadra,
+ * locales comerciales (nombre visible solo al pasar el mouse; clic coloca su nombre en el input)
+ * y referencias existentes/pendientes.
  */
 function ReferenceMap({
   center,
+  sectorBounds,
+  ghostZones = [],
+  ghostSectors = [],
+  ghostBlocks = [],
   circle,
   pin,
+  existingAnchors = [],
+  pendingLandmarks = [],
+  localPlaces = [],
   onMapClick,
+  onSelectAnchor,
+  onSelectLocalPlace,
 }: {
   center: LatLngTuple;
+  sectorBounds?: ZoneBounds | null;
+  ghostZones?: ZoneConfig[];
+  ghostSectors?: GeoSector[];
+  ghostBlocks?: GeoBlock[];
   circle?: { lat: number; lng: number; radius: number } | null;
   pin: LatLngTuple | null;
+  existingAnchors?: GeoAnchor[];
+  pendingLandmarks?: PendingLandmarkDraft[];
+  localPlaces?: MapLocalPlace[];
   onMapClick: (lat: number, lng: number) => void;
+  onSelectAnchor?: (anchor: GeoAnchor) => void;
+  onSelectLocalPlace?: (place: MapLocalPlace) => void;
 }) {
   if (typeof window === 'undefined' || import.meta.env.MODE === 'test') return null;
   return (
     <div className="h-52 w-full overflow-hidden rounded-xl border border-border">
       <MapContainer center={center} zoom={16} scrollWheelZoom className="h-full w-full">
         <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-        {circle && Number.isFinite(circle.lat) && Number.isFinite(circle.lng) && (
-          <Circle
-            center={[circle.lat, circle.lng]}
-            radius={circle.radius >= 50 ? circle.radius : 100}
+        {/* Zonas vecinas en modo fantasma (violeta) */}
+        {ghostZones.map((z) =>
+          z.bounds ? (
+            <Rectangle
+              key={`ghost-zone-${z.id}`}
+              bounds={[
+                [z.bounds.south, z.bounds.west],
+                [z.bounds.north, z.bounds.east],
+              ]}
+              pathOptions={{
+                color: '#7C3AED',
+                weight: 1.5,
+                dashArray: '8 5',
+                fillColor: '#7C3AED',
+                fillOpacity: 0.05,
+              }}
+            >
+              <Tooltip direction="top">Otra zona: {z.short_name}</Tooltip>
+            </Rectangle>
+          ) : null,
+        )}
+        {/* Sectores vecinos en modo fantasma (celeste) */}
+        {ghostSectors.map((sec) =>
+          sec.bounds ? (
+            <Rectangle
+              key={`ghost-sec-${sec.id}`}
+              bounds={[
+                [sec.bounds.south, sec.bounds.west],
+                [sec.bounds.north, sec.bounds.east],
+              ]}
+              pathOptions={{
+                color: '#0284C7',
+                weight: 1.5,
+                dashArray: '4 4',
+                fillColor: '#0284C7',
+                fillOpacity: 0.06,
+              }}
+            >
+              <Tooltip direction="top">Otro sector: {sec.name}</Tooltip>
+            </Rectangle>
+          ) : null,
+        )}
+        {sectorBounds && (
+          <Rectangle
+            bounds={[
+              [sectorBounds.south, sectorBounds.west],
+              [sectorBounds.north, sectorBounds.east],
+            ]}
             pathOptions={{
-              color: '#FF5C33',
-              weight: 2.5,
-              fillColor: '#FF5C33',
-              fillOpacity: 0.2,
+              color: '#10B981',
+              weight: 2,
+              fillColor: '#10B981',
+              fillOpacity: 0.06,
             }}
           />
         )}
+        {/* Otras cuadras 100x100 en modo fantasma para evitar solapamientos */}
+        {ghostBlocks.map((blk) => {
+          const sq = blk.bounds ?? buildSquare100x100Bounds(blk.center_lat, blk.center_lng);
+          return (
+            <Rectangle
+              key={`ghost-blk-${blk.id}`}
+              bounds={[
+                [sq.south, sq.west],
+                [sq.north, sq.east],
+              ]}
+              pathOptions={{
+                color: '#475569',
+                weight: 1.2,
+                dashArray: '4 4',
+                fillColor: '#64748B',
+                fillOpacity: 0.09,
+              }}
+            >
+              <Tooltip direction="top">
+                {blk.code} · {blk.label} (cuadra existente)
+              </Tooltip>
+            </Rectangle>
+          );
+        })}
+        {circle && Number.isFinite(circle.lat) && Number.isFinite(circle.lng) && (() => {
+          const sq = buildSquare100x100Bounds(circle.lat, circle.lng);
+          return (
+            <Rectangle
+              bounds={[
+                [sq.south, sq.west],
+                [sq.north, sq.east],
+              ]}
+              pathOptions={{
+                color: '#FF5C33',
+                weight: 2.5,
+                fillColor: '#FF5C33',
+                fillOpacity: 0.2,
+              }}
+            />
+          );
+        })()}
+        {localPlaces.map((place) => (
+          <CircleMarker
+            key={`map-local-${place.id}`}
+            center={[place.latitude, place.longitude]}
+            radius={6}
+            pathOptions={{ color: '#121417', weight: 1.5, fillColor: '#FF5C33', fillOpacity: 0.92 }}
+            eventHandlers={{
+              click: (e) => {
+                e.originalEvent?.stopPropagation?.();
+                onSelectLocalPlace?.(place);
+              },
+            }}
+          >
+            <Tooltip direction="top">{place.name}</Tooltip>
+          </CircleMarker>
+        ))}
+        {existingAnchors.map((anc) => (
+          <CircleMarker
+            key={`map-anc-${anc.id}`}
+            center={[anc.latitude, anc.longitude]}
+            radius={6}
+            pathOptions={{ color: '#121417', weight: 1.5, fillColor: '#FFB800', fillOpacity: 0.9 }}
+            eventHandlers={{
+              click: (e) => {
+                e.originalEvent?.stopPropagation?.();
+                onSelectAnchor?.(anc);
+              },
+            }}
+          >
+            <Tooltip direction="top">Referencia: {anc.name}</Tooltip>
+          </CircleMarker>
+        ))}
+        {pendingLandmarks.map((item) => (
+          <CircleMarker
+            key={`map-pend-${item.id}`}
+            center={[item.latitude, item.longitude]}
+            radius={7}
+            pathOptions={{ color: '#121417', weight: 2, fillColor: '#3B82F6', fillOpacity: 0.95 }}
+          >
+            <Tooltip direction="top">Por guardar: {item.name}</Tooltip>
+          </CircleMarker>
+        ))}
         {pin && (
           <CircleMarker
             center={pin}
@@ -100,7 +284,7 @@ function ReferenceMap({
             pathOptions={{ color: '#121417', weight: 2, fillColor: '#10B981', fillOpacity: 1 }}
           >
             <Tooltip direction="top" permanent>
-              Punto de referencia
+              Punto de referencia activo
             </Tooltip>
           </CircleMarker>
         )}
@@ -153,6 +337,8 @@ export function GeoTreeSelector({
   sectors,
   blocks,
   anchors,
+  businesses = [],
+  rawBusinesses = [],
   selectedStateId,
   selectedZoneId,
   selectedSectorId,
@@ -167,15 +353,24 @@ export function GeoTreeSelector({
   const [blockDialogOpen, setBlockDialogOpen] = useState(false);
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
 
-  // Punto de referencia (texto + pin) para cuadras
+  // Punto de referencia (texto + pin + múltiples en lote) para cuadras
+  const [blockRefEnabled, setBlockRefEnabled] = useState(true);
   const [blockRefName, setBlockRefName] = useState('');
   const [blockRefPin, setBlockRefPin] = useState<LatLngTuple | null>(null);
+  const [blockPendingRefs, setBlockPendingRefs] = useState<PendingLandmarkDraft[]>([]);
   const [blockPickMode, setBlockPickMode] = useState<'center' | 'pin'>('center');
 
-  // Punto de referencia (texto + pin) para sectores
+  // Punto de referencia (texto + pin + múltiples en lote + reubicación en mapa) para sectores
   const [sectorRefOpen, setSectorRefOpen] = useState(false);
   const [sectorRefName, setSectorRefName] = useState('');
   const [sectorRefPin, setSectorRefPin] = useState<LatLngTuple | null>(null);
+  const [sectorPendingRefs, setSectorPendingRefs] = useState<PendingLandmarkDraft[]>([]);
+  const [sectorActiveAnchor, setSectorActiveAnchor] = useState<GeoAnchor | null>(null);
+  const [sectorRelocateMode, setSectorRelocateMode] = useState(false);
+
+  // Modal previsualización Dividir en cuadras (100m x 100m)
+  const [splitDialogOpen, setSplitDialogOpen] = useState(false);
+  const [excludedSplitCodes, setExcludedSplitCodes] = useState<string[]>([]);
 
   const generateBlocks = useGenerateSectorBlocksMutation();
   const upsertBlock = useUpsertGeoBlockMutation();
@@ -195,6 +390,28 @@ export function GeoTreeSelector({
     selectedBlockId === 'all'
       ? null
       : sectorBlocks.find((b) => b.id === selectedBlockId) ?? null;
+
+  // Locales comerciales / prospectos con coordenadas válidas en la zona/sector activo
+  const mapLocalPlaces = useMemo<MapLocalPlace[]>(() => {
+    const items: MapLocalPlace[] = [];
+    const seen = new Set<string>();
+    const activeZoneId = activeZone?.id ?? selectedZoneId;
+    for (const r of rawBusinesses) {
+      if (r.zone_id !== activeZoneId || !r.latitude || !r.longitude) continue;
+      const key = `${r.name.toLowerCase()}-${r.latitude.toFixed(4)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      items.push({ id: r.id, name: r.name, latitude: r.latitude, longitude: r.longitude });
+    }
+    for (const b of businesses) {
+      if ((b.zone_id ?? 'zone-catia') !== activeZoneId || !b.latitude || !b.longitude) continue;
+      const key = `${b.name.toLowerCase()}-${b.latitude.toFixed(4)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      items.push({ id: b.id, name: b.name, latitude: b.latitude, longitude: b.longitude });
+    }
+    return items;
+  }, [rawBusinesses, businesses, activeZone?.id, selectedZoneId]);
 
   // Anclas filtradas estrictamente al bloque seleccionado (o al sector si es "Todo el sector")
   const relevantAnchors = useMemo(() => {
@@ -273,9 +490,52 @@ export function GeoTreeSelector({
   );
 
   const resetBlockReference = () => {
+    setBlockRefEnabled(true);
     setBlockRefName('');
     setBlockRefPin(null);
+    setBlockPendingRefs([]);
     setBlockPickMode('center');
+  };
+
+  const handleAddBlockPendingRef = () => {
+    const clean = blockRefName.trim();
+    if (!clean) return;
+    const fallbackLat = Number.isFinite(modalCenterLat)
+      ? modalCenterLat
+      : (activeSector?.center_lat ?? 10.5119);
+    const fallbackLng = Number.isFinite(modalCenterLng)
+      ? modalCenterLng
+      : (activeSector?.center_lng ?? -66.9445);
+    const [lat, lng] = blockRefPin ?? [fallbackLat, fallbackLng];
+    setBlockPendingRefs((prev) => [
+      ...prev,
+      {
+        id: `pend-blk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+        name: clean,
+        latitude: lat,
+        longitude: lng,
+      },
+    ]);
+    setBlockRefName('');
+    setBlockRefPin(null);
+    setBlockPickMode('pin');
+  };
+
+  const handleAddSectorPendingRef = () => {
+    const clean = sectorRefName.trim();
+    if (!clean || !activeSector) return;
+    const [lat, lng] = sectorRefPin ?? [activeSector.center_lat, activeSector.center_lng];
+    setSectorPendingRefs((prev) => [
+      ...prev,
+      {
+        id: `pend-sec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+        name: clean,
+        latitude: lat,
+        longitude: lng,
+      },
+    ]);
+    setSectorRefName('');
+    setSectorRefPin(null);
   };
 
   const openCreateManualBlock = () => {
@@ -323,67 +583,126 @@ export function GeoTreeSelector({
   const openSectorReference = () => {
     setSectorRefName('');
     setSectorRefPin(null);
+    setSectorPendingRefs([]);
+    setSectorActiveAnchor(null);
+    setSectorRelocateMode(false);
     setSectorRefOpen(true);
   };
 
-  const handleSaveSectorReference = async () => {
-    const name = sectorRefName.trim();
-    if (!name || !activeSector || !activeZone) return;
-    const [refLat, refLng] = sectorRefPin ?? [activeSector.center_lat, activeSector.center_lng];
-    await upsertAnchor.mutateAsync({
-      zone_id: activeZone.id,
-      sector_id: activeSector.id,
-      sector_slug: activeSector.slug,
-      name,
-      anchor_type: 'LANDMARK',
-      address_short: activeSector.name,
-      latitude: refLat,
-      longitude: refLng,
+  const handleRelocateSectorAnchorOnMap = async (lat: number, lng: number) => {
+    if (!sectorActiveAnchor || !activeZone) return;
+    const updated = await upsertAnchor.mutateAsync({
+      id: sectorActiveAnchor.id,
+      state_id: sectorActiveAnchor.state_id ?? activeZone.state_id,
+      zone_id: sectorActiveAnchor.zone_id || activeZone.id,
+      sector_id: sectorActiveAnchor.sector_id ?? activeSector?.id,
+      block_id: sectorActiveAnchor.block_id,
+      sector_slug: sectorActiveAnchor.sector_slug ?? activeSector?.slug,
+      name: sectorActiveAnchor.name,
+      anchor_type: sectorActiveAnchor.anchor_type,
+      address_short: sectorActiveAnchor.address_short,
+      latitude: lat,
+      longitude: lng,
       is_active: true,
     });
+    setSectorActiveAnchor(updated);
+    setSectorRefPin([lat, lng]);
+    setSectorRelocateMode(false);
+    onToast?.(
+      `Referencia "${updated.name}" reubicada a (${lat.toFixed(5)}, ${lng.toFixed(5)}).`,
+    );
+  };
+
+  const handleSaveSectorReference = async () => {
+    if (!activeSector || !activeZone) return;
+    const itemsToSave: PendingLandmarkDraft[] = [...sectorPendingRefs];
+    const currentName = sectorRefName.trim();
+    if (currentName) {
+      const [refLat, refLng] = sectorRefPin ?? [activeSector.center_lat, activeSector.center_lng];
+      itemsToSave.push({
+        id: `pend-sec-last`,
+        name: currentName,
+        latitude: refLat,
+        longitude: refLng,
+      });
+    }
+    if (itemsToSave.length === 0) return;
+
+    for (const item of itemsToSave) {
+      await upsertAnchor.mutateAsync({
+        state_id: activeZone.state_id,
+        zone_id: activeZone.id,
+        sector_id: activeSector.id,
+        sector_slug: activeSector.slug,
+        name: item.name,
+        anchor_type: 'LANDMARK',
+        address_short: activeSector.name,
+        latitude: item.latitude,
+        longitude: item.longitude,
+        is_active: true,
+      });
+    }
+    setSectorPendingRefs([]);
+    setSectorRefName('');
+    setSectorRefPin(null);
     setSectorRefOpen(false);
-    onToast?.(`Referencia "${name}" guardada en el sector ${activeSector.name}.`);
+    onToast?.(
+      itemsToSave.length === 1
+        ? `Referencia "${itemsToSave[0]!.name}" guardada en el sector ${activeSector.name}.`
+        : `${itemsToSave.length} referencias guardadas en el sector ${activeSector.name}.`,
+    );
   };
 
   const onSaveBlock = async (values: GeoBlockFormValues) => {
     if (!activeSector || !activeZone) return;
     try {
-      const latOffset = values.radius_m / 110_574;
-      const lngOffset = values.radius_m / 109_000;
+      const squareBounds = buildSquare100x100Bounds(values.center_lat, values.center_lng);
+      const upperCode = values.code.toUpperCase();
+      const insideAnchor = findAnchorInsideBounds(squareBounds, anchors);
+      const resolvedLabel =
+        values.label.trim() ||
+        (insideAnchor
+          ? `${upperCode} · ${insideAnchor.name}`
+          : `Cuadra ${upperCode} · ${activeSector.short_label}`);
       const saved = await upsertBlock.mutateAsync({
         id: editingBlockId ?? undefined,
         sector_id: activeSector.id,
         zone_id: activeZone.id,
-        code: values.code.toUpperCase(),
-        label: values.label,
+        code: upperCode,
+        label: resolvedLabel,
         center_lat: values.center_lat,
         center_lng: values.center_lng,
-        radius_m: values.radius_m,
-        bounds: {
-          north: Number((values.center_lat + latOffset).toFixed(6)),
-          south: Number((values.center_lat - latOffset).toFixed(6)),
-          east: Number((values.center_lng + lngOffset).toFixed(6)),
-          west: Number((values.center_lng - lngOffset).toFixed(6)),
-        },
+        radius_m: 100,
+        bounds: squareBounds,
         is_manual: true,
         last_scanned_at: null,
       });
       onSelectBlock(saved.id);
 
-      // Punto de referencia escrito + pin guardado como ancla de la cuadra
-      const refName = blockRefName.trim();
+      // Puntos de referencia escritos + pines (múltiples en lote) guardados como anclas de la cuadra
+      const blockRefsToSave: PendingLandmarkDraft[] = blockRefEnabled ? [...blockPendingRefs] : [];
+      const refName = blockRefEnabled ? blockRefName.trim() : '';
       if (refName) {
         const [refLat, refLng] = blockRefPin ?? [values.center_lat, values.center_lng];
+        blockRefsToSave.push({
+          id: 'pend-blk-last',
+          name: refName,
+          latitude: refLat,
+          longitude: refLng,
+        });
+      }
+      for (const item of blockRefsToSave) {
         await upsertAnchor.mutateAsync({
+          state_id: activeZone.state_id,
           zone_id: activeZone.id,
           sector_id: activeSector.id,
           block_id: saved.id,
           sector_slug: activeSector.slug,
-          name: refName,
+          name: item.name,
           anchor_type: 'LANDMARK',
           address_short: values.label,
-          latitude: refLat,
-          longitude: refLng,
+          latitude: item.latitude,
+          longitude: item.longitude,
           is_active: true,
         });
       }
@@ -391,7 +710,13 @@ export function GeoTreeSelector({
 
       setBlockDialogOpen(false);
       onToast?.(
-        `Cuadra "${saved.label}" guardada en ${activeSector.name}${refName ? ` con referencia "${refName}"` : ''}.`,
+        `Cuadra "${saved.label}" guardada en ${activeSector.name}${
+          blockRefsToSave.length === 1
+            ? ` con referencia "${blockRefsToSave[0]!.name}"`
+            : blockRefsToSave.length > 1
+              ? ` con ${blockRefsToSave.length} referencias`
+              : ''
+        }.`,
       );
     } catch (err) {
       setError('code', {
@@ -400,14 +725,40 @@ export function GeoTreeSelector({
     }
   };
 
-  const handleGenerateGrid100m = async () => {
+  const existingBlockCodes = useMemo(
+    () => new Set(sectorBlocks.map((b) => b.code)),
+    [sectorBlocks],
+  );
+
+  const proposedSplitBlocks = useMemo(() => {
+    if (!activeSector || !splitDialogOpen) return [];
+    return generateSectorGridBlocks(activeSector, 100, anchors).filter(
+      (b) => !existingBlockCodes.has(b.code),
+    );
+  }, [activeSector, splitDialogOpen, anchors, existingBlockCodes]);
+
+  const includedSplitBlocks = useMemo(() => {
+    const excludedSet = new Set(excludedSplitCodes);
+    return proposedSplitBlocks.filter((b) => !excludedSet.has(b.code));
+  }, [proposedSplitBlocks, excludedSplitCodes]);
+
+  const handleOpenSplitPreview = () => {
     if (!activeSector) return;
+    setExcludedSplitCodes([]);
+    setSplitDialogOpen(true);
+  };
+
+  const handleConfirmSplitBlocks = async () => {
+    if (!activeSector) return;
+    const allExcluded = Array.from(new Set(excludedSplitCodes));
     const updated = await generateBlocks.mutateAsync({
       sectorId: activeSector.id,
       stepMeters: 100,
+      excludeCodes: allExcluded,
     });
+    setSplitDialogOpen(false);
     onToast?.(
-      `Cuadras de 100m generadas para ${activeSector.name}: ${updated.length} bloques listos.`,
+      `Cuadras de 100m × 100m actualizadas para ${activeSector.name}: ${includedSplitBlocks.length} nuevas agregadas (${updated.length} bloques en total).`,
     );
   };
 
@@ -439,7 +790,7 @@ export function GeoTreeSelector({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => void handleGenerateGrid100m()}
+            onClick={handleOpenSplitPreview}
             disabled={!activeSector || generateBlocks.isPending}
           >
             <Grid className="h-3.5 w-3.5" />
@@ -648,7 +999,7 @@ export function GeoTreeSelector({
         {activeBlock && (
           <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-primary">
             <MapPin className="h-3.5 w-3.5" />
-            Radio {activeBlock.radius_m}m · {activeBlock.center_lat.toFixed(4)},{' '}
+            Cuadro 100m × 100m · {activeBlock.center_lat.toFixed(4)},{' '}
             {activeBlock.center_lng.toFixed(4)}
           </span>
         )}
@@ -657,7 +1008,7 @@ export function GeoTreeSelector({
       {/* Mapa interactivo opcional */}
       {showMap && activeSector && (
         <div className="space-y-2">
-          <div className="h-64 w-full overflow-hidden rounded-xl border-2 border-border bg-muted">
+          <div className="h-80 min-h-[300px] w-full overflow-hidden rounded-xl border-2 border-border bg-muted">
             <MapContainer
               center={[
                 activeBlock?.center_lat ?? activeSector.center_lat,
@@ -671,26 +1022,128 @@ export function GeoTreeSelector({
                 attribution="&copy; OpenStreetMap"
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
               />
+              {/* Otras zonas (violeta) y sectores (celeste) en modo fantasma para evitar solapamientos (img3) */}
+              {zones
+                .filter((z) => z.id !== activeZone?.id && z.bounds)
+                .map((z) => (
+                  <Rectangle
+                    key={`main-ghost-zone-${z.id}`}
+                    bounds={[
+                      [z.bounds!.south, z.bounds!.west],
+                      [z.bounds!.north, z.bounds!.east],
+                    ]}
+                    pathOptions={{
+                      color: '#7C3AED',
+                      weight: 1.5,
+                      dashArray: '8 5',
+                      fillColor: '#7C3AED',
+                      fillOpacity: 0.05,
+                    }}
+                  >
+                    <Tooltip direction="top">Otra zona: {z.short_name}</Tooltip>
+                  </Rectangle>
+                ))}
+              {sectors
+                .filter((s) => s.id !== activeSector.id && s.bounds)
+                .map((s) => (
+                  <Rectangle
+                    key={`main-ghost-sec-${s.id}`}
+                    bounds={[
+                      [s.bounds!.south, s.bounds!.west],
+                      [s.bounds!.north, s.bounds!.east],
+                    ]}
+                    pathOptions={{
+                      color: '#0284C7',
+                      weight: 1.5,
+                      dashArray: '4 4',
+                      fillColor: '#0284C7',
+                      fillOpacity: 0.06,
+                    }}
+                  >
+                    <Tooltip direction="top">Otro sector: {s.name}</Tooltip>
+                  </Rectangle>
+                ))}
+              {blocks
+                .filter((b) => b.sector_id !== activeSector.id && b.zone_id === activeZone?.id)
+                .map((b) => {
+                  const sq = b.bounds ?? buildSquare100x100Bounds(b.center_lat, b.center_lng);
+                  return (
+                    <Rectangle
+                      key={`main-ghost-blk-${b.id}`}
+                      bounds={[
+                        [sq.south, sq.west],
+                        [sq.north, sq.east],
+                      ]}
+                      pathOptions={{
+                        color: '#94A3B8',
+                        weight: 1,
+                        dashArray: '3 4',
+                        fillColor: '#64748B',
+                        fillOpacity: 0.04,
+                      }}
+                    >
+                      <Tooltip direction="top">
+                        Cuadra de otro sector: {b.code} · {b.label}
+                      </Tooltip>
+                    </Rectangle>
+                  );
+                })}
+              {/* Área del sector activo (img2) */}
+              {activeSector.bounds && (
+                <Rectangle
+                  bounds={[
+                    [activeSector.bounds.south, activeSector.bounds.west],
+                    [activeSector.bounds.north, activeSector.bounds.east],
+                  ]}
+                  pathOptions={{
+                    color: '#10B981',
+                    weight: 2.5,
+                    fillColor: '#10B981',
+                    fillOpacity: 0.08,
+                  }}
+                >
+                  <Tooltip direction="top">Área del sector: {activeSector.name}</Tooltip>
+                </Rectangle>
+              )}
               {sectorBlocks.map((blk) => {
                 const isSelected = blk.id === selectedBlockId;
+                const sq = blk.bounds ?? buildSquare100x100Bounds(blk.center_lat, blk.center_lng);
                 return (
-                  <Circle
+                  <Rectangle
                     key={blk.id}
-                    center={[blk.center_lat, blk.center_lng]}
-                    radius={blk.radius_m}
+                    bounds={[
+                      [sq.south, sq.west],
+                      [sq.north, sq.east],
+                    ]}
                     pathOptions={{
                       color: isSelected ? 'var(--accent-flash)' : 'var(--primary)',
                       weight: isSelected ? 3 : 1.5,
-                      fillOpacity: isSelected ? 0.2 : 0.07,
+                      fillOpacity: isSelected ? 0.22 : 0.08,
                     }}
                     eventHandlers={{
                       click: () => onSelectBlock(blk.id),
                     }}
                   >
                     <Tooltip direction="top">{blk.code} · {blk.label}</Tooltip>
-                  </Circle>
+                  </Rectangle>
                 );
               })}
+
+              {mapLocalPlaces.map((place) => (
+                <CircleMarker
+                  key={`main-local-${place.id}`}
+                  center={[place.latitude, place.longitude]}
+                  radius={5}
+                  pathOptions={{
+                    color: '#121417',
+                    weight: 1.5,
+                    fillColor: '#FF5C33',
+                    fillOpacity: 0.9,
+                  }}
+                >
+                  <Tooltip direction="top">{place.name}</Tooltip>
+                </CircleMarker>
+              ))}
 
               {relevantAnchors.map((anc) => (
                 <CircleMarker
@@ -739,18 +1192,12 @@ export function GeoTreeSelector({
             </div>
             <div>
               <label className="mb-1 block text-xs font-bold text-foreground uppercase">
-                Radio (metros)
+                Dimensión de Cuadra
               </label>
-              <input
-                type="number"
-                {...register('radius_m', { valueAsNumber: true })}
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 font-mono text-xs text-foreground"
-              />
-              {errors.radius_m && (
-                <p className="mt-1 text-xs font-semibold text-accent-flash">
-                  {errors.radius_m.message}
-                </p>
-              )}
+              <input type="hidden" {...register('radius_m', { valueAsNumber: true })} value={100} />
+              <div className="flex h-10 w-full items-center rounded-xl border-2 border-border bg-muted px-3 font-mono text-xs font-bold text-foreground">
+                Cuadrado 100m × 100m
+              </div>
             </div>
           </div>
 
@@ -795,21 +1242,84 @@ export function GeoTreeSelector({
             </div>
           </div>
 
-          {/* Punto de referencia escrito + pin en el mapa (se guarda como referencia de la cuadra) */}
+          {/* Punto de referencia escrito + pin en el mapa (soporta múltiples referencias por cuadra con +) */}
           <div className="space-y-2.5 rounded-xl border border-border-subtle bg-background-elevated p-3">
-            <div className="flex items-center gap-1.5 text-xs font-black text-foreground uppercase">
-              <MapPinned className="h-4 w-4 text-success" />
-              Punto de referencia de la cuadra
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-black text-foreground uppercase">
+                <input
+                  type="checkbox"
+                  checked={blockRefEnabled}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setBlockRefEnabled(checked);
+                    if (checked) {
+                      setBlockPickMode('pin');
+                    }
+                  }}
+                  className="h-4 w-4 accent-primary"
+                />
+                <MapPinned className="h-4 w-4 text-success" />
+                Agregar referencia(s) de la cuadra
+              </label>
+              {blockPendingRefs.length > 0 && (
+                <Badge variant="verified">{blockPendingRefs.length} por guardar</Badge>
+              )}
             </div>
 
-            <input
-              type="text"
-              value={blockRefName}
-              onChange={(e) => setBlockRefName(e.target.value)}
-              aria-label="Punto de referencia escrito"
-              placeholder="Ej: Frente a la Panadería Plaza Sucre / Esquina del Banesco"
-              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
-            />
+            {blockRefEnabled && (
+              <>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={blockRefName}
+                    onChange={(e) => setBlockRefName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddBlockPendingRef();
+                      }
+                    }}
+                    aria-label="Punto de referencia escrito"
+                    placeholder="Ej: Frente a la Panadería Plaza Sucre / Haz clic en un pin del mapa"
+                    className="h-10 min-w-0 flex-1 rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddBlockPendingRef}
+                    disabled={!blockRefName.trim()}
+                    title="Agregar otra referencia a esta cuadra"
+                    aria-label="Agregar referencia a la lista"
+                    className="urban-btn inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-primary text-primary-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </button>
+                </div>
+
+                {blockPendingRefs.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {blockPendingRefs.map((item) => (
+                      <span
+                        key={item.id}
+                        className="inline-flex items-center gap-1 rounded-lg border border-primary/40 bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-foreground"
+                      >
+                        <MapPin className="h-3 w-3 text-primary" />
+                        {item.name}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setBlockPendingRefs((prev) => prev.filter((p) => p.id !== item.id))
+                          }
+                          aria-label={`Quitar referencia pendiente ${item.name}`}
+                          className="cursor-pointer text-muted-foreground hover:text-accent-flash"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
 
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -821,7 +1331,7 @@ export function GeoTreeSelector({
                     : 'border-border-subtle bg-card text-foreground hover:bg-muted'
                 }`}
               >
-                Mover centro del círculo
+                Mover centro de la cuadra
               </button>
               <button
                 type="button"
@@ -847,10 +1357,30 @@ export function GeoTreeSelector({
                   Number.isFinite(modalCenterLat) ? modalCenterLat : activeSector.center_lat,
                   Number.isFinite(modalCenterLng) ? modalCenterLng : activeSector.center_lng,
                 ]}
+                sectorBounds={activeSector.bounds}
+                ghostZones={zones.filter((z) => z.id !== activeZone?.id)}
+                ghostSectors={sectors.filter((s) => s.id !== activeSector.id)}
+                ghostBlocks={sectorBlocks.filter((b) => b.id !== editingBlockId)}
                 circle={{ lat: modalCenterLat, lng: modalCenterLng, radius: modalRadiusM }}
                 pin={blockRefPin}
+                existingAnchors={relevantAnchors}
+                pendingLandmarks={blockPendingRefs}
+                localPlaces={mapLocalPlaces}
+                onSelectLocalPlace={(place) => {
+                  setBlockRefEnabled(true);
+                  setBlockPickMode('pin');
+                  setBlockRefName(place.name);
+                  setBlockRefPin([place.latitude, place.longitude]);
+                }}
+                onSelectAnchor={(anc) => {
+                  setBlockRefEnabled(true);
+                  setBlockPickMode('pin');
+                  setBlockRefName(anc.name);
+                  setBlockRefPin([anc.latitude, anc.longitude]);
+                }}
                 onMapClick={(lat, lng) => {
                   if (blockPickMode === 'pin') {
+                    setBlockRefEnabled(true);
                     setBlockRefPin([lat, lng]);
                   } else {
                     setValue('center_lat', lat);
@@ -861,7 +1391,7 @@ export function GeoTreeSelector({
             )}
 
             <p className="text-[11px] text-muted-foreground">
-              Si no marcas el pin, la referencia se guarda en el centro de la cuadra.
+              Haz clic en un punto amarillo en Leaflet para autocompletar su nombre, o marca tu propio pin y pulsa <strong>+</strong> para añadir varias referencias.
             </p>
 
             <SavedLandmarksList
@@ -895,29 +1425,144 @@ export function GeoTreeSelector({
       >
         <div className="space-y-3.5">
           <div>
-            <label className="mb-1 block text-xs font-bold text-foreground uppercase">
-              Punto de referencia escrito
-            </label>
-            <input
-              type="text"
-              value={sectorRefName}
-              onChange={(e) => setSectorRefName(e.target.value)}
-              aria-label="Referencia escrita del sector"
-              placeholder="Ej: Plaza principal del sector / Frente al Metro"
-              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
-            />
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label className="block text-xs font-bold text-foreground uppercase">
+                Punto(s) de referencia escritos
+              </label>
+              {sectorPendingRefs.length > 0 && (
+                <Badge variant="verified">{sectorPendingRefs.length} por guardar</Badge>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={sectorRefName}
+                onChange={(e) => setSectorRefName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddSectorPendingRef();
+                  }
+                }}
+                aria-label="Referencia escrita del sector"
+                placeholder="Ej: Plaza principal del sector / Clic en pin del mapa"
+                className="h-10 min-w-0 flex-1 rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={handleAddSectorPendingRef}
+                disabled={!sectorRefName.trim()}
+                title="Agregar otra referencia al sector"
+                aria-label="Agregar referencia de sector a la lista"
+                className="urban-btn inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-primary text-primary-foreground disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
+            {sectorPendingRefs.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {sectorPendingRefs.map((item) => (
+                  <span
+                    key={item.id}
+                    className="inline-flex items-center gap-1 rounded-lg border border-primary/40 bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-foreground"
+                  >
+                    <MapPin className="h-3 w-3 text-primary" />
+                    {item.name}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSectorPendingRefs((prev) => prev.filter((p) => p.id !== item.id))
+                      }
+                      aria-label={`Quitar referencia pendiente ${item.name}`}
+                      className="cursor-pointer text-muted-foreground hover:text-accent-flash"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
+
+          {/* Barra de reubicación directa encima del mapa al seleccionar una referencia */}
+          {sectorActiveAnchor && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning/60 bg-warning/10 px-3 py-2 text-xs">
+              <div className="min-w-0">
+                <span className="font-extrabold text-foreground">
+                  {sectorRelocateMode
+                    ? `Haz clic en el mapa para mover "${sectorActiveAnchor.name}" al sitio destino`
+                    : `Referencia seleccionada: ${sectorActiveAnchor.name}`}
+                </span>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant={sectorRelocateMode ? 'flash' : 'asphalt'}
+                  size="sm"
+                  disabled={upsertAnchor.isPending}
+                  onClick={() => setSectorRelocateMode((prev) => !prev)}
+                >
+                  <ArrowRightLeft className="h-3.5 w-3.5" />
+                  {sectorRelocateMode ? 'Cancelar reubicación' : 'Reubicar'}
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSectorActiveAnchor(null);
+                    setSectorRelocateMode(false);
+                  }}
+                  aria-label="Deseleccionar referencia"
+                  className="cursor-pointer rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
 
           {activeSector && (
             <ReferenceMap
               center={[activeSector.center_lat, activeSector.center_lng]}
+              sectorBounds={activeSector.bounds}
+              ghostZones={zones.filter((z) => z.id !== activeZone?.id)}
+              ghostSectors={sectors.filter((s) => s.id !== activeSector.id)}
+              ghostBlocks={sectorBlocks}
               pin={sectorRefPin}
-              onMapClick={(lat, lng) => setSectorRefPin([lat, lng])}
+              existingAnchors={relevantAnchors}
+              pendingLandmarks={sectorPendingRefs}
+              localPlaces={mapLocalPlaces}
+              onSelectLocalPlace={(place) => {
+                if (sectorRelocateMode && sectorActiveAnchor) {
+                  void handleRelocateSectorAnchorOnMap(place.latitude, place.longitude);
+                  return;
+                }
+                setSectorRefName(place.name);
+                setSectorRefPin([place.latitude, place.longitude]);
+              }}
+              onSelectAnchor={(anc) => {
+                if (sectorRelocateMode && sectorActiveAnchor && anc.id !== sectorActiveAnchor.id) {
+                  void handleRelocateSectorAnchorOnMap(anc.latitude, anc.longitude);
+                  return;
+                }
+                setSectorActiveAnchor(anc);
+                setSectorRelocateMode(false);
+                setSectorRefName(anc.name);
+                setSectorRefPin([anc.latitude, anc.longitude]);
+              }}
+              onMapClick={(lat, lng) => {
+                if (sectorRelocateMode && sectorActiveAnchor) {
+                  void handleRelocateSectorAnchorOnMap(lat, lng);
+                  return;
+                }
+                setSectorRefPin([lat, lng]);
+              }}
             />
           )}
 
           <p className="text-[11px] text-muted-foreground">
-            Haz clic en el mapa para marcar el pin. Si no lo marcas, se guarda en el centro del sector.
+            {sectorRelocateMode
+              ? 'Modo reubicación activo: haz clic en cualquier punto o local del mapa para mover la referencia seleccionada.'
+              : 'Haz clic en un pin amarillo para seleccionarlo (y poder reubicarlo) o en el mapa/local y pulsa + para añadir varias referencias.'}
             {sectorRefPin && (
               <span className="ml-1 font-mono font-bold text-success">
                 Pin: {sectorRefPin[0].toFixed(5)}, {sectorRefPin[1].toFixed(5)}
@@ -938,10 +1583,206 @@ export function GeoTreeSelector({
               type="button"
               variant="primary"
               size="sm"
-              disabled={!sectorRefName.trim() || upsertAnchor.isPending}
+              disabled={(!sectorRefName.trim() && sectorPendingRefs.length === 0) || upsertAnchor.isPending}
               onClick={() => void handleSaveSectorReference()}
             >
-              Guardar referencia
+              {sectorPendingRefs.length > 0 ? 'Guardar referencias' : 'Guardar referencia'}
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+
+      {/* Modal Previsualización: Dividir sector en cuadras 100m × 100m y descartar las que no van */}
+      <Dialog
+        open={splitDialogOpen}
+        onClose={() => setSplitDialogOpen(false)}
+        title={`Dividir ${activeSector?.name ?? 'sector'} en cuadras (100m × 100m)`}
+        subtitle="Haz clic sobre cualquier cuadra naranja nueva en el mapa para quitarla antes de guardar."
+      >
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-background-elevated px-3 py-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="primary">{includedSplitBlocks.length} nuevas por crear</Badge>
+              {excludedSplitCodes.length > 0 && (
+                <Badge variant="warning">{excludedSplitCodes.length} quitadas</Badge>
+              )}
+              <span className="text-[11px] text-muted-foreground">
+                ({sectorBlocks.length} ya existentes)
+              </span>
+            </div>
+            {excludedSplitCodes.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setExcludedSplitCodes([])}
+                className="cursor-pointer text-[11px] font-extrabold text-primary hover:underline"
+              >
+                Restaurar todas
+              </button>
+            )}
+          </div>
+
+          {activeSector && typeof window !== 'undefined' && import.meta.env.MODE !== 'test' && (
+            <div className="h-72 w-full overflow-hidden rounded-xl border-2 border-border">
+              <MapContainer
+                center={[activeSector.center_lat, activeSector.center_lng]}
+                zoom={16}
+                scrollWheelZoom
+                className="h-full w-full"
+              >
+                <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                {zones
+                  .filter((z) => z.id !== activeZone?.id && z.bounds)
+                  .map((z) => (
+                    <Rectangle
+                      key={`split-ghost-zone-${z.id}`}
+                      bounds={[
+                        [z.bounds!.south, z.bounds!.west],
+                        [z.bounds!.north, z.bounds!.east],
+                      ]}
+                      pathOptions={{
+                        color: '#7C3AED',
+                        weight: 1.5,
+                        dashArray: '8 5',
+                        fillColor: '#7C3AED',
+                        fillOpacity: 0.05,
+                      }}
+                    >
+                      <Tooltip direction="top">Otra zona: {z.short_name}</Tooltip>
+                    </Rectangle>
+                  ))}
+                {sectors
+                  .filter((s) => s.id !== activeSector.id && s.bounds)
+                  .map((s) => (
+                    <Rectangle
+                      key={`split-ghost-sec-${s.id}`}
+                      bounds={[
+                        [s.bounds!.south, s.bounds!.west],
+                        [s.bounds!.north, s.bounds!.east],
+                      ]}
+                      pathOptions={{
+                        color: '#0284C7',
+                        weight: 1.5,
+                        dashArray: '4 4',
+                        fillColor: '#0284C7',
+                        fillOpacity: 0.06,
+                      }}
+                    >
+                      <Tooltip direction="top">Otro sector: {s.name}</Tooltip>
+                    </Rectangle>
+                  ))}
+                {activeSector.bounds && (
+                  <Rectangle
+                    bounds={[
+                      [activeSector.bounds.south, activeSector.bounds.west],
+                      [activeSector.bounds.north, activeSector.bounds.east],
+                    ]}
+                    pathOptions={{
+                      color: '#10B981',
+                      weight: 2,
+                      fillColor: '#10B981',
+                      fillOpacity: 0.05,
+                    }}
+                  />
+                )}
+                {sectorBlocks.map((blk) => {
+                  const sq = blk.bounds ?? buildSquare100x100Bounds(blk.center_lat, blk.center_lng);
+                  return (
+                    <Rectangle
+                      key={`split-existing-${blk.id}`}
+                      bounds={[
+                        [sq.south, sq.west],
+                        [sq.north, sq.east],
+                      ]}
+                      pathOptions={{
+                        color: '#64748B',
+                        weight: 1,
+                        dashArray: '3 4',
+                        fillColor: '#64748B',
+                        fillOpacity: 0.1,
+                      }}
+                    >
+                      <Tooltip direction="top">{blk.code} · Ya existente</Tooltip>
+                    </Rectangle>
+                  );
+                })}
+                {proposedSplitBlocks.map((blk) => {
+                  const isExcluded = excludedSplitCodes.includes(blk.code);
+                  const sq = blk.bounds ?? buildSquare100x100Bounds(blk.center_lat, blk.center_lng);
+                  return (
+                    <Rectangle
+                      key={`split-new-${blk.code}`}
+                      bounds={[
+                        [sq.south, sq.west],
+                        [sq.north, sq.east],
+                      ]}
+                      pathOptions={
+                        isExcluded
+                          ? {
+                              color: '#EF4444',
+                              weight: 1,
+                              dashArray: '2 4',
+                              fillColor: '#EF4444',
+                              fillOpacity: 0.04,
+                            }
+                          : {
+                              color: '#FF5C33',
+                              weight: 2,
+                              fillColor: '#FF5C33',
+                              fillOpacity: 0.28,
+                            }
+                      }
+                      eventHandlers={{
+                        click: () => {
+                          setExcludedSplitCodes((prev) =>
+                            prev.includes(blk.code)
+                              ? prev.filter((c) => c !== blk.code)
+                              : [...prev, blk.code],
+                          );
+                        },
+                      }}
+                    >
+                      <Tooltip direction="top">
+                        {isExcluded
+                          ? `${blk.code} quitada (clic para restaurar)`
+                          : `${blk.code} · ${blk.label} (clic para quitar)`}
+                      </Tooltip>
+                    </Rectangle>
+                  );
+                })}
+              </MapContainer>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-muted-foreground">
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-sm bg-[#FF5C33]" /> Nuevas (clic para quitar)
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-sm bg-[#64748B]" /> Existentes
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-sm bg-[#0284C7]" /> Sectores fantasma
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-sm bg-[#7C3AED]" /> Zonas fantasma
+            </span>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="ghost" size="sm" onClick={() => setSplitDialogOpen(false)}>
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              disabled={includedSplitBlocks.length === 0 || generateBlocks.isPending}
+              onClick={() => void handleConfirmSplitBlocks()}
+            >
+              <Grid className="h-3.5 w-3.5" />
+              {generateBlocks.isPending
+                ? 'Creando...'
+                : `Crear ${includedSplitBlocks.length} cuadras`}
             </Button>
           </div>
         </div>

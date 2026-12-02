@@ -27,7 +27,12 @@ import {
   type QuickFieldBusinessFormValues,
 } from '@/domain/schemas';
 import { addHoursCaracasIso } from '@/domain/time-caracas';
-import type { Business, BusinessPlan, PaymentMethod } from '@/domain/types';
+import type {
+  Business,
+  BusinessPlan,
+  PaymentMethod,
+  ResolvedGoogleBusinessData,
+} from '@/domain/types';
 import {
   getRepository,
   useCreateBusinessMutation,
@@ -36,11 +41,42 @@ import {
   useZones,
 } from '@/data/queries';
 import { useAppStore } from '@/store/useAppStore';
+import {
+  buildBreadcrumbsSchema,
+  buildOrganizationSchema,
+  CANONICAL_ROOT_DOMAIN,
+  DEFAULT_OG_IMAGE,
+} from '@/domain/seo';
+import { SeoHead } from '@/components/seo/SeoHead';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { GoogleBusinessImportBox } from '@/components/ui/GoogleBusinessImportBox';
 import { ImageUploadField } from '@/components/ui/ImageUploadField';
 import { TurnstileWidget } from '@/components/ui/TurnstileWidget';
 import { ZoneMapPicker } from '@/components/ui/ZoneMapPicker';
+
+const PUBLISH_SEO = {
+  title: 'Publica tu Comercio o Servicio en Venezuela | esmasbarato.com',
+  description:
+    'Registra tu comercio, taller o emprendimiento en esmasbarato.com (enCaracas, enCatia y los 24 estados). Activación inmediata, ofertas flash y contacto directo por WhatsApp.',
+  canonicalUrl: `${CANONICAL_ROOT_DOMAIN}/publicar`,
+  h1: 'Publica tu comercio en esmasbarato.com',
+  answerSummary:
+    'Registra tu negocio en el directorio hiperlocal de Venezuela con activación inmediata y contacto directo por WhatsApp.',
+  keywords: ['publicar comercio venezuela', 'anunciar tienda catia', 'esmasbarato publicar'],
+  isoRegion: 'VE',
+  placename: 'Venezuela',
+  latitude: 10.4806,
+  longitude: -66.9036,
+  ogImage: DEFAULT_OG_IMAGE,
+  jsonLdGraph: [
+    buildOrganizationSchema(),
+    buildBreadcrumbsSchema([
+      { name: 'Inicio', url: `${CANONICAL_ROOT_DOMAIN}/` },
+      { name: 'Publicar Comercio', url: `${CANONICAL_ROOT_DOMAIN}/publicar` },
+    ]),
+  ],
+};
 
 export function PublishBusinessPage() {
   const navigate = useNavigate();
@@ -131,6 +167,45 @@ export function PublishBusinessPage() {
     }
   };
 
+  const handleGoogleImport = (data: ResolvedGoogleBusinessData) => {
+    if (data.name && data.name !== 'Comercio desde Google') {
+      setValue('name', data.name, { shouldValidate: true });
+    }
+    if (data.suggested_category) {
+      setValue('category', data.suggested_category, { shouldValidate: true });
+    }
+    const refText = data.landmark_reference || data.address_short;
+    if (refText) {
+      setValue('landmark_reference', refText.slice(0, 120), { shouldValidate: true });
+    }
+    if (data.resolved_url) {
+      setValue('maps_url', data.resolved_url, { shouldValidate: true });
+    }
+    if (data.whatsapp_phone) {
+      setValue('whatsapp_phone', data.whatsapp_phone, { shouldValidate: true });
+    }
+    if (
+      typeof data.latitude === 'number' &&
+      typeof data.longitude === 'number' &&
+      Number.isFinite(data.latitude) &&
+      Number.isFinite(data.longitude)
+    ) {
+      setValue('latitude', data.latitude, { shouldValidate: true });
+      setValue('longitude', data.longitude, { shouldValidate: true });
+      const matchingZone = allZones.find(
+        (z) =>
+          z.bounds &&
+          data.latitude! >= z.bounds.south &&
+          data.latitude! <= z.bounds.north &&
+          data.longitude! >= z.bounds.west &&
+          data.longitude! <= z.bounds.east,
+      );
+      if (matchingZone) {
+        setSelectedZoneId(matchingZone.id);
+      }
+    }
+  };
+
   const handleSelectPlanDirect = (planKey: BusinessPlan) => {
     setValue('plan', planKey);
     setValue('billing_cycle', billingCycle);
@@ -212,6 +287,7 @@ export function PublishBusinessPage() {
 
   return (
     <div className="w-full max-w-full min-w-0 space-y-8">
+      <SeoHead seo={PUBLISH_SEO} />
       {/* Banner Principal */}
       <div className="urban-card rounded-2xl bg-asphalt p-6 text-asphalt-foreground sm:p-8">
         <Badge variant="primary" className="mb-3">
@@ -319,12 +395,25 @@ export function PublishBusinessPage() {
 
                 <div className="mt-1 flex items-baseline gap-2">
                   <p className="font-display text-3xl font-black text-primary">{displayPrice}</p>
-                  {planKey !== 'free' && billingCycle === 'annual' && (
-                    <span className="text-[11px] font-bold text-muted-foreground line-through">
-                      ${plan.monthlyPriceUsd * 12}/año
+                  {billingCycle === 'monthly' && plan.strikePriceLabel && (
+                    <span className="text-xs font-bold text-muted-foreground line-through">
+                      {plan.strikePriceLabel}
+                    </span>
+                  )}
+                  {billingCycle === 'annual' && plan.annualStrikeLabel && (
+                    <span className="text-xs font-bold text-muted-foreground line-through">
+                      {plan.annualStrikeLabel}
                     </span>
                   )}
                 </div>
+                {billingCycle === 'monthly' && plan.promoNote && (
+                  <p className="mt-1 text-[11px] font-extrabold text-primary">{plan.promoNote}</p>
+                )}
+                {billingCycle === 'annual' && plan.annualPromoNote && (
+                  <p className="mt-1 text-[11px] font-extrabold text-success">
+                    {plan.annualPromoNote}
+                  </p>
+                )}
 
                 <ul className="mt-4 flex-1 space-y-2 text-xs text-muted-foreground">
                   {plan.features.map((feat) => (
@@ -436,6 +525,8 @@ export function PublishBusinessPage() {
                 </p>
               </div>
             )}
+
+            <GoogleBusinessImportBox onImported={handleGoogleImport} />
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>

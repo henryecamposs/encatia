@@ -32,7 +32,19 @@ let activeRepo: EnCatiaRepository | null = null;
 export function getRepository(): EnCatiaRepository {
   if (!activeRepo) {
     const supa = getSupabaseClient();
-    activeRepo = supa ? new SupabaseRepository(supa) : new DemoLocalRepository();
+    if (supa) {
+      // En modo producción conectado a api.esmasbarato.com, purgar cualquier caché de semilla demo previa en localStorage
+      if (typeof window !== 'undefined' && window.localStorage) {
+        try {
+          window.localStorage.removeItem('encatia_demo_db_v1');
+        } catch {
+          // ignore
+        }
+      }
+      activeRepo = new SupabaseRepository(supa);
+    } else {
+      activeRepo = new DemoLocalRepository();
+    }
   }
   return activeRepo;
 }
@@ -166,8 +178,15 @@ export function useDeleteGeoBlockMutation() {
 export function useGenerateSectorBlocksMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ sectorId, stepMeters }: { sectorId: string; stepMeters?: number }) =>
-      getRepository().generateSectorBlocks(sectorId, stepMeters),
+    mutationFn: ({
+      sectorId,
+      stepMeters = 100,
+      excludeCodes = [],
+    }: {
+      sectorId: string;
+      stepMeters?: number;
+      excludeCodes?: string[];
+    }) => getRepository().generateSectorBlocks(sectorId, stepMeters, excludeCodes),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['geo-blocks'] });
     },
@@ -295,6 +314,18 @@ export function useUpdateRawBusinessStatusMutation() {
       getRepository().updateRawBusinessStatus(rawId, status),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['raw-businesses'] });
+    },
+  });
+}
+
+export function useClearRawProspectsMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { zoneId?: string; sectorId?: string }) =>
+      getRepository().clearRawProspects(params),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['raw-businesses'] });
+      void qc.invalidateQueries({ queryKey: ['scan-jobs'] });
     },
   });
 }

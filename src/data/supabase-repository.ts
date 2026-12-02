@@ -186,12 +186,23 @@ export class SupabaseRepository implements EnCatiaRepository {
     if (error) throw new Error(error.message);
   }
 
-  async generateSectorBlocks(sectorId: string, stepMeters = 100): Promise<GeoBlock[]> {
+  async generateSectorBlocks(
+    sectorId: string,
+    stepMeters = 100,
+    excludeCodes: string[] = [],
+  ): Promise<GeoBlock[]> {
     const sectors = await this.listGeoSectors();
     const sector = sectors.find((s) => s.id === sectorId);
     if (!sector) throw new Error('Sector no encontrado.');
 
-    const generated = generateSectorGridBlocks(sector, stepMeters);
+    const excluded = new Set(excludeCodes);
+    const anchors = await this.listGeoAnchors(sector.zone_id);
+    const generated = generateSectorGridBlocks(sector, stepMeters, anchors).filter(
+      (g) => !excluded.has(g.code),
+    );
+    if (generated.length === 0) {
+      return this.listGeoBlocks(sectorId);
+    }
     const rows = generated.map((g) => ({
       sector_id: g.sector_id,
       zone_id: g.zone_id,
@@ -492,6 +503,21 @@ export class SupabaseRepository implements EnCatiaRepository {
       .single();
     if (error) throw new Error(error.message);
     return data as RawBusiness;
+  }
+
+  async clearRawProspects(params: {
+    zoneId?: string;
+    sectorId?: string;
+  }): Promise<{ deleted_raw: number; deleted_jobs: number }> {
+    const { data, error } = await this.client.rpc('clear_raw_prospects_rpc', {
+      p_zone_id: params.zoneId ?? null,
+      p_sector_id: params.sectorId ?? null,
+    });
+    if (error) throw new Error(error.message);
+    return (data as { deleted_raw: number; deleted_jobs: number }) ?? {
+      deleted_raw: 0,
+      deleted_jobs: 0,
+    };
   }
 
   async listBusinesses(includeAll = false, zoneId?: string): Promise<Business[]> {

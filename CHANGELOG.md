@@ -2,6 +2,14 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.4] - 2026-12-02 (`America/Caracas`, `UTC-4`)
+
+### Changed
+- **Bloques de Búsqueda Cuadrados 100m × 100m Sin Solapamiento y Auto-Nombrado (`specs/07-bloques-cuadrados-100x100.spec.md`):**
+  - Reemplazo de círculos solapados (`<Circle>`) por cuadrados exactos de **100m × 100m** (`<Rectangle>` en Leaflet, `±50m` desde el centro) en [`src/domain/geo-scanner.ts`](src/domain/geo-scanner.ts), [`services/geo-scanner/orchestrator/src/grid/block-generator.ts`](services/geo-scanner/orchestrator/src/grid/block-generator.ts) y [`src/features/admin/GeoTreeSelector.tsx`](src/features/admin/GeoTreeSelector.tsx).
+  - Auto-nombrado de bloques nuevos y existentes a partir de cualquier punto de referencia (`geo_anchors`) ubicado dentro del cuadrado `100m × 100m`.
+  - Migración SQL [`supabase/migrations/20261202124500_square_blocks_100x100_and_auto_names.sql`](supabase/migrations/20261202124500_square_blocks_100x100_and_auto_names.sql) ejecutada directamente sobre PostgreSQL Linveo (`336` bloques estandarizados a `100m × 100m` y `12` bloques genéricos auto-nombrados).
+
 ## [0.9.3] - 2026-12-02 (`America/Caracas`, `UTC-4`)
 
 ### Added

@@ -16,15 +16,15 @@ export interface GeneratedBlockNode {
 }
 
 /**
- * Divide el polígono/bounding-box de un sector en nodos de cuadrícula cada ~200m (150m-250m)
- * para evitar el tope de ~60-120 resultados de Google Maps / Google Places.
+ * Divide el polígono/bounding-box de un sector en cuadrados exactos de 100m × 100m sin solapamiento.
  */
 export function generateGridBlocksFromBounds(
   sectorSlug: string,
   bounds: BoundsBox,
-  stepMeters = 200,
+  stepMeters = 100,
 ): GeneratedBlockNode[] {
-  const safeStep = Math.max(120, Math.min(400, stepMeters));
+  const safeStep = 100;
+  void stepMeters;
   const midLatRad = (((bounds.north + bounds.south) / 2) * Math.PI) / 180;
   const latStep = safeStep / 110_574;
   const lngStep = safeStep / (111_320 * Math.max(0.25, Math.cos(midLatRad)));

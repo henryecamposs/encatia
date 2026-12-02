@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
@@ -6,6 +6,7 @@ import {
   Marker,
   Rectangle,
   TileLayer,
+  Tooltip,
   useMap,
   useMapEvents,
 } from 'react-leaflet';
@@ -164,6 +165,14 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
   const [searchResults, setSearchResults] = useState<NominatimPlaceResult[]>([]);
   const [isSearchingPlace, setIsSearchingPlace] = useState<boolean>(false);
 
+  const configuratorRef = useRef<HTMLDivElement>(null);
+
+  const scrollToConfigurator = () => {
+    requestAnimationFrame(() => {
+      configuratorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
+
   const nwIcon = useMemo(() => createCornerHandleIcon('NO'), []);
   const seIcon = useMemo(() => createCornerHandleIcon('SE'), []);
 
@@ -309,7 +318,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
           </div>
         </div>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-4 grid max-h-[400px] gap-3 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
           {visibleZones.map((z) => (
             <div
               key={z.id}
@@ -357,6 +366,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
                   setEditingZone(structuredClone(z));
                   setZoneSearchQuery(`${z.short_name}, ${z.city}`);
                   setShowFenceMap(true);
+                  scrollToConfigurator();
                 }}
               >
                 Configurar zona, cerco y pagos
@@ -367,7 +377,11 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
       </div>
 
       {editingZone && (
-        <div className="urban-card space-y-5 rounded-2xl border-primary p-5">
+        <div
+          ref={configuratorRef}
+          id="zone-configurator-anchor"
+          className="urban-card space-y-5 scroll-mt-4 rounded-2xl border-primary p-5"
+        >
           <div className="flex items-center justify-between border-b border-border-subtle pb-3">
             <h3 className="font-display text-2xl font-black text-primary uppercase">
               Configurando {editingZone.name}
@@ -554,7 +568,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
             {/* Mapa Leaflet interactivo para trazar / arrastrar el cerco */}
             {showFenceMap && typeof window !== 'undefined' && import.meta.env.MODE !== 'test' && (
               <div className="space-y-1.5">
-                <div className="h-72 w-full overflow-hidden rounded-xl border-2 border-border bg-muted">
+                <div className="h-80 min-h-[300px] w-full overflow-hidden rounded-xl border-2 border-border bg-muted">
                   <MapContainer
                     center={[editingZone.center_lat, editingZone.center_lng]}
                     zoom={14}
@@ -566,6 +580,29 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
                       url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                     />
                     <MapBoundsRecenter bounds={editingZone.bounds} />
+                    {/* Zonas fantasma vecinas para configurar límites sin solapamiento */}
+                    {zones
+                      .filter((z) => z.id !== editingZone.id && z.bounds)
+                      .map((z) => (
+                        <Rectangle
+                          key={`fence-ghost-zone-${z.id}`}
+                          bounds={[
+                            [z.bounds.south, z.bounds.west],
+                            [z.bounds.north, z.bounds.east],
+                          ]}
+                          pathOptions={{
+                            color: '#7C3AED',
+                            weight: 1.5,
+                            dashArray: '8 5',
+                            fillColor: '#7C3AED',
+                            fillOpacity: 0.05,
+                          }}
+                        >
+                          <Tooltip direction="top">
+                            Zona existente: {z.short_name} ({z.domain})
+                          </Tooltip>
+                        </Rectangle>
+                      ))}
                     <TwoClickFenceDrawer
                       enabled={twoClickMode}
                       onCompleteFence={(b) => {

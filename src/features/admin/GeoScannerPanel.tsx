@@ -15,7 +15,9 @@ import {
   Phone,
   QrCode,
   RefreshCw,
+  SlidersHorizontal,
   Sparkles,
+  Trash2,
   XCircle,
 } from 'lucide-react';
 import {
@@ -42,6 +44,8 @@ import type {
   ScanJobRecord,
 } from '@/domain/types';
 import {
+  useBusinesses,
+  useClearRawProspectsMutation,
   useGeoAnchors,
   useGeoBlocks,
   useGeoSectors,
@@ -88,6 +92,13 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
   const [statusFilter, setStatusFilter] = useState<RawBusinessStatus | 'all'>('all');
   const [keywordFilter, setKeywordFilter] = useState<string>('all');
   const [onlyUnclaimedGbp, setOnlyUnclaimedGbp] = useState<boolean>(false);
+  const [columnsMenuOpen, setColumnsMenuOpen] = useState<boolean>(false);
+  const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>({
+    name: true,
+    lead_tier: true,
+    whatsapp_e164: true,
+    status: true,
+  });
 
   const [detailTarget, setDetailTarget] = useState<RawBusiness | null>(null);
   const [migrateModalTarget, setMigrateModalTarget] = useState<RawBusiness | null>(null);
@@ -102,6 +113,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
 
   const { data: blocks = [] } = useGeoBlocks(undefined, selectedZoneId);
   const { data: anchors = [] } = useGeoAnchors(selectedZoneId);
+  const { data: businesses = [] } = useBusinesses(true, selectedZoneId);
   const { data: scanJobs = [] } = useScanJobs(selectedZoneId, selectedSectorId);
 
   const activeSector = useMemo(
@@ -141,6 +153,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
   const runScan = useRunGridScanMutation();
   const migrateProspect = useMigrateRawBusinessMutation();
   const updateRawStatus = useUpdateRawBusinessStatusMutation();
+  const clearProspects = useClearRawProspectsMutation();
   const [editTarget, setEditTarget] = useState<RawBusiness | null>(null);
 
   const {
@@ -453,6 +466,24 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
     },
   ];
 
+  const filteredColumns = useMemo(
+    () =>
+      columns.filter((col) => {
+        const key = (col as { accessorKey?: string }).accessorKey;
+        return !key || visibleColumns[key] !== false;
+      }),
+    [columns, visibleColumns],
+  );
+
+  const toggleColumnVisibility = (key: string) => {
+    setVisibleColumns((prev) => {
+      const nextValue = !prev[key];
+      const activeCount = Object.values(prev).filter(Boolean).length;
+      if (!nextValue && activeCount <= 1) return prev;
+      return { ...prev, [key]: nextValue };
+    });
+  };
+
   const actions: RowActionItem<RawBusiness>[] = [
     {
       label: 'Publicar en directorio (1 clic)',
@@ -528,6 +559,8 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
         sectors={allSectors}
         blocks={blocks}
         anchors={anchors}
+        businesses={businesses}
+        rawBusinesses={prospects}
         selectedStateId={selectedStateId}
         selectedZoneId={selectedZoneId}
         selectedSectorId={selectedSectorId}
@@ -554,26 +587,57 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 lg:flex-nowrap">
             <select
               aria-label="Seleccionar modo de búsqueda"
               value={engine}
               onChange={(e) => setEngine(e.target.value as ScanEngine)}
               className="h-10 rounded-xl border-2 border-border bg-card px-3 text-xs font-extrabold text-foreground"
             >
-              <option value="gosom_maps">Búsqueda estándar en mapa</option>
-              <option value="google_places">Búsqueda ampliada de fichas</option>
+              <option value="gosom_maps">Búsqueda estándar</option>
+              <option value="google_places">Búsqueda Google Places</option>
             </select>
 
             <Button
               type="button"
               variant="primary"
               size="md"
+              aria-label="Buscar comercios aquí"
               onClick={() => void handleExecuteScan(false)}
               disabled={runScan.isPending || Boolean(pollingJobId)}
             >
               <Crosshair className="h-4 w-4" />
-              {runScan.isPending || pollingJobId ? 'Buscando comercios...' : 'Buscar comercios aquí'}
+              {runScan.isPending || pollingJobId ? 'Buscando...' : 'Buscar'}
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              title="Vaciar prospectos del sector"
+              aria-label="Vaciar prospectos"
+              disabled={clearProspects.isPending || Boolean(pollingJobId)}
+              onClick={async () => {
+                setEnrichNotice(null);
+                try {
+                  const res = await clearProspects.mutateAsync({
+                    zoneId: selectedZoneId,
+                    sectorId: selectedSectorId,
+                  });
+                  setDuplicateJobPrompt(null);
+                  const msg = `Prospectos limpiados en ${activeSector?.name ?? 'la zona'} (${res.deleted_raw} registros eliminados). Listo para buscar desde cero.`;
+                  setEnrichNotice(msg);
+                  onToast(msg);
+                } catch (err) {
+                  onToast(
+                    err instanceof Error ? err.message : 'No se pudieron vaciar los prospectos.',
+                  );
+                }
+              }}
+              className="border-accent-flash/40 text-accent-flash hover:bg-accent-flash/10"
+            >
+              <Trash2 className="h-4 w-4" />
+              {clearProspects.isPending ? 'Vaciando...' : 'Vaciar'}
             </Button>
           </div>
         </div>
@@ -748,7 +812,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
       {/* 3. Listado de Comercios por Incorporar */}
       <DataTable
         data={prospects}
-        columns={columns}
+        columns={filteredColumns}
         actions={actions}
         searchPlaceholder="Buscar por nombre, @usuario, punto de referencia o calle..."
         emptyMessage="No hay comercios en esta cuadra o filtro. Pulsa 'Buscar comercios aquí' para explorar el sector."
@@ -790,11 +854,10 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
                   key={chip.id}
                   type="button"
                   onClick={() => setKeywordFilter(active ? 'all' : chip.id)}
-                  className={`h-9 cursor-pointer rounded-xl border-2 px-2.5 text-xs font-extrabold transition-colors ${
-                    active
-                      ? 'border-border bg-primary text-primary-foreground'
-                      : 'border-border-subtle bg-card text-foreground hover:bg-muted'
-                  }`}
+                  className={`h-9 cursor-pointer rounded-xl border-2 px-2.5 text-xs font-extrabold transition-colors ${active
+                    ? 'border-border bg-primary text-primary-foreground'
+                    : 'border-border-subtle bg-card text-foreground hover:bg-muted'
+                    }`}
                 >
                   {chip.label}
                 </button>
@@ -804,15 +867,56 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
             <button
               type="button"
               onClick={() => setOnlyUnclaimedGbp((v) => !v)}
-              className={`inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl border-2 px-2.5 text-xs font-extrabold ${
-                onlyUnclaimedGbp
-                  ? 'border-border bg-warning text-warning-foreground'
-                  : 'border-border-subtle bg-card text-foreground hover:bg-muted'
-              }`}
+              className={`inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl border-2 px-2.5 text-xs font-extrabold ${onlyUnclaimedGbp
+                ? 'border-border bg-warning text-warning-foreground'
+                : 'border-border-subtle bg-card text-foreground hover:bg-muted'
+                }`}
             >
               <Sparkles className="h-3.5 w-3.5" />
               Sin reclamar
             </button>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setColumnsMenuOpen((v) => !v)}
+                aria-expanded={columnsMenuOpen}
+                aria-label="Filtrar columnas visibles"
+                className={`inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl border-2 px-2.5 text-xs font-extrabold ${columnsMenuOpen
+                  ? 'border-border bg-primary text-primary-foreground'
+                  : 'border-border-subtle bg-card text-foreground hover:bg-muted'
+                  }`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                Columnas
+              </button>
+              {columnsMenuOpen && (
+                <div className="absolute right-0 z-30 mt-1.5 w-56 rounded-xl border-2 border-border bg-card p-2 shadow-lg">
+                  <p className="mb-1.5 px-1.5 text-[10px] font-black text-muted-foreground uppercase">
+                    Columnas visibles
+                  </p>
+                  {[
+                    { key: 'name', label: 'Comercio y Referencias' },
+                    { key: 'lead_tier', label: 'Potencial y Medios de Pago' },
+                    { key: 'whatsapp_e164', label: 'Teléfono y Redes' },
+                    { key: 'status', label: 'Estado' },
+                  ].map((item) => (
+                    <label
+                      key={item.key}
+                      className="flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 text-xs font-bold text-foreground hover:bg-muted"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={visibleColumns[item.key] !== false}
+                        onChange={() => toggleColumnVisibility(item.key)}
+                        className="h-3.5 w-3.5 accent-primary"
+                      />
+                      <span>{item.label}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         }
       />

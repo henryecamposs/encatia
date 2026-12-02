@@ -654,3 +654,26 @@ export interface ScanJobResult {
   anchored_under_300m_count: number;
   async_pending?: boolean;
 }
+
+export interface ResolveGoogleLinkRequest {
+  url: string;
+}
+
+export interface ResolvedGoogleBusinessData {
+  resolved_url: string;
+  source: 'cache' | 'gosom' | 'google_places' | 'url_metadata' | 'demo';
+  name: string;
+  suggested_category?: BusinessCategory;
+  address_short?: string;
+  landmark_reference?: string;
+  latitude?: number;
+  longitude?: number;
+  whatsapp_phone?: string;
+  instagram_handle?: string;
+  website?: string;
+  cid?: string;
+  place_id?: string;
+  rating?: number;
+  reviews_count?: number;
+  weekly_schedule?: WeeklySchedule;
+}

@@ -13,10 +13,10 @@ import {
 import { DEFAULT_GEO_STATES } from '@/domain/constants';
 import { resolveZoneRedirectUrl } from '@/domain/geo-scanner';
 import type { GeoState, ZoneConfig } from '@/domain/types';
-import { useGeoStates, useResolvedTenant, useZones } from '@/data/queries';
+import { useBusinesses, useGeoStates, useResolvedTenant, useZones } from '@/data/queries';
 import { useAppStore } from '@/store/useAppStore';
 import { EnCatiaLogo } from '@/components/brand/EnCatiaLogo';
-import { LocalNetworkLogo } from '@/components/brand/LocalNetworkLogo';
+import { ZoneCrosshairLogo } from '@/components/brand/ZoneCrosshairLogo';
 import { Button } from '@/components/ui/Button';
 
 function findNearestZone(lat: number, lng: number, zones: ZoneConfig[]): ZoneConfig | null {
@@ -44,11 +44,20 @@ export function ZoneWelcomeSplash() {
   const lastConsultedZoneSlug = useAppStore((s) => s.lastConsultedZoneSlug);
   const hideWelcomeSplash = useAppStore((s) => s.hideWelcomeSplash);
   const setHideWelcomeSplash = useAppStore((s) => s.setHideWelcomeSplash);
-  const theme = useAppStore((s) => s.theme);
 
   const { data: states = DEFAULT_GEO_STATES } = useGeoStates();
   const { data: zones = [] } = useZones();
+  const { data: allBusinesses = [] } = useBusinesses();
   const { data: tenant } = useResolvedTenant(activeZoneSlug, activeStateSlug);
+
+  const zoneAffiliateCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const b of allBusinesses) {
+      const zId = b.zone_id ?? 'zone-catia';
+      counts.set(zId, (counts.get(zId) ?? 0) + 1);
+    }
+    return counts;
+  }, [allBusinesses]);
 
   const [selectedStateId, setSelectedStateId] = useState<string>('state-distrito-capital');
   const [highlightedSlug, setHighlightedSlug] = useState<string>(lastConsultedZoneSlug);
@@ -346,11 +355,7 @@ export function ZoneWelcomeSplash() {
                   const isHighlighted = highlightedSlug === z.slug;
                   const isInactive = z.status === 'inactive';
                   const isPending = z.status === 'pending';
-                  const resolvedLogoUrl = z.logo_url
-                    ? theme === 'dark'
-                      ? z.logo_url.replace('-light.svg', '-dark.svg')
-                      : z.logo_url.replace('-dark.svg', '-light.svg')
-                    : '';
+                  const affiliateCount = zoneAffiliateCounts.get(z.id) ?? 0;
 
                   return (
                     <button
@@ -374,34 +379,25 @@ export function ZoneWelcomeSplash() {
                         </span>
                       )}
 
-                      <span
-                        className={`absolute top-2.5 right-2.5 rounded-full px-2 py-0.5 font-mono text-[10px] font-black shadow-xs ${
-                          isInactive
-                            ? 'bg-muted text-muted-foreground'
-                            : isPending
-                              ? 'bg-warning text-warning-foreground'
-                              : 'bg-accent-flash text-accent-flash-foreground'
-                        }`}
-                      >
-                        {z.badge_count_label}
-                      </span>
+                      {affiliateCount > 30 && (
+                        <span
+                          className={`absolute top-2.5 right-2.5 rounded-full px-2 py-0.5 font-mono text-[10px] font-black shadow-xs ${
+                            isInactive
+                              ? 'bg-muted text-muted-foreground'
+                              : isPending
+                                ? 'bg-warning text-warning-foreground'
+                                : 'bg-accent-flash text-accent-flash-foreground'
+                          }`}
+                        >
+                          +{affiliateCount}
+                        </span>
+                      )}
 
                       <div className="flex h-24 w-full items-center justify-center px-1 py-1 sm:h-28">
-                        {resolvedLogoUrl ? (
-                          <img
-                            src={resolvedLogoUrl}
-                            alt={z.name}
-                            className="max-h-32 w-auto max-w-[88%] object-contain transition-all duration-200 select-none group-hover:scale-105 sm:max-h-36"
-                          />
-                        ) : (
-                          <LocalNetworkLogo
-                            locality={z.slug}
-                            zoneName={z.short_name}
-                            zoneLabel={z.name}
-                            variant="compact"
-                            className="max-h-24 w-auto max-w-[92%] transition-all duration-200 group-hover:scale-105"
-                          />
-                        )}
+                        <ZoneCrosshairLogo
+                          zone={z.short_name}
+                          className="max-h-24 w-auto max-w-[92%] transition-all duration-200 group-hover:scale-105"
+                        />
                       </div>
 
                       <span

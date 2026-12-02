@@ -129,7 +129,7 @@ export function ZoneMapPicker({
         </button>
       </div>
 
-      <div className="relative h-56 w-full overflow-hidden rounded-xl border-2 border-border bg-muted">
+      <div className="relative h-80 min-h-[300px] w-full overflow-hidden rounded-xl border-2 border-border bg-muted">
         <MapContainer
           center={[currentLat, currentLng]}
           zoom={14}

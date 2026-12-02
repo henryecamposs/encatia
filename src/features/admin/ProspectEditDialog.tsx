@@ -2,7 +2,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { MapContainer, Marker, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
+import {
+  CircleMarker,
+  MapContainer,
+  Marker,
+  TileLayer,
+  Tooltip,
+  useMap,
+  useMapEvents,
+} from 'react-leaflet';
 import {
   Check,
   Globe,
@@ -23,8 +31,10 @@ import {
   haversineMeters,
 } from '@/domain/geo-scanner';
 import {
+  useBusinesses,
   useEnrichWithGooglePlacesMutation,
   useGeoAnchors,
+  useRawBusinesses,
   useUpdateRawBusinessMutation,
   useUpsertGeoAnchorMutation,
 } from '@/data/queries';
@@ -114,6 +124,10 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
   const { data: zoneAnchors = [] } = useGeoAnchors(
     prospect ? { zoneId: prospect.zone_id } : undefined,
   );
+  const { data: zoneBusinesses = [] } = useBusinesses(true, prospect?.zone_id);
+  const { data: zoneRawBusinesses = [] } = useRawBusinesses(
+    prospect ? { zoneId: prospect.zone_id } : undefined,
+  );
 
   // Campos editables del prospecto
   const [name, setName] = useState('');
@@ -187,6 +201,27 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
     () => new Set(nearestAnchors.map((a) => a.anchor_id)),
     [nearestAnchors],
   );
+
+  const nearbyLocalPlaces = useMemo(() => {
+    if (!prospect) return [];
+    const seen = new Set<string>();
+    const list: Array<{ id: string; name: string; latitude: number; longitude: number }> = [];
+    for (const r of zoneRawBusinesses) {
+      if (r.id === prospect.id || !r.latitude || !r.longitude) continue;
+      const key = `${r.name.toLowerCase()}-${r.latitude.toFixed(4)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      list.push({ id: r.id, name: r.name, latitude: r.latitude, longitude: r.longitude });
+    }
+    for (const b of zoneBusinesses) {
+      if (!b.latitude || !b.longitude) continue;
+      const key = `${b.name.toLowerCase()}-${b.latitude.toFixed(4)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      list.push({ id: b.id, name: b.name, latitude: b.latitude, longitude: b.longitude });
+    }
+    return list;
+  }, [prospect, zoneRawBusinesses, zoneBusinesses]);
 
   if (!prospect) return null;
 
@@ -703,6 +738,34 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
                     <span className="font-bold text-foreground">{name || prospect.name}</span>
                   </Tooltip>
                 </Marker>
+
+                {/* Locales comerciales registrados/prospectos (nombre visible al pasar el mouse; clic coloca el nombre en el input de referencia) */}
+                {nearbyLocalPlaces.map((place) => (
+                  <CircleMarker
+                    key={`edit-local-${place.id}`}
+                    center={[place.latitude, place.longitude]}
+                    radius={6}
+                    pathOptions={{
+                      color: '#121417',
+                      weight: 1.5,
+                      fillColor: '#3B82F6',
+                      fillOpacity: 0.9,
+                    }}
+                    eventHandlers={{
+                      click: (e) => {
+                        e.originalEvent?.stopPropagation?.();
+                        setMapMode('anchor');
+                        setNewAnchorName(place.name);
+                        setDraftAnchorCoords({ lat: place.latitude, lng: place.longitude });
+                        setLocalNotice(
+                          `Local "${place.name}" colocado en el campo de referencia. Pulsa "Agregar" para guardarlo.`,
+                        );
+                      },
+                    }}
+                  >
+                    <Tooltip direction="top">{place.name}</Tooltip>
+                  </CircleMarker>
+                ))}
 
                 {/* Puntos de referencia existentes con nombre visible */}
                 {zoneAnchors.map((anchor) => {

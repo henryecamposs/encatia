@@ -28,7 +28,7 @@ import {
   useVisitorConversations,
 } from '@/data/queries';
 import { useAppStore } from '@/store/useAppStore';
-import { LocalNetworkLogo } from '@/components/brand/LocalNetworkLogo';
+import { ZoneCrosshairLogo } from '@/components/brand/ZoneCrosshairLogo';
 import { Button } from '@/components/ui/Button';
 import { AiposFooterBanner } from './AiposFooterBanner';
 import { AiposLeadModal } from './AiposLeadModal';
@@ -81,11 +81,6 @@ export function AppShell({ children }: AppShellProps) {
   const { data: activeZone = DEFAULT_ZONES[0]! } = useResolvedZone(activeZoneSlug);
   const { data: tenant } = useResolvedTenant(activeZoneSlug, activeStateSlug);
   const isStateHubMode = tenant?.mode === 'state' && !activeZoneSlug;
-  const activeZoneLogoUrl = activeZone?.logo_url
-    ? theme === 'dark'
-      ? activeZone.logo_url.replace('-light.svg', '-dark.svg')
-      : activeZone.logo_url.replace('-dark.svg', '-light.svg')
-    : null;
   const visitorIdentity = useAppStore((s) => s.visitorIdentity);
   const { data: visitorConversations = [] } = useVisitorConversations(visitorIdentity.token);
   const repo = getRepository();
@@ -143,6 +138,30 @@ export function AppShell({ children }: AppShellProps) {
     };
   }, [menuOpen, notifOpen]);
 
+  // Permite hacer scroll horizontal con la rueda del mouse al colocarse encima de cualquier carrusel en modo web
+  useEffect(() => {
+    const handleWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX) || e.deltaY === 0) {
+        return;
+      }
+
+      const target = e.target as Element | null;
+      let el = target?.closest('.overflow-x-auto') as HTMLElement | null;
+
+      while (el) {
+        if (el.scrollWidth > el.clientWidth + 2 && !el.querySelector('table')) {
+          e.preventDefault();
+          el.scrollBy({ left: e.deltaY, behavior: 'auto' });
+          return;
+        }
+        el = el.parentElement?.closest('.overflow-x-auto') as HTMLElement | null;
+      }
+    };
+
+    document.addEventListener('wheel', handleWheel, { passive: false });
+    return () => document.removeEventListener('wheel', handleWheel);
+  }, []);
+
   const handleResetDemo = async () => {
     if (repo.resetDemoData) {
       await repo.resetDemoData();
@@ -190,21 +209,10 @@ export function AppShell({ children }: AppShellProps) {
               className="relative -my-3 sm:-my-4 flex shrink-0 items-center overflow-visible focus:outline-none"
               aria-label={`Ir al inicio de ${activeZone.name}`}
             >
-              {activeZoneLogoUrl ? (
-                <img
-                  src={activeZoneLogoUrl}
-                  alt={activeZone.name}
-                  className="h-16 sm:h-20 w-auto object-contain drop-shadow-md transition-transform hover:scale-105 select-none"
-                />
-              ) : (
-                <LocalNetworkLogo
-                  locality={activeZone.slug}
-                  zoneName={activeZone.short_name}
-                  zoneLabel={activeZone.name}
-                  variant="compact"
-                  className="h-14 sm:h-16 drop-shadow-md transition-transform hover:scale-105"
-                />
-              )}
+              <ZoneCrosshairLogo
+                zone={activeZone.short_name}
+                className="h-16 sm:h-20 w-auto drop-shadow-md transition-transform hover:scale-105"
+              />
             </Link>
 
             {/* Acciones en móvil (centradas verticalmente con el logo) */}

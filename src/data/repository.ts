@@ -130,7 +130,11 @@ export interface EnCatiaRepository {
     block: Omit<GeoBlock, 'id' | 'raw_count'> & { id?: string; raw_count?: number },
   ): Promise<GeoBlock>;
   deleteGeoBlock(blockId: string): Promise<void>;
-  generateSectorBlocks(sectorId: string, stepMeters?: number): Promise<GeoBlock[]>;
+  generateSectorBlocks(
+    sectorId: string,
+    stepMeters?: number,
+    excludeCodes?: string[],
+  ): Promise<GeoBlock[]>;
 
   // Escáner Comercial, Puntos Ancla Multinivel y Biblioteca Precargable Nacional
   listGeoAnchors(zoneIdOrFilters?: string | GeoAnchorFilters): Promise<GeoAnchor[]>;
@@ -149,6 +153,10 @@ export interface EnCatiaRepository {
     overrides?: MigrateRawBusinessOverrides,
   ): Promise<{ rawBusiness: RawBusiness; business: Business }>;
   updateRawBusinessStatus(rawId: string, status: RawBusinessStatus): Promise<RawBusiness>;
+  clearRawProspects(params: {
+    zoneId?: string;
+    sectorId?: string;
+  }): Promise<{ deleted_raw: number; deleted_jobs: number }>;
   updateRawBusiness(rawId: string, input: UpdateRawBusinessInput): Promise<RawBusiness>;
 
   // Comercios

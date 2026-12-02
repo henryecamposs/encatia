@@ -5,6 +5,7 @@ import type { FastifyInstance } from 'fastify';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import crypto from 'node:crypto';
 import { SCANNER_CONFIG } from './config.js';
+import { fetchBlockViaGosom } from './providers/gosom-client.js';
 
 const ALLOWED_HOSTNAMES = new Set([
   'esmasbarato.com',
@@ -294,5 +295,239 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
     }
 
     return reply.send({ ok: true, email });
+  });
+
+  // 4. Resolver enlace compartido de Google Business (share.google) o Google Maps (maps.app.goo.gl)
+  app.post('/public/resolve-google-link', async (req, reply) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const rawUrl = String(body.url ?? '').trim();
+    if (!rawUrl || rawUrl.length > 1000) {
+      return reply.status(400).send({ error: 'Enlace de Google inválido.' });
+    }
+
+    let parsedInput: URL;
+    try {
+      parsedInput = new URL(rawUrl);
+    } catch {
+      return reply.status(400).send({ error: 'Formato de URL inválido.' });
+    }
+
+    const host = parsedInput.hostname.toLowerCase();
+    const allowedHosts = new Set([
+      'share.google',
+      'maps.app.goo.gl',
+      'goo.gl',
+      'g.co',
+      'google.com',
+      'www.google.com',
+      'maps.google.com',
+      'google.co.ve',
+      'www.google.co.ve',
+    ]);
+    if (
+      (parsedInput.protocol !== 'https:' && parsedInput.protocol !== 'http:') ||
+      (!allowedHosts.has(host) && !host.endsWith('.google.com'))
+    ) {
+      return reply.status(400).send({
+        error: 'Solo se permiten enlaces oficiales de Google (share.google o maps.app.goo.gl).',
+      });
+    }
+
+    let finalUrl = rawUrl;
+    let html = '';
+    try {
+      const res = await fetch(rawUrl, {
+        method: 'GET',
+        redirect: 'follow',
+        signal: AbortSignal.timeout(8_000),
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+          'Accept-Language': 'es-VE,es;q=0.9,en;q=0.8',
+        },
+      });
+      finalUrl = res.url || rawUrl;
+      html = await res.text().catch(() => '');
+    } catch {
+      // Si falla el fetch directo, intentamos parsear el URL original
+    }
+
+    const extractMeta = (prop: string): string => {
+      const m1 = html.match(
+        new RegExp(`<meta[^>]+(?:property|name)=["']${prop}["'][^>]+content=["']([^"']+)["']`, 'i'),
+      );
+      if (m1?.[1]) return m1[1].trim();
+      const m2 = html.match(
+        new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${prop}["']`, 'i'),
+      );
+      return m2?.[1]?.trim() ?? '';
+    };
+
+    const ogUrl = extractMeta('og:url');
+    const ogTitle = extractMeta('og:title');
+    const ogDesc = extractMeta('og:description');
+    const titleTagMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+    const titleTag = titleTagMatch?.[1]?.trim() ?? '';
+
+    const candidateUrls = [finalUrl, ogUrl, rawUrl].filter(Boolean);
+    let latitude: number | undefined;
+    let longitude: number | undefined;
+    let cid: string | undefined;
+    let placeId: string | undefined;
+    let nameFromUrl = '';
+
+    for (const u of candidateUrls) {
+      if (latitude === undefined || longitude === undefined) {
+        const exactMatch = u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+        const atMatch = u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+        const llMatch = u.match(/[?&](?:ll|center)=(-?\d+\.\d+),(-?\d+\.\d+)/);
+        const m = exactMatch ?? atMatch ?? llMatch;
+        if (m) {
+          latitude = Number(m[1]);
+          longitude = Number(m[2]);
+        }
+      }
+      if (!cid) {
+        const cidMatch = u.match(/[?&](?:cid|ludocid)=(\d+)/);
+        if (cidMatch?.[1]) cid = cidMatch[1];
+      }
+      if (!placeId) {
+        const pidMatch = u.match(/(ChIJ[A-Za-z0-9_-]{10,})/);
+        if (pidMatch?.[1]) placeId = pidMatch[1];
+      }
+      if (!nameFromUrl) {
+        const placeMatch = u.match(/\/maps\/place\/([^/?#]+)/i);
+        if (placeMatch?.[1]) {
+          nameFromUrl = decodeURIComponent(placeMatch[1].replace(/\+/g, ' ')).trim();
+        } else {
+          try {
+            const parsedCand = new URL(u);
+            const q = parsedCand.searchParams.get('q') ?? parsedCand.searchParams.get('query') ?? '';
+            if (q && !/^-?\d+\.\d+\s*,\s*-?\d+\.\d+$/.test(q.trim())) {
+              nameFromUrl = q.trim();
+            }
+          } catch {
+            // ignore
+          }
+        }
+      }
+    }
+
+    const cleanTitle = (raw: string) =>
+      raw
+        .replace(/\s*[-·|]\s*(Google Maps|Google Search|Buscar con Google|Google).*$/i, '')
+        .replace(/&amp;/g, '&')
+        .replace(/&#39;/g, "'")
+        .replace(/&quot;/g, '"')
+        .trim();
+
+    const resolvedName =
+      nameFromUrl || cleanTitle(ogTitle) || cleanTitle(titleTag) || 'Comercio desde Google';
+
+    // 4.1 Buscar primero en caché de raw_businesses por cid o place_id
+    if (cid || placeId) {
+      let query = supabase
+        .from('raw_businesses')
+        .select('*')
+        .limit(1);
+      if (cid && placeId) {
+        query = query.or(`cid.eq.${cid},place_id.eq.${placeId}`);
+      } else if (cid) {
+        query = query.eq('cid', cid);
+      } else if (placeId) {
+        query = query.eq('place_id', placeId);
+      }
+      const { data: cached } = await query;
+      const hit = Array.isArray(cached) ? cached[0] : null;
+      if (hit) {
+        return reply.send({
+          resolved_url: finalUrl,
+          source: 'cache',
+          name: String(hit.name ?? resolvedName),
+          suggested_category: hit.suggested_category ?? undefined,
+          address_short: hit.address_raw ?? undefined,
+          landmark_reference: hit.landmark_reference ?? undefined,
+          latitude: typeof hit.latitude === 'number' ? hit.latitude : latitude,
+          longitude: typeof hit.longitude === 'number' ? hit.longitude : longitude,
+          whatsapp_phone: hit.whatsapp_e164 ?? undefined,
+          instagram_handle: hit.instagram_handle ?? undefined,
+          website: hit.website ?? undefined,
+          cid: hit.cid ?? cid,
+          place_id: hit.place_id ?? placeId,
+          rating: hit.rating ?? undefined,
+          reviews_count: hit.reviews_count ?? undefined,
+        });
+      }
+    }
+
+    // 4.2 Enriquecimiento puntual vía gosom si tenemos nombre y coordenadas
+    if (
+      resolvedName &&
+      resolvedName !== 'Comercio desde Google' &&
+      typeof latitude === 'number' &&
+      typeof longitude === 'number' &&
+      Number.isFinite(latitude) &&
+      Number.isFinite(longitude)
+    ) {
+      try {
+        const places = await Promise.race([
+          fetchBlockViaGosom({
+            lat: latitude,
+            lng: longitude,
+            radiusMeters: 150,
+            categories: [resolvedName],
+            jobLabel: `resolve-link-${Date.now()}`,
+          }),
+          new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error('gosom_timeout')), 22_000),
+          ),
+        ]);
+
+        const lowerTarget = resolvedName.toLowerCase();
+        const best =
+          places.find((p) => cid && p.cid === cid) ??
+          places.find((p) => placeId && p.place_id === placeId) ??
+          places.find((p) => p.name.toLowerCase().includes(lowerTarget.slice(0, 12))) ??
+          places[0];
+
+        if (best) {
+          const digits = (best.phone_raw ?? '').replace(/\D/g, '');
+          let veWhatsapp: string | undefined;
+          if (digits.startsWith('58') && digits.length === 12) veWhatsapp = `0${digits.slice(2)}`;
+          else if (digits.startsWith('04') && digits.length === 11) veWhatsapp = digits;
+          else if (digits.startsWith('4') && digits.length === 10) veWhatsapp = `0${digits}`;
+
+          return reply.send({
+            resolved_url: best.google_maps_url || finalUrl,
+            source: 'gosom',
+            name: best.name || resolvedName,
+            address_short: best.address_raw || ogDesc || undefined,
+            landmark_reference: best.address_raw || undefined,
+            latitude: Number.isFinite(best.latitude) ? best.latitude : latitude,
+            longitude: Number.isFinite(best.longitude) ? best.longitude : longitude,
+            whatsapp_phone: veWhatsapp,
+            website: best.website || undefined,
+            cid: best.cid || cid,
+            place_id: best.place_id || placeId,
+            rating: best.rating,
+            reviews_count: best.reviews_count,
+          });
+        }
+      } catch {
+        // Fallback inmediato a metadatos extraídos de la URL
+      }
+    }
+
+    return reply.send({
+      resolved_url: finalUrl,
+      source: 'url_metadata',
+      name: resolvedName,
+      address_short: ogDesc || undefined,
+      landmark_reference: ogDesc || undefined,
+      latitude,
+      longitude,
+      cid,
+      place_id: placeId,
+    });
   });
 }

@@ -1,14 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "esmasbarato-hub",
+  "name": "encatia",
   "pages_build_output_dir": "dist",
-  "compatibility_date": "2026-12-02",
-  "observability": {
-    "enabled": true,
-    "head_sampling_rate": 1,
-    "traces": {
-      "enabled": true,
-      "head_sampling_rate": 0.25
-    }
-  }
+  "compatibility_date": "2026-12-02"
 }

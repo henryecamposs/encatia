@@ -126,7 +126,11 @@ export const BUSINESS_PLANS: Record<
   {
     label: string;
     priceLabel: string;
+    strikePriceLabel?: string;
+    promoNote?: string;
     annualPriceLabel: string;
+    annualStrikeLabel?: string;
+    annualPromoNote?: string;
     monthlyPriceUsd: number;
     annualPriceUsd: number;
     maxActiveOffers: number;
@@ -151,10 +155,14 @@ export const BUSINESS_PLANS: Record<
   },
   comercio: {
     label: 'Comercio',
-    priceLabel: '$8 / mes',
-    annualPriceLabel: '$59 / año',
-    monthlyPriceUsd: 8,
-    annualPriceUsd: 59,
+    priceLabel: '$2.50 / mes',
+    strikePriceLabel: '$5/mes',
+    promoNote: '3 primeros meses · Luego $5/mes',
+    annualPriceLabel: '$49 / año',
+    annualStrikeLabel: '$60/año',
+    annualPromoNote: 'Paga anual antes de 3 meses y asegura el descuento',
+    monthlyPriceUsd: 5,
+    annualPriceUsd: 49,
     maxActiveOffers: 4,
     priorityBase: 200,
     features: [
@@ -166,10 +174,14 @@ export const BUSINESS_PLANS: Record<
   },
   vip: {
     label: 'VIP',
-    priceLabel: '$18 / mes',
-    annualPriceLabel: '$159 / año',
-    monthlyPriceUsd: 18,
-    annualPriceUsd: 159,
+    priceLabel: '$5 / mes',
+    strikePriceLabel: '$15/mes',
+    promoNote: '3 primeros meses · Luego $15/mes',
+    annualPriceLabel: '$149 / año',
+    annualStrikeLabel: '$180/año',
+    annualPromoNote: 'Paga anual antes de 3 meses y ahorra con la promo',
+    monthlyPriceUsd: 15,
+    annualPriceUsd: 149,
     maxActiveOffers: 25,
     priorityBase: 500,
     features: [

@@ -75,7 +75,11 @@ for sql_file in \
   "20261202010000_merchants_table_and_recovery_rpcs.sql" \
   "20261202090500_blocks_100m_and_scan_history.sql" \
   "20261202093000_google_business_reviews_and_full_data.sql" \
-  "20261202093500_seo_national_geo_library_and_gbp.sql"
+  "20261202093500_seo_national_geo_library_and_gbp.sql" \
+  "20261202111000_repair_catia_real_coordinates.sql" \
+  "20261202112000_repair_all_national_anchors_real_coords.sql" \
+  "20261202112100_clear_raw_prospects_rpc.sql" \
+  "20261202124500_square_blocks_100x100_and_auto_names.sql"
 do
   if [[ -f "${MIGRATIONS_DIR}/${sql_file}" ]]; then
     echo "    -> Aplicando ${sql_file}"
