@@ -2,6 +2,38 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.6] - 2026-12-02 (`America/Caracas`, `UTC-4`)
+
+### Changed & Added
+- **Eliminación Total de Data Semilla/Fallbacks, Persistencia Real (`5 min / 24 h`), Service Worker y Header Compartir (`specs/11-persistencia-sin-fallback-y-service-worker.spec.md`):**
+  - **Cero Data Semilla y Cero Fallbacks en Producción:** Desacoplado `DemoLocalRepository` exclusivamente hacia [src/test/setup.ts](src/test/setup.ts) para Vitest, eliminado todo fallback a `DEFAULT_GEO_STATES`, `DEFAULT_ZONES`, `DEFAULT_GEO_SECTORS`, `DEFAULT_NOTIFICATIONS`, accesos demo y captura silenciosa de errores en [`supabase-repository.ts`](src/data/supabase-repository.ts) y [`supabase-client.ts`](src/data/supabase-client.ts). Añadido `.env.production` con todas las variables productivas para `https://api.esmasbarato.com` y purga automática de `encatia_demo_db_v1` en el arranque.
+  - **Persistencia Real de Datos (`5 min` frescura / `24 h` retención):** Nuevo módulo [`src/data/query-persister.ts`](src/data/query-persister.ts) conectado en [`src/App.tsx`](src/App.tsx) con `staleTime = 5 min`, `gcTime = 24 h`, hidratación condicionada al `__APP_BUILD_ID__` activo y refresco automático al volver al foco o reconectar.
+  - **Service Worker (`public/sw.js`) + `src/sw-register.ts` + `public/_headers`:** Versionado automático por build en `vite.config.ts`; navegación HTML *Network-First* con recarga automática ante nuevos despliegues; imágenes (`/media/*` y formatos gráficos) *Cache-First* ≥ `24 h`; datos API GET (`/rest/v1/*`) *Cache-First* con frescura de `5 min` (revalidación en segundo plano entre `5 min` y `24 h`, expiración `> 24 h`) e invalidación inmediata tras cualquier mutación; cabeceras Cloudflare `no-cache, no-store, must-revalidate` para `index.html` y `sw.js`.
+  - **Icono Compartir en Header del Menú (`AppShell.tsx`):** Movido el acceso de compartir sitio como botón de icono junto a Favoritos y Mis Mensajes en la cabecera del menú desplegable.
+  - **Envío de Prueba Directo por Plantilla (`MessagingTemplatesPanel.tsx`):** Agregada la acción `Enviar prueba` en el menú desplegable (`MoreVertical`) de cada plantilla programable, solicitando únicamente el número telefónico destino (`templateTestSendSchema`) para previsualizar el mensaje renderizado con variables de ejemplo, registrarlo en la bitácora del navegador y abrir el envío real.
+
+### Recomendaciones y Pruebas de QA
+- **Despliegue en Cloudflare Pages:** Verificar tras publicar que `https://esmasbarato.com/sw.js` responde con `Cache-Control: no-cache, no-store, must-revalidate` y `SW_VERSION` actualizado, y que la pestaña Application → Service Workers en móvil actualiza sin retener `index.html` viejo.
+- **Pruebas en vivo tras migración SQL:** En `/admin` → `Cola & Plantillas`, confirmar que las 21 plantillas programables cargan desde `https://api.esmasbarato.com/rest/v1/message_templates` y validar el flujo `Enviar prueba` con un número de prueba verificando su registro en `outbound_message_logs`.
+- **Suite Automatizada:** `tsc --noEmit`, `oxlint src` (`0` errores), `vitest run` (`16` archivos / `56` pruebas) y `npm run build` en verde.
+
+## [0.9.5] - 2026-12-02 (`America/Caracas`, `UTC-4`)
+
+### Added
+- **Sistema de Plantillas de Mensajería Programables, Difusión Social, Bitácora del Navegador y Cola de Envíos Móvil (`specs/10-plantillas-mensajeria-programables.spec.md`):**
+  - Motor de **21 plantillas editables** en [`src/domain/message-templates.ts`](src/domain/message-templates.ts) y tabla PostgreSQL [`public.message_templates`](supabase/migrations/20261202154346_programmable_messaging_templates_and_logs.sql) cubriendo toda la mensajería WhatsApp, Email (`mailto:ventas@esmasbarato.com`) y Redes Sociales (`Instagram`, `TikTok`, `Facebook`, `WhatsApp`).
+  - **Escáner → Aprobación y Paso al Sitio Web (`scanner_prospect_approved`):** Al aprobar un pronóstico en [`GeoScannerPanel.tsx`](src/features/admin/GeoScannerPanel.tsx), genera el mensaje de marketing con emoticones, posicionamiento sectorial con `{{nombre_sector}}`, acceso/PIN de vitrina, invitación a facturar con **AIPOS Express** e invitación de referidos (enviando teléfono + nombre del negocio, o solo nombre del negocio).
+  - **Cola de Envíos Diferidos (`outbound_message_queue` · Modo PC → Móvil Uno por Uno):** Permite que el administrador o cargador de datos en PC sin WhatsApp encolen mensajes automáticamente al aprobar/registrar comercios, ofertas, rotación de PIN o seguimiento AIPOS, y luego desde su teléfono móvil los despachen **uno por uno** con edición al vuelo desde `/admin` → **`Cola & Plantillas`**.
+  - **Publicación y Difusión en Redes (`OfferFormModal.tsx`, `PublishBusinessPage.tsx`, `SocialShareBar.tsx`):** Al crear una publicación/oferta o vitrina, habilita envío directo de aviso al sistema por WhatsApp y barra de compartición para **Instagram, TikTok, Facebook y WhatsApp** con copiado automático de texto + hashtags + UTM al portapapeles.
+  - **Compartir Sitio y Recuperación de Claves por WhatsApp (`AppShell.tsx`, `HomePage.tsx`, `ExploreVenezuelaPage.tsx`, `MerchantDashboardPage.tsx`):** Botón global *"Compartir sitio"* con plantilla programable, envío del nuevo PIN recuperado a WhatsApp (`merchant_pin_recovery_delivery`) y solicitud directa de recuperación al soporte (`merchant_pin_recovery_request`).
+  - **Bitácora Universal de Mensajería del Navegador (`outbound_message_logs` + `log_outbound_message_rpc`):** Todo intento de envío por `wa.me`, `mailto:`, `navigator.share` o compartición social desde cualquier vista pasa por [`useProgrammedMessenger.ts`](src/features/messaging/useProgrammedMessenger.ts) registrando canal, destinatario, mensaje exacto renderizado, URL, `source_context`, rol y `device_id`.
+  - **Módulo Admin Editable (`MessagingTemplatesPanel.tsx`):** Nueva pestaña en `/admin` (`Cola & Plantillas`) con sub-vistas *Cola de Envíos Móvil*, *Plantillas Programables* (editor `react-hook-form` + `zod`, inserción de variables `{{...}}`, vista previa en tiempo real y restaurar original) y *Bitácora del Navegador*.
+
+### Recomendaciones y Pruebas de QA
+- **Aplicar Migración SQL en PostgreSQL Linveo:** Ejecutar [`supabase/migrations/20261202154346_programmable_messaging_templates_and_logs.sql`](supabase/migrations/20261202154346_programmable_messaging_templates_and_logs.sql) sobre `esmasbarato-postgis` para habilitar las tablas `message_templates`, `outbound_message_logs`, `outbound_message_queue` y el RPC `log_outbound_message_rpc`.
+- **Prueba PC → Móvil de Cola:** En `/admin` → *Búsqueda & Prospectos* con *Cola móvil* activo, aprobar 2 comercios del escáner, abrir `/admin` desde el móvil → *Cola & Plantillas* → *Despacho 1 a 1* y validar apertura de `wa.me` y paso a estado `Enviado` + registro en *Bitácora del Navegador*.
+- **Verificación de Tests Automatizados:** Suite completa ejecutada en verde (`tsc --noEmit`, `oxlint src` 0 errores, `vitest run` `15` archivos / `51` pruebas y `npm run build` exitoso).
+
 ## [0.9.4] - 2026-12-02 (`America/Caracas`, `UTC-4`)
 
 ### Changed

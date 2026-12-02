@@ -19,7 +19,7 @@ import {
   Save,
   Search,
 } from 'lucide-react';
-import { DEFAULT_GEO_STATES, DEFAULT_HUB_PAYMENT_INFO } from '@/domain/constants';
+import { DEFAULT_HUB_PAYMENT_INFO, EMPTY_STATE_PLACEHOLDER } from '@/domain/constants';
 import type { ZoneBounds, ZoneConfig } from '@/domain/types';
 import { useGeoStates, useUpsertZoneMutation, useZones } from '@/data/queries';
 import { Badge } from '@/components/ui/Badge';
@@ -153,7 +153,7 @@ function TwoClickFenceDrawer({
 }
 
 export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void }) {
-  const { data: states = DEFAULT_GEO_STATES } = useGeoStates();
+  const { data: states = [] } = useGeoStates();
   const { data: zones = [] } = useZones();
   const upsertZone = useUpsertZoneMutation();
 
@@ -250,7 +250,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
 
   const handleCreateNewZone = () => {
     const parentState =
-      states.find((s) => s.id === selectedStateFilter) ?? states[0] ?? DEFAULT_GEO_STATES[0]!;
+      states.find((s) => s.id === selectedStateFilter) ?? states[0] ?? EMPTY_STATE_PLACEHOLDER;
     setEditingZone({
       id: `zone-${Date.now().toString(36)}`,
       state_id: parentState.id,

@@ -1,16 +1,13 @@
 ---
 title: 📜 Historial de Cambios y Registro de Decisiones
 project: enCatia
-updated: "2026-12-01 21:23:03-04:00"
 tags: [changelog, adr, historial, decisiones]
 type: changelog
 ---
 
 # 📜 Historial de Cambios y Registro de Decisiones (ADR)
 
-## 📌 Información Extraída del Repositorio, Entorno (`.env`) y Cerebro (`.brain/`)
-
-### 🧭 Registro de Decisiones Arquitectónicas (`.brain/history/decision_log.md`)
+## 📌 Registro de Decisiones Arquitectónicas (.brain/history/decision_log.md)
 # Decision Log — `enCatia`
 
 ## 2026-11-29 (`America/Caracas`, `UTC-4`)
@@ -51,13 +48,57 @@ type: changelog
 34. **SEO Hiperlocal por Rutas Reales + Edge `HTMLRewriter` (Cero Keyword Stuffing):** En lugar de acumular listas ocultas de keywords penalizables, se habilitan landings semánticas rastreables (`/explorar`, `/estado/:slug`, `/zona/:slug`, `/zona/:slug/sector/:sectorSlug`, `/referencia/:anchorSlug`) respaldadas por `functions/_middleware.ts` en Cloudflare Pages (`HTMLRewriter`) y `<SeoHead />` con `@graph` JSON-LD vigente, `robots.txt`, `sitemap.xml` (`616` URLs) + `sitemap-live.xml`, `llms.txt` y `pricing.md`.
 35. **Biblioteca Precargable Multinivel bajo `import()` Dinámico:** Se empaqueta `src/data/venezuela-geo-library/` (`24` estados, `48` zonas, `127` sectores, `255` cuadras y `399` referencias con `state_id`, `zone_id`, `sector_id`, `block_id`, `anchor_type` y `slug`) sin inflar el bundle principal gracias a `React.lazy` y carga diferida, con precarga en 1 clic desde `/admin`.
 36. **Ficha Única Nacional en Google Business Profile (`esmasbarato.com`):** Por decisión del usuario, el kit oficial GBP configura una sola ficha nacional `"esmasbarato.com"` como *Negocio de Área de Servicio (SAB)* para toda Venezuela, acompañada de exportador CSV masivo para comercios aliados verificados.
+37. **Bloques de Búsqueda Cuadrados 100m × 100m Sin Solapamiento (`/grill-me`):** Reemplazo de círculos solapados por cuadrados exactos de `100m × 100m` (`±50m` desde `center_lat, center_lng`), renderizados con `<Rectangle>` en Leaflet y auto-nombrados a partir de cualquier `geo_anchor` ubicado dentro de sus límites (`bounds`), manteniendo todos los resultados devueltos por el escáner bajo el `block_id` consultado.
+38. **Mensajería Programable Omnicanal, Bitácora del Navegador y Cola de Envíos Móvil (Spec 10):** Centralización de las 21 plantillas (WhatsApp, Email `mailto:`, Instagram, TikTok, Facebook y Compartir Sitio) en `message_templates` y `useProgrammedMessenger`, con auditoría obligatoria de cada intento en `outbound_message_logs` (`log_outbound_message_rpc`) y cola diferida `outbound_message_queue` (*Modo PC* activable para encolar envíos y despacharlos uno a uno posteriormente desde el móvil).
+39. **Cero Fallbacks/Semilla en Producción + Persistencia 5m/24h + Service Worker (Spec 11):** Eliminación completa de `DemoLocalRepository`, `seed-catia.ts` y constantes `DEFAULT_*` como fallback en producción (aislando el repositorio de pruebas solo a `src/test/setup.ts`), configuración de `.env.production`, persistencia React Query (`staleTime: 5 min`, `gcTime/maxAge: 24 h`), `public/sw.js` (Network-First HTML, Cache-First 5m/24h datos API con invalidación en mutaciones, Cache-First ≥24h imágenes) y `public/_headers`.
+
 
 ---
 
-### 📄 `CHANGELOG.md` Completo
+## 📄 CHANGELOG.md Completo
 # Changelog — `enCatia` / Hub `esmasbarato.com`
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
+
+## [0.9.6] - 2026-12-02 (`America/Caracas`, `UTC-4`)
+
+### Changed & Added
+- **Eliminación Total de Data Semilla/Fallbacks, Persistencia Real (`5 min / 24 h`), Service Worker y Header Compartir (`specs/11-persistencia-sin-fallback-y-service-worker.spec.md`):**
+  - **Cero Data Semilla y Cero Fallbacks en Producción:** Desacoplado `DemoLocalRepository` exclusivamente hacia [src/test/setup.ts](src/test/setup.ts) para Vitest, eliminado todo fallback a `DEFAULT_GEO_STATES`, `DEFAULT_ZONES`, `DEFAULT_GEO_SECTORS`, `DEFAULT_NOTIFICATIONS`, accesos demo y captura silenciosa de errores en [`supabase-repository.ts`](src/data/supabase-repository.ts) y [`supabase-client.ts`](src/data/supabase-client.ts). Añadido `.env.production` con todas las variables productivas para `https://api.esmasbarato.com` y purga automática de `encatia_demo_db_v1` en el arranque.
+  - **Persistencia Real de Datos (`5 min` frescura / `24 h` retención):** Nuevo módulo [`src/data/query-persister.ts`](src/data/query-persister.ts) conectado en [`src/App.tsx`](src/App.tsx) con `staleTime = 5 min`, `gcTime = 24 h`, hidratación condicionada al `__APP_BUILD_ID__` activo y refresco automático al volver al foco o reconectar.
+  - **Service Worker (`public/sw.js`) + `src/sw-register.ts` + `public/_headers`:** Versionado automático por build en `vite.config.ts`; navegación HTML *Network-First* con recarga automática ante nuevos despliegues; imágenes (`/media/*` y formatos gráficos) *Cache-First* ≥ `24 h`; datos API GET (`/rest/v1/*`) *Cache-First* con frescura de `5 min` (revalidación en segundo plano entre `5 min` y `24 h`, expiración `> 24 h`) e invalidación inmediata tras cualquier mutación; cabeceras Cloudflare `no-cache, no-store, must-revalidate` para `index.html` y `sw.js`.
+  - **Icono Compartir en Header del Menú (`AppShell.tsx`):** Movido el acceso de compartir sitio como botón de icono junto a Favoritos y Mis Mensajes en la cabecera del menú desplegable.
+  - **Envío de Prueba Directo por Plantilla (`MessagingTemplatesPanel.tsx`):** Agregada la acción `Enviar prueba` en el menú desplegable (`MoreVertical`) de cada plantilla programable, solicitando únicamente el número telefónico destino (`templateTestSendSchema`) para previsualizar el mensaje renderizado con variables de ejemplo, registrarlo en la bitácora del navegador y abrir el envío real.
+
+### Recomendaciones y Pruebas de QA
+- **Despliegue en Cloudflare Pages:** Verificar tras publicar que `https://esmasbarato.com/sw.js` responde con `Cache-Control: no-cache, no-store, must-revalidate` y `SW_VERSION` actualizado, y que la pestaña Application → Service Workers en móvil actualiza sin retener `index.html` viejo.
+- **Pruebas en vivo tras migración SQL:** En `/admin` → `Cola & Plantillas`, confirmar que las 21 plantillas programables cargan desde `https://api.esmasbarato.com/rest/v1/message_templates` y validar el flujo `Enviar prueba` con un número de prueba verificando su registro en `outbound_message_logs`.
+- **Suite Automatizada:** `tsc --noEmit`, `oxlint src` (`0` errores), `vitest run` (`16` archivos / `56` pruebas) y `npm run build` en verde.
+
+## [0.9.5] - 2026-12-02 (`America/Caracas`, `UTC-4`)
+
+### Added
+- **Sistema de Plantillas de Mensajería Programables, Difusión Social, Bitácora del Navegador y Cola de Envíos Móvil (`specs/10-plantillas-mensajeria-programables.spec.md`):**
+  - Motor de **21 plantillas editables** en [`src/domain/message-templates.ts`](src/domain/message-templates.ts) y tabla PostgreSQL [`public.message_templates`](supabase/migrations/20261202154346_programmable_messaging_templates_and_logs.sql) cubriendo toda la mensajería WhatsApp, Email (`mailto:ventas@esmasbarato.com`) y Redes Sociales (`Instagram`, `TikTok`, `Facebook`, `WhatsApp`).
+  - **Escáner → Aprobación y Paso al Sitio Web (`scanner_prospect_approved`):** Al aprobar un pronóstico en [`GeoScannerPanel.tsx`](src/features/admin/GeoScannerPanel.tsx), genera el mensaje de marketing con emoticones, posicionamiento sectorial con `{{nombre_sector}}`, acceso/PIN de vitrina, invitación a facturar con **AIPOS Express** e invitación de referidos (enviando teléfono + nombre del negocio, o solo nombre del negocio).
+  - **Cola de Envíos Diferidos (`outbound_message_queue` · Modo PC → Móvil Uno por Uno):** Permite que el administrador o cargador de datos en PC sin WhatsApp encolen mensajes automáticamente al aprobar/registrar comercios, ofertas, rotación de PIN o seguimiento AIPOS, y luego desde su teléfono móvil los despachen **uno por uno** con edición al vuelo desde `/admin` → **`Cola & Plantillas`**.
+  - **Publicación y Difusión en Redes (`OfferFormModal.tsx`, `PublishBusinessPage.tsx`, `SocialShareBar.tsx`):** Al crear una publicación/oferta o vitrina, habilita envío directo de aviso al sistema por WhatsApp y barra de compartición para **Instagram, TikTok, Facebook y WhatsApp** con copiado automático de texto + hashtags + UTM al portapapeles.
+  - **Compartir Sitio y Recuperación de Claves por WhatsApp (`AppShell.tsx`, `HomePage.tsx`, `ExploreVenezuelaPage.tsx`, `MerchantDashboardPage.tsx`):** Botón global *"Compartir sitio"* con plantilla programable, envío del nuevo PIN recuperado a WhatsApp (`merchant_pin_recovery_delivery`) y solicitud directa de recuperación al soporte (`merchant_pin_recovery_request`).
+  - **Bitácora Universal de Mensajería del Navegador (`outbound_message_logs` + `log_outbound_message_rpc`):** Todo intento de envío por `wa.me`, `mailto:`, `navigator.share` o compartición social desde cualquier vista pasa por [`useProgrammedMessenger.ts`](src/features/messaging/useProgrammedMessenger.ts) registrando canal, destinatario, mensaje exacto renderizado, URL, `source_context`, rol y `device_id`.
+  - **Módulo Admin Editable (`MessagingTemplatesPanel.tsx`):** Nueva pestaña en `/admin` (`Cola & Plantillas`) con sub-vistas *Cola de Envíos Móvil*, *Plantillas Programables* (editor `react-hook-form` + `zod`, inserción de variables `{{...}}`, vista previa en tiempo real y restaurar original) y *Bitácora del Navegador*.
+
+### Recomendaciones y Pruebas de QA
+- **Aplicar Migración SQL en PostgreSQL Linveo:** Ejecutar [`supabase/migrations/20261202154346_programmable_messaging_templates_and_logs.sql`](supabase/migrations/20261202154346_programmable_messaging_templates_and_logs.sql) sobre `esmasbarato-postgis` para habilitar las tablas `message_templates`, `outbound_message_logs`, `outbound_message_queue` y el RPC `log_outbound_message_rpc`.
+- **Prueba PC → Móvil de Cola:** En `/admin` → *Búsqueda & Prospectos* con *Cola móvil* activo, aprobar 2 comercios del escáner, abrir `/admin` desde el móvil → *Cola & Plantillas* → *Despacho 1 a 1* y validar apertura de `wa.me` y paso a estado `Enviado` + registro en *Bitácora del Navegador*.
+- **Verificación de Tests Automatizados:** Suite completa ejecutada en verde (`tsc --noEmit`, `oxlint src` 0 errores, `vitest run` `15` archivos / `51` pruebas y `npm run build` exitoso).
+
+## [0.9.4] - 2026-12-02 (`America/Caracas`, `UTC-4`)
+
+### Changed
+- **Bloques de Búsqueda Cuadrados 100m × 100m Sin Solapamiento y Auto-Nombrado (`specs/07-bloques-cuadrados-100x100.spec.md`):**
+  - Reemplazo de círculos solapados (`<Circle>`) por cuadrados exactos de **100m × 100m** (`<Rectangle>` en Leaflet, `±50m` desde el centro) en [`src/domain/geo-scanner.ts`](src/domain/geo-scanner.ts), [`services/geo-scanner/orchestrator/src/grid/block-generator.ts`](services/geo-scanner/orchestrator/src/grid/block-generator.ts) y [`src/features/admin/GeoTreeSelector.tsx`](src/features/admin/GeoTreeSelector.tsx).
+  - Auto-nombrado de bloques nuevos y existentes a partir de cualquier punto de referencia (`geo_anchors`) ubicado dentro del cuadrado `100m × 100m`.
+  - Migración SQL [`supabase/migrations/20261202124500_square_blocks_100x100_and_auto_names.sql`](supabase/migrations/20261202124500_square_blocks_100x100_and_auto_names.sql) ejecutada directamente sobre PostgreSQL Linveo (`336` bloques estandarizados a `100m × 100m` y `12` bloques genéricos auto-nombrados).
 
 ## [0.9.3] - 2026-12-02 (`America/Caracas`, `UTC-4`)
 
@@ -327,10 +368,12 @@ Todos los cambios notables de este proyecto se documentan aquí en formato incre
   - **Panel Admin de Campo (`/admin`):** Alta rápida en calle (`< 2 min`) con envío de PIN por WhatsApp en 1 clic, tablas `@tanstack/react-table` con paginación/filtros/menú `MoreVertical` para Comercios, Moderación de Ofertas & Boosts (24h/72h) y Leads AIPOS Express, más generador de **Sticker QR imprimible** Light/Dark.
 - **Calidad y Verificación:** Suite de 20 pruebas unitarias y de integración (`Vitest` + Testing Library), `tsc --noEmit`, `oxlint` y `vite build` con code-splitting optimizado para redes móviles.
 
----
 
-## 🤖 Análisis y Recomendaciones de la IA (Tech Lead Assessment)
-- **Evolución Ordenada:** Entre `v0.1.0` y `v0.9.1` el proyecto consolidó 24 decisiones arquitectónicas documentadas bajo Keep a Changelog y especificaciones SDD (`specs/`), eliminando dependencias externas de nube al cerrar `v0.9.1` con PostgreSQL 17/PostGIS + Garage S3 WebP en Linveo.
-- **Relaciones dentro del Ecosistema dPana Soft:**
-  - Comparte host VPS Linveo (`50.114.206.105`) con [[02 - 🚀 Proyectos/150 - ☁️ linveo-infra/000 - ☁️ linveo-infra - Visión General|☁️ linveo-infra]] en stack 100% aislado (`/opt/esmasbarato-stack/`).
-  - Actúa como canal de adquisición comercial para [[02 - 🚀 Proyectos/100 - 🏪 AIPOS/000 - 🏪 AIPOS - Visión General|🏪 AIPOS]] (AIPOS Express) mediante `AiposFooterBanner` y `AiposLeadModal`.
+---
+## 🤖 Análisis de la IA: Evolución del Sistema
+* **Trazabilidad Arquitectónica**: Las decisiones registradas (ADRs) demuestran una resolución efectiva de problemas de layout y modularización de componentes.
+* **Control de Versiones**: El seguimiento con Keep a Changelog asegura transparencia en los despliegues.
+
+---
+## 🔗 Referencias Relacionadas
+[[000 - 🎯 enCatia - Visión General|🎯 Visión General]]

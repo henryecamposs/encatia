@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
-import { getRepository } from '@/data/queries';
 
 declare global {
   interface Window {
@@ -32,7 +31,6 @@ interface TurnstileWidgetProps {
 }
 
 export function TurnstileWidget({ action, onVerify, onExpire }: TurnstileWidgetProps) {
-  const repo = getRepository();
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
   const id = useId().replace(/:/g, '');
@@ -42,7 +40,7 @@ export function TurnstileWidget({ action, onVerify, onExpire }: TurnstileWidgetP
     (import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined)?.trim() || DEFAULT_SITE_KEY;
 
   const isLocalTest =
-    repo.mode === 'demo' ||
+    import.meta.env.MODE === 'test' ||
     (typeof navigator !== 'undefined' && navigator.userAgent.includes('jsdom'));
 
   useEffect(() => {

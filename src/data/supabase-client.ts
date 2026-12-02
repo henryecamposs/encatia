@@ -1,16 +1,19 @@
+// Fecha y hora: 2026-12-02 18:40:00-04:00 (America/Caracas)
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 let cachedClient: SupabaseClient | null = null;
 
+export const PRODUCTION_API_URL = 'https://api.esmasbarato.com';
+
 /**
  * Resuelve la URL base del Full-Stack propio en Linveo (https://api.esmasbarato.com).
- * Soporta tanto VITE_ESMASBARATO_API_URL (nuevo estándar) como VITE_SUPABASE_URL (compatibilidad).
+ * En producción jamás cae a modo demo.
  */
 export function getApiBaseUrl(): string {
   const raw =
     (import.meta.env.VITE_ESMASBARATO_API_URL as string | undefined) ||
     (import.meta.env.VITE_SUPABASE_URL as string | undefined) ||
-    '';
+    (import.meta.env.MODE === 'test' ? '' : PRODUCTION_API_URL);
   return raw.trim().replace(/\/+$/, '');
 }
 
@@ -27,10 +30,8 @@ export function getApiAnonKey(): string {
 
 export function hasSupabaseEnv(): boolean {
   if (import.meta.env.MODE === 'test') return false;
-  const mode = (import.meta.env.VITE_DATA_MODE as string | undefined)?.toLowerCase();
   const url = getApiBaseUrl();
   const anonKey = getApiAnonKey();
-  if (mode === 'demo') return false;
   return Boolean(url && anonKey && url.startsWith('http'));
 }
 

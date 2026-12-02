@@ -13,7 +13,6 @@ import {
   X,
 } from 'lucide-react';
 import { getSectorShortLabel } from '@/domain/constants';
-import { buildWhatsAppUrl } from '@/domain/offer-ranking';
 import { collectPermittedDeviceMetadata } from '@/domain/reputation';
 import { chatMessageSchema, type ChatMessageFormValues } from '@/domain/schemas';
 import { formatCaracasShortDate, isBusinessOpenNow } from '@/domain/time-caracas';
@@ -26,6 +25,7 @@ import {
   useSendVisitorMessageMutation,
   useVisitorConversation,
 } from '@/data/queries';
+import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -56,6 +56,7 @@ export function ChatDrawer() {
   const sendMessage = useSendVisitorMessageMutation();
   const recordMetric = useRecordMetricMutation();
   const captureLead = useCaptureLeadMutation();
+  const { dispatchMessage } = useProgrammedMessenger();
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const activeOffer = chatTarget?.offerId
@@ -130,15 +131,41 @@ export function ChatDrawer() {
       offerId: activeOffer?.id ?? null,
     });
 
-    const offerChunk = activeOffer
-      ? ` y me interesa la oferta "${activeOffer.title}" (Código ${activeOffer.coupon_code})`
-      : ' y quiero consultar por tus servicios';
+    const hubHost =
+      typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';
 
-    const url = buildWhatsAppUrl(
-      business.whatsapp_phone,
-      `Hola ${business.name}, te vi en enCatia${offerChunk}.`,
-    );
-    window.open(url, '_blank', 'noopener,noreferrer');
+    if (activeOffer) {
+      void dispatchMessage({
+        templateKey: 'visitor_to_business_chat_offer',
+        recipientOverride: business.whatsapp_phone,
+        recipientLabel: business.name,
+        businessId: business.id,
+        offerId: activeOffer.id,
+        sourceContext: 'chat_drawer_whatsapp_offer',
+        variables: {
+          nombre_comercio: business.name,
+          nombre_zona: 'enCatia',
+          dominio_hub: hubHost,
+          titulo_oferta: activeOffer.title,
+          codigo_cupon: activeOffer.coupon_code,
+        },
+      });
+      return;
+    }
+
+    void dispatchMessage({
+      templateKey: 'visitor_to_business_whatsapp',
+      recipientOverride: business.whatsapp_phone,
+      recipientLabel: business.name,
+      businessId: business.id,
+      sourceContext: 'chat_drawer_whatsapp_general',
+      variables: {
+        nombre_comercio: business.name,
+        nombre_zona: 'enCatia',
+        dominio_hub: hubHost,
+        nombre_sector: getSectorShortLabel(business.sector),
+      },
+    });
   };
 
   return (

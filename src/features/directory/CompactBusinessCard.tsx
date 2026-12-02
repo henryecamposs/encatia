@@ -1,13 +1,11 @@
 // Fecha y hora: 2026-12-01 18:10:00-04:00
 import { Link } from 'react-router-dom';
 import { MapPin, Phone, ShieldAlert, Sparkles } from 'lucide-react';
-import { getCategoryShortLabel, getSectorShortLabel } from '@/domain/constants';
-import {
-  buildClaimBusinessWhatsAppUrl,
-  collectPermittedDeviceMetadata,
-} from '@/domain/reputation';
+import { ENCATIA_SALES_WHATSAPP, getCategoryShortLabel, getSectorShortLabel } from '@/domain/constants';
+import { collectPermittedDeviceMetadata } from '@/domain/reputation';
 import type { Business } from '@/domain/types';
 import { useCaptureLeadMutation } from '@/data/queries';
+import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import { useAppStore } from '@/store/useAppStore';
 
 interface CompactBusinessCardProps {
@@ -21,6 +19,7 @@ export function CompactBusinessCard({
 }: CompactBusinessCardProps) {
   const visitorIdentity = useAppStore((s) => s.visitorIdentity);
   const captureLead = useCaptureLeadMutation();
+  const { dispatchMessage } = useProgrammedMessenger();
   const displayImage = business.cover_image_url;
   const fallbackLogo = zoneLogoUrl || '/brand/encatia-light.svg';
 
@@ -35,8 +34,23 @@ export function CompactBusinessCard({
       skipped_identity: !visitorIdentity.name,
       device_meta: collectPermittedDeviceMetadata(visitorIdentity.deviceId),
     });
-    const url = buildClaimBusinessWhatsAppUrl(business);
-    window.open(url, '_blank', 'noopener,noreferrer');
+    const originUrl =
+      typeof window !== 'undefined' ? window.location.origin : 'https://esmasbarato.com';
+    const hubHost =
+      typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';
+    void dispatchMessage({
+      templateKey: 'claim_business_to_support',
+      recipientOverride: ENCATIA_SALES_WHATSAPP,
+      recipientLabel: `Reclamo: ${business.name}`,
+      businessId: business.id,
+      sourceContext: 'compact_card_claim',
+      variables: {
+        nombre_zona: 'enCatia',
+        dominio_hub: hubHost,
+        nombre_comercio: business.name,
+        url_vitrina: `${originUrl}/comercio/${business.slug}`,
+      },
+    });
   };
 
   return (

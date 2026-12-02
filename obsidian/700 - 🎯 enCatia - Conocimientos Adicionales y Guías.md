@@ -1,15 +1,13 @@
 ---
 title: 📖 Conocimientos Adicionales y Guías
 project: enCatia
-updated: "2026-12-01 21:23:03-04:00"
-tags: [negocio, dominio, reglas, venezuela, pagos, aipos]
+tags: [negocio, dominio, reglas, billetera, pasarelas, bancos, gateways]
 type: guía-negocio
 ---
 
 # 📖 Dominio de Negocio, Guías e Integraciones Externas
 
-## 📌 Información Extraída del Repositorio, Entorno (`.env`) y Cerebro (`.brain/`)
-
+## 📌 Contexto de Dominio (.brain/knowledge/domain_context.md)
 # Contexto de Dominio y Reglas de Negocio — `enCatia` / Hub `esmasbarato.com`
 
 > **Última actualización:** `2026-12-01` (`America/Caracas`, `UTC-4`)
@@ -32,14 +30,26 @@ type: guía-negocio
   - Deduplicación espacial en PostGIS (`place_id` o `< 15m` + similitud trigram `> 85%`) y migración en 1 clic hacia `businesses` + generación de **Sticker QR**.
 - **Leads AIPOS Express (`aipos_leads`):** Captura directa de comercios interesados en el punto de venta/facturación fiscal AIPOS Express desde el banner y modal integrados.
 
-### 🔗 Integraciones Comerciales y Externas
-- **WhatsApp Business / Soporte Hub:** Handoff estructurado desde `ChatDrawer` (comercios verificados) y flujo de reclamo/soporte oficial (`VITE_ENCATIA_SALES_WHATSAPP`, `ventas@esmasbarato.com`).
-- **Métodos de Pago Venezolanos (Filtros y Etiquetas de Vitrina):** `Cashea`, `Pago Móvil`, `Zelle`, `Efectivo USD/Bs`, `Biopago`, `Transferencia` y datos de cobro del Hub configurables por zona en `ZonesMasterPanel`.
-- **Leaflet + OpenStreetMap:** Selección de coordenadas en `ZoneMapPicker`, trazado de cercos N/S/E/O por zona y captura de anclas `LANDMARK` por cuadra/sector.
-- **Puente hacia AIPOS Express:** Banner destacado (`AiposFooterBanner`) y captura de leads (`AiposLeadModal` → tabla `aipos_leads`).
 
 ---
 
-## 🤖 Análisis y Recomendaciones de la IA (Tech Lead Assessment)
-- **Embudo de Conversión Comunitario → Verificado:** Retener mensajes en el buzón interno para locales del Directorio Comunitario y exponer el botón discreto *Reclamar comercio* crea un incentivo comercial real para que los dueños soliciten su verificación anual o mensual.
-- **Control Operativo de Calidad:** La moderación obligatoria de ofertas (`pending` → `approved`) protege la portada de spam y asegura que los sellos flash (`2x1 HOY`, `-30%`) mantengan credibilidad frente a los compradores.
+## 🏦 Funciones Conectadas a Otras Aplicaciones (Bancos & Pasarelas de Pago)
+
+### 1. Pasarelas de Pago & Métodos de Recarga / Retiro (Gateways)
+* **Pago Móvil (Bolívares - VED)**: Integración con referencias bancarias y validación de comprobantes de pago de bancos nacionales (Mercantil, Banesco, Provincial, BDV).
+* **Transferencias Bancarias Nacionales e Internacionales**: Módulo de registro de depósitos y solicitud de retiros con validación por número de referencia.
+* **Criptomonedas & USDT**: Soporte conceptual y técnico para pasarelas de pago digitales y billeteras de activo estable.
+
+### 2. Reglas de Validación Financiera
+* **Billetera Multidivisa**: Control de saldos en divisa local y divisas de referencia.
+* **Restricción de Saldo Negativo**: Salvaguardas a nivel de lógica de negocio y restricciones SQL (`CHECK (balance >= 0)`) en la base de datos para impedir operaciones sobregiro.
+* **Inmutabilidad del Historial**: Toda transacción genera un registro inmutable con timestamp UTC e identificador de referencia único.
+
+---
+## 🤖 Análisis de la IA: Dominio y Reglas Financieras
+* **Seguridad en Pasarelas**: La verificación previa mediante `walletService.ts` asegura que los fondos solo se acrediten tras la confirmación de la pasarela bancaria correspondiente.
+* **Auditoría Transaccional**: La inmutabilidad de los registros transaccionales es clave para resolver disputas de clientes y conciliación bancaria.
+
+---
+## 🔗 Referencias Relacionadas
+[[000 - 🎯 enCatia - Visión General|🎯 Visión General]]

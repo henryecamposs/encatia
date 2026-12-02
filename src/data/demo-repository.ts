@@ -1,4 +1,9 @@
 import {
+  DEFAULT_MESSAGE_TEMPLATES,
+  getDefaultMessageTemplate,
+  mergeWithDefaultTemplates,
+} from '@/domain/message-templates';
+import {
   DEFAULT_GEO_SECTORS,
   DEFAULT_GEO_STATES,
   DEFAULT_WEEKLY_SCHEDULE,
@@ -32,15 +37,22 @@ import type {
   BusinessReview,
   ChatConversation,
   ChatMessage,
+  CreateMessageQueueInput,
+  CreateOutboundLogInput,
   GeoAnchor,
   GeoAnchorFilters,
   GeoBlock,
   GeoSector,
   GeoState,
   LeadCaptureRecord,
+  MessageQueueStatus,
+  MessageTemplate,
+  MessageTemplateKey,
   MetricEventType,
   MigrateRawBusinessOverrides,
   Offer,
+  OutboundMessageLog,
+  OutboundMessageQueueItem,
   PreloadGeoLibraryResult,
   PreloadGeoLibrarySelection,
   RankedOffer,
@@ -50,6 +62,8 @@ import type {
   ResolvedTenantContext,
   RunScanJobInput,
   ScanJobResult,
+  UpdateMessageQueueInput,
+  UpdateMessageTemplateInput,
   ZoneConfig,
 } from '@/domain/types';
 import type {
@@ -147,6 +161,15 @@ export class DemoLocalRepository implements EnCatiaRepository {
         parsed.reviews = parsed.reviews ?? fresh.reviews ?? [];
         parsed.likedKeys = parsed.likedKeys ?? [];
         parsed.capturedLeads = parsed.capturedLeads ?? [];
+        parsed.messageTemplates = parsed.messageTemplates ?? fresh.messageTemplates ?? DEFAULT_MESSAGE_TEMPLATES;
+        parsed.outboundMessageLogs = parsed.outboundMessageLogs ?? [];
+        parsed.outboundMessageQueue = parsed.outboundMessageQueue ?? [];
+        this.save(parsed);
+      }
+      if (!parsed.messageTemplates || !parsed.outboundMessageLogs || !parsed.outboundMessageQueue) {
+        parsed.messageTemplates = mergeWithDefaultTemplates(parsed.messageTemplates ?? []);
+        parsed.outboundMessageLogs = parsed.outboundMessageLogs ?? [];
+        parsed.outboundMessageQueue = parsed.outboundMessageQueue ?? [];
         this.save(parsed);
       }
       return parsed;
@@ -1393,6 +1416,131 @@ export class DemoLocalRepository implements EnCatiaRepository {
 
     this.save(db);
     return updated;
+  }
+
+  async listMessageTemplates(): Promise<MessageTemplate[]> {
+    const db = this.load();
+    return mergeWithDefaultTemplates(db.messageTemplates ?? []);
+  }
+
+  async updateMessageTemplate(
+    key: MessageTemplateKey,
+    input: UpdateMessageTemplateInput,
+  ): Promise<MessageTemplate> {
+    const db = this.load();
+    const list = mergeWithDefaultTemplates(db.messageTemplates ?? []);
+    const idx = list.findIndex((t) => t.key === key);
+    if (idx === -1) throw new Error('Plantilla de mensajería no encontrada.');
+
+    const current = list[idx]!;
+    const updated: MessageTemplate = {
+      ...current,
+      name: input.name?.trim() || current.name,
+      description: input.description?.trim() ?? current.description,
+      subject_template:
+        input.subject_template !== undefined
+          ? input.subject_template?.trim() || null
+          : current.subject_template,
+      body_template: input.body_template,
+      default_recipient:
+        input.default_recipient !== undefined
+          ? input.default_recipient?.trim() || null
+          : current.default_recipient,
+      is_active: input.is_active ?? current.is_active,
+      updated_at: getCaracasNow().isoCaracas,
+    };
+    list[idx] = updated;
+    db.messageTemplates = list;
+    this.save(db);
+    return updated;
+  }
+
+  async resetMessageTemplateToDefault(key: MessageTemplateKey): Promise<MessageTemplate> {
+    const db = this.load();
+    const def = getDefaultMessageTemplate(key);
+    const freshItem: MessageTemplate = {
+      ...def,
+      updated_at: getCaracasNow().isoCaracas,
+    };
+    const list = mergeWithDefaultTemplates(db.messageTemplates ?? []).map((t) =>
+      t.key === key ? freshItem : t,
+    );
+    db.messageTemplates = list;
+    this.save(db);
+    return freshItem;
+  }
+
+  async logOutboundMessage(input: CreateOutboundLogInput): Promise<OutboundMessageLog> {
+    const db = this.load();
+    const record: OutboundMessageLog = {
+      ...input,
+      id: `msglog-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      created_at: getCaracasNow().isoCaracas,
+    };
+    db.outboundMessageLogs = [record, ...(db.outboundMessageLogs ?? [])].slice(0, 500);
+    this.save(db);
+    return record;
+  }
+
+  async listOutboundMessageLogs(): Promise<OutboundMessageLog[]> {
+    const db = this.load();
+    const logs = db.outboundMessageLogs ?? [];
+    return [...logs].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  }
+
+  async listMessageQueue(status: MessageQueueStatus | 'all' = 'all'): Promise<OutboundMessageQueueItem[]> {
+    const db = this.load();
+    const items = db.outboundMessageQueue ?? [];
+    const filtered = status === 'all' ? items : items.filter((item) => item.status === status);
+    return [...filtered].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+  }
+
+  async enqueueOutboundMessage(input: CreateMessageQueueInput): Promise<OutboundMessageQueueItem> {
+    const db = this.load();
+    const item: OutboundMessageQueueItem = {
+      ...input,
+      id: `msgq-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      channel: 'whatsapp',
+      recipient_phone: normalizeVenezuelanPhone(input.recipient_phone),
+      status: 'queued',
+      created_at: getCaracasNow().isoCaracas,
+      sent_at: null,
+    };
+    db.outboundMessageQueue = [...(db.outboundMessageQueue ?? []), item];
+    this.save(db);
+    return item;
+  }
+
+  async updateMessageQueueItem(
+    id: string,
+    patch: UpdateMessageQueueInput,
+  ): Promise<OutboundMessageQueueItem> {
+    const db = this.load();
+    const list = db.outboundMessageQueue ?? [];
+    const idx = list.findIndex((q) => q.id === id);
+    if (idx === -1) throw new Error('Elemento de cola no encontrado.');
+
+    const current = list[idx]!;
+    const updated: OutboundMessageQueueItem = {
+      ...current,
+      ...patch,
+      sent_at:
+        patch.sent_at !== undefined
+          ? patch.sent_at
+          : patch.status === 'sent'
+            ? getCaracasNow().isoCaracas
+            : current.sent_at,
+    };
+    list[idx] = updated;
+    db.outboundMessageQueue = list;
+    this.save(db);
+    return updated;
+  }
+
+  async deleteMessageQueueItem(id: string): Promise<void> {
+    const db = this.load();
+    db.outboundMessageQueue = (db.outboundMessageQueue ?? []).filter((q) => q.id !== id);
+    this.save(db);
   }
 
   async resetDemoData(): Promise<void> {

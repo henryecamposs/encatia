@@ -97,9 +97,9 @@ function resolveScannerApiBaseUrl(): string {
   if (configured) return configured.replace(/\/+$/, '');
   const supaUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim();
   if (supaUrl && !supaUrl.includes('127.0.0.1')) {
-    return `${supaUrl.replace(/\/+$/, '')}/scanner`;
+    return `${supaUrl.replace(/\/+$/, '')}/scanner/v1`;
   }
-  return 'https://api.esmasbarato.com/scanner';
+  return 'https://api.esmasbarato.com/scanner/v1';
 }
 
 /**

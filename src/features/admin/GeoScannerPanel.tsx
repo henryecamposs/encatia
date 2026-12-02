@@ -15,7 +15,9 @@ import {
   Phone,
   QrCode,
   RefreshCw,
+  Send,
   SlidersHorizontal,
+  Smartphone,
   Sparkles,
   Trash2,
   XCircle,
@@ -23,13 +25,10 @@ import {
 import {
   BUSINESS_CATEGORIES,
   BUSINESS_PLANS,
-  DEFAULT_GEO_SECTORS,
-  DEFAULT_GEO_STATES,
-  DEFAULT_ZONES,
   getCategoryShortLabel,
+  getSectorLabel,
 } from '@/domain/constants';
 import { formatHumanAddress, haversineMeters } from '@/domain/geo-scanner';
-import { buildWhatsAppUrl } from '@/domain/offer-ranking';
 import { formatFollowersWithPlus } from '@/domain/reputation';
 import {
   migrateProspectPhoneSchema,
@@ -38,6 +37,7 @@ import {
 import { formatCaracasShortDate } from '@/domain/time-caracas';
 import type {
   LeadTier,
+  OutboundMessageQueueItem,
   RawBusiness,
   RawBusinessStatus,
   ScanEngine,
@@ -57,6 +57,8 @@ import {
   useUpdateRawBusinessStatusMutation,
   useZones,
 } from '@/data/queries';
+import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
+import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { DataTable, type RowActionItem } from '@/components/ui/DataTable';
@@ -78,9 +80,9 @@ const PROSPECT_STATUS_LABELS: Record<RawBusinessStatus, string> = {
 
 export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
   const queryClient = useQueryClient();
-  const { data: states = DEFAULT_GEO_STATES } = useGeoStates();
-  const { data: zones = DEFAULT_ZONES } = useZones();
-  const { data: allSectors = DEFAULT_GEO_SECTORS } = useGeoSectors();
+  const { data: states = [] } = useGeoStates();
+  const { data: zones = [] } = useZones();
+  const { data: allSectors = [] } = useGeoSectors();
 
   const [selectedStateId, setSelectedStateId] = useState<string>('state-distrito-capital');
   const [selectedZoneId, setSelectedZoneId] = useState<string>('zone-catia');
@@ -109,7 +111,21 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
     id: string;
     name: string;
     slug: string;
+    whatsappPhone: string;
+    sectorLabel: string;
+    landmark: string;
+    pin: string;
+    queuedItem?: OutboundMessageQueueItem;
   } | null>(null);
+
+  const adminQueueMode = useAppStore((s) => s.adminQueueMode);
+  const setAdminQueueMode = useAppStore((s) => s.setAdminQueueMode);
+  const {
+    dispatchMessage,
+    enqueueMessage,
+    dispatchOrEnqueueAdminMessage,
+    sendQueuedMessageNow,
+  } = useProgrammedMessenger();
 
   const { data: blocks = [] } = useGeoBlocks(undefined, selectedZoneId);
   const { data: anchors = [] } = useGeoAnchors(selectedZoneId);
@@ -184,6 +200,66 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
     setMigrateModalTarget(raw);
   };
 
+  const notifyApprovedBusiness = async (
+    raw: RawBusiness,
+    business: {
+      id: string;
+      name: string;
+      slug: string;
+      whatsapp_phone: string;
+      landmark_reference: string;
+      merchant_pin?: string;
+      sector: string;
+      custom_sector?: string;
+    },
+  ) => {
+    const activeZone = zones.find((z) => z.id === selectedZoneId);
+    const sectorLabel =
+      activeSector?.name || getSectorLabel(business.sector, business.custom_sector);
+    const originUrl =
+      typeof window !== 'undefined' ? window.location.origin : 'https://esmasbarato.com';
+    const hubHost =
+      typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';
+
+    const outcome = await dispatchOrEnqueueAdminMessage({
+      templateKey: 'scanner_prospect_approved',
+      recipientPhone: business.whatsapp_phone,
+      recipientName: business.name,
+      sectorLabel,
+      businessId: business.id,
+      rawBusinessId: raw.id,
+      sourceContext: 'admin_scanner_approve_migrate',
+      variables: {
+        nombre_comercio: business.name,
+        nombre_sector: sectorLabel,
+        nombre_zona: activeZone?.name ?? 'enCatia',
+        dominio_hub: hubHost,
+        punto_referencia: business.landmark_reference || raw.landmark_reference,
+        url_vitrina: `${originUrl}/comercio/${business.slug}`,
+        url_mi_negocio: `${originUrl}/mi-negocio`,
+        telefono_comercio: business.whatsapp_phone,
+        pin_acceso: business.merchant_pin ?? '1234',
+      },
+    });
+
+    setLastMigratedBiz({
+      id: business.id,
+      name: business.name,
+      slug: business.slug,
+      whatsappPhone: business.whatsapp_phone,
+      sectorLabel,
+      landmark: business.landmark_reference || raw.landmark_reference,
+      pin: business.merchant_pin ?? '1234',
+      queuedItem: outcome.queued ? outcome.queueItem : undefined,
+    });
+
+    onToast(
+      outcome.queued
+        ? `"${business.name}" publicado (PIN ${business.merchant_pin ?? '—'}) y bienvenida puesta en Cola Móvil.`
+        : `"${business.name}" publicado en /${business.slug} (PIN ${business.merchant_pin ?? '—'}) y WhatsApp abierto.`,
+    );
+  };
+
   const handleQuickMigrate = async (raw: RawBusiness) => {
     if (!raw.whatsapp_e164 || raw.whatsapp_e164.length < 12) {
       openMigrateModal(raw);
@@ -191,10 +267,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
     }
     try {
       const { business } = await migrateProspect.mutateAsync({ rawId: raw.id });
-      setLastMigratedBiz({ id: business.id, name: business.name, slug: business.slug });
-      onToast(
-        `"${business.name}" publicado en el directorio (/${business.slug}) con clave PIN ${business.merchant_pin}.`,
-      );
+      await notifyApprovedBusiness(raw, business);
     } catch (err) {
       onToast(err instanceof Error ? err.message : 'Error al publicar comercio.');
     }
@@ -202,9 +275,10 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
 
   const onSubmitMigrateModal = async (values: MigrateProspectPhoneFormValues) => {
     if (!migrateModalTarget) return;
+    const rawTarget = migrateModalTarget;
     try {
       const { business } = await migrateProspect.mutateAsync({
-        rawId: migrateModalTarget.id,
+        rawId: rawTarget.id,
         overrides: {
           whatsapp_phone: values.whatsapp_phone,
           landmark_reference: values.landmark_reference,
@@ -214,8 +288,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
         },
       });
       setMigrateModalTarget(null);
-      setLastMigratedBiz({ id: business.id, name: business.name, slug: business.slug });
-      onToast(`"${business.name}" publicado exitosamente en el directorio.`);
+      await notifyApprovedBusiness(rawTarget, business);
     } catch (err) {
       setError('whatsapp_phone', {
         message: err instanceof Error ? err.message : 'No se pudo completar el registro.',
@@ -518,11 +591,69 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
       hidden: (r) => !r.whatsapp_e164,
       onClick: (r) => {
         if (!r.whatsapp_e164) return;
-        const url = buildWhatsAppUrl(
-          r.whatsapp_e164,
-          `¡Hola ${r.name}! Te saludamos del equipo de esmasbarato.com (${r.landmark_reference}). Preparamos la vitrina digital de tu comercio.`,
-        );
-        window.open(url, '_blank', 'noopener,noreferrer');
+        const activeZone = zones.find((z) => z.id === selectedZoneId);
+        const sectorLabel = activeSector?.name ?? 'tu sector';
+        const hubHost =
+          typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';
+        void dispatchMessage({
+          templateKey: 'scanner_prospect_precontact',
+          recipientOverride: r.whatsapp_e164,
+          recipientLabel: r.name,
+          rawBusinessId: r.id,
+          sourceContext: 'admin_scanner_precontact_direct',
+          variables: {
+            nombre_comercio: r.name,
+            nombre_zona: activeZone?.name ?? 'enCatia',
+            dominio_hub: hubHost,
+            nombre_sector: sectorLabel,
+            punto_referencia: r.landmark_reference,
+          },
+        });
+      },
+    },
+    {
+      label: 'Poner en cola de envíos (Móvil)',
+      icon: <Smartphone className="h-3.5 w-3.5 text-warning" />,
+      hidden: (r) => !r.whatsapp_e164,
+      onClick: (r) => {
+        if (!r.whatsapp_e164) return;
+        const activeZone = zones.find((z) => z.id === selectedZoneId);
+        const sectorLabel = activeSector?.name ?? 'tu sector';
+        const originUrl =
+          typeof window !== 'undefined' ? window.location.origin : 'https://esmasbarato.com';
+        const hubHost =
+          typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';
+        const isMigrated = r.status === 'MIGRATED' && Boolean(r.migrated_business_id);
+        const migratedBiz = isMigrated
+          ? businesses.find((b) => b.id === r.migrated_business_id)
+          : undefined;
+
+        void enqueueMessage({
+          templateKey: isMigrated ? 'scanner_prospect_approved' : 'scanner_prospect_precontact',
+          recipientPhone: r.whatsapp_e164,
+          recipientName: r.name,
+          sectorLabel,
+          businessId: migratedBiz?.id ?? null,
+          rawBusinessId: r.id,
+          sourceContext: isMigrated
+            ? 'admin_scanner_migrated_queue'
+            : 'admin_scanner_precontact_queue',
+          variables: {
+            nombre_comercio: r.name,
+            nombre_zona: activeZone?.name ?? 'enCatia',
+            dominio_hub: hubHost,
+            nombre_sector: sectorLabel,
+            punto_referencia: r.landmark_reference,
+            url_vitrina: migratedBiz
+              ? `${originUrl}/comercio/${migratedBiz.slug}`
+              : originUrl,
+            url_mi_negocio: `${originUrl}/mi-negocio`,
+            telefono_comercio: r.whatsapp_e164,
+            pin_acceso: migratedBiz?.merchant_pin ?? 'Consultar',
+          },
+        }).then(() => {
+          onToast(`Mensaje para "${r.name}" puesto en Cola de Envíos Móvil.`);
+        });
       },
     },
     {
@@ -639,6 +770,20 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
               <Trash2 className="h-4 w-4" />
               {clearProspects.isPending ? 'Vaciando...' : 'Vaciar'}
             </Button>
+
+            <label
+              title="Si está activo, al aprobar un prospecto el mensaje se guarda en Cola de Envíos para enviarlo luego desde tu móvil"
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-asphalt-foreground/25 bg-white/10 px-2.5 text-[11px] font-bold text-asphalt-foreground"
+            >
+              <input
+                type="checkbox"
+                checked={adminQueueMode}
+                onChange={(e) => setAdminQueueMode(e.target.checked)}
+                className="h-3.5 w-3.5 accent-primary"
+              />
+              <Smartphone className="h-3.5 w-3.5 text-warning" />
+              <span>Cola móvil</span>
+            </label>
           </div>
         </div>
 
@@ -787,25 +932,49 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
         </div>
       )}
 
-      {/* Banner de publicación recién completada con atajo directo al Sticker QR */}
+      {/* Banner de publicación recién completada con atajo a Cola/WhatsApp y Sticker QR */}
       {lastMigratedBiz && (
         <div className="urban-card-sm flex flex-wrap items-center justify-between gap-3 rounded-2xl border-success bg-success/15 px-4 py-3">
           <div className="flex items-center gap-2 text-xs font-bold text-foreground">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
             <span>
               <strong>{lastMigratedBiz.name}</strong> ya está publicado en el directorio (`/comercio/
-              {lastMigratedBiz.slug}`).
+              {lastMigratedBiz.slug}`)
+              {lastMigratedBiz.queuedItem
+                ? ' · Bienvenida + AIPOS + referidos puesta en Cola de Envíos Móvil.'
+                : '.'}
             </span>
           </div>
-          <Button
-            type="button"
-            variant="asphalt"
-            size="sm"
-            onClick={() => onOpenQr(lastMigratedBiz.id)}
-          >
-            <QrCode className="h-3.5 w-3.5" />
-            Generar Sticker QR ahora
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {lastMigratedBiz.queuedItem && (
+              <Button
+                type="button"
+                variant="success"
+                size="sm"
+                onClick={() => {
+                  const qItem = lastMigratedBiz.queuedItem!;
+                  void sendQueuedMessageNow(qItem, qItem.rendered_body, true).then(() => {
+                    onToast(`Mensaje enviado por WhatsApp a ${lastMigratedBiz.name}.`);
+                    setLastMigratedBiz((prev) =>
+                      prev ? { ...prev, queuedItem: undefined } : prev,
+                    );
+                  });
+                }}
+              >
+                <Send className="h-3.5 w-3.5" />
+                Enviar WhatsApp ahora
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="asphalt"
+              size="sm"
+              onClick={() => onOpenQr(lastMigratedBiz.id)}
+            >
+              <QrCode className="h-3.5 w-3.5" />
+              Generar Sticker QR ahora
+            </Button>
+          </div>
         </div>
       )}
 

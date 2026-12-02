@@ -20,7 +20,7 @@ import {
   DAY_LABELS,
   DAY_ORDER,
   DEFAULT_WEEKLY_SCHEDULE,
-  DEFAULT_ZONES,
+  EMPTY_ZONE_PLACEHOLDER,
   PAYMENT_METHODS,
 } from '@/domain/constants';
 import { DEFAULT_PUBLIC_VISIBILITY, formatFollowersWithPlus } from '@/domain/reputation';
@@ -45,9 +45,9 @@ export function ShowcaseForm({ business }: ShowcaseFormProps) {
   const openImageViewer = useAppStore((s) => s.openImageViewer);
   const globalTags = useAppStore((s) => s.globalTags);
   const addGlobalTag = useAppStore((s) => s.addGlobalTag);
-  const { data: zones = DEFAULT_ZONES } = useZones();
+  const { data: zones = [] } = useZones();
   const activeZone =
-    zones.find((z) => z.id === (business.zone_id ?? 'zone-catia')) ?? zones[0] ?? DEFAULT_ZONES[0]!;
+    zones.find((z) => z.id === (business.zone_id ?? 'zone-catia')) ?? zones[0] ?? EMPTY_ZONE_PLACEHOLDER;
 
   const [services, setServices] = useState<Array<Omit<BusinessServiceItem, 'id' | 'business_id'>>>(
     business.services.map((s) => ({
@@ -70,15 +70,16 @@ export function ShowcaseForm({ business }: ShowcaseFormProps) {
   const [customTagInput, setCustomTagInput] = useState('');
   const [serviceErr, setServiceErr] = useState<string | null>(null);
   const [savedBanner, setSavedBanner] = useState(false);
-  const [schedule, setSchedule] = useState<WeeklySchedule>(
-    business.schedule ?? DEFAULT_WEEKLY_SCHEDULE,
-  );
+  const [schedule, setSchedule] = useState<WeeklySchedule>(() => ({
+    ...DEFAULT_WEEKLY_SCHEDULE,
+    ...(business.schedule && typeof business.schedule === 'object' ? business.schedule : {}),
+  }));
 
   const updateDaySchedule = (day: DayKey, patch: Partial<WeeklySchedule[DayKey]>) => {
     setSchedule((prev) => ({
       ...prev,
       [day]: {
-        ...prev[day],
+        ...(prev[day] ?? DEFAULT_WEEKLY_SCHEDULE[day]),
         ...patch,
       },
     }));
@@ -604,14 +605,19 @@ export function ShowcaseForm({ business }: ShowcaseFormProps) {
             <button
               type="button"
               onClick={() => {
-                setSchedule((prev) => ({
-                  ...prev,
-                  sun: { ...prev.sun, closed: !prev.sun.closed },
-                }));
+                setSchedule((prev) => {
+                  const sunSched = prev.sun ?? DEFAULT_WEEKLY_SCHEDULE.sun;
+                  return {
+                    ...prev,
+                    sun: { ...sunSched, closed: !sunSched.closed },
+                  };
+                });
               }}
               className="inline-flex cursor-pointer items-center rounded-lg border border-border-subtle bg-muted px-2.5 py-1 text-[11px] font-bold text-foreground hover:bg-card"
             >
-              {schedule.sun.closed ? 'Abrir Domingos' : 'Cerrar Domingos'}
+              {(schedule.sun ?? DEFAULT_WEEKLY_SCHEDULE.sun).closed
+                ? 'Abrir Domingos'
+                : 'Cerrar Domingos'}
             </button>
           </div>
         </div>

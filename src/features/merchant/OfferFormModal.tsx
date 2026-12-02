@@ -1,8 +1,13 @@
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Flame } from 'lucide-react';
+import { CheckCircle2, Flame, Phone } from 'lucide-react';
+import { ENCATIA_SALES_WHATSAPP } from '@/domain/constants';
 import { offerFormSchema, type OfferFormValues } from '@/domain/schemas';
+import type { Offer } from '@/domain/types';
 import { useCreateOfferMutation } from '@/data/queries';
+import { SocialShareBar } from '@/features/messaging/SocialShareBar';
+import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
@@ -13,6 +18,9 @@ interface OfferFormModalProps {
   onClose: () => void;
   businessId: string;
   businessName: string;
+  businessSlug?: string;
+  sectorLabel?: string;
+  zoneName?: string;
   autoApprove?: boolean;
 }
 
@@ -21,9 +29,14 @@ export function OfferFormModal({
   onClose,
   businessId,
   businessName,
+  businessSlug,
+  sectorLabel = 'Tu sector',
+  zoneName = 'enCatia',
   autoApprove = false,
 }: OfferFormModalProps) {
   const createOffer = useCreateOfferMutation();
+  const { dispatchMessage } = useProgrammedMessenger();
+  const [createdOffer, setCreatedOffer] = useState<Offer | null>(null);
 
   const {
     register,
@@ -49,7 +62,7 @@ export function OfferFormModal({
 
   const onSubmit = async (values: OfferFormValues) => {
     try {
-      await createOffer.mutateAsync({
+      const offer = await createOffer.mutateAsync({
         business_id: businessId,
         title: values.title,
         description: values.description,
@@ -60,7 +73,11 @@ export function OfferFormModal({
         autoApprove,
       });
       reset();
-      onClose();
+      if (autoApprove) {
+        onClose();
+      } else {
+        setCreatedOffer(offer);
+      }
     } catch (err) {
       setError('root', {
         message: err instanceof Error ? err.message : 'No se pudo crear la oferta.',
@@ -68,18 +85,96 @@ export function OfferFormModal({
     }
   };
 
+  const handleCloseModal = () => {
+    setCreatedOffer(null);
+    onClose();
+  };
+
+  const originUrl =
+    typeof window !== 'undefined' ? window.location.origin : 'https://esmasbarato.com';
+  const hubHost =
+    typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';
+  const publicUrl = businessSlug
+    ? `${originUrl}/comercio/${businessSlug}`
+    : originUrl;
+
   return (
     <Dialog
       open={open}
-      onClose={onClose}
-      title="Crear nueva oferta"
+      onClose={handleCloseModal}
+      title={createdOffer ? '¡Publicación registrada!' : 'Crear nueva oferta'}
       subtitle={
-        autoApprove
-          ? `Se publicará directamente en portada para ${businessName}.`
-          : `Tu oferta para ${businessName} pasará a revisión rápida en /admin antes de salir en la portada.`
+        createdOffer
+          ? `Envía el aviso al sistema para aprobación rápida o compártela en tus redes sociales.`
+          : autoApprove
+            ? `Se publicará directamente en portada para ${businessName}.`
+            : `Tu oferta para ${businessName} pasará a revisión rápida en /admin antes de salir en la portada.`
       }
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+      {createdOffer ? (
+        <div className="space-y-4">
+          <div className="flex items-start gap-3 rounded-xl border border-success/40 bg-success/10 p-3.5 text-xs">
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" />
+            <div>
+              <p className="font-extrabold text-foreground">
+                "{createdOffer.title}" · Cupón {createdOffer.coupon_code}
+              </p>
+              <p className="mt-0.5 text-muted-foreground">
+                Estado actual: pendiente de moderación para salir en portada.
+              </p>
+            </div>
+          </div>
+
+          <Button
+            type="button"
+            variant="success"
+            size="md"
+            className="w-full"
+            onClick={() => {
+              void dispatchMessage({
+                templateKey: 'merchant_offer_created_to_system',
+                recipientOverride: ENCATIA_SALES_WHATSAPP,
+                recipientLabel: `Sistema (${businessName})`,
+                businessId,
+                offerId: createdOffer.id,
+                sourceContext: 'merchant_offer_created_modal',
+                variables: {
+                  nombre_zona: zoneName,
+                  dominio_hub: hubHost,
+                  nombre_comercio: businessName,
+                  nombre_sector: sectorLabel,
+                  titulo_oferta: createdOffer.title,
+                  codigo_cupon: createdOffer.coupon_code,
+                  url_vitrina: publicUrl,
+                },
+              });
+            }}
+          >
+            <Phone className="h-4 w-4" />
+            Enviar mensaje al sistema por WhatsApp
+          </Button>
+
+          <SocialShareBar
+            businessName={businessName}
+            sectorLabel={sectorLabel}
+            zoneName={zoneName}
+            publicUrl={publicUrl}
+            offerTitle={createdOffer.title}
+            couponCode={createdOffer.coupon_code}
+            businessId={businessId}
+            offerId={createdOffer.id}
+            sourceContext="merchant_offer_created_social"
+            titleLabel="Compartir esta publicación ahora"
+          />
+
+          <div className="flex justify-end pt-1">
+            <Button type="button" variant="outline" size="sm" onClick={handleCloseModal}>
+              Listo, volver a Mis Ofertas
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <div className="flex items-center justify-between rounded-xl border border-border-subtle bg-muted/60 px-3.5 py-2.5">
           <span className="text-xs font-bold text-muted-foreground">
             Vista previa de tu sello rojo:
@@ -181,7 +276,7 @@ export function OfferFormModal({
         )}
 
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" onClick={handleCloseModal}>
             Cancelar
           </Button>
           <Button type="submit" variant="flash" disabled={isSubmitting}>
@@ -194,6 +289,7 @@ export function OfferFormModal({
           </Button>
         </div>
       </form>
+      )}
     </Dialog>
   );
 }

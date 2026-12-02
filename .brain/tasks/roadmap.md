@@ -41,3 +41,15 @@
 - [x] Rutas hiperlocales indexables (`/explorar`, `/estado/:slug`, `/zona/:slug`, `/zona/:slug/sector/:sectorSlug`, `/referencia/:anchorSlug`), `<SeoHead />` con Schema `@graph`, Cloudflare Pages Edge Middleware (`functions/_middleware.ts` + `sitemap-live.xml.ts`), `sitemap.xml` (`616` URLs), `robots.txt`, `llms.txt`, `pricing.md` y `manifest.webmanifest`.
 - [x] Consola `/admin` → **SEO & Google Business** con precargador 1-clic, ficha nacional `esmasbarato.com` (Área de Servicio Venezuela), exportador CSV oficial GBP y `React.lazy` code-splitting.
 - [ ] Verificar propiedad DNS en Google Search Console, enviar sitemaps y completar la verificación de propietario de `esmasbarato.com` en `business.google.com`.
+
+## Fase 2.8 — Mensajería Programable, Difusión Social, Bitácora y Cola Móvil (Completada en Código · 2026-12-02)
+- [x] Especificación SDD `specs/10-plantillas-mensajeria-programables.spec.md` aprobada.
+- [x] Migración `20261202154346_programmable_messaging_templates_and_logs.sql` (`message_templates`, `outbound_message_logs`, `outbound_message_queue`, `log_outbound_message_rpc`).
+- [x] Catálogo editable de 21 plantillas (`src/domain/message-templates.ts`), `useProgrammedMessenger.ts`, `SocialShareBar.tsx` (Instagram, TikTok, Facebook, WhatsApp) y módulo `/admin` → **Cola & Plantillas** (`MessagingTemplatesPanel.tsx`).
+- [x] Integración integral en Escáner, Alta Rápida, Ofertas, Mi Negocio (recuperación de clave por WhatsApp), Publicar, Chat, Footer (`mailto:` + Soporte) y Compartir Sitio (`51` pruebas `Vitest` + `tsc` + `oxlint` + `vite build` en verde).
+- [x] Ejecutar migración `20261202154346_programmable_messaging_templates_and_logs.sql` en el PostgreSQL de Linveo (`esmasbarato-postgis`, BD `esmasbarato`, `21` plantillas activas vía `api.esmasbarato.com`).
+
+## Fase 2.9 — Producción Estricta Sin Fallbacks, Persistencia 5m/24h y Service Worker (Completada · 2026-12-02)
+- [x] Especificación SDD `specs/11-persistencia-sin-fallback-y-service-worker.spec.md` aprobada.
+- [x] Eliminación total de `DemoLocalRepository` / datos semilla / fallbacks `DEFAULT_*` en producción + `.env.production` completo.
+- [x] Persistencia React Query `localStorage` (`staleTime: 5 min`, `gcTime: 24 h`, invalidación por `BUILD_ID`), `public/sw.js` (Network-First HTML, Cache-First 5m/24h API, Cache-First ≥24h imágenes), `src/sw-register.ts`, `public/_headers` e icono Compartir en header del menú (`55` pruebas `Vitest` en verde).

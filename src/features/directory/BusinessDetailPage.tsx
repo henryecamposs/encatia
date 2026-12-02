@@ -26,14 +26,14 @@ import {
 import {
   DAY_LABELS,
   DAY_ORDER,
-  DEFAULT_ZONES,
+  EMPTY_ZONE_PLACEHOLDER,
+  ENCATIA_SALES_WHATSAPP,
   getCategoryLabel,
   getPaymentLabel,
   getSectorLabel,
 } from '@/domain/constants';
-import { buildWhatsAppUrl } from '@/domain/offer-ranking';
+import { appendUtmToUrl } from '@/domain/message-templates';
 import {
-  buildClaimBusinessWhatsAppUrl,
   calculateGlobalBusinessScore,
   collectPermittedDeviceMetadata,
   DEFAULT_PUBLIC_VISIBILITY,
@@ -41,7 +41,9 @@ import {
 } from '@/domain/reputation';
 import { ZoneCrosshairLogo } from '@/components/brand/ZoneCrosshairLogo';
 import { SeoHead } from '@/components/seo/SeoHead';
-import { buildBusinessSeo, buildSocialShareKit } from '@/domain/seo';
+import { buildBusinessSeo, CANONICAL_ROOT_DOMAIN } from '@/domain/seo';
+import { SocialShareBar } from '@/features/messaging/SocialShareBar';
+import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import {
   formatCaracasShortDate,
   isBusinessOpenNow,
@@ -67,7 +69,7 @@ export function BusinessDetailPage() {
   const { data: reviews = [] } = useBusinessReviews(business?.id);
 
   const activeZoneSlug = useAppStore((s) => s.activeZoneSlug);
-  const { data: activeZone = DEFAULT_ZONES[0]! } = useResolvedZone(activeZoneSlug);
+  const { data: activeZone = EMPTY_ZONE_PLACEHOLDER } = useResolvedZone(activeZoneSlug);
 
   const openChat = useAppStore((s) => s.openChat);
   const openImageViewer = useAppStore((s) => s.openImageViewer);
@@ -84,6 +86,7 @@ export function BusinessDetailPage() {
   const recordMetric = useRecordMetricMutation();
   const captureLead = useCaptureLeadMutation();
   const toggleLikeMutation = useToggleBusinessLikeMutation();
+  const { dispatchMessage } = useProgrammedMessenger();
   const trackedRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -159,8 +162,23 @@ export function BusinessDetailPage() {
       skipped_identity: !visitorIdentity.name,
       device_meta: collectPermittedDeviceMetadata(visitorIdentity.deviceId),
     });
-    const url = buildClaimBusinessWhatsAppUrl(business, activeZone.name);
-    window.open(url, '_blank', 'noopener,noreferrer');
+    const originUrl =
+      typeof window !== 'undefined' ? window.location.origin : CANONICAL_ROOT_DOMAIN;
+    const hubHost =
+      typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';
+    void dispatchMessage({
+      templateKey: 'claim_business_to_support',
+      recipientOverride: ENCATIA_SALES_WHATSAPP,
+      recipientLabel: `Reclamo: ${business.name}`,
+      businessId: business.id,
+      sourceContext: 'business_detail_claim',
+      variables: {
+        nombre_zona: activeZone.name,
+        dominio_hub: hubHost,
+        nombre_comercio: business.name,
+        url_vitrina: `${originUrl}/comercio/${business.slug}`,
+      },
+    });
   };
 
   const handleToggleFavorite = () => {
@@ -213,12 +231,6 @@ export function BusinessDetailPage() {
     zone: activeZone,
     offers,
     ratingSummary,
-  });
-  const socialShareKit = buildSocialShareKit({
-    url: businessSeo.canonicalUrl,
-    title: business.name,
-    summary: business.tagline || businessSeo.description,
-    campaign: business.slug,
   });
 
   if (!business.is_verified) {
@@ -329,11 +341,10 @@ export function BusinessDetailPage() {
                 <button
                   type="button"
                   onClick={handleToggleFavorite}
-                  className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-bold ${
-                    isFavorite
+                  className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-bold ${isFavorite
                       ? 'border-accent-flash bg-accent-flash/10 text-accent-flash'
                       : 'border-border-subtle bg-card text-foreground hover:border-accent-flash'
-                  }`}
+                    }`}
                 >
                   <Heart className={`h-4 w-4 ${isFavorite ? 'fill-accent-flash' : ''}`} />
                   {isFavorite ? 'En Favoritos' : 'Guardar en Favoritos'}
@@ -408,9 +419,9 @@ export function BusinessDetailPage() {
   const socials = business.social_profiles;
   const hasAnySocial = Boolean(
     socials?.instagram_handle ||
-      socials?.tiktok_handle ||
-      socials?.facebook_url ||
-      socials?.website_url,
+    socials?.tiktok_handle ||
+    socials?.facebook_url ||
+    socials?.website_url,
   );
 
   const handleWhatsAppDirect = () => {
@@ -419,11 +430,22 @@ export function BusinessDetailPage() {
       eventType: 'whatsapp_click',
       deviceId: visitorIdentity.deviceId,
     });
-    const url = buildWhatsAppUrl(
-      business.whatsapp_phone,
-      `Hola ${business.name}, te vi en ${activeZone.name} y quiero consultar por tus servicios.`,
-    );
-    window.open(url, '_blank', 'noopener,noreferrer');
+    const hubHost =
+      typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';
+    const sectorLabel = getSectorLabel(business.sector, business.custom_sector);
+    void dispatchMessage({
+      templateKey: 'visitor_to_business_whatsapp',
+      recipientOverride: business.whatsapp_phone,
+      recipientLabel: business.name,
+      businessId: business.id,
+      sourceContext: 'business_detail_whatsapp_direct',
+      variables: {
+        nombre_comercio: business.name,
+        nombre_zona: activeZone.name,
+        dominio_hub: hubHost,
+        nombre_sector: sectorLabel,
+      },
+    });
   };
 
   const handleRevealDetailOffer = (offerId: string, couponCode: string, offerTitle: string) => {
@@ -461,15 +483,32 @@ export function BusinessDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           Volver a todos los comercios en {activeZone.short_name}
         </Link>
-        <a
-          href={socialShareKit.whatsappShareHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-bold text-foreground hover:border-primary hover:text-primary"
+        <button
+          type="button"
+          onClick={() => {
+            const sectorLabel = getSectorLabel(business.sector, business.custom_sector);
+            const shareUrl = appendUtmToUrl(businessSeo.canonicalUrl, 'whatsapp', business.slug);
+            void dispatchMessage({
+              templateKey: 'share_publication_whatsapp',
+              recipientLabel: `Compartir ${business.name}`,
+              businessId: business.id,
+              shareUrl,
+              sourceContext: 'business_detail_top_share',
+              variables: {
+                nombre_sector: sectorLabel,
+                nombre_zona: activeZone.name,
+                nombre_comercio: business.name,
+                titulo_oferta: business.tagline || `Vitrina de ${business.name}`,
+                codigo_cupon: 'DIRECTO',
+                url_publicacion: shareUrl,
+              },
+            });
+          }}
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-bold text-foreground hover:border-primary hover:text-primary"
         >
           <Share2 className="h-3.5 w-3.5 text-primary" />
           Compartir ficha en redes
-        </a>
+        </button>
       </div>
 
       {/* Cabecera Showcase */}
@@ -494,9 +533,8 @@ export function BusinessDetailPage() {
           <div className="absolute top-4 left-4 flex flex-wrap items-center gap-2">
             <Badge variant={openNow ? 'open' : 'closed'}>
               <span
-                className={`h-2 w-2 rounded-full ${
-                  openNow ? 'bg-success' : 'bg-muted-foreground'
-                }`}
+                className={`h-2 w-2 rounded-full ${openNow ? 'bg-success' : 'bg-muted-foreground'
+                  }`}
               />
               {openNow ? 'Abierto ahora (Caracas)' : 'Cerrado ahorita'}
             </Badge>
@@ -557,11 +595,10 @@ export function BusinessDetailPage() {
               <button
                 type="button"
                 onClick={() => void handleToggleLike()}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 font-bold transition-colors ${
-                  isLiked
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 font-bold transition-colors ${isLiked
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-border-subtle bg-card text-foreground hover:border-primary'
-                }`}
+                  }`}
               >
                 <ThumbsUp className={`h-4 w-4 ${isLiked ? 'fill-primary' : ''}`} />
                 <span>Me gusta</span>
@@ -572,11 +609,10 @@ export function BusinessDetailPage() {
             <button
               type="button"
               onClick={handleToggleFavorite}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 font-bold transition-colors ${
-                isFavorite
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 font-bold transition-colors ${isFavorite
                   ? 'border-accent-flash bg-accent-flash/10 text-accent-flash'
                   : 'border-border-subtle bg-card text-foreground hover:border-accent-flash'
-              }`}
+                }`}
             >
               <Heart className={`h-4 w-4 ${isFavorite ? 'fill-accent-flash' : ''}`} />
               <span>{isFavorite ? 'Guardado en Favoritos' : 'Guardar en Mi Lista'}</span>
@@ -640,6 +676,18 @@ export function BusinessDetailPage() {
                   ))}
                 </div>
               )}
+
+              <div className="mt-4">
+                <SocialShareBar
+                  businessName={business.name}
+                  sectorLabel={getSectorLabel(business.sector, business.custom_sector)}
+                  zoneName={activeZone.name}
+                  publicUrl={businessSeo.canonicalUrl}
+                  businessId={business.id}
+                  sourceContext="business_detail_social_bar"
+                  titleLabel="Recomendar o compartir este comercio"
+                />
+              </div>
             </div>
 
             {/* Redes Sociales y Seguidores con prefijo + */}
@@ -896,11 +944,10 @@ export function BusinessDetailPage() {
                       {[1, 2, 3, 4, 5].map((s) => (
                         <Star
                           key={s}
-                          className={`h-4 w-4 ${
-                            s <= Math.round(business.baseline_rating ?? 0)
+                          className={`h-4 w-4 ${s <= Math.round(business.baseline_rating ?? 0)
                               ? 'fill-warning text-warning'
                               : 'text-muted-foreground/30'
-                          }`}
+                            }`}
                         />
                       ))}
                     </div>
@@ -976,11 +1023,10 @@ export function BusinessDetailPage() {
                           {[1, 2, 3, 4, 5].map((s) => (
                             <Star
                               key={s}
-                              className={`h-3 w-3 ${
-                                s <= grev.rating
+                              className={`h-3 w-3 ${s <= grev.rating
                                   ? 'fill-warning text-warning'
                                   : 'text-muted-foreground/30'
-                              }`}
+                                }`}
                             />
                           ))}
                         </div>
@@ -1029,11 +1075,10 @@ export function BusinessDetailPage() {
                       {[1, 2, 3, 4, 5].map((s) => (
                         <Star
                           key={s}
-                          className={`h-4 w-4 ${
-                            s <= Math.round(localRatingSummary.score)
+                          className={`h-4 w-4 ${s <= Math.round(localRatingSummary.score)
                               ? 'fill-warning text-warning'
                               : 'text-muted-foreground/30'
-                          }`}
+                            }`}
                         />
                       ))}
                     </div>
@@ -1093,11 +1138,10 @@ export function BusinessDetailPage() {
                           {[1, 2, 3, 4, 5].map((s) => (
                             <Star
                               key={s}
-                              className={`h-3 w-3 ${
-                                s <= rev.rating
+                              className={`h-3 w-3 ${s <= rev.rating
                                   ? 'fill-warning text-warning'
                                   : 'text-muted-foreground/30'
-                              }`}
+                                }`}
                             />
                           ))}
                         </div>

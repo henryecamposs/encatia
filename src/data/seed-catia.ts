@@ -1,3 +1,4 @@
+import { DEFAULT_MESSAGE_TEMPLATES } from '@/domain/message-templates';
 import {
   DEFAULT_GEO_SECTORS,
   DEFAULT_GEO_STATES,
@@ -17,8 +18,11 @@ import type {
   GeoSector,
   GeoState,
   LeadCaptureRecord,
+  MessageTemplate,
   MetricEvent,
   Offer,
+  OutboundMessageLog,
+  OutboundMessageQueueItem,
   RawBusiness,
   WeeklySchedule,
   ZoneConfig,
@@ -47,6 +51,9 @@ export interface DemoStoreSnapshot {
   capturedLeads?: LeadCaptureRecord[];
   aiposLeads: AiposLead[];
   scanJobs?: import('@/domain/types').ScanJobRecord[];
+  messageTemplates?: MessageTemplate[];
+  outboundMessageLogs?: OutboundMessageLog[];
+  outboundMessageQueue?: OutboundMessageQueueItem[];
 }
 
 export const DEMO_SCHEMA_VERSION = 1;
@@ -1130,5 +1137,8 @@ export function createCatiaSeedSnapshot(now: Date = new Date()): DemoStoreSnapsh
     likedKeys: [],
     capturedLeads: [],
     aiposLeads,
+    messageTemplates: DEFAULT_MESSAGE_TEMPLATES.map((t) => ({ ...t })),
+    outboundMessageLogs: [],
+    outboundMessageQueue: [],
   };
 }

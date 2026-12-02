@@ -1,9 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { mergeWithDefaultTemplates } from '@/domain/message-templates';
 import {
-  DEFAULT_GEO_SECTORS,
-  DEFAULT_GEO_STATES,
   DEFAULT_WEEKLY_SCHEDULE,
-  DEFAULT_ZONES,
   getCategoryFallbackImage,
 } from '@/domain/constants';
 import {
@@ -28,15 +26,22 @@ import type {
   BusinessReview,
   ChatConversation,
   ChatMessage,
+  CreateMessageQueueInput,
+  CreateOutboundLogInput,
   GeoAnchor,
   GeoAnchorFilters,
   GeoBlock,
   GeoSector,
   GeoState,
   LeadCaptureRecord,
+  MessageQueueStatus,
+  MessageTemplate,
+  MessageTemplateKey,
   MetricEventType,
   MigrateRawBusinessOverrides,
   Offer,
+  OutboundMessageLog,
+  OutboundMessageQueueItem,
   PreloadGeoLibraryResult,
   PreloadGeoLibrarySelection,
   RankedOffer,
@@ -47,6 +52,8 @@ import type {
   RunScanJobInput,
   ScanJobRecord,
   ScanJobResult,
+  UpdateMessageQueueInput,
+  UpdateMessageTemplateInput,
   ZoneConfig,
 } from '@/domain/types';
 import type {
@@ -81,10 +88,8 @@ export class SupabaseRepository implements EnCatiaRepository {
       .from('geo_states')
       .select('*')
       .order('sort_order', { ascending: true });
-    if (error || !data || data.length === 0) {
-      return DEFAULT_GEO_STATES;
-    }
-    return data as GeoState[];
+    if (error) throw new Error(error.message);
+    return (data ?? []) as GeoState[];
   }
 
   async upsertGeoState(state: GeoState): Promise<GeoState> {
@@ -101,10 +106,8 @@ export class SupabaseRepository implements EnCatiaRepository {
     let query = this.client.from('zones').select('*');
     if (stateId) query = query.eq('state_id', stateId);
     const { data, error } = await query;
-    if (error || !data || data.length === 0) {
-      return stateId ? DEFAULT_ZONES.filter((z) => z.state_id === stateId) : DEFAULT_ZONES;
-    }
-    return data as ZoneConfig[];
+    if (error) throw new Error(error.message);
+    return (data ?? []) as ZoneConfig[];
   }
 
   async upsertZone(zone: ZoneConfig): Promise<ZoneConfig> {
@@ -119,7 +122,10 @@ export class SupabaseRepository implements EnCatiaRepository {
 
   async resolveZoneByHost(hostname: string, slugOverride?: string | null): Promise<ZoneConfig> {
     const ctx = await this.resolveTenantByHost(hostname, slugOverride);
-    return ctx.activeZone ?? DEFAULT_ZONES[0]!;
+    if (!ctx.activeZone) {
+      throw new Error('No se encontró ninguna zona activa en la base de datos.');
+    }
+    return ctx.activeZone;
   }
 
   async resolveTenantByHost(
@@ -135,12 +141,8 @@ export class SupabaseRepository implements EnCatiaRepository {
     let query = this.client.from('geo_sectors').select('*');
     if (zoneId) query = query.eq('zone_id', zoneId);
     const { data, error } = await query;
-    if (error || !data || data.length === 0) {
-      return zoneId
-        ? DEFAULT_GEO_SECTORS.filter((s) => s.zone_id === zoneId)
-        : DEFAULT_GEO_SECTORS;
-    }
-    return data as GeoSector[];
+    if (error) throw new Error(error.message);
+    return (data ?? []) as GeoSector[];
   }
 
   async listGeoBlocks(sectorId?: string, zoneId?: string): Promise<GeoBlock[]> {
@@ -347,7 +349,7 @@ export class SupabaseRepository implements EnCatiaRepository {
     if (filters?.zoneId) query = query.eq('zone_id', filters.zoneId);
     if (filters?.sectorId) query = query.eq('sector_id', filters.sectorId);
     const { data, error } = await query;
-    if (error) return [];
+    if (error) throw new Error(error.message);
     return (data ?? []) as ScanJobRecord[];
   }
 
@@ -903,19 +905,7 @@ export class SupabaseRepository implements EnCatiaRepository {
       p_days: periodDays,
     });
     if (error || !data) {
-      return {
-        business_id: businessId,
-        period_days: periodDays,
-        profile_views: 0,
-        offer_views: 0,
-        whatsapp_clicks: 0,
-        chats_started: 0,
-        coupon_leads: 0,
-        likes_count: 0,
-        favorites_count: 0,
-        reviews_count: 0,
-        average_rating: 0,
-      };
+      throw new Error(error?.message || 'No se pudieron cargar las métricas del comercio.');
     }
     return data as BusinessMetricsSummary;
   }
@@ -927,7 +917,7 @@ export class SupabaseRepository implements EnCatiaRepository {
       .order('created_at', { ascending: false });
     if (businessId) query = query.eq('business_id', businessId);
     const { data, error } = await query;
-    if (error) return [];
+    if (error) throw new Error(error.message);
     return (data ?? []) as BusinessReview[];
   }
 
@@ -998,11 +988,7 @@ export class SupabaseRepository implements EnCatiaRepository {
     );
 
     if (error || !data) {
-      return {
-        ...input,
-        id: `lcap-${Date.now().toString(36)}`,
-        created_at: getCaracasNow().isoCaracas,
-      };
+      throw new Error(error?.message || 'No se pudo registrar la interacción.');
     }
     return data as LeadCaptureRecord;
   }
@@ -1014,7 +1000,7 @@ export class SupabaseRepository implements EnCatiaRepository {
       .order('created_at', { ascending: false });
     if (businessId) query = query.eq('business_id', businessId);
     const { data, error } = await query;
-    if (error) return [];
+    if (error) throw new Error(error.message);
     return (data ?? []) as LeadCaptureRecord[];
   }
 
@@ -1058,5 +1044,163 @@ export class SupabaseRepository implements EnCatiaRepository {
       .single();
     if (error) throw new Error(error.message);
     return data as AiposLead;
+  }
+
+  async listMessageTemplates(): Promise<MessageTemplate[]> {
+    const { data, error } = await this.client.from('message_templates').select('*');
+    if (error) throw new Error(error.message);
+    return mergeWithDefaultTemplates((data ?? []) as MessageTemplate[]);
+  }
+
+  async updateMessageTemplate(
+    key: MessageTemplateKey,
+    input: UpdateMessageTemplateInput,
+  ): Promise<MessageTemplate> {
+    const { data: existing } = await this.client
+      .from('message_templates')
+      .select('*')
+      .eq('key', key)
+      .maybeSingle();
+    const current = existing as MessageTemplate | null;
+    const payload = {
+      key,
+      name: input.name?.trim() || current?.name || key,
+      description: input.description?.trim() ?? current?.description ?? '',
+      channel: current?.channel ?? 'whatsapp',
+      direction: current?.direction ?? 'system_to_merchant',
+      subject_template:
+        input.subject_template !== undefined
+          ? input.subject_template?.trim() || null
+          : current?.subject_template ?? null,
+      body_template: input.body_template,
+      default_recipient:
+        input.default_recipient !== undefined
+          ? input.default_recipient?.trim() || null
+          : current?.default_recipient ?? null,
+      available_variables: current?.available_variables ?? [],
+      is_active: input.is_active ?? true,
+      updated_at: getCaracasNow().isoCaracas,
+    };
+
+    const { data, error } = await this.client
+      .from('message_templates')
+      .upsert(payload, { onConflict: 'key' })
+      .select('*')
+      .single();
+
+    if (error) throw new Error(error.message);
+    return data as MessageTemplate;
+  }
+
+  async resetMessageTemplateToDefault(key: MessageTemplateKey): Promise<MessageTemplate> {
+    const { getDefaultMessageTemplate } = await import('@/domain/message-templates');
+    const def = getDefaultMessageTemplate(key);
+    return this.updateMessageTemplate(key, {
+      name: def.name,
+      description: def.description,
+      subject_template: def.subject_template ?? null,
+      body_template: def.body_template,
+      default_recipient: def.default_recipient ?? null,
+      is_active: true,
+    });
+  }
+
+  async logOutboundMessage(input: CreateOutboundLogInput): Promise<OutboundMessageLog> {
+    const { data, error } = await this.client.rpc('log_outbound_message_rpc', {
+      p_template_key: input.template_key,
+      p_channel: input.channel,
+      p_direction: input.direction,
+      p_recipient_target: input.recipient_target,
+      p_recipient_label: input.recipient_label ?? null,
+      p_business_id: input.business_id ?? null,
+      p_offer_id: input.offer_id ?? null,
+      p_raw_business_id: input.raw_business_id ?? null,
+      p_rendered_subject: input.rendered_subject ?? null,
+      p_rendered_body: input.rendered_body,
+      p_target_url: input.target_url,
+      p_source_context: input.source_context,
+      p_actor_role: input.actor_role,
+      p_device_id: input.device_id,
+    });
+
+    if (error || !data) {
+      throw new Error(error?.message || 'No se pudo registrar el envío en bitácora.');
+    }
+    return data as OutboundMessageLog;
+  }
+
+  async listOutboundMessageLogs(): Promise<OutboundMessageLog[]> {
+    const { data, error } = await this.client
+      .from('outbound_message_logs')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(500);
+    if (error) throw new Error(error.message);
+    return (data ?? []) as OutboundMessageLog[];
+  }
+
+  async listMessageQueue(status: MessageQueueStatus | 'all' = 'all'): Promise<OutboundMessageQueueItem[]> {
+    let query = this.client
+      .from('outbound_message_queue')
+      .select('*')
+      .order('created_at', { ascending: true });
+    if (status !== 'all') {
+      query = query.eq('status', status);
+    }
+    const { data, error } = await query;
+    if (error) throw new Error(error.message);
+    return (data ?? []) as OutboundMessageQueueItem[];
+  }
+
+  async enqueueOutboundMessage(input: CreateMessageQueueInput): Promise<OutboundMessageQueueItem> {
+    const { data, error } = await this.client
+      .from('outbound_message_queue')
+      .insert({
+        template_key: input.template_key,
+        channel: 'whatsapp',
+        recipient_phone: normalizeVenezuelanPhone(input.recipient_phone),
+        recipient_name: input.recipient_name.trim(),
+        sector_label: input.sector_label ?? null,
+        business_id: input.business_id ?? null,
+        offer_id: input.offer_id ?? null,
+        raw_business_id: input.raw_business_id ?? null,
+        rendered_body: input.rendered_body,
+        status: 'queued',
+        source_context: input.source_context,
+        queued_by_role: input.queued_by_role,
+        queued_by_email: input.queued_by_email ?? null,
+      })
+      .select('*')
+      .single();
+    if (error) throw new Error(error.message);
+    return data as OutboundMessageQueueItem;
+  }
+
+  async updateMessageQueueItem(
+    id: string,
+    patch: UpdateMessageQueueInput,
+  ): Promise<OutboundMessageQueueItem> {
+    const updatePayload: Record<string, unknown> = {};
+    if (patch.status !== undefined) updatePayload.status = patch.status;
+    if (patch.rendered_body !== undefined) updatePayload.rendered_body = patch.rendered_body;
+    if (patch.sent_at !== undefined) {
+      updatePayload.sent_at = patch.sent_at;
+    } else if (patch.status === 'sent') {
+      updatePayload.sent_at = getCaracasNow().isoCaracas;
+    }
+
+    const { data, error } = await this.client
+      .from('outbound_message_queue')
+      .update(updatePayload)
+      .eq('id', id)
+      .select('*')
+      .single();
+    if (error) throw new Error(error.message);
+    return data as OutboundMessageQueueItem;
+  }
+
+  async deleteMessageQueueItem(id: string): Promise<void> {
+    const { error } = await this.client.from('outbound_message_queue').delete().eq('id', id);
+    if (error) throw new Error(error.message);
   }
 }

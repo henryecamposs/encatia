@@ -677,3 +677,128 @@ export interface ResolvedGoogleBusinessData {
   reviews_count?: number;
   weekly_schedule?: WeeklySchedule;
 }
+
+export type MessageChannel =
+  | 'whatsapp'
+  | 'email'
+  | 'instagram'
+  | 'tiktok'
+  | 'facebook'
+  | 'web_share';
+
+export type MessageDirection =
+  | 'system_to_merchant'
+  | 'merchant_to_system'
+  | 'visitor_to_merchant'
+  | 'visitor_to_system'
+  | 'social_share';
+
+export type MessageTemplateKey =
+  | 'scanner_prospect_approved'
+  | 'scanner_prospect_precontact'
+  | 'field_quick_register_welcome'
+  | 'offer_approved_notify_merchant'
+  | 'aipos_lead_admin_followup'
+  | 'merchant_pin_recovery_delivery'
+  | 'merchant_pin_recovery_request'
+  | 'merchant_business_created_to_system'
+  | 'merchant_offer_created_to_system'
+  | 'merchant_vip_boost_request'
+  | 'visitor_to_business_whatsapp'
+  | 'visitor_to_business_chat_offer'
+  | 'claim_business_to_support'
+  | 'aipos_lead_to_sales'
+  | 'footer_general_support_whatsapp'
+  | 'footer_sales_email'
+  | 'share_site_with_users'
+  | 'share_publication_instagram'
+  | 'share_publication_tiktok'
+  | 'share_publication_facebook'
+  | 'share_publication_whatsapp';
+
+export interface MessageTemplate {
+  key: MessageTemplateKey;
+  name: string;
+  description: string;
+  channel: MessageChannel;
+  direction: MessageDirection;
+  subject_template?: string | null;
+  body_template: string;
+  default_recipient?: string | null;
+  available_variables: string[];
+  is_active: boolean;
+  updated_at: string;
+}
+
+export interface UpdateMessageTemplateInput {
+  name?: string;
+  description?: string;
+  subject_template?: string | null;
+  body_template: string;
+  default_recipient?: string | null;
+  is_active?: boolean;
+}
+
+export type MessageActorRole = 'visitor' | 'merchant' | 'super_admin' | 'data_loader';
+
+export interface OutboundMessageLog {
+  id: string;
+  template_key: MessageTemplateKey;
+  channel: MessageChannel;
+  direction: MessageDirection;
+  recipient_target: string;
+  recipient_label?: string | null;
+  business_id?: string | null;
+  offer_id?: string | null;
+  raw_business_id?: string | null;
+  rendered_subject?: string | null;
+  rendered_body: string;
+  target_url: string;
+  source_context: string;
+  actor_role: MessageActorRole;
+  device_id: string;
+  created_at: string;
+}
+
+export type CreateOutboundLogInput = Omit<OutboundMessageLog, 'id' | 'created_at'>;
+
+export type MessageQueueStatus = 'queued' | 'sent' | 'cancelled';
+
+export interface OutboundMessageQueueItem {
+  id: string;
+  template_key: MessageTemplateKey;
+  channel: 'whatsapp';
+  recipient_phone: string;
+  recipient_name: string;
+  sector_label?: string | null;
+  business_id?: string | null;
+  offer_id?: string | null;
+  raw_business_id?: string | null;
+  rendered_body: string;
+  status: MessageQueueStatus;
+  source_context: string;
+  queued_by_role: 'super_admin' | 'data_loader';
+  queued_by_email?: string | null;
+  created_at: string;
+  sent_at?: string | null;
+}
+
+export interface CreateMessageQueueInput {
+  template_key: MessageTemplateKey;
+  recipient_phone: string;
+  recipient_name: string;
+  sector_label?: string | null;
+  business_id?: string | null;
+  offer_id?: string | null;
+  raw_business_id?: string | null;
+  rendered_body: string;
+  source_context: string;
+  queued_by_role: 'super_admin' | 'data_loader';
+  queued_by_email?: string | null;
+}
+
+export interface UpdateMessageQueueInput {
+  status?: MessageQueueStatus;
+  rendered_body?: string;
+  sent_at?: string | null;
+}

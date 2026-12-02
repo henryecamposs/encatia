@@ -10,7 +10,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { DEFAULT_GEO_STATES } from '@/domain/constants';
+import { EMPTY_STATE_PLACEHOLDER } from '@/domain/constants';
 import { resolveZoneRedirectUrl } from '@/domain/geo-scanner';
 import type { GeoState, ZoneConfig } from '@/domain/types';
 import { useBusinesses, useGeoStates, useResolvedTenant, useZones } from '@/data/queries';
@@ -45,7 +45,7 @@ export function ZoneWelcomeSplash() {
   const hideWelcomeSplash = useAppStore((s) => s.hideWelcomeSplash);
   const setHideWelcomeSplash = useAppStore((s) => s.setHideWelcomeSplash);
 
-  const { data: states = DEFAULT_GEO_STATES } = useGeoStates();
+  const { data: states = [] } = useGeoStates();
   const { data: zones = [] } = useZones();
   const { data: allBusinesses = [] } = useBusinesses();
   const { data: tenant } = useResolvedTenant(activeZoneSlug, activeStateSlug);
@@ -97,7 +97,7 @@ export function ZoneWelcomeSplash() {
     () =>
       states.find((s) => s.id === selectedStateId) ??
       states[0] ??
-      DEFAULT_GEO_STATES[0]!,
+      EMPTY_STATE_PLACEHOLDER,
     [states, selectedStateId],
   );
 

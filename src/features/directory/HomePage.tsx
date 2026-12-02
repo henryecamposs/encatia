@@ -4,16 +4,19 @@ import {
   Clock,
   Flame,
   RotateCcw,
+  Share2,
   SlidersHorizontal,
   Truck,
 } from 'lucide-react';
 import {
   BUSINESS_CATEGORIES,
-  DEFAULT_ZONES,
+  EMPTY_ZONE_PLACEHOLDER,
   getPaymentLabel,
   getSectorLabel,
 } from '@/domain/constants';
+import { appendUtmToUrl } from '@/domain/message-templates';
 import type { BusinessCategory } from '@/domain/types';
+import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import { isBusinessOpenNow } from '@/domain/time-caracas';
 import { buildHomeSeo } from '@/domain/seo';
 import { SeoHead } from '@/components/seo/SeoHead';
@@ -54,22 +57,32 @@ export function HomePage() {
   const activeStateSlug = useAppStore((s) => s.activeStateSlug);
   const stateHeaderZoneFilter = useAppStore((s) => s.stateHeaderZoneFilter);
   const theme = useAppStore((s) => s.theme);
+  const { dispatchMessage } = useProgrammedMessenger();
 
-  const { data: activeZone = DEFAULT_ZONES[0]! } = useResolvedZone(activeZoneSlug);
+  const { data: activeZone = EMPTY_ZONE_PLACEHOLDER } = useResolvedZone(activeZoneSlug);
   const { data: tenant } = useResolvedTenant(activeZoneSlug, activeStateSlug);
   const isStateHubMode = tenant?.mode === 'state' && !activeZoneSlug;
 
   const allowedZoneIds = useMemo(() => {
-    if (!isStateHubMode) return new Set([activeZone.id]);
+    if (!isStateHubMode) return new Set(activeZone.id ? [activeZone.id] : []);
     if (stateHeaderZoneFilter !== 'all') return new Set([stateHeaderZoneFilter]);
-    return new Set((tenant?.availableZonesInScope ?? [activeZone]).map((z) => z.id));
+    return new Set(
+      (tenant?.availableZonesInScope ?? (activeZone.id ? [activeZone] : [])).map((z) => z.id),
+    );
   }, [isStateHubMode, stateHeaderZoneFilter, tenant?.availableZonesInScope, activeZone]);
 
-  const { data: rankedOffers = [], isLoading: loadingOffers } = useRankedOffers();
-  const { data: businesses = [], isLoading: loadingBusinesses } = useBusinesses(
-    false,
-    isStateHubMode ? undefined : activeZone.id,
-  );
+  const {
+    data: rankedOffers = [],
+    isLoading: loadingOffers,
+    isError: errorOffers,
+    refetch: refetchOffers,
+  } = useRankedOffers();
+  const {
+    data: businesses = [],
+    isLoading: loadingBusinesses,
+    isError: errorBusinesses,
+    refetch: refetchBusinesses,
+  } = useBusinesses(false, isStateHubMode ? undefined : activeZone.id || undefined);
 
   const offersSectionRef = useRef<HTMLElement>(null);
   const verifiedSectionRef = useRef<HTMLElement>(null);
@@ -253,6 +266,30 @@ export function HomePage() {
     <div className="w-full max-w-full min-w-0 space-y-8">
       <SeoHead seo={homeSeo} />
       <h1 className="sr-only">{homeSeo.h1}</h1>
+
+      {(errorOffers || errorBusinesses) && (
+        <div
+          role="alert"
+          className="urban-card-sm flex flex-wrap items-center justify-between gap-3 rounded-2xl border-accent-flash bg-accent-flash/10 px-4 py-3 text-xs font-bold text-foreground"
+        >
+          <span>
+            No se pudo actualizar la información desde el servidor de producción. Verifica tu conexión.
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void refetchOffers();
+              void refetchBusinesses();
+            }}
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Reintentar
+          </Button>
+        </div>
+      )}
+
       {/* Sección 1: Barra de Categorías en Carrusel Móvil + Filtros Rápidos */}
       <section aria-label="Filtros por categoría y pagos" className="w-full max-w-full min-w-0 space-y-3">
         {/* Carrusel horizontal de Categorías en móvil / Flex-wrap en escritorio */}
@@ -260,11 +297,10 @@ export function HomePage() {
           <button
             type="button"
             onClick={() => setFilter('category', 'all')}
-            className={`urban-btn h-10 shrink-0 cursor-pointer rounded-full px-4 text-xs font-extrabold transition-colors ${
-              filters.category === 'all'
-                ? 'bg-asphalt text-asphalt-foreground'
-                : 'bg-card text-foreground hover:bg-muted'
-            }`}
+            className={`urban-btn h-10 shrink-0 cursor-pointer rounded-full px-4 text-xs font-extrabold transition-colors ${filters.category === 'all'
+              ? 'bg-asphalt text-asphalt-foreground'
+              : 'bg-card text-foreground hover:bg-muted'
+              }`}
           >
             <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-primary" />
             Todos
@@ -277,11 +313,10 @@ export function HomePage() {
                 key={cat.value}
                 type="button"
                 onClick={() => setFilter('category', cat.value)}
-                className={`urban-btn h-10 shrink-0 cursor-pointer rounded-full px-4 text-xs font-bold transition-colors ${
-                  active
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-card text-foreground hover:bg-muted'
-                }`}
+                className={`urban-btn h-10 shrink-0 cursor-pointer rounded-full px-4 text-xs font-bold transition-colors ${active
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-card text-foreground hover:bg-muted'
+                  }`}
               >
                 {cat.shortLabel}
               </button>
@@ -299,11 +334,10 @@ export function HomePage() {
           <button
             type="button"
             onClick={() => setFilter('onlyOpenNow', !filters.onlyOpenNow)}
-            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition-colors ${
-              filters.onlyOpenNow
-                ? 'border-border bg-success text-success-foreground'
-                : 'border-border-subtle bg-muted text-foreground hover:border-border'
-            }`}
+            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition-colors ${filters.onlyOpenNow
+              ? 'border-border bg-success text-success-foreground'
+              : 'border-border-subtle bg-muted text-foreground hover:border-border'
+              }`}
           >
             <Clock className="h-3.5 w-3.5" />
             Abierto ahora (VE)
@@ -317,11 +351,10 @@ export function HomePage() {
                 filters.paymentMethod === 'cashea' ? 'all' : 'cashea',
               )
             }
-            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition-colors ${
-              filters.paymentMethod === 'cashea'
-                ? 'border-border bg-primary text-primary-foreground'
-                : 'border-border-subtle bg-muted text-foreground hover:border-border'
-            }`}
+            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition-colors ${filters.paymentMethod === 'cashea'
+              ? 'border-border bg-primary text-primary-foreground'
+              : 'border-border-subtle bg-muted text-foreground hover:border-border'
+              }`}
           >
             Acepta Cashea
           </button>
@@ -334,11 +367,10 @@ export function HomePage() {
                 filters.paymentMethod === 'pago-movil' ? 'all' : 'pago-movil',
               )
             }
-            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition-colors ${
-              filters.paymentMethod === 'pago-movil'
-                ? 'border-border bg-primary text-primary-foreground'
-                : 'border-border-subtle bg-muted text-foreground hover:border-border'
-            }`}
+            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition-colors ${filters.paymentMethod === 'pago-movil'
+              ? 'border-border bg-primary text-primary-foreground'
+              : 'border-border-subtle bg-muted text-foreground hover:border-border'
+              }`}
           >
             Pago Móvil
           </button>
@@ -346,11 +378,10 @@ export function HomePage() {
           <button
             type="button"
             onClick={() => setFilter('onlyDelivery', !filters.onlyDelivery)}
-            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition-colors ${
-              filters.onlyDelivery
-                ? 'border-border bg-asphalt text-asphalt-foreground'
-                : 'border-border-subtle bg-muted text-foreground hover:border-border'
-            }`}
+            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition-colors ${filters.onlyDelivery
+              ? 'border-border bg-asphalt text-asphalt-foreground'
+              : 'border-border-subtle bg-muted text-foreground hover:border-border'
+              }`}
           >
             <Truck className="h-3.5 w-3.5" />
             Con Delivery
@@ -359,11 +390,10 @@ export function HomePage() {
           <button
             type="button"
             onClick={() => setFilter('onlyVerified', !filters.onlyVerified)}
-            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition-colors ${
-              filters.onlyVerified
-                ? 'border-border bg-success text-success-foreground'
-                : 'border-border-subtle bg-muted text-foreground hover:border-border'
-            }`}
+            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition-colors ${filters.onlyVerified
+              ? 'border-border bg-success text-success-foreground'
+              : 'border-border-subtle bg-muted text-foreground hover:border-border'
+              }`}
           >
             <BadgeCheck className="h-3.5 w-3.5" />
             Solo verificados
@@ -380,13 +410,51 @@ export function HomePage() {
             </button>
           )}
 
-          <span className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-muted/70 px-2.5 py-1 text-xs font-bold text-muted-foreground">
-            <strong className="font-mono text-foreground">{filteredBusinesses.length}</strong>{' '}
-            {filteredBusinesses.length === 1 ? 'comercio' : 'comercios'}
-            {' · '}
-            <strong className="font-mono text-foreground">{filteredOffers.length}</strong>{' '}
-            {filteredOffers.length === 1 ? 'oferta' : 'ofertas'}
-          </span>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const originUrl =
+                  typeof window !== 'undefined'
+                    ? window.location.origin
+                    : 'https://esmasbarato.com';
+                const hubHost =
+                  typeof window !== 'undefined'
+                    ? window.location.hostname
+                    : 'esmasbarato.com';
+                const sectorName =
+                  filters.sector !== 'all'
+                    ? getSectorLabel(filters.sector)
+                    : activeZone.short_name;
+                const shareUrl = appendUtmToUrl(originUrl, 'whatsapp', 'compartir_portada');
+                void dispatchMessage({
+                  templateKey: 'share_site_with_users',
+                  recipientLabel: `Compartir ${activeZone.name}`,
+                  shareUrl,
+                  useNativeShare: true,
+                  sourceContext: 'home_quick_bar_share_site',
+                  variables: {
+                    nombre_zona: activeZone.name,
+                    dominio_hub: hubHost,
+                    nombre_sector: sectorName,
+                    url_sitio: shareUrl,
+                  },
+                });
+              }}
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-success/40 bg-success/10 px-2.5 text-xs font-extrabold text-success transition-colors hover:bg-success hover:text-success-foreground"
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              Compartir sitio
+            </button>
+
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-muted/70 px-2.5 py-1 text-xs font-bold text-muted-foreground">
+              <strong className="font-mono text-foreground">{filteredBusinesses.length}</strong>{' '}
+              {filteredBusinesses.length === 1 ? 'comercio' : 'comercios'}
+              {' · '}
+              <strong className="font-mono text-foreground">{filteredOffers.length}</strong>{' '}
+              {filteredOffers.length === 1 ? 'oferta' : 'ofertas'}
+            </span>
+          </div>
         </div>
       </section>
 

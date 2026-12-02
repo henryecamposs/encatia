@@ -248,3 +248,20 @@ export const adminRecoverSchema = z.object({
 });
 
 export type AdminRecoverValues = z.infer<typeof adminRecoverSchema>;
+
+export const messageTemplateEditSchema = z.object({
+  name: z.string().trim().min(3, 'Nombre de plantilla requerido').max(120),
+  description: z.string().trim().min(4, 'Agrega una breve descripción').max(300),
+  subject_template: z.string().trim().max(180).optional().or(z.literal('')),
+  body_template: z.string().trim().min(10, 'El texto de la plantilla es muy corto').max(3500),
+  default_recipient: z.string().trim().max(120).optional().or(z.literal('')),
+  is_active: z.boolean(),
+});
+
+export type MessageTemplateEditValues = z.infer<typeof messageTemplateEditSchema>;
+
+export const templateTestSendSchema = z.object({
+  whatsapp_phone: venPhoneField,
+});
+
+export type TemplateTestSendValues = z.infer<typeof templateTestSendSchema>;

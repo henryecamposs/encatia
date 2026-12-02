@@ -46,6 +46,15 @@ export interface MerchantSession {
   phone: string;
 }
 
+export type AdminRole = 'super_admin' | 'data_loader';
+
+export interface AdminSessionInfo {
+  authenticated: boolean;
+  role: AdminRole;
+  email?: string;
+  fullName?: string;
+}
+
 export interface AppNotification {
   id: string;
   title: string;
@@ -60,6 +69,7 @@ interface AppState {
   theme: ThemeMode;
   demoRole: UserRole;
   adminAuthenticated: boolean;
+  adminSession: AdminSessionInfo;
   merchantSession: MerchantSession | null;
   chatTarget: ChatTarget | null;
   myMessagesOpen: boolean;
@@ -92,7 +102,11 @@ interface AppState {
   toggleTheme: () => void;
   setDemoRole: (role: UserRole) => void;
   setAdminAuthenticated: (ok: boolean) => void;
+  setAdminSession: (session: AdminSessionInfo) => void;
   setMerchantSession: (session: MerchantSession | null) => void;
+  logoutMerchant: () => void;
+  logoutAdmin: () => void;
+  logoutAllSessions: () => void;
   openChat: (target: ChatTarget) => void;
   closeChat: () => void;
   openMyMessages: () => void;
@@ -125,6 +139,8 @@ interface AppState {
   setHideWelcomeSplash: (hide: boolean) => void;
   openWelcomeSplash: () => void;
   closeWelcomeSplash: () => void;
+  adminQueueMode: boolean;
+  setAdminQueueMode: (enabled: boolean) => void;
 }
 
 const THEME_STORAGE_KEY = 'encatia_theme_v1';
@@ -138,6 +154,14 @@ const FAV_BIZ_STORAGE_KEY = 'encatia_fav_businesses_v1';
 const FAV_OFFERS_STORAGE_KEY = 'encatia_fav_offers_v1';
 const LIKED_BIZ_STORAGE_KEY = 'encatia_liked_businesses_v1';
 const REVEALED_OFFERS_STORAGE_KEY = 'encatia_revealed_offers_v1';
+const ADMIN_QUEUE_MODE_KEY = 'encatia_admin_queue_mode_v1';
+
+function readInitialAdminQueueMode(): boolean {
+  if (typeof window === 'undefined') return true;
+  const saved = window.localStorage.getItem(ADMIN_QUEUE_MODE_KEY);
+  if (saved === 'false') return false;
+  return true;
+}
 
 function readStringArray(key: string): string[] {
   if (typeof window === 'undefined') return [];
@@ -173,24 +197,7 @@ function readInitialGlobalTags(): string[] {
   return SUGGESTED_BUSINESS_TAGS;
 }
 
-const DEFAULT_NOTIFICATIONS: AppNotification[] = [
-  {
-    id: 'notif-welcome-1',
-    title: 'Ofertas Calientes en Catia',
-    body: '2x1 en Barbería El Bulevar y -30% Flash en TecnoCatia Express. ¡Saca tu código hoy!',
-    createdAt: new Date().toISOString(),
-    read: false,
-    linkTo: '/',
-  },
-  {
-    id: 'notif-welcome-2',
-    title: '¿Tienes taller o comercio en Catia?',
-    body: 'Publica tu vitrina gratis y recibe chats directos sin llenar inventario.',
-    createdAt: new Date().toISOString(),
-    read: false,
-    linkTo: '/publicar',
-  },
-];
+const DEFAULT_NOTIFICATIONS: AppNotification[] = [];
 
 const DEFAULT_FILTERS: DirectoryFilters = {
   query: '',
@@ -258,6 +265,29 @@ function readInitialVisitor(): { deviceId: string; token: string; name: string; 
   }
 }
 
+const ADMIN_SESSION_KEY = 'encatia_admin_session_v1';
+
+function readInitialAdminSession(): AdminSessionInfo {
+  const fallback: AdminSessionInfo = { authenticated: false, role: 'super_admin' };
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = window.localStorage.getItem(ADMIN_SESSION_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<AdminSessionInfo>;
+    if (parsed.authenticated) {
+      return {
+        authenticated: true,
+        role: parsed.role === 'data_loader' ? 'data_loader' : 'super_admin',
+        email: typeof parsed.email === 'string' ? parsed.email : undefined,
+        fullName: typeof parsed.fullName === 'string' ? parsed.fullName : undefined,
+      };
+    }
+    return fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 function readInitialMerchantSession(): MerchantSession | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -283,7 +313,15 @@ function readInitialNotifications(): AppNotification[] {
     const raw = window.localStorage.getItem(NOTIFICATIONS_STORAGE_KEY);
     if (!raw) return DEFAULT_NOTIFICATIONS;
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as AppNotification[]) : DEFAULT_NOTIFICATIONS;
+    if (!Array.isArray(parsed)) return DEFAULT_NOTIFICATIONS;
+    // Purgar notificaciones semilla antiguas si quedaron guardadas en dispositivos móviles
+    const cleaned = (parsed as AppNotification[]).filter(
+      (n) => n && !String(n.id).startsWith('notif-welcome-'),
+    );
+    if (cleaned.length !== parsed.length) {
+      window.localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(cleaned));
+    }
+    return cleaned;
   } catch {
     return DEFAULT_NOTIFICATIONS;
   }
@@ -352,10 +390,13 @@ function shouldOpenSplashInitially(): boolean {
   return false;
 }
 
+const initialAdminSession = readInitialAdminSession();
+
 export const useAppStore = create<AppState>((set, get) => ({
   theme: readInitialTheme(),
   demoRole: 'visitor',
-  adminAuthenticated: false,
+  adminAuthenticated: initialAdminSession.authenticated,
+  adminSession: initialAdminSession,
   merchantSession: readInitialMerchantSession(),
   chatTarget: null,
   myMessagesOpen: false,
@@ -401,7 +442,30 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setDemoRole: (demoRole) => set({ demoRole }),
 
-  setAdminAuthenticated: (adminAuthenticated) => set({ adminAuthenticated }),
+  setAdminAuthenticated: (adminAuthenticated) => {
+    const next: AdminSessionInfo = adminAuthenticated
+      ? { ...get().adminSession, authenticated: true }
+      : { authenticated: false, role: 'super_admin' };
+    if (typeof window !== 'undefined') {
+      if (next.authenticated) {
+        window.localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(next));
+      } else {
+        window.localStorage.removeItem(ADMIN_SESSION_KEY);
+      }
+    }
+    set({ adminAuthenticated: next.authenticated, adminSession: next });
+  },
+
+  setAdminSession: (adminSession) => {
+    if (typeof window !== 'undefined') {
+      if (adminSession.authenticated) {
+        window.localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(adminSession));
+      } else {
+        window.localStorage.removeItem(ADMIN_SESSION_KEY);
+      }
+    }
+    set({ adminAuthenticated: adminSession.authenticated, adminSession });
+  },
 
   setMerchantSession: (merchantSession) => {
     if (typeof window !== 'undefined') {
@@ -412,6 +476,19 @@ export const useAppStore = create<AppState>((set, get) => ({
       }
     }
     set({ merchantSession });
+  },
+
+  logoutMerchant: () => {
+    get().setMerchantSession(null);
+  },
+
+  logoutAdmin: () => {
+    get().setAdminSession({ authenticated: false, role: 'super_admin' });
+  },
+
+  logoutAllSessions: () => {
+    get().setMerchantSession(null);
+    get().setAdminSession({ authenticated: false, role: 'super_admin' });
   },
 
   openChat: (chatTarget) => set({ chatTarget, myMessagesOpen: false }),
@@ -581,4 +658,11 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   openWelcomeSplash: () => set({ welcomeSplashOpen: true }),
   closeWelcomeSplash: () => set({ welcomeSplashOpen: false }),
+  adminQueueMode: readInitialAdminQueueMode(),
+  setAdminQueueMode: (enabled) => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(ADMIN_QUEUE_MODE_KEY, enabled ? 'true' : 'false');
+    }
+    set({ adminQueueMode: enabled });
+  },
 }));

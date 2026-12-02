@@ -17,11 +17,13 @@ import {
   BUSINESS_CATEGORIES,
   BUSINESS_PLANS,
   CATIA_SECTORS,
-  DEFAULT_ZONES,
+  EMPTY_ZONE_PLACEHOLDER,
   ENCATIA_SALES_WHATSAPP,
   PAYMENT_METHODS,
+  getSectorLabel,
 } from '@/domain/constants';
-import { buildWhatsAppUrl } from '@/domain/offer-ranking';
+import { SocialShareBar } from '@/features/messaging/SocialShareBar';
+import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import {
   quickFieldBusinessSchema,
   type QuickFieldBusinessFormValues,
@@ -82,11 +84,12 @@ export function PublishBusinessPage() {
   const navigate = useNavigate();
   const repo = getRepository();
   const createBusiness = useCreateBusinessMutation();
+  const { dispatchMessage } = useProgrammedMessenger();
   const openAiposModal = useAppStore((s) => s.openAiposModal);
   const setMerchantSession = useAppStore((s) => s.setMerchantSession);
   const activeZoneSlug = useAppStore((s) => s.activeZoneSlug);
-  const { data: activeZone = DEFAULT_ZONES[0]! } = useResolvedZone(activeZoneSlug);
-  const { data: allZones = DEFAULT_ZONES } = useZones();
+  const { data: activeZone = EMPTY_ZONE_PLACEHOLDER } = useResolvedZone(activeZoneSlug);
+  const { data: allZones = [] } = useZones();
 
   const [selectedZoneId, setSelectedZoneId] = useState<string>(activeZone.id);
   const { data: zoneSectors = [] } = useGeoSectors(selectedZoneId);
@@ -458,17 +461,48 @@ export function PublishBusinessPage() {
               <Button variant="primary" size="lg" onClick={() => navigate('/mi-negocio')}>
                 Ir a Mi Negocio y publicar ahora
               </Button>
-              <a
-                href={buildWhatsAppUrl(
-                  ENCATIA_SALES_WHATSAPP,
-                  `Hola enCatia, acabo de activar el Plan ${BUSINESS_PLANS[createdBiz.plan].label} (${billingCycle === 'annual' ? 'Anual' : 'Mensual'}) para "${createdBiz.name}" y envío mi comprobante.`,
-                )}
-                target="_blank"
-                rel="noreferrer"
-                className="urban-btn inline-flex h-11 items-center justify-center rounded-xl bg-success px-4 text-sm font-bold text-success-foreground"
+              <Button
+                type="button"
+                variant="success"
+                size="lg"
+                onClick={() => {
+                  const originUrl =
+                    typeof window !== 'undefined' ? window.location.origin : CANONICAL_ROOT_DOMAIN;
+                  const hubHost =
+                    typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';
+                  const sectorLabel = getSectorLabel(createdBiz.sector, createdBiz.custom_sector);
+                  void dispatchMessage({
+                    templateKey: 'merchant_business_created_to_system',
+                    recipientOverride: ENCATIA_SALES_WHATSAPP,
+                    recipientLabel: `Sistema (${createdBiz.name})`,
+                    businessId: createdBiz.id,
+                    sourceContext: 'publish_business_created_to_system',
+                    variables: {
+                      nombre_zona: selectedZone.name,
+                      dominio_hub: hubHost,
+                      nombre_comercio: createdBiz.name,
+                      nombre_sector: sectorLabel,
+                      plan_comercial: BUSINESS_PLANS[createdBiz.plan].label,
+                      ciclo_plan: billingCycle === 'annual' ? 'Anual' : 'Mensual',
+                      url_vitrina: `${originUrl}/comercio/${createdBiz.slug}`,
+                    },
+                  });
+                }}
               >
-                Enviar comprobante por WhatsApp
-              </a>
+                Enviar comprobante al sistema por WhatsApp
+              </Button>
+            </div>
+
+            <div className="mx-auto max-w-xl pt-2 text-left">
+              <SocialShareBar
+                businessName={createdBiz.name}
+                sectorLabel={getSectorLabel(createdBiz.sector, createdBiz.custom_sector)}
+                zoneName={selectedZone.name}
+                publicUrl={`${typeof window !== 'undefined' ? window.location.origin : CANONICAL_ROOT_DOMAIN}/comercio/${createdBiz.slug}`}
+                businessId={createdBiz.id}
+                sourceContext="publish_business_created_social"
+                titleLabel="¡Anuncia tu nueva vitrina en tus redes sociales!"
+              />
             </div>
           </div>
         ) : (
@@ -547,7 +581,7 @@ export function PublishBusinessPage() {
 
               <div>
                 <label className="mb-1 block text-xs font-bold uppercase text-foreground">
-                  WhatsApp del negocio (será tu usuario) *
+                  WhatsApp de contacto (será tu usuario y para recuperar PIN) *
                 </label>
                 <input
                   {...register('whatsapp_phone')}
@@ -564,20 +598,12 @@ export function PublishBusinessPage() {
               <div>
                 <label className="mb-1 inline-flex items-center gap-1 text-xs font-bold uppercase text-foreground">
                   <KeyRound className="h-3.5 w-3.5 text-primary" />
-                  Crea tu PIN de acceso rápido (4 dígitos)
+                  PIN de acceso rápido
                 </label>
-                <input
-                  {...register('merchant_pin')}
-                  type="text"
-                  maxLength={4}
-                  placeholder="Ej. 4589 (opcional, se genera automático)"
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 font-mono text-sm text-foreground focus:border-primary focus:outline-none"
-                />
-                {errors.merchant_pin && (
-                  <p className="mt-1 text-xs font-semibold text-accent-flash">
-                    {errors.merchant_pin.message}
-                  </p>
-                )}
+                <input type="hidden" {...register('merchant_pin')} value="" />
+                <div className="flex h-10 w-full items-center rounded-xl border-2 border-border bg-muted px-3 text-xs font-bold text-muted-foreground">
+                  Generado automáticamente por el sistema al publicar
+                </div>
               </div>
 
               <div>

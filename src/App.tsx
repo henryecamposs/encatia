@@ -1,6 +1,14 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  DATA_FRESHNESS_MS,
+  DATA_RETENTION_MS,
+  hydrateQueryClientFromStorage,
+  subscribeQueryClientPersistence,
+} from '@/data/query-persister';
+import { notifyServiceWorkerInvalidateCache } from '@/data/queries';
+import { hasSupabaseEnv } from '@/data/supabase-client';
 import { AppShell } from '@/components/layout/AppShell';
 import { BusinessDetailPage } from '@/features/directory/BusinessDetailPage';
 import { HomePage } from '@/features/directory/HomePage';
@@ -20,16 +28,57 @@ const LogoShowcasePage = lazy(() =>
   import('@/features/brand/LogoShowcasePage').then((m) => ({ default: m.LogoShowcasePage })),
 );
 
+const APP_BUILD_ID =
+  typeof __APP_BUILD_ID__ !== 'undefined' ? __APP_BUILD_ID__ : 'dev';
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 1000 * 20,
+      staleTime: DATA_FRESHNESS_MS, // 5 minutos de frescura
+      gcTime: DATA_RETENTION_MS, // 24 horas de retención
+      refetchOnWindowFocus: true,
+      refetchOnReconnect: true,
       retry: 1,
     },
   },
 });
 
+if (import.meta.env.MODE !== 'test') {
+  hydrateQueryClientFromStorage(queryClient, APP_BUILD_ID);
+}
+
 export function App() {
+  useEffect(() => {
+    if (import.meta.env.MODE === 'test') return;
+    const unsubscribePersist = subscribeQueryClientPersistence(queryClient, APP_BUILD_ID);
+    const unsubscribeMutations = queryClient.getMutationCache().subscribe((event) => {
+      if (event.type === 'updated' && event.mutation.state.status === 'success') {
+        notifyServiceWorkerInvalidateCache();
+      }
+    });
+    return () => {
+      unsubscribePersist();
+      unsubscribeMutations();
+    };
+  }, []);
+
+  if (import.meta.env.MODE !== 'test' && !hasSupabaseEnv()) {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-lg items-center justify-center p-6">
+        <div className="urban-card space-y-3 rounded-2xl border-2 border-accent-flash bg-card p-6 text-center">
+          <h1 className="font-display text-2xl font-black text-accent-flash uppercase">
+            Conexión de Producción No Configurada
+          </h1>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Esta compilación no incluye las credenciales públicas de conexión a{' '}
+            <code className="font-mono font-bold text-foreground">api.esmasbarato.com</code>{' '}
+            (<code>VITE_ESMASBARATO_ANON_KEY</code>). Configura las variables de entorno en tu plataforma de despliegue y vuelve a publicar.
+          </p>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>

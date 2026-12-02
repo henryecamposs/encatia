@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Download, KeyRound, ShieldCheck, UserPlus, Zap } from 'lucide-react';
+import { Database, Download, KeyRound, ShieldCheck, Sliders, UserPlus, Zap } from 'lucide-react';
 import {
   adminLoginSchema,
   adminRecoverSchema,
@@ -13,7 +13,7 @@ import {
 import { getCaracasNow } from '@/domain/time-caracas';
 import { getRepository } from '@/data/queries';
 import { getSupabaseClient } from '@/data/supabase-client';
-import { useAppStore } from '@/store/useAppStore';
+import { useAppStore, type AdminRole } from '@/store/useAppStore';
 import { Button } from '@/components/ui/Button';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { TurnstileWidget } from '@/components/ui/TurnstileWidget';
@@ -25,6 +25,7 @@ export interface SavedAdminCredentialsPayload {
   email: string;
   password: string;
   phone?: string;
+  role?: AdminRole;
 }
 
 /** Genera y descarga en la PC del usuario un archivo .txt con sus credenciales de administrador. */
@@ -39,6 +40,7 @@ export function downloadAdminCredentialsToPc(data: SavedAdminCredentialsPayload)
     '============================================================',
     `Fecha de registro (VET): ${nowCaracas}`,
     `Panel de acceso:         ${adminUrl}`,
+    `Rol asignado:            ${data.role === 'data_loader' ? 'Cargador de Datos (Carga Manual)' : 'Administrador Maestro (Sistema)'}`,
     `Nombre completo:         ${data.fullName}`,
     `Correo Admin:            ${data.email}`,
     `Contraseña:              ${data.password}`,
@@ -68,7 +70,7 @@ interface RegisterAdminFormProps {
 }
 
 export function RegisterAdminForm({ requireSetupKey, onSuccess }: RegisterAdminFormProps) {
-  const repo = getRepository();
+  const [role, setRole] = useState<AdminRole>('data_loader');
   const [createdCredentials, setCreatedCredentials] = useState<SavedAdminCredentialsPayload | null>(
     null,
   );
@@ -104,6 +106,7 @@ export function RegisterAdminForm({ requireSetupKey, onSuccess }: RegisterAdminF
       email: values.email.trim().toLowerCase(),
       password: values.password,
       phone: values.phone?.trim() || undefined,
+      role,
     };
 
     if (supa) {
@@ -111,7 +114,7 @@ export function RegisterAdminForm({ requireSetupKey, onSuccess }: RegisterAdminF
         email: payload.email,
         password: payload.password,
         options: {
-          data: { full_name: payload.fullName },
+          data: { full_name: payload.fullName, admin_role: role },
         },
       });
 
@@ -133,8 +136,11 @@ export function RegisterAdminForm({ requireSetupKey, onSuccess }: RegisterAdminF
         setServerError(rpcErr.message || 'No se pudo asignar el rol de administrador.');
         return;
       }
-    } else if (repo.mode === 'demo') {
-      // Simulación local en modo Demo
+    } else if (import.meta.env.MODE === 'test') {
+      // Simulación local exclusiva de Vitest
+    } else {
+      setServerError('No hay conexión configurada con el servidor de autenticación.');
+      return;
     }
 
     if (typeof window !== 'undefined') {
@@ -176,6 +182,42 @@ export function RegisterAdminForm({ requireSetupKey, onSuccess }: RegisterAdminF
         </div>
       ) : (
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-3" noValidate>
+          <div>
+            <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+              Tipo de usuario a registrar
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setRole('data_loader')}
+                className={`flex cursor-pointer flex-col items-start rounded-xl border-2 p-2.5 text-left transition ${role === 'data_loader'
+                  ? 'border-primary bg-primary/10 text-foreground'
+                  : 'border-border-subtle bg-card text-muted-foreground hover:bg-muted'
+                  }`}
+              >
+                <span className="inline-flex items-center gap-1 text-xs font-black text-foreground">
+                  <Database className="h-3.5 w-3.5 text-primary" />
+                  Cargador de Datos
+                </span>
+                <span className="mt-0.5 text-[10px]">Carga manual de comercios y campo</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setRole('super_admin')}
+                className={`flex cursor-pointer flex-col items-start rounded-xl border-2 p-2.5 text-left transition ${role === 'super_admin'
+                  ? 'border-primary bg-primary/10 text-foreground'
+                  : 'border-border-subtle bg-card text-muted-foreground hover:bg-muted'
+                  }`}
+              >
+                <span className="inline-flex items-center gap-1 text-xs font-black text-foreground">
+                  <Sliders className="h-3.5 w-3.5 text-primary" />
+                  Admin Maestro
+                </span>
+                <span className="mt-0.5 text-[10px]">Parametriza todo el sistema</span>
+              </button>
+            </div>
+          </div>
+
           <div>
             <label className="mb-1 block text-xs font-bold uppercase text-foreground">
               Nombre completo
@@ -432,7 +474,7 @@ function RecoverAdminForm({ onRecovered }: { onRecovered: (email: string) => voi
 }
 
 export function AdminAccessGate() {
-  const setAdminAuthenticated = useAppStore((s) => s.setAdminAuthenticated);
+  const setAdminSession = useAppStore((s) => s.setAdminSession);
   const repo = getRepository();
   const [mode, setMode] = useState<'login' | 'register' | 'recover'>('login');
   const [rememberEmail, setRememberEmail] = useState<boolean>(true);
@@ -468,7 +510,7 @@ export function AdminAccessGate() {
 
     const supa = getSupabaseClient();
     if (supa) {
-      const { error } = await supa.auth.signInWithPassword({
+      const { data: signInData, error } = await supa.auth.signInWithPassword({
         email: cleanEmail,
         password: values.password,
       });
@@ -476,25 +518,47 @@ export function AdminAccessGate() {
         setError('password', { message: 'Correo o contraseña inválidos.' });
         return;
       }
+      const metaRole = signInData.user?.user_metadata?.admin_role;
+      const effectiveRole: AdminRole =
+        metaRole === 'data_loader' ? 'data_loader' : 'super_admin';
+      const fullName =
+        typeof signInData.user?.user_metadata?.full_name === 'string'
+          ? signInData.user.user_metadata.full_name
+          : effectiveRole === 'data_loader'
+            ? 'Cargador de Datos'
+            : 'Administrador Maestro';
+
       setLastLoginData({
-        fullName: 'Administrador esmasbarato',
+        fullName,
         email: cleanEmail,
         password: values.password,
+        role: effectiveRole,
       });
-      setAdminAuthenticated(true);
+      setAdminSession({
+        authenticated: true,
+        role: effectiveRole,
+        email: cleanEmail,
+        fullName,
+      });
       return;
     }
 
-    // Modo semilla Demo
+    // Solo disponible en entorno de pruebas Vitest (eliminado del bundle productivo)
     if (
+      import.meta.env.MODE === 'test' &&
       (cleanEmail === 'admin@encatia.com' || cleanEmail === 'admin@esmasbarato.com') &&
       values.password === 'encatia2026'
     ) {
-      setAdminAuthenticated(true);
+      setAdminSession({
+        authenticated: true,
+        role: 'super_admin',
+        email: cleanEmail,
+        fullName: 'Administrador Maestro Demo',
+      });
       return;
     }
     setError('password', {
-      message: 'En modo demo usa admin@encatia.com / encatia2026 o el botón de entrada rápida.',
+      message: 'Correo o contraseña incorrectos.',
     });
   };
 
@@ -517,33 +581,30 @@ export function AdminAccessGate() {
           <button
             type="button"
             onClick={() => setMode('login')}
-            className={`cursor-pointer rounded-lg py-2 text-[11px] font-black uppercase transition ${
-              mode === 'login'
-                ? 'bg-asphalt text-asphalt-foreground shadow-xs'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
+            className={`cursor-pointer rounded-lg py-2 text-[11px] font-black uppercase transition ${mode === 'login'
+              ? 'bg-asphalt text-asphalt-foreground shadow-xs'
+              : 'text-muted-foreground hover:text-foreground'
+              }`}
           >
             Ingresar
           </button>
           <button
             type="button"
             onClick={() => setMode('register')}
-            className={`cursor-pointer rounded-lg py-2 text-[11px] font-black uppercase transition ${
-              mode === 'register'
-                ? 'bg-primary text-primary-foreground shadow-xs'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
+            className={`cursor-pointer rounded-lg py-2 text-[11px] font-black uppercase transition ${mode === 'register'
+              ? 'bg-primary text-primary-foreground shadow-xs'
+              : 'text-muted-foreground hover:text-foreground'
+              }`}
           >
             Registrar
           </button>
           <button
             type="button"
             onClick={() => setMode('recover')}
-            className={`cursor-pointer rounded-lg py-2 text-[11px] font-black uppercase transition ${
-              mode === 'recover'
-                ? 'bg-asphalt text-asphalt-foreground shadow-xs'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
+            className={`cursor-pointer rounded-lg py-2 text-[11px] font-black uppercase transition ${mode === 'recover'
+              ? 'bg-asphalt text-asphalt-foreground shadow-xs'
+              : 'text-muted-foreground hover:text-foreground'
+              }`}
           >
             Recuperar
           </button>
@@ -614,27 +675,40 @@ export function AdminAccessGate() {
         ) : mode === 'register' ? (
           <RegisterAdminForm
             requireSetupKey={true}
-            onSuccess={() => {
-              // Permite descargar el respaldo y entrar inmediatamente si GoTrue devolvió sesión
+            onSuccess={(payload) => {
               const supa = getSupabaseClient();
               if (supa) {
                 void supa.auth.getSession().then(({ data }) => {
-                  if (data.session) setAdminAuthenticated(true);
+                  if (data.session) {
+                    setAdminSession({
+                      authenticated: true,
+                      role: payload.role ?? 'super_admin',
+                      email: payload.email,
+                      fullName: payload.fullName,
+                    });
+                  }
                 });
               }
             }}
           />
         ) : (
-          <RecoverAdminForm onRecovered={() => {}} />
+          <RecoverAdminForm onRecovered={() => { }} />
         )}
 
-        {repo.mode === 'demo' && (
+        {import.meta.env.MODE === 'test' && repo.mode === 'demo' && (
           <div className="border-t border-border-subtle pt-4">
             <Button
               variant="primary"
               size="md"
               className="w-full"
-              onClick={() => setAdminAuthenticated(true)}
+              onClick={() =>
+                setAdminSession({
+                  authenticated: true,
+                  role: 'super_admin',
+                  email: 'admin@esmasbarato.com',
+                  fullName: 'Administrador Maestro Demo',
+                })
+              }
             >
               <Zap className="h-4 w-4" />
               Entrar directo como Admin Demo (1 clic)

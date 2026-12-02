@@ -161,7 +161,7 @@ export function DataTable<T>({
 
       {/* Tabla con contención estricta para evitar desborde horizontal en móvil */}
       <div className="urban-card w-full max-w-full min-w-0 overflow-hidden rounded-2xl">
-        <div className="w-full max-w-full min-w-0 overflow-x-auto">
+        <div className="min-h-[400px] w-full max-w-full min-w-0 overflow-x-auto">
           <table className="w-full min-w-[620px] border-collapse text-left text-sm">
             <thead>
               {table.getHeaderGroups().map((headerGroup) => (

@@ -6,20 +6,22 @@ import {
   KeyRound,
   Phone,
   QrCode,
+  Smartphone,
   Zap,
 } from 'lucide-react';
 import {
   BUSINESS_CATEGORIES,
   CATIA_SECTORS,
   PAYMENT_METHODS,
+  getSectorLabel,
 } from '@/domain/constants';
-import { buildWhatsAppUrl } from '@/domain/offer-ranking';
 import {
   quickFieldBusinessSchema,
   type QuickFieldBusinessFormValues,
 } from '@/domain/schemas';
 import type { Business, PaymentMethod } from '@/domain/types';
 import { useCreateBusinessMutation } from '@/data/queries';
+import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import { Button } from '@/components/ui/Button';
 import { ImageUploadField } from '@/components/ui/ImageUploadField';
 
@@ -29,7 +31,9 @@ interface QuickFieldRegisterFormProps {
 
 export function QuickFieldRegisterForm({ onOpenQr }: QuickFieldRegisterFormProps) {
   const createBusiness = useCreateBusinessMutation();
+  const { dispatchMessage, enqueueMessage } = useProgrammedMessenger();
   const [createdBiz, setCreatedBiz] = useState<Business | null>(null);
+  const [queuedFeedback, setQueuedFeedback] = useState<string | null>(null);
 
   const {
     register,
@@ -87,9 +91,22 @@ export function QuickFieldRegisterForm({ onOpenQr }: QuickFieldRegisterFormProps
 
   if (createdBiz) {
     const origin =
-      typeof window !== 'undefined' ? window.location.origin : 'https://encatia.com';
+      typeof window !== 'undefined' ? window.location.origin : 'https://esmasbarato.com';
+    const hubHost =
+      typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';
     const profileUrl = `${origin}/comercio/${createdBiz.slug}`;
     const merchantUrl = `${origin}/mi-negocio`;
+    const sectorLabel = getSectorLabel(createdBiz.sector, createdBiz.custom_sector);
+    const welcomeVars = {
+      nombre_comercio: createdBiz.name,
+      nombre_zona: 'enCatia',
+      dominio_hub: hubHost,
+      nombre_sector: sectorLabel,
+      url_vitrina: profileUrl,
+      url_mi_negocio: merchantUrl,
+      telefono_comercio: createdBiz.whatsapp_phone,
+      pin_acceso: createdBiz.merchant_pin ?? '1234',
+    };
 
     return (
       <div className="urban-card space-y-5 rounded-2xl p-6 text-center">
@@ -118,26 +135,62 @@ export function QuickFieldRegisterForm({ onOpenQr }: QuickFieldRegisterFormProps
           </p>
         </div>
 
+        {queuedFeedback && (
+          <p className="text-xs font-bold text-success">{queuedFeedback}</p>
+        )}
+
         <div className="flex flex-wrap justify-center gap-2">
-          <a
-            href={buildWhatsAppUrl(
-              createdBiz.whatsapp_phone,
-              `¡Hola! Tu negocio *${createdBiz.name}* ya está publicado en *enCatia*.\n\nTu vitrina pública: ${profileUrl}\n\nPara editar fotos, responder chats o subir ofertas entra en: ${merchantUrl}\nTeléfono: ${createdBiz.whatsapp_phone}\nPIN rápido: ${createdBiz.merchant_pin}`,
-            )}
-            target="_blank"
-            rel="noreferrer"
-            className="urban-btn inline-flex h-11 items-center gap-2 rounded-xl bg-success px-4 text-xs font-extrabold text-success-foreground"
+          <Button
+            type="button"
+            variant="success"
+            onClick={() => {
+              void dispatchMessage({
+                templateKey: 'field_quick_register_welcome',
+                recipientOverride: createdBiz.whatsapp_phone,
+                recipientLabel: createdBiz.name,
+                businessId: createdBiz.id,
+                sourceContext: 'admin_quick_field_register_direct',
+                variables: welcomeVars,
+              });
+            }}
           >
             <Phone className="h-4 w-4" />
             Enviar acceso + PIN por WhatsApp
-          </a>
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              void enqueueMessage({
+                templateKey: 'field_quick_register_welcome',
+                recipientPhone: createdBiz.whatsapp_phone,
+                recipientName: createdBiz.name,
+                sectorLabel,
+                businessId: createdBiz.id,
+                sourceContext: 'admin_quick_field_register_queue',
+                variables: welcomeVars,
+              }).then(() => {
+                setQueuedFeedback('Mensaje puesto en Cola de Envíos Móvil.');
+              });
+            }}
+          >
+            <Smartphone className="h-4 w-4 text-warning" />
+            Poner en cola (Móvil)
+          </Button>
 
           <Button variant="primary" onClick={() => onOpenQr(createdBiz.id)}>
             <QrCode className="h-4 w-4" />
             Abrir Sticker QR
           </Button>
 
-          <Button variant="outline" onClick={() => setCreatedBiz(null)}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setQueuedFeedback(null);
+              setCreatedBiz(null);
+            }}
+          >
             Registrar otro local
           </Button>
         </div>

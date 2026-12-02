@@ -12,18 +12,19 @@ import {
   MessageSquare,
   Moon,
   PlusCircle,
-  RotateCcw,
   Search,
+  Share2,
   ShieldCheck,
   Store,
   Sun,
   X,
 } from 'lucide-react';
-import { CATIA_SECTORS, DEFAULT_ZONES } from '@/domain/constants';
+import { EMPTY_ZONE_PLACEHOLDER } from '@/domain/constants';
 import { resolveZoneRedirectUrl } from '@/domain/geo-scanner';
+import { appendUtmToUrl } from '@/domain/message-templates';
 import type { CatiaSector } from '@/domain/types';
+import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import {
-  getRepository,
   useResolvedTenant,
   useResolvedZone,
   useVisitorConversations,
@@ -41,7 +42,6 @@ import { MyMessagesDrawer } from '@/features/chat/MyMessagesDrawer';
 import { CouponRevealModal } from '@/features/directory/CouponRevealModal';
 import { FavoritesDrawer } from '@/features/directory/FavoritesDrawer';
 import { ReviewModal } from '@/features/directory/ReviewModal';
-import { useQueryClient } from '@tanstack/react-query';
 
 interface AppShellProps {
   children: ReactNode;
@@ -61,7 +61,6 @@ export function AppShell({ children }: AppShellProps) {
 
   const location = useLocation();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const theme = useAppStore((s) => s.theme);
   const toggleTheme = useAppStore((s) => s.toggleTheme);
   const filters = useAppStore((s) => s.filters);
@@ -85,12 +84,12 @@ export function AppShell({ children }: AppShellProps) {
   const logoutAllSessions = useAppStore((s) => s.logoutAllSessions);
   const stateHeaderZoneFilter = useAppStore((s) => s.stateHeaderZoneFilter);
   const setStateHeaderZoneFilter = useAppStore((s) => s.setStateHeaderZoneFilter);
-  const { data: activeZone = DEFAULT_ZONES[0]! } = useResolvedZone(activeZoneSlug);
+  const { data: activeZone = EMPTY_ZONE_PLACEHOLDER } = useResolvedZone(activeZoneSlug);
   const { data: tenant } = useResolvedTenant(activeZoneSlug, activeStateSlug);
   const isStateHubMode = tenant?.mode === 'state' && !activeZoneSlug;
   const visitorIdentity = useAppStore((s) => s.visitorIdentity);
   const { data: visitorConversations = [] } = useVisitorConversations(visitorIdentity.token);
-  const repo = getRepository();
+  const { dispatchMessage } = useProgrammedMessenger();
   const isHome = location.pathname === '/';
   const unreadNotifCount = notifications.filter((n) => !n.read).length;
 
@@ -169,42 +168,8 @@ export function AppShell({ children }: AppShellProps) {
     return () => document.removeEventListener('wheel', handleWheel);
   }, []);
 
-  const handleResetDemo = async () => {
-    if (repo.resetDemoData) {
-      await repo.resetDemoData();
-      await queryClient.invalidateQueries();
-    }
-  };
-
   return (
     <div className="flex min-h-screen w-full flex-col">
-      {/* Cinta superior informativa de Modo Semilla Demo (solo visible en desarrollo local) */}
-      {import.meta.env.DEV && repo.mode === 'demo' && (
-        <div className="border-b border-border bg-asphalt px-3 py-1.5 text-[11px] text-asphalt-foreground">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded bg-primary px-1.5 py-0.5 font-mono text-[10px] font-bold text-primary-foreground uppercase">
-                MODO SEMILLA CATIA
-              </span>
-              <span className="text-asphalt-foreground/85">
-                Prueba Mi Negocio con <strong className="font-mono text-warning">0414-2101001</strong> · PIN{' '}
-                <strong className="font-mono text-warning">1234</strong>
-              </span>
-            </div>
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => void handleResetDemo()}
-                className="inline-flex cursor-pointer items-center gap-1 text-asphalt-foreground/80 underline-offset-2 hover:text-primary hover:underline"
-              >
-                <RotateCcw className="h-3 w-3" />
-                Reiniciar datos
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Navbar Principal Urbano */}
       <header className="sticky top-0 z-40 border-b-2 border-border bg-card/95 backdrop-blur-sm">
         <div className="relative mx-auto flex max-w-7xl flex-col gap-2.5 px-4 py-2 sm:flex-row sm:items-center sm:gap-4 sm:py-2.5">
@@ -332,7 +297,7 @@ export function AppShell({ children }: AppShellProps) {
                   <option key="all-sectors" value="all">
                     Todo {activeZone.short_name}
                   </option>
-                  {(activeZone.sectors ?? CATIA_SECTORS).map((s, idx) => (
+                  {(activeZone.sectors ?? []).map((s, idx) => (
                     <option key={`${s.value ?? 'sec'}-${idx}`} value={s.value}>
                       {s.shortLabel}
                     </option>
@@ -404,12 +369,45 @@ export function AppShell({ children }: AppShellProps) {
             ref={menuCardRef}
             className="fixed top-16 right-4 left-4 z-50 rounded-2xl border-2 border-border bg-card p-3 shadow-2xl sm:absolute sm:top-full sm:right-4 sm:left-auto sm:w-80"
           >
-            {/* Encabezado del menú con iconos de Favoritos y Mensajes */}
+            {/* Encabezado del menú con iconos de Compartir, Favoritos y Mensajes */}
             <div className="flex items-center justify-between border-b border-border-subtle pb-2.5">
               <span className="text-xs font-black uppercase tracking-wider text-muted-foreground">
-                Menú enCatia
+                Menú {activeZone.name}
               </span>
               <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    const originUrl =
+                      typeof window !== 'undefined'
+                        ? window.location.origin
+                        : 'https://esmasbarato.com';
+                    const hubHost =
+                      typeof window !== 'undefined'
+                        ? window.location.hostname
+                        : 'esmasbarato.com';
+                    const shareUrl = appendUtmToUrl(originUrl, 'whatsapp', 'compartir_sitio_menu');
+                    void dispatchMessage({
+                      templateKey: 'share_site_with_users',
+                      recipientLabel: `Compartir ${activeZone.name}`,
+                      shareUrl,
+                      useNativeShare: true,
+                      sourceContext: 'appshell_menu_header_share',
+                      variables: {
+                        nombre_zona: activeZone.name,
+                        dominio_hub: hubHost,
+                        nombre_sector: activeZone.short_name,
+                        url_sitio: shareUrl,
+                      },
+                    });
+                  }}
+                  aria-label={`Compartir ${activeZone.name}`}
+                  title={`Compartir ${activeZone.name}`}
+                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border-subtle bg-muted/70 text-success transition-colors hover:border-primary hover:bg-muted"
+                >
+                  <Share2 className="h-4 w-4" />
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -620,23 +618,6 @@ export function AppShell({ children }: AppShellProps) {
                     Cerrar todas las sesiones
                   </button>
                 )}
-              </div>
-            )}
-
-            {/* Opción de reiniciar datos si está en demo */}
-            {repo.mode === 'demo' && (
-              <div className="mt-3 border-t border-border-subtle pt-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    void handleResetDemo();
-                    setMenuOpen(false);
-                  }}
-                  className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>Reiniciar datos semilla demo</span>
-                </button>
               </div>
             )}
           </div>

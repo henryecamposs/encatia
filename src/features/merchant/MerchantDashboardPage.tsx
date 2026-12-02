@@ -18,8 +18,10 @@ import {
   Store,
   Ticket,
 } from 'lucide-react';
-import { BUSINESS_PLANS, ENCATIA_SALES_WHATSAPP } from '@/domain/constants';
-import { buildWhatsAppUrl, normalizeVenezuelanPhone } from '@/domain/offer-ranking';
+import { BUSINESS_PLANS, ENCATIA_SALES_WHATSAPP, getSectorLabel } from '@/domain/constants';
+import { normalizeVenezuelanPhone } from '@/domain/offer-ranking';
+import { SocialShareBar } from '@/features/messaging/SocialShareBar';
+import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import {
   merchantPinLoginSchema,
   merchantRecoverPinSchema,
@@ -51,6 +53,7 @@ type MerchantTab = 'overview' | 'showcase' | 'offers' | 'chat' | 'aipos';
 
 function MerchantPinLoginGate() {
   const setMerchantSession = useAppStore((s) => s.setMerchantSession);
+  const { dispatchMessage } = useProgrammedMessenger();
   const repo = getRepository();
   const [mode, setMode] = useState<'login' | 'recover'>('login');
   const [turnstileToken, setTurnstileToken] = useState('');
@@ -245,21 +248,57 @@ function MerchantPinLoginGate() {
                 <p className="font-mono text-lg font-black tracking-widest text-foreground">
                   PIN: {recoveredResult.pin}
                 </p>
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  className="w-full"
-                  onClick={() =>
-                    setMerchantSession({
-                      businessId: recoveredResult.businessId,
-                      businessName: recoveredResult.businessName,
-                      phone: recoveredResult.whatsappPhone,
-                    })
-                  }
-                >
-                  Entrar ahora a Mi Negocio
-                </Button>
+                <div className="flex flex-col gap-2">
+                  <Button
+                    type="button"
+                    variant="success"
+                    size="sm"
+                    className="w-full"
+                    onClick={() => {
+                      const originUrl =
+                        typeof window !== 'undefined'
+                          ? window.location.origin
+                          : 'https://esmasbarato.com';
+                      const hubHost =
+                        typeof window !== 'undefined'
+                          ? window.location.hostname
+                          : 'esmasbarato.com';
+                      void dispatchMessage({
+                        templateKey: 'merchant_pin_recovery_delivery',
+                        recipientOverride: recoveredResult.whatsappPhone,
+                        recipientLabel: recoveredResult.businessName,
+                        businessId: recoveredResult.businessId,
+                        sourceContext: 'merchant_pin_recovery_whatsapp_delivery',
+                        variables: {
+                          nombre_zona: 'enCatia',
+                          dominio_hub: hubHost,
+                          nombre_comercio: recoveredResult.businessName,
+                          pin_acceso: recoveredResult.pin,
+                          telefono_comercio: recoveredResult.whatsappPhone,
+                          url_mi_negocio: `${originUrl}/mi-negocio`,
+                        },
+                      });
+                    }}
+                  >
+                    <Phone className="h-3.5 w-3.5" />
+                    Enviar mi PIN por WhatsApp
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    className="w-full"
+                    onClick={() =>
+                      setMerchantSession({
+                        businessId: recoveredResult.businessId,
+                        businessName: recoveredResult.businessName,
+                        phone: recoveredResult.whatsappPhone,
+                      })
+                    }
+                  >
+                    Entrar ahora a Mi Negocio
+                  </Button>
+                </div>
               </div>
             ) : (
               <form
@@ -300,12 +339,41 @@ function MerchantPinLoginGate() {
                     ? 'Generando nuevo PIN...'
                     : 'Recuperar PIN'}
                 </Button>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-full text-success"
+                  onClick={() => {
+                    const phoneVal = recoverForm.getValues('whatsapp_phone') || 'Por confirmar';
+                    const hubHost =
+                      typeof window !== 'undefined'
+                        ? window.location.hostname
+                        : 'esmasbarato.com';
+                    void dispatchMessage({
+                      templateKey: 'merchant_pin_recovery_request',
+                      recipientOverride: ENCATIA_SALES_WHATSAPP,
+                      recipientLabel: `Soporte Recuperación (${phoneVal})`,
+                      sourceContext: 'merchant_pin_recovery_request_whatsapp',
+                      variables: {
+                        nombre_zona: 'enCatia',
+                        dominio_hub: hubHost,
+                        nombre_comercio: 'Mi Comercio',
+                        telefono_comercio: phoneVal,
+                      },
+                    });
+                  }}
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  Pedir recuperación de clave con Soporte WhatsApp
+                </Button>
               </form>
             )}
           </div>
         )}
 
-        {repo.mode === 'demo' && (
+        {import.meta.env.MODE === 'test' && repo.mode === 'demo' && (
           <div className="space-y-2 border-t border-border-subtle pt-4">
             <p className="text-[11px] font-extrabold tracking-wide text-muted-foreground uppercase">
               Acceso rápido de demostración (1 clic):
@@ -356,6 +424,7 @@ export function MerchantDashboardPage() {
 
   const sendReply = useSendMerchantReplyMutation(merchantSession?.businessId ?? '');
   const updateOffer = useUpdateOfferMutation();
+  const { dispatchMessage } = useProgrammedMessenger();
 
   if (!merchantSession) {
     return (
@@ -387,6 +456,12 @@ export function MerchantDashboardPage() {
 
   const unreadTotal = conversations.reduce((acc, c) => acc + c.unread_by_merchant, 0);
   const planInfo = BUSINESS_PLANS[business.plan];
+  const sectorLabel = getSectorLabel(business.sector, business.custom_sector);
+  const originUrl =
+    typeof window !== 'undefined' ? window.location.origin : CANONICAL_ROOT_DOMAIN;
+  const hubHost =
+    typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';
+  const publicVitrinaUrl = `${originUrl}/comercio/${business.slug}`;
 
   const handleSendReply = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -543,6 +618,17 @@ export function MerchantDashboardPage() {
             </div>
           </div>
 
+          {/* Difusión social de la vitrina del comerciante */}
+          <SocialShareBar
+            businessName={business.name}
+            sectorLabel={sectorLabel}
+            zoneName="enCatia"
+            publicUrl={publicVitrinaUrl}
+            businessId={business.id}
+            sourceContext="merchant_dashboard_overview_social"
+            titleLabel="Comparte tu vitrina en Instagram, TikTok, Facebook y WhatsApp"
+          />
+
           {/* Activación manual VIP / Boost por WhatsApp (decisión /grill-me) */}
           <div className="urban-card flex flex-col justify-between gap-4 rounded-2xl bg-asphalt p-5 text-asphalt-foreground sm:flex-row sm:items-center">
             <div>
@@ -556,18 +642,28 @@ export function MerchantDashboardPage() {
                 Coordina directo con nuestro equipo en Catia por WhatsApp o pago presencial y activamos tu prioridad en minutos.
               </p>
             </div>
-            <a
-              href={buildWhatsAppUrl(
-                ENCATIA_SALES_WHATSAPP,
-                `Hola equipo enCatia, soy ${business.name} y quiero activar un Boost Flash o subir a Plan VIP.`,
-              )}
-              target="_blank"
-              rel="noreferrer"
-              className="urban-btn inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-extrabold text-primary-foreground uppercase"
+            <button
+              type="button"
+              onClick={() => {
+                void dispatchMessage({
+                  templateKey: 'merchant_vip_boost_request',
+                  recipientOverride: ENCATIA_SALES_WHATSAPP,
+                  recipientLabel: `Sistema (VIP/Boost ${business.name})`,
+                  businessId: business.id,
+                  sourceContext: 'merchant_dashboard_vip_boost',
+                  variables: {
+                    nombre_zona: 'enCatia',
+                    dominio_hub: hubHost,
+                    nombre_comercio: business.name,
+                    nombre_sector: sectorLabel,
+                  },
+                });
+              }}
+              className="urban-btn inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-extrabold text-primary-foreground uppercase"
             >
               <Flame className="h-4 w-4" />
               Pedir VIP / Boost por WhatsApp
-            </a>
+            </button>
           </div>
         </div>
       )}
@@ -629,31 +725,61 @@ export function MerchantDashboardPage() {
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        updateOffer.mutate({
-                          id: offer.id,
-                          input: { is_active: !offer.is_active },
-                        })
-                      }
-                    >
-                      {offer.is_active ? 'Pausar oferta' : 'Reactivar'}
-                    </Button>
+                  <div className="space-y-3 border-t border-border-subtle pt-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          updateOffer.mutate({
+                            id: offer.id,
+                            input: { is_active: !offer.is_active },
+                          })
+                        }
+                      >
+                        {offer.is_active ? 'Pausar oferta' : 'Reactivar'}
+                      </Button>
 
-                    <a
-                      href={buildWhatsAppUrl(
-                        ENCATIA_SALES_WHATSAPP,
-                        `Hola enCatia, soy ${business.name}. Acabo de cargar la oferta "${offer.title}" (${offer.coupon_code}) para aprobación / Boost Flash.`,
-                      )}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-xs font-extrabold text-primary hover:underline"
-                    >
-                      Avisar por WhatsApp / Pedir Boost →
-                    </a>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void dispatchMessage({
+                            templateKey: 'merchant_offer_created_to_system',
+                            recipientOverride: ENCATIA_SALES_WHATSAPP,
+                            recipientLabel: `Sistema (${business.name})`,
+                            businessId: business.id,
+                            offerId: offer.id,
+                            sourceContext: 'merchant_offer_card_notify_system',
+                            variables: {
+                              nombre_zona: 'enCatia',
+                              dominio_hub: hubHost,
+                              nombre_comercio: business.name,
+                              nombre_sector: sectorLabel,
+                              titulo_oferta: offer.title,
+                              codigo_cupon: offer.coupon_code,
+                              url_vitrina: publicVitrinaUrl,
+                            },
+                          });
+                        }}
+                        className="cursor-pointer text-xs font-extrabold text-primary hover:underline"
+                      >
+                        Avisar por WhatsApp / Pedir Boost →
+                      </button>
+                    </div>
+
+                    <SocialShareBar
+                      compact
+                      businessName={business.name}
+                      sectorLabel={sectorLabel}
+                      zoneName="enCatia"
+                      publicUrl={publicVitrinaUrl}
+                      offerTitle={offer.title}
+                      couponCode={offer.coupon_code}
+                      businessId={business.id}
+                      offerId={offer.id}
+                      sourceContext="merchant_offer_card_social_share"
+                      titleLabel="Compartir oferta"
+                    />
                   </div>
                 </div>
               ))}
@@ -665,6 +791,9 @@ export function MerchantDashboardPage() {
             onClose={() => setOfferModalOpen(false)}
             businessId={business.id}
             businessName={business.name}
+            businessSlug={business.slug}
+            sectorLabel={sectorLabel}
+            zoneName="enCatia"
           />
         </div>
       )}

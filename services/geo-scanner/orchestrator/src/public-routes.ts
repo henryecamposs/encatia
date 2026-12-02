@@ -352,6 +352,12 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
       // Si falla el fetch directo, intentamos parsear el URL original
     }
 
+    if (finalUrl.includes('share.google/error')) {
+      return reply.status(422).send({
+        error: 'Ese enlace share.google no es válido o expiró. Copia nuevamente el enlace desde Google.',
+      });
+    }
+
     const extractMeta = (prop: string): string => {
       const m1 = html.match(
         new RegExp(`<meta[^>]+(?:property|name)=["']${prop}["'][^>]+content=["']([^"']+)["']`, 'i'),

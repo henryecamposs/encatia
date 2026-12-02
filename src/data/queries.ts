@@ -1,21 +1,26 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   AiposLeadStatus,
+  CreateMessageQueueInput,
+  CreateOutboundLogInput,
   GeoAnchor,
   GeoAnchorFilters,
   GeoBlock,
   GeoState,
   LeadCaptureRecord,
+  MessageQueueStatus,
+  MessageTemplateKey,
   MetricEventType,
   MigrateRawBusinessOverrides,
   PreloadGeoLibrarySelection,
   RawBusinessFilters,
   RawBusinessStatus,
   RunScanJobInput,
+  UpdateMessageQueueInput,
+  UpdateMessageTemplateInput,
   ZoneConfig,
 } from '@/domain/types';
 import { loadVenezuelaGeoLibrary } from './venezuela-geo-library';
-import { DemoLocalRepository } from './demo-repository';
 import type {
   CreateAiposLeadInput,
   CreateBusinessInput,
@@ -29,22 +34,50 @@ import { SupabaseRepository } from './supabase-repository';
 
 let activeRepo: EnCatiaRepository | null = null;
 
+export function purgeLegacyDemoStorage(): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.removeItem('encatia_demo_db_v1');
+    const rawNotifs = window.localStorage.getItem('encatia_notifications_v1');
+    if (rawNotifs && rawNotifs.includes('notif-welcome-')) {
+      window.localStorage.removeItem('encatia_notifications_v1');
+    }
+  } catch {
+    // ignore storage restrictions
+  }
+}
+
+export function notifyServiceWorkerInvalidateCache(): void {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+  try {
+    navigator.serviceWorker.controller?.postMessage({ type: 'INVALIDATE_API_CACHE' });
+  } catch {
+    // ignore
+  }
+}
+
 export function getRepository(): EnCatiaRepository {
   if (!activeRepo) {
-    const supa = getSupabaseClient();
-    if (supa) {
-      // En modo producción conectado a api.esmasbarato.com, purgar cualquier caché de semilla demo previa en localStorage
-      if (typeof window !== 'undefined' && window.localStorage) {
-        try {
-          window.localStorage.removeItem('encatia_demo_db_v1');
-        } catch {
-          // ignore
+    if (import.meta.env.MODE === 'test') {
+      const testFactory = (
+        globalThis as {
+          __ENCATIA_TEST_REPO_FACTORY__?: () => EnCatiaRepository;
         }
+      ).__ENCATIA_TEST_REPO_FACTORY__;
+      if (testFactory) {
+        activeRepo = testFactory();
+        return activeRepo;
       }
-      activeRepo = new SupabaseRepository(supa);
-    } else {
-      activeRepo = new DemoLocalRepository();
     }
+
+    const supa = getSupabaseClient();
+    if (!supa) {
+      throw new Error(
+        'Falta configurar VITE_ESMASBARATO_API_URL y VITE_ESMASBARATO_ANON_KEY para conectar con la base de datos en producción.',
+      );
+    }
+    purgeLegacyDemoStorage();
+    activeRepo = new SupabaseRepository(supa);
   }
   return activeRepo;
 }
@@ -80,6 +113,10 @@ export const queryKeys = {
   reviews: (businessId?: string) => ['reviews', businessId ?? 'all'] as const,
   capturedLeads: (businessId?: string) => ['captured-leads', businessId ?? 'all'] as const,
   aiposLeads: ['aipos-leads'] as const,
+  messageTemplates: ['message-templates'] as const,
+  outboundLogs: ['outbound-message-logs'] as const,
+  messageQueue: (status: MessageQueueStatus | 'all' = 'all') =>
+    ['outbound-message-queue', status] as const,
 };
 
 export function useGeoStates() {
@@ -655,6 +692,97 @@ export function useUpdateAiposLeadStatusMutation() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: queryKeys.aiposLeads });
       void qc.invalidateQueries({ queryKey: ['businesses'] });
+    },
+  });
+}
+
+export function useMessageTemplates() {
+  return useQuery({
+    queryKey: queryKeys.messageTemplates,
+    queryFn: () => getRepository().listMessageTemplates(),
+    staleTime: 1000 * 60,
+  });
+}
+
+export function useUpdateMessageTemplateMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      key,
+      input,
+    }: {
+      key: MessageTemplateKey;
+      input: UpdateMessageTemplateInput;
+    }) => getRepository().updateMessageTemplate(key, input),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.messageTemplates });
+    },
+  });
+}
+
+export function useResetMessageTemplateMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (key: MessageTemplateKey) => getRepository().resetMessageTemplateToDefault(key),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.messageTemplates });
+    },
+  });
+}
+
+export function useOutboundMessageLogs(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.outboundLogs,
+    queryFn: () => getRepository().listOutboundMessageLogs(),
+    enabled,
+  });
+}
+
+export function useLogOutboundMessageMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateOutboundLogInput) => getRepository().logOutboundMessage(input),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.outboundLogs });
+    },
+  });
+}
+
+export function useMessageQueue(status: MessageQueueStatus | 'all' = 'all', enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.messageQueue(status),
+    queryFn: () => getRepository().listMessageQueue(status),
+    enabled,
+  });
+}
+
+export function useEnqueueOutboundMessageMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateMessageQueueInput) => getRepository().enqueueOutboundMessage(input),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['outbound-message-queue'] });
+    },
+  });
+}
+
+export function useUpdateMessageQueueMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: UpdateMessageQueueInput }) =>
+      getRepository().updateMessageQueueItem(id, patch),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['outbound-message-queue'] });
+    },
+  });
+}
+
+export function useDeleteMessageQueueMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => getRepository().deleteMessageQueueItem(id),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['outbound-message-queue'] });
     },
   });
 }

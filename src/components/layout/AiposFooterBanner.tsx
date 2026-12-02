@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Compass, Headphones, Mail, Receipt } from 'lucide-react';
-import { buildSupportWhatsAppUrl } from '@/domain/reputation';
+import { ENCATIA_SALES_WHATSAPP } from '@/domain/constants';
+import { OFFICIAL_SALES_EMAIL } from '@/domain/message-templates';
+import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import { useAppStore } from '@/store/useAppStore';
 
 const FEATURED_SEO_STATES = [
@@ -26,7 +28,29 @@ const FEATURED_SEO_ZONES = [
 
 export function AiposFooterBanner() {
   const openAiposModal = useAppStore((s) => s.openAiposModal);
-  const supportUrl = buildSupportWhatsAppUrl();
+  const { previewMessage, dispatchMessage } = useProgrammedMessenger();
+  const hubHost =
+    typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';
+
+  const supportPreview = previewMessage({
+    templateKey: 'footer_general_support_whatsapp',
+    recipientOverride: ENCATIA_SALES_WHATSAPP,
+    variables: {
+      nombre_zona: 'esmasbarato.com',
+      dominio_hub: hubHost,
+    },
+  });
+
+  const salesEmailPreview = previewMessage({
+    templateKey: 'footer_sales_email',
+    recipientOverride: OFFICIAL_SALES_EMAIL,
+    variables: {
+      nombre_zona: 'esmasbarato.com',
+      dominio_hub: hubHost,
+      nombre_contacto: '',
+      telefono_comercio: '',
+    },
+  });
 
   return (
     <footer className="mt-12 border-t-2 border-border bg-asphalt text-asphalt-foreground">
@@ -103,9 +127,22 @@ export function AiposFooterBanner() {
         </span>
         <span className="opacity-50">·</span>
         <a
-          href={supportUrl}
+          href={supportPreview.targetUrl}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => {
+            void dispatchMessage({
+              templateKey: 'footer_general_support_whatsapp',
+              recipientOverride: ENCATIA_SALES_WHATSAPP,
+              recipientLabel: 'Soporte Oficial WhatsApp',
+              sourceContext: 'footer_support_whatsapp',
+              skipOpen: true,
+              variables: {
+                nombre_zona: 'esmasbarato.com',
+                dominio_hub: hubHost,
+              },
+            });
+          }}
           className="inline-flex items-center gap-1 font-bold text-asphalt-foreground/90 underline-offset-2 hover:text-primary hover:underline"
         >
           <Headphones className="h-3 w-3 text-success" />
@@ -120,7 +157,22 @@ export function AiposFooterBanner() {
         </Link>
         <span className="opacity-50">·</span>
         <a
-          href="mailto:ventas@esmasbarato.com"
+          href={salesEmailPreview.targetUrl}
+          onClick={() => {
+            void dispatchMessage({
+              templateKey: 'footer_sales_email',
+              recipientOverride: OFFICIAL_SALES_EMAIL,
+              recipientLabel: 'Correo Ventas (esmasbarato)',
+              sourceContext: 'footer_sales_email',
+              skipOpen: true,
+              variables: {
+                nombre_zona: 'esmasbarato.com',
+                dominio_hub: hubHost,
+                nombre_contacto: '',
+                telefono_comercio: '',
+              },
+            });
+          }}
           className="inline-flex items-center gap-1 font-mono font-bold text-primary underline-offset-2 hover:underline"
         >
           <Mail className="h-3 w-3" />

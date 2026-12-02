@@ -15,12 +15,12 @@ import {
 } from 'lucide-react';
 import { GEO_ANCHOR_TYPE_LABELS } from '@/domain/constants';
 import { haversineMeters, resolveZoneRedirectUrl } from '@/domain/geo-scanner';
+import { appendUtmToUrl } from '@/domain/message-templates';
 import {
   buildAnchorSeo,
   buildExploreVenezuelaSeo,
   buildHomeSeo,
   buildSectorSeo,
-  buildSocialShareKit,
 } from '@/domain/seo';
 import type { GeoAnchorType } from '@/domain/types';
 import { filterGeoAnchorsMultilevel } from '@/data/venezuela-geo-library';
@@ -29,6 +29,7 @@ import {
   useRankedOffers,
   useVenezuelaGeoLibrary,
 } from '@/data/queries';
+import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import { useAppStore } from '@/store/useAppStore';
 import { SeoHead } from '@/components/seo/SeoHead';
 import { Badge } from '@/components/ui/Badge';
@@ -47,6 +48,7 @@ export function ExploreVenezuelaPage() {
   const navigate = useNavigate();
   const setActiveZoneSlug = useAppStore((s) => s.setActiveZoneSlug);
   const setFilter = useAppStore((s) => s.setFilter);
+  const { dispatchMessage } = useProgrammedMessenger();
 
   const { data: lib, isLoading } = useVenezuelaGeoLibrary(true);
   const { data: businesses = [] } = useBusinesses(false);
@@ -234,30 +236,26 @@ export function ExploreVenezuelaPage() {
   };
 
   const handleShareCurrentPage = async () => {
-    const shareKit = buildSocialShareKit({
-      url: seo.canonicalUrl,
-      title: seo.h1,
-      summary: seo.description,
-      campaign: 'seo_territorial_ve',
+    const shareUrl = appendUtmToUrl(seo.canonicalUrl, 'whatsapp', 'seo_territorial_ve');
+    const hubHost =
+      typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';
+    const result = await dispatchMessage({
+      templateKey: 'share_site_with_users',
+      recipientLabel: `Compartir ${seo.h1}`,
+      shareUrl,
+      useNativeShare: true,
+      copyToClipboard: true,
+      sourceContext: 'explore_venezuela_share',
+      variables: {
+        nombre_zona: resolvedContext?.zone?.name || resolvedContext?.state?.name || 'esmasbarato.com',
+        dominio_hub: hubHost,
+        nombre_sector: resolvedContext?.sector?.name || resolvedContext?.anchor?.name || 'Venezuela',
+        url_sitio: shareUrl,
+      },
     });
-    if (typeof navigator !== 'undefined' && navigator.share) {
-      try {
-        await navigator.share({
-          title: seo.title,
-          text: seo.description,
-          url: shareKit.whatsappDirectLink,
-        });
-        return;
-      } catch {
-        // continúa al portapapeles
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(shareKit.whatsappDirectLink);
+    if (result.copiedToClipboard) {
       setCopiedShare(true);
       window.setTimeout(() => setCopiedShare(false), 2500);
-    } catch {
-      window.open(shareKit.whatsappShareHref, '_blank', 'noopener,noreferrer');
     }
   };
 

@@ -12,16 +12,23 @@ import type {
   BusinessStatus,
   ChatConversation,
   ChatMessage,
+  CreateMessageQueueInput,
+  CreateOutboundLogInput,
   GeoAnchor,
   GeoAnchorFilters,
   GeoBlock,
   GeoSector,
   GeoState,
   LeadCaptureRecord,
+  MessageQueueStatus,
+  MessageTemplate,
+  MessageTemplateKey,
   MetricEventType,
   MigrateRawBusinessOverrides,
   Offer,
   OfferModerationStatus,
+  OutboundMessageLog,
+  OutboundMessageQueueItem,
   PreloadGeoLibraryResult,
   PreloadGeoLibrarySelection,
   RankedOffer,
@@ -32,6 +39,8 @@ import type {
   RunScanJobInput,
   ScanJobRecord,
   ScanJobResult,
+  UpdateMessageQueueInput,
+  UpdateMessageTemplateInput,
   UpdateRawBusinessInput,
   ZoneConfig,
 } from '@/domain/types';
@@ -234,6 +243,23 @@ export interface EnCatiaRepository {
     status: AiposLeadStatus,
     notes?: string,
   ): Promise<AiposLead>;
+
+  // Mensajería Programable, Bitácora del Navegador y Cola de Envíos Móvil
+  listMessageTemplates(): Promise<MessageTemplate[]>;
+  updateMessageTemplate(
+    key: MessageTemplateKey,
+    input: UpdateMessageTemplateInput,
+  ): Promise<MessageTemplate>;
+  resetMessageTemplateToDefault(key: MessageTemplateKey): Promise<MessageTemplate>;
+  logOutboundMessage(input: CreateOutboundLogInput): Promise<OutboundMessageLog>;
+  listOutboundMessageLogs(): Promise<OutboundMessageLog[]>;
+  listMessageQueue(status?: MessageQueueStatus | 'all'): Promise<OutboundMessageQueueItem[]>;
+  enqueueOutboundMessage(input: CreateMessageQueueInput): Promise<OutboundMessageQueueItem>;
+  updateMessageQueueItem(
+    id: string,
+    patch: UpdateMessageQueueInput,
+  ): Promise<OutboundMessageQueueItem>;
+  deleteMessageQueueItem(id: string): Promise<void>;
 
   // Utilidad demo
   resetDemoData?(): Promise<void>;

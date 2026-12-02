@@ -275,6 +275,38 @@ export const GEO_ANCHOR_TYPE_LABELS: Record<GeoAnchorType, string> = {
   LANDMARK: 'Punto de Referencia Local',
 };
 
+export const EMPTY_STATE_PLACEHOLDER: GeoState = {
+  id: '',
+  slug: 'venezuela',
+  name: 'Venezuela',
+  display_city: 'Venezuela',
+  iso_region: 'VE',
+  status: 'active',
+  center_lat: 10.4806,
+  center_lng: -66.9036,
+  sort_order: 0,
+};
+
+export const EMPTY_ZONE_PLACEHOLDER: ZoneConfig = {
+  id: '',
+  state_id: '',
+  slug: '',
+  domain: 'esmasbarato.com',
+  name: 'esmasbarato.com',
+  short_name: 'Venezuela',
+  city: 'Venezuela',
+  state: 'Venezuela',
+  iso_region: 'VE',
+  badge_count_label: '',
+  status: 'active',
+  is_state_active: true,
+  sectors: [],
+  center_lat: 10.4806,
+  center_lng: -66.9036,
+  bounds: { north: 10.6, south: 10.3, east: -66.7, west: -67.0 },
+  payment_info: DEFAULT_HUB_PAYMENT_INFO,
+};
+
 export const DEFAULT_GEO_STATES: GeoState[] = [
   {
     id: 'state-distrito-capital',

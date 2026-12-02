@@ -1,6 +1,6 @@
 // Fecha y hora: 2026-12-01 18:01:30-04:00
 import { ENCATIA_SALES_WHATSAPP } from './constants';
-import { buildWhatsAppUrl } from './offer-ranking';
+import { getDefaultMessageTemplate, renderProgrammedMessage } from './message-templates';
 import { getCaracasNow } from './time-caracas';
 import type {
   Business,
@@ -232,16 +232,28 @@ export function buildClaimBusinessWhatsAppUrl(
       ? `${window.location.origin}/comercio/${business.slug}`
       : `https://esmasbarato.com/comercio/${business.slug}`;
 
-  const message = `Hola Soporte ${zoneLabel} (esmasbarato.com), soy el propietario/encargado de "${business.name}" (${pageUrl}) y deseo reclamar y administrar la ficha oficial de mi comercio.`;
-  return buildWhatsAppUrl(ENCATIA_SALES_WHATSAPP, message);
+  return renderProgrammedMessage({
+    template: getDefaultMessageTemplate('claim_business_to_support'),
+    recipientOverride: ENCATIA_SALES_WHATSAPP,
+    variables: {
+      nombre_zona: zoneLabel,
+      dominio_hub: 'esmasbarato.com',
+      nombre_comercio: business.name,
+      url_vitrina: pageUrl,
+    },
+  }).targetUrl;
 }
 
 /**
  * Genera enlace directo a soporte general en el footer.
  */
 export function buildSupportWhatsAppUrl(zoneLabel = 'esmasbarato.com'): string {
-  return buildWhatsAppUrl(
-    ENCATIA_SALES_WHATSAPP,
-    `Hola Soporte ${zoneLabel}, necesito ayuda con el directorio comercial.`,
-  );
+  return renderProgrammedMessage({
+    template: getDefaultMessageTemplate('footer_general_support_whatsapp'),
+    recipientOverride: ENCATIA_SALES_WHATSAPP,
+    variables: {
+      nombre_zona: zoneLabel,
+      dominio_hub: 'esmasbarato.com',
+    },
+  }).targetUrl;
 }

@@ -9,6 +9,7 @@ import {
   Globe,
   KeyRound,
   LogOut,
+  MessageSquareText,
   Pause,
   Phone,
   Play,
@@ -17,6 +18,8 @@ import {
   Receipt,
   Rocket,
   RotateCcw,
+  Send,
+  Smartphone,
   Store,
   Tag,
   Trash2,
@@ -30,9 +33,9 @@ import {
   BUSINESS_PLANS,
   SUGGESTED_BUSINESS_TAGS,
   getCategoryShortLabel,
+  getSectorLabel,
   getSectorShortLabel,
 } from '@/domain/constants';
-import { buildWhatsAppUrl } from '@/domain/offer-ranking';
 import { formatCaracasShortDate, isExpiredTimestamp } from '@/domain/time-caracas';
 import type {
   AiposLead,
@@ -44,12 +47,14 @@ import {
   useAiposLeads,
   useAllOffers,
   useBusinesses,
+  useMessageQueue,
   useRawBusinesses,
   useRotatePinMutation,
   useUpdateAiposLeadStatusMutation,
   useUpdateBusinessMutation,
   useUpdateOfferMutation,
 } from '@/data/queries';
+import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -59,6 +64,7 @@ import { SeoHead } from '@/components/seo/SeoHead';
 import { CANONICAL_ROOT_DOMAIN, DEFAULT_OG_IMAGE } from '@/domain/seo';
 import { AdminAccessGate, RegisterAdminForm } from './AdminAccessGate';
 import { GeoScannerPanel } from './GeoScannerPanel';
+import { MessagingTemplatesPanel } from './MessagingTemplatesPanel';
 import { QuickFieldRegisterForm } from './QuickFieldRegisterForm';
 import { SeoAndGbpPanel } from './SeoAndGbpPanel';
 import { StickerQrPrinter } from './StickerQrPrinter';
@@ -71,13 +77,15 @@ type AdminTab =
   | 'offers'
   | 'qr'
   | 'aipos'
+  | 'messaging'
   | 'zones'
   | 'seo-gbp'
   | 'tags';
 
 export function AdminPage() {
   const adminAuthenticated = useAppStore((s) => s.adminAuthenticated);
-  const setAdminAuthenticated = useAppStore((s) => s.setAdminAuthenticated);
+  const adminSession = useAppStore((s) => s.adminSession);
+  const logoutAdmin = useAppStore((s) => s.logoutAdmin);
 
   const [tab, setTab] = useState<AdminTab>('businesses');
   const [showRegisterAdminModal, setShowRegisterAdminModal] = useState(false);
@@ -96,11 +104,20 @@ export function AdminPage() {
   const { data: offers = [] } = useAllOffers();
   const { data: leads = [] } = useAiposLeads();
   const { data: rawProspects = [] } = useRawBusinesses();
+  const { data: pendingQueueItems = [] } = useMessageQueue('queued');
+
+  const { dispatchMessage, enqueueMessage, dispatchOrEnqueueAdminMessage } =
+    useProgrammedMessenger();
 
   const updateBusiness = useUpdateBusinessMutation();
   const rotatePin = useRotatePinMutation();
   const updateOffer = useUpdateOfferMutation();
   const updateLeadStatus = useUpdateAiposLeadStatusMutation();
+
+  const originUrl =
+    typeof window !== 'undefined' ? window.location.origin : CANONICAL_ROOT_DOMAIN;
+  const hubHost =
+    typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -284,11 +301,78 @@ export function AdminPage() {
       onClick: (b) => {
         void rotatePin.mutateAsync(b.id).then(({ pin }) => {
           showToast(`Nuevo PIN para ${b.name}: ${pin}`);
-          const url = buildWhatsAppUrl(
-            b.whatsapp_phone,
-            `Hola ${b.name}, tu nuevo PIN rápido de acceso a Mi Negocio enCatia es: ${pin}`,
+          void dispatchMessage({
+            templateKey: 'merchant_pin_recovery_delivery',
+            recipientOverride: b.whatsapp_phone,
+            recipientLabel: b.name,
+            businessId: b.id,
+            sourceContext: 'admin_rotate_pin_direct',
+            variables: {
+              nombre_zona: 'enCatia',
+              dominio_hub: hubHost,
+              nombre_comercio: b.name,
+              pin_acceso: pin,
+              telefono_comercio: b.whatsapp_phone,
+              url_mi_negocio: `${originUrl}/mi-negocio`,
+            },
+          });
+        });
+      },
+    },
+    {
+      label: 'Rotar PIN y poner en cola (Móvil)',
+      icon: <Smartphone className="h-3.5 w-3.5 text-warning" />,
+      onClick: (b) => {
+        void rotatePin.mutateAsync(b.id).then(async ({ pin }) => {
+          await enqueueMessage({
+            templateKey: 'merchant_pin_recovery_delivery',
+            recipientPhone: b.whatsapp_phone,
+            recipientName: b.name,
+            sectorLabel: getSectorLabel(b.sector, b.custom_sector),
+            businessId: b.id,
+            sourceContext: 'admin_rotate_pin_queue',
+            variables: {
+              nombre_zona: 'enCatia',
+              dominio_hub: hubHost,
+              nombre_comercio: b.name,
+              pin_acceso: pin,
+              telefono_comercio: b.whatsapp_phone,
+              url_mi_negocio: `${originUrl}/mi-negocio`,
+            },
+          });
+          showToast(`Nuevo PIN (${pin}) para ${b.name} puesto en Cola de Envíos Móvil.`);
+        });
+      },
+    },
+    {
+      label: 'Enviar bienvenida + AIPOS (WhatsApp / Cola)',
+      icon: <Send className="h-3.5 w-3.5 text-success" />,
+      onClick: (b) => {
+        const sectorLabel = getSectorLabel(b.sector, b.custom_sector);
+        void dispatchOrEnqueueAdminMessage({
+          templateKey: 'scanner_prospect_approved',
+          recipientPhone: b.whatsapp_phone,
+          recipientName: b.name,
+          sectorLabel,
+          businessId: b.id,
+          sourceContext: 'admin_business_welcome',
+          variables: {
+            nombre_comercio: b.name,
+            nombre_sector: sectorLabel,
+            nombre_zona: 'enCatia',
+            dominio_hub: hubHost,
+            punto_referencia: b.landmark_reference,
+            url_vitrina: `${originUrl}/comercio/${b.slug}`,
+            url_mi_negocio: `${originUrl}/mi-negocio`,
+            telefono_comercio: b.whatsapp_phone,
+            pin_acceso: b.merchant_pin ?? 'Consultar',
+          },
+        }).then((res) => {
+          showToast(
+            res.queued
+              ? `Bienvenida de ${b.name} agregada a la Cola de Envíos Móvil.`
+              : `Abriendo WhatsApp de bienvenida para ${b.name}.`,
           );
-          window.open(url, '_blank', 'noopener,noreferrer');
         });
       },
     },
@@ -427,6 +511,59 @@ export function AdminPage() {
       },
     },
     {
+      label: 'Notificar aprobación al comercio (WhatsApp)',
+      icon: <Phone className="h-3.5 w-3.5 text-success" />,
+      hidden: (o) => o.moderation_status !== 'approved',
+      onClick: (o) => {
+        const biz = bizMap.get(o.business_id);
+        if (!biz) return;
+        void dispatchMessage({
+          templateKey: 'offer_approved_notify_merchant',
+          recipientOverride: biz.whatsapp_phone,
+          recipientLabel: biz.name,
+          businessId: biz.id,
+          offerId: o.id,
+          sourceContext: 'admin_offer_approved_direct',
+          variables: {
+            nombre_comercio: biz.name,
+            titulo_oferta: o.title,
+            codigo_cupon: o.coupon_code,
+            nombre_zona: 'enCatia',
+            dominio_hub: hubHost,
+            url_vitrina: `${originUrl}/comercio/${biz.slug}`,
+          },
+        });
+      },
+    },
+    {
+      label: 'Encolar aviso de aprobación (Móvil)',
+      icon: <Smartphone className="h-3.5 w-3.5 text-warning" />,
+      hidden: (o) => o.moderation_status !== 'approved',
+      onClick: (o) => {
+        const biz = bizMap.get(o.business_id);
+        if (!biz) return;
+        void enqueueMessage({
+          templateKey: 'offer_approved_notify_merchant',
+          recipientPhone: biz.whatsapp_phone,
+          recipientName: biz.name,
+          sectorLabel: getSectorLabel(biz.sector, biz.custom_sector),
+          businessId: biz.id,
+          offerId: o.id,
+          sourceContext: 'admin_offer_approved_queue',
+          variables: {
+            nombre_comercio: biz.name,
+            titulo_oferta: o.title,
+            codigo_cupon: o.coupon_code,
+            nombre_zona: 'enCatia',
+            dominio_hub: hubHost,
+            url_vitrina: `${originUrl}/comercio/${biz.slug}`,
+          },
+        }).then(() => {
+          showToast(`Aviso de "${o.title}" puesto en Cola de Envíos Móvil.`);
+        });
+      },
+    },
+    {
       label: 'Rechazar oferta',
       icon: <XCircle className="h-3.5 w-3.5" />,
       danger: true,
@@ -505,11 +642,39 @@ export function AdminPage() {
       label: 'Escribir por WhatsApp',
       icon: <Phone className="h-3.5 w-3.5 text-success" />,
       onClick: (l) => {
-        const url = buildWhatsAppUrl(
-          l.whatsapp_phone,
-          `Hola ${l.contact_name}, te escribimos del equipo enCatia / AIPOS Express por tu solicitud para ${l.business_name}.`,
-        );
-        window.open(url, '_blank', 'noopener,noreferrer');
+        void dispatchMessage({
+          templateKey: 'aipos_lead_admin_followup',
+          recipientOverride: l.whatsapp_phone,
+          recipientLabel: l.business_name,
+          businessId: l.business_id ?? null,
+          sourceContext: 'admin_aipos_lead_direct',
+          variables: {
+            nombre_contacto: l.contact_name,
+            nombre_zona: 'enCatia',
+            nombre_comercio: l.business_name,
+          },
+        });
+      },
+    },
+    {
+      label: 'Poner seguimiento en cola (Móvil)',
+      icon: <Smartphone className="h-3.5 w-3.5 text-warning" />,
+      onClick: (l) => {
+        void enqueueMessage({
+          templateKey: 'aipos_lead_admin_followup',
+          recipientPhone: l.whatsapp_phone,
+          recipientName: `${l.business_name} (${l.contact_name})`,
+          sectorLabel: getSectorLabel(l.sector),
+          businessId: l.business_id ?? null,
+          sourceContext: 'admin_aipos_lead_queue',
+          variables: {
+            nombre_contacto: l.contact_name,
+            nombre_zona: 'enCatia',
+            nombre_comercio: l.business_name,
+          },
+        }).then(() => {
+          showToast(`Seguimiento AIPOS para ${l.business_name} puesto en Cola Móvil.`);
+        });
       },
     },
     makeLeadStatusAction('contactado', 'Marcar Contactado'),
@@ -527,7 +692,10 @@ export function AdminPage() {
       <div className="urban-card flex w-full max-w-full min-w-0 flex-col justify-between gap-3 rounded-2xl bg-asphalt p-5 text-asphalt-foreground sm:flex-row sm:items-center">
         <div>
           <p className="text-xs font-extrabold tracking-wider text-primary uppercase">
-            enCatia Ops · Operación en Catia
+            enCatia Ops ·{' '}
+            {adminSession.role === 'data_loader'
+              ? 'Cargador de Datos (Carga Manual)'
+              : 'Administrador Maestro (Sistema)'}
           </p>
           <h1 className="font-display text-3xl font-black uppercase">
             Consola Admin y Fuerza de Ventas
@@ -538,18 +706,20 @@ export function AdminPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => setShowRegisterAdminModal(true)}
-          >
-            <UserPlus className="h-3.5 w-3.5" />
-            Registrar Admin
-          </Button>
+          {adminSession.role !== 'data_loader' && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setShowRegisterAdminModal(true)}
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              Registrar Admin / Cargador
+            </Button>
+          )}
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setAdminAuthenticated(false)}
+            onClick={() => logoutAdmin()}
           >
             <LogOut className="h-3.5 w-3.5" />
             Cerrar sesión Admin
@@ -635,6 +805,14 @@ export function AdminPage() {
             icon: Receipt,
           },
           {
+            id: 'messaging',
+            label:
+              pendingQueueItems.length > 0
+                ? `Cola & Plantillas (${pendingQueueItems.length})`
+                : 'Cola & Plantillas',
+            icon: MessageSquareText,
+          },
+          {
             id: 'zones',
             label: 'Maestro de Zonas',
             icon: Globe,
@@ -649,7 +827,13 @@ export function AdminPage() {
             label: `Etiquetas Globales (${globalTags.length})`,
             icon: Tag,
           },
-        ].map((item) => {
+        ]
+          .filter((item) =>
+            adminSession.role === 'data_loader'
+              ? ['businesses', 'scanner', 'quick-add', 'qr', 'messaging'].includes(item.id)
+              : true,
+          )
+          .map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;
           return (
@@ -760,6 +944,13 @@ export function AdminPage() {
           columns={leadColumns}
           actions={leadActions}
           searchPlaceholder="Buscar prospecto AIPOS Express..."
+        />
+      )}
+
+      {tab === 'messaging' && (
+        <MessagingTemplatesPanel
+          onToast={showToast}
+          canManageTemplates={adminSession.role !== 'data_loader'}
         />
       )}
 

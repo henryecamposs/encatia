@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CheckCircle2, Receipt, Sparkles } from 'lucide-react';
-import { CATIA_SECTORS, ENCATIA_SALES_WHATSAPP } from '@/domain/constants';
-import { buildWhatsAppUrl } from '@/domain/offer-ranking';
+import { CATIA_SECTORS, ENCATIA_SALES_WHATSAPP, getSectorLabel } from '@/domain/constants';
 import { aiposLeadSchema, type AiposLeadFormValues } from '@/domain/schemas';
 import { useBusinessById, useCreateAiposLeadMutation } from '@/data/queries';
+import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import { useAppStore } from '@/store/useAppStore';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
@@ -16,7 +16,12 @@ export function AiposLeadModal() {
   const closeModal = useAppStore((s) => s.closeAiposModal);
   const { data: business } = useBusinessById(preselectedId);
   const createLead = useCreateAiposLeadMutation();
-  const [submittedName, setSubmittedName] = useState<string | null>(null);
+  const { dispatchMessage } = useProgrammedMessenger();
+  const [submittedLead, setSubmittedLead] = useState<{
+    businessName: string;
+    contactName: string;
+    sectorLabel: string;
+  } | null>(null);
 
   const {
     register,
@@ -37,7 +42,7 @@ export function AiposLeadModal() {
 
   useEffect(() => {
     if (open) {
-      setSubmittedName(null);
+      setSubmittedLead(null);
       reset({
         business_name: business?.name ?? '',
         contact_name: '',
@@ -54,7 +59,11 @@ export function AiposLeadModal() {
         ...values,
         business_id: business?.id ?? null,
       });
-      setSubmittedName(values.business_name);
+      setSubmittedLead({
+        businessName: values.business_name,
+        contactName: values.contact_name,
+        sectorLabel: getSectorLabel(values.sector),
+      });
     } catch (err) {
       setError('root', {
         message: err instanceof Error ? err.message : 'No se pudo registrar la solicitud.',
@@ -69,31 +78,41 @@ export function AiposLeadModal() {
       title="Activa AIPOS Express por estar enCatia"
       subtitle="Tarifa preferencial mínima para negocios afiliados: factura en menos de 3 segundos, lleva caja en Bs/USD y controla tu cierre diario."
     >
-      {submittedName ? (
+      {submittedLead ? (
         <div className="space-y-4 py-3 text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-border bg-success/15 text-success">
             <CheckCircle2 className="h-8 w-8" />
           </div>
           <div className="space-y-1">
             <h3 className="font-display text-2xl font-extrabold uppercase text-foreground">
-              ¡Solicitud registrada para {submittedName}!
+              ¡Solicitud registrada para {submittedLead.businessName}!
             </h3>
             <p className="text-sm text-muted-foreground">
               Tu negocio ya aparece en nuestra lista prioritaria de <strong>AIPOS Express</strong>. Si quieres atención al instante, escríbenos directo por WhatsApp.
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-            <a
-              href={buildWhatsAppUrl(
-                ENCATIA_SALES_WHATSAPP,
-                `Hola equipo dPana, soy de ${submittedName} enCatia y quiero activar AIPOS Express con la tarifa preferencial.`,
-              )}
-              target="_blank"
-              rel="noreferrer"
-              className="urban-btn inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-success px-4 text-sm font-bold text-success-foreground"
+            <Button
+              type="button"
+              variant="success"
+              onClick={() => {
+                void dispatchMessage({
+                  templateKey: 'aipos_lead_to_sales',
+                  recipientOverride: ENCATIA_SALES_WHATSAPP,
+                  recipientLabel: `Ventas AIPOS (${submittedLead.businessName})`,
+                  businessId: business?.id ?? null,
+                  sourceContext: 'aipos_lead_modal_whatsapp',
+                  variables: {
+                    nombre_zona: 'enCatia',
+                    nombre_contacto: submittedLead.contactName,
+                    nombre_comercio: submittedLead.businessName,
+                    nombre_sector: submittedLead.sectorLabel,
+                  },
+                });
+              }}
             >
               Coordinar por WhatsApp ahora
-            </a>
+            </Button>
             <Button variant="outline" onClick={closeModal}>
               Cerrar
             </Button>

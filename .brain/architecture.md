@@ -1,33 +1,35 @@
 # Arquitectura del Proyecto — `enCatia` / Hub `esmasbarato.com`
 
-> **Última actualización:** `2026-12-01` (`America/Caracas`, `UTC-4`) · **Versión:** `0.9.1`
+> **Última actualización:** `2026-12-02` (`America/Caracas`, `UTC-4`) · **Versión:** `0.9.6`
 
 ## 1. Stack Tecnológico Principal
-- **Frontend SPA:** React 19 + TypeScript Strict (`tsc --noEmit`) + Vite 6 (`vite.config.ts`) + Tailwind CSS v4 + React Router DOM v7.
-- **Estado y Datos:** `@tanstack/react-query` v5 (caché y mutaciones de repositorio) + `zustand` v5 (`src/store/useAppStore.ts` para estado de UI, filtros, sesión comerciante por PIN, identidad persistente por `device_id`, favoritos, likes y tema).
+- **Frontend SPA:** React 19 + TypeScript Strict (`tsc --noEmit`) + Vite 6 (`vite.config.ts`) + Tailwind CSS v4 + React Router DOM v7 + Service Worker (`public/sw.js`, `src/sw-register.ts`, `public/_headers`).
+- **Estado y Datos:** `@tanstack/react-query` v5 (`5 min` frescura / `24 h` retención mediante `src/data/query-persister.ts`) + `zustand` v5 (`src/store/useAppStore.ts` para estado de UI, filtros, sesión comerciante por PIN, identidad persistente por `device_id`, favoritos, likes y tema).
 - **Formularios y Tablas:** `react-hook-form` + `zod` (`@hookform/resolvers`) + `@tanstack/react-table` (`src/components/ui/DataTable.tsx` con búsqueda, paginación y menú de acciones `MoreVertical`).
 - **Mapas Geográficos:** `leaflet` + `react-leaflet` (`ZoneMapPicker.tsx`, cerco manual en `ZonesMasterPanel.tsx`, pin de anclas `LANDMARK` en `GeoTreeSelector.tsx`).
-- **Calidad y Testing:** `oxlint` (101 reglas en `src/`), `vitest` + `@testing-library/react` + `jsdom` (11 suites / 36 pruebas activas).
+- **Calidad y Testing:** `oxlint` (`0` errores en `92` archivos `src/`), `vitest` + `@testing-library/react` + `jsdom` (`16` suites / `56` pruebas activas).
 
 ## 2. Arquitectura Modular (`src/`)
 - `src/domain/`: Reglas puras del negocio sin dependencias UI:
   - `types.ts`, `schemas.ts`, `constants.ts`
+  - `message-templates.ts`: Motor de **21 plantillas programables** (WhatsApp, Email y Redes Sociales) con interpolación de variables `{{...}}` y helpers de compartición/envío.
   - `time-caracas.ts`: Disciplina horaria estricta `America/Caracas` (`UTC-4`).
   - `offer-ranking.ts`: Algoritmo de prioridad para Ofertas Calientes (Boost / VIP / vigencia).
   - `reputation.ts`: Identificador de dispositivo (`dev_...`), metadatos del navegador y calculador Bayesiano `1.0–5.0 ★`.
   - `geo-scanner.ts`: Resolución Multi-Tenant por subdominio (`national`, `state`, `zone`), grilla `200m` y heurística comercial.
   - `image-compress.ts`: Compresión client-side a WebP (`< 300 KB`, máx `1280px`).
-- `src/data/`: Capa de Datos Dual (`EnCatiaRepository`):
-  - `demo-repository.ts` + `seed-catia.ts` + `seed-geo-scanner.ts`: Semilla offline interactiva en `localStorage` con recuperación automática ante corrupción JSON.
-  - `supabase-client.ts` + `supabase-repository.ts`: Cliente PostgREST/GoTrue apuntando al stack propio en Linveo (`VITE_ESMASBARATO_API_URL` / `VITE_ESMASBARATO_ANON_KEY`).
-  - `media-upload.ts`: Subida hacia Garage S3 (`VITE_MEDIA_UPLOAD_URL`) organizada en `esmasbarato/`, `portadas/` y `productos/` con fallback seguro.
+- `src/data/`: Capa de Datos Real (Cero Semilla/Fallbacks en Producción):
+  - `supabase-client.ts` + `supabase-repository.ts`: Cliente PostgREST/GoTrue apuntando exclusivamente al stack propio en Linveo (`VITE_ESMASBARATO_API_URL` / `VITE_ESMASBARATO_ANON_KEY`, `.env.production`), sin `DemoLocalRepository` ni fallbacks silenciosos en producción (`DemoLocalRepository` desacoplado únicamente hacia `src/test/setup.ts`).
+  - `query-persister.ts`: Persistencia controlada de React Query en `localStorage` (`5 min` frescura / `24 h` retención) ligada a `__APP_BUILD_ID__`.
+  - `media-upload.ts`: Subida hacia Garage S3 (`VITE_MEDIA_UPLOAD_URL`) organizada en `esmasbarato/`, `portadas/` y `productos/`.
   - `queries.ts`: Hooks centralizados de React Query (`queryKeys` + `useQuery` / `useMutation`).
 - `src/features/`: Módulos funcionales por rol y vista:
-  - `directory/` (`/` y `/comercio/:slug`): `HomePage`, `BusinessDetailPage`, `OfferCard`, `BusinessCard`, `CompactBusinessCard`, `CouponRevealModal`, `ReviewModal`, `FavoritesDrawer`.
+  - `messaging/`: `useProgrammedMessenger.ts` (despacho universal `wa.me` / `mailto:` / `navigator.share` / redes con registro obligatorio en `outbound_message_logs`) y `SocialShareBar.tsx`.
+  - `directory/` (`/` y `/comercio/:slug`): `HomePage`, `ExploreVenezuelaPage`, `BusinessDetailPage`, `OfferCard`, `BusinessCard`, `CompactBusinessCard`, `CouponRevealModal`, `ReviewModal`, `FavoritesDrawer`.
   - `chat/`: `ChatDrawer` (Chat Directo Híbrido trazable + buzón interno comunitario) y `MyMessagesDrawer`.
   - `onboarding/` (`/publicar`): `PublishBusinessPage` (registro con planes anuales/mensuales, PIN rápido y gracia de 3 días).
   - `merchant/` (`/mi-negocio`): `MerchantDashboardPage`, `ShowcaseForm` (vitrina, horario semanal, productos con foto, redes `+seguidores`, visibilidad y datos del propietario), `OfferFormModal`.
-  - `admin/` (`/admin`): `AdminPage`, `QuickFieldRegisterForm`, `StickerQrPrinter`, `ZonesMasterPanel`, `GeoTreeSelector`, `GeoScannerPanel`.
+  - `admin/` (`/admin`): `AdminPage`, `QuickFieldRegisterForm`, `StickerQrPrinter`, `ZonesMasterPanel`, `GeoTreeSelector`, `GeoScannerPanel`, `MessagingTemplatesPanel` (Cola de Envíos Móvil, Plantillas Programables con `Enviar prueba` y Bitácora del Navegador).
   - `legal/` (`/terminos`): `TermsPage`.
 - `src/components/`: `brand/` (`EnCatiaLogo`, `LocalNetworkLogo`), `layout/` (`AppShell`, `ZoneWelcomeSplash`, `AiposFooterBanner`, `AiposLeadModal`), `ui/` (`Badge`, `Button`, `DataTable`, `Dialog`, `ImageUploadField`, `ImageViewerModal`, `SectionPagination`, `ZoneMapPicker`).
 
