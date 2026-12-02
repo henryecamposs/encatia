@@ -199,6 +199,39 @@ export function computeNearestAnchorsLocal(
     .slice(0, limit);
 }
 
+/**
+ * Convierte direcciones crudas de Google Maps / Gosom (incluyendo JSON `{borough, street, city, state}`
+ * o prefijos Plus Code tipo `G379+GR2, ...`) en texto legible para cualquier usuario.
+ */
+export function formatHumanAddress(rawAddress?: string | null): string {
+  const trimmed = (rawAddress ?? '').trim();
+  if (!trimmed) return '';
+
+  let text = trimmed;
+  if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+    try {
+      const parsed = JSON.parse(trimmed) as {
+        street?: string;
+        borough?: string;
+        city?: string;
+        state?: string;
+      };
+      const parts = [parsed.street, parsed.borough, parsed.city, parsed.state]
+        .map((p) => (typeof p === 'string' ? p.trim() : ''))
+        .filter(Boolean);
+      if (parts.length > 0) {
+        text = parts.join(', ');
+      }
+    } catch {
+      // mantener texto original si no es JSON válido
+    }
+  }
+
+  // Quitar Plus Code al inicio si hay dirección real después (ej. "G379+GR2, Av. Sucre" -> "Av. Sucre")
+  const withoutPlusCode = text.replace(/^[A-Z0-9]{4}\+[A-Z0-9]{2,4}[\s,]+/i, '').trim();
+  return withoutPlusCode || text;
+}
+
 export function buildLandmarkReferenceFromAnchors(
   anchors: NearestAnchorRef[],
   sectorSlug: string,
@@ -210,8 +243,9 @@ export function buildLandmarkReferenceFromAnchors(
   if (anchors.length === 1) {
     return `Cerca de ${anchors[0]!.name} (a ${anchors[0]!.distance_m}m)`;
   }
-  if (addressRaw?.trim()) {
-    return addressRaw.trim();
+  const cleanAddress = formatHumanAddress(addressRaw);
+  if (cleanAddress) {
+    return cleanAddress;
   }
   return `Sector ${sectorSlug}`;
 }

@@ -26,7 +26,7 @@ import {
   DEFAULT_ZONES,
   getCategoryShortLabel,
 } from '@/domain/constants';
-import { haversineMeters } from '@/domain/geo-scanner';
+import { formatHumanAddress, haversineMeters } from '@/domain/geo-scanner';
 import { buildWhatsAppUrl } from '@/domain/offer-ranking';
 import { formatFollowersWithPlus } from '@/domain/reputation';
 import {
@@ -355,7 +355,8 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
               )}
             </div>
             <p className="text-[11px] text-muted-foreground">
-              {getCategoryShortLabel(r.suggested_category)} · {r.landmark_reference}
+              {getCategoryShortLabel(r.suggested_category)} ·{' '}
+              {formatHumanAddress(r.landmark_reference) || formatHumanAddress(r.address_raw)}
             </p>
             {r.nearest_anchors.length > 0 && (
               <div className="flex flex-wrap gap-1">
@@ -831,7 +832,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
         open={Boolean(detailTarget)}
         onClose={() => setDetailTarget(null)}
         title={detailTarget?.name ?? 'Detalle del Comercio'}
-        subtitle={detailTarget?.landmark_reference}
+        subtitle={formatHumanAddress(detailTarget?.landmark_reference)}
       >
         {detailTarget && (
           <div className="space-y-4 text-xs">

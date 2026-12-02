@@ -102,6 +102,34 @@ function safeJsonParse<T>(raw: string | undefined, fallback: T): T {
   }
 }
 
+function formatGosomAddress(completeAddress?: string, fallbackAddress?: string): string {
+  const rawComplete = (completeAddress ?? '').trim();
+  const rawFallback = (fallbackAddress ?? '').trim();
+  let result = rawFallback;
+
+  if (rawComplete.startsWith('{') && rawComplete.endsWith('}')) {
+    const parsed = safeJsonParse<{
+      street?: string;
+      borough?: string;
+      city?: string;
+      state?: string;
+    } | null>(rawComplete, null);
+    if (parsed) {
+      const parts = [parsed.street, parsed.borough, parsed.city, parsed.state]
+        .map((p) => (typeof p === 'string' ? p.trim() : ''))
+        .filter(Boolean);
+      if (parts.length > 0) {
+        result = parts.join(', ');
+      }
+    }
+  } else if (rawComplete) {
+    result = rawComplete;
+  }
+
+  const withoutPlusCode = result.replace(/^[A-Z0-9]{4}\+[A-Z0-9]{2,4}[\s,]+/i, '').trim();
+  return withoutPlusCode || result;
+}
+
 /**
  * Cliente REST para gosom/google-maps-scraper (creación asíncrona + polling + descarga CSV).
  */
@@ -243,7 +271,7 @@ export async function fetchBlockViaGosom(params: {
         is_gbp_claimed: isGbpClaimed,
         opening_hours_raw: openHours,
         photos_urls: photosUrls.slice(0, 6),
-        address_raw: r.complete_address?.trim() || r.address?.trim() || '',
+        address_raw: formatGosomAddress(r.complete_address, r.address),
         latitude: Number.isFinite(latNum) && latNum !== 0 ? latNum : params.lat,
         longitude: Number.isFinite(lngNum) && lngNum !== 0 ? lngNum : params.lng,
         rating: r.review_rating ? Number(r.review_rating) : undefined,

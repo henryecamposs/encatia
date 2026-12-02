@@ -17,7 +17,11 @@ import { Dialog } from '@/components/ui/Dialog';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { BUSINESS_CATEGORIES } from '@/domain/constants';
-import { buildLandmarkReferenceFromAnchors, haversineMeters } from '@/domain/geo-scanner';
+import {
+  buildLandmarkReferenceFromAnchors,
+  formatHumanAddress,
+  haversineMeters,
+} from '@/domain/geo-scanner';
 import {
   useEnrichWithGooglePlacesMutation,
   useGeoAnchors,
@@ -163,7 +167,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
     setTiktokUrl(prospect.tiktok_url || '');
     setGoogleMapsUrl(prospect.google_maps_url || '');
     setIsGbpClaimed(Boolean(prospect.is_gbp_claimed));
-    setAddressRaw(prospect.address_raw || '');
+    setAddressRaw(formatHumanAddress(prospect.address_raw));
     setDescriptionRaw(prospect.description_raw || '');
     setPriceRange(prospect.price_range || '');
     setKeywordsText((prospect.detected_keywords ?? []).join(', '));
@@ -172,7 +176,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
     setLatitude(prospect.latitude || 10.5125);
     setLongitude(prospect.longitude || -66.9462);
     setNearestAnchors(prospect.nearest_anchors ?? []);
-    setLandmarkReference(prospect.landmark_reference || '');
+    setLandmarkReference(formatHumanAddress(prospect.landmark_reference));
     setDraftAnchorCoords(null);
     setNewAnchorName('');
     setLocalError(null);
