@@ -1,4 +1,4 @@
-// Fecha y hora: 2026-12-01 10:02:45-04:00 (America/Caracas)
+// Fecha y hora: 2026-12-01 23:27:00-04:00 (America/Caracas)
 import { SCANNER_CONFIG } from '../config.js';
 
 export interface ScrapedGbpPlace {
@@ -20,8 +20,72 @@ export interface ScrapedGbpPlace {
   reviews_count: number;
 }
 
+/** Parser RFC 4180 ligero para el CSV devuelto por gosom/google-maps-scraper. */
+export function parseGosomCsv(csvText: string): Record<string, string>[] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < csvText.length; i++) {
+    const ch = csvText[i]!;
+    if (inQuotes) {
+      if (ch === '"') {
+        if (csvText[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        field += ch;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(field);
+      field = '';
+    } else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && csvText[i + 1] === '\n') i++;
+      row.push(field);
+      if (row.some((c) => c.length > 0)) rows.push(row);
+      row = [];
+      field = '';
+    } else {
+      field += ch;
+    }
+  }
+  if (field.length > 0 || row.length > 0) {
+    row.push(field);
+    if (row.some((c) => c.length > 0)) rows.push(row);
+  }
+
+  if (rows.length < 2) return [];
+  const headers = rows[0]!.map((h) => h.trim());
+  return rows.slice(1).map((cols) => {
+    const record: Record<string, string> = {};
+    for (let j = 0; j < headers.length; j++) {
+      const key = headers[j];
+      if (key) record[key] = cols[j] ?? '';
+    }
+    return record;
+  });
+}
+
+function safeJsonParse<T>(raw: string | undefined, fallback: T): T {
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
 /**
- * Cliente REST para gosom/google-maps-scraper capturando atributos completos de Google Business Profile.
+ * Cliente REST para gosom/google-maps-scraper (creación asíncrona + polling + descarga CSV).
  */
 export async function fetchBlockViaGosom(params: {
   lat: number;
@@ -30,7 +94,7 @@ export async function fetchBlockViaGosom(params: {
   categories: string[];
   jobLabel: string;
 }): Promise<ScrapedGbpPlace[]> {
-  const res = await fetch(`${SCANNER_CONFIG.gosomApiUrl}/api/v1/jobs`, {
+  const createRes = await fetch(`${SCANNER_CONFIG.gosomApiUrl}/api/v1/jobs`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -40,41 +104,86 @@ export async function fetchBlockViaGosom(params: {
       lat: String(params.lat),
       lon: String(params.lng),
       zoom: 17,
-      radius: params.radiusMeters,
+      radius: Math.max(200, params.radiusMeters),
       depth: 1,
-      email: true,
+      email: false,
       fast_mode: false,
+      max_time: 120,
     }),
   });
 
-  if (!res.ok) {
-    throw new Error(`gosom HTTP ${res.status}`);
+  if (!createRes.ok) {
+    const errText = await createRes.text().catch(() => '');
+    throw new Error(`gosom POST /api/v1/jobs HTTP ${createRes.status}: ${errText}`);
   }
 
-  const created = (await res.json()) as { id?: string; results?: Record<string, unknown>[] };
-  const rows = Array.isArray(created.results) ? created.results : [];
+  const created = (await createRes.json()) as { id?: string };
+  if (!created.id) {
+    throw new Error('gosom no devolvió id de trabajo.');
+  }
 
-  return rows.map((r) => ({
-    place_id: typeof r.place_id === 'string' ? r.place_id : null,
-    cid: typeof r.cid === 'string' ? r.cid : undefined,
-    name: String(r.title || r.name || 'Comercio Local'),
-    category: String(r.category || 'comercio-general'),
-    phone_raw: typeof r.phone === 'string' ? r.phone : undefined,
-    website: typeof r.web_site === 'string' ? r.web_site : undefined,
-    email: Array.isArray(r.emails) && typeof r.emails[0] === 'string' ? r.emails[0] : undefined,
-    google_maps_url: typeof r.link === 'string' ? r.link : undefined,
-    is_gbp_claimed: typeof r.unclaimed_listing === 'boolean' ? !r.unclaimed_listing : undefined,
-    opening_hours_raw:
-      r.open_hours && typeof r.open_hours === 'object'
-        ? (r.open_hours as Record<string, unknown>)
-        : {},
-    photos_urls: Array.isArray(r.images)
-      ? r.images.slice(0, 3).map((img) => String(img))
-      : [],
-    address_raw: String(r.address || ''),
-    latitude: Number(r.latitude ?? params.lat),
-    longitude: Number(r.longitude ?? params.lng),
-    rating: r.review_rating !== undefined ? Number(r.review_rating) : undefined,
-    reviews_count: Number(r.review_count ?? 0),
-  }));
+  // Polling hasta 150s (cada 3s)
+  let finishedStatus = 'pending';
+  for (let attempt = 0; attempt < 50; attempt++) {
+    await new Promise((r) => setTimeout(r, 3000));
+    const statusRes = await fetch(`${SCANNER_CONFIG.gosomApiUrl}/api/v1/jobs/${created.id}`);
+    if (!statusRes.ok) continue;
+    const statusJson = (await statusRes.json()) as { Status?: string; status?: string };
+    const st = (statusJson.Status || statusJson.status || '').toLowerCase();
+    if (st === 'ok' || st === 'failed') {
+      finishedStatus = st;
+      break;
+    }
+  }
+
+  if (finishedStatus === 'failed') {
+    throw new Error(`gosom job ${created.id} falló durante el scraping.`);
+  }
+  if (finishedStatus !== 'ok') {
+    throw new Error(`gosom job ${created.id} excedió el tiempo de espera.`);
+  }
+
+  const dlRes = await fetch(`${SCANNER_CONFIG.gosomApiUrl}/api/v1/jobs/${created.id}/download`);
+  if (!dlRes.ok) {
+    throw new Error(`gosom download HTTP ${dlRes.status}`);
+  }
+  const csvText = await dlRes.text();
+  if (!csvText.trim()) return [];
+
+  const rows = parseGosomCsv(csvText);
+
+  return rows
+    .filter((r) => (r.title || '').trim().length > 0)
+    .map((r) => {
+      const openHours = safeJsonParse<Record<string, unknown>>(r.open_hours, {});
+      const imagesRaw = safeJsonParse<Array<{ image?: string } | string>>(r.images, []);
+      const photosUrls = imagesRaw
+        .map((img) => (typeof img === 'string' ? img : img?.image || ''))
+        .filter((u) => u.startsWith('http'))
+        .slice(0, 3);
+      const ownerObj = safeJsonParse<{ id?: string; name?: string } | null>(r.owner, null);
+      const isGbpClaimed = Boolean(ownerObj && (ownerObj.id || ownerObj.name));
+      const emailsList = safeJsonParse<string[]>(r.emails, []);
+      const latNum = Number(r.latitude);
+      const lngNum = Number(r.longitude);
+
+      return {
+        place_id: r.place_id?.trim() || null,
+        cid: r.cid?.trim() || undefined,
+        name: r.title!.trim(),
+        category: r.category?.trim() || 'comercio-general',
+        phone_raw: r.phone?.trim() || undefined,
+        website: r.web_site?.trim() || r.website?.trim() || undefined,
+        email: emailsList[0]?.trim() || undefined,
+        google_maps_url: r.link?.trim() || undefined,
+        is_gbp_claimed: isGbpClaimed,
+        opening_hours_raw: openHours,
+        photos_urls: photosUrls,
+        address_raw: r.address?.trim() || '',
+        latitude: Number.isFinite(latNum) && latNum !== 0 ? latNum : params.lat,
+        longitude: Number.isFinite(lngNum) && lngNum !== 0 ? lngNum : params.lng,
+        rating: r.review_rating ? Number(r.review_rating) : undefined,
+        reviews_count: r.review_count ? Number(r.review_count) : 0,
+      };
+    });
 }
