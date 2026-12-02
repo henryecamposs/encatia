@@ -393,6 +393,7 @@ export function buildBusinessInputFromRaw(
     name: raw.name,
     tagline: `${raw.category} en ${raw.sector_slug.replace(/-/g, ' ')}`.slice(0, 115),
     description:
+      raw.description_raw?.trim() ||
       raw.detected_promos[0]?.snippet ||
       `Comercio perfilado en ${raw.landmark_reference || raw.address_raw}. Contáctanos directo por WhatsApp.`,
     category,
@@ -418,6 +419,11 @@ export function buildBusinessInputFromRaw(
     is_verified: overrides?.is_verified ?? false,
     has_aipos_express: false,
     status: overrides?.status ?? 'active',
+    baseline_rating: raw.rating,
+    baseline_reviews_count: raw.reviews_count ?? 0,
+    google_reviews: raw.google_reviews ?? [],
+    google_reviews_per_rating: raw.reviews_per_rating ?? {},
+    google_maps_reviews_url: raw.reviews_link,
   };
 }
 

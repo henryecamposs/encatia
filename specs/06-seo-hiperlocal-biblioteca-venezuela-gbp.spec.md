@@ -3,7 +3,11 @@
 > **Fecha y hora:** `2026-12-02 09:08:00-04:00` (`America/Caracas`, `UTC-4`)  
 > **Proyecto:** `enCatia` / Hub Nacional `esmasbarato.com`  
 > **Skills aplicadas:** `seo`, `schema`, `ai-seo`, `escaner-comercial-venezuela`  
-> **Estado:** Pendiente de aprobación del usuario (Fase 1 SDD)
+> **Estado:** Aprobada por el usuario (`2026-12-02 09:28-04:00`)
+> **Decisiones confirmadas:**
+> 1. **Biblioteca Nacional (24 Entidades):** Profunda en Gran Caracas, La Guaira y ciudades principales + cobertura base completa (zonas, sectores, cuadras top `200m` y puntos de referencia clave) en el resto de los 24 estados.
+> 2. **Edge Pre-Render SEO/Social:** Incluye Cloudflare Pages Functions (`functions/_middleware.ts` con `HTMLRewriter` + `wrangler.jsonc` con observabilidad habilitada) además de `<SeoHead />` en cliente para vistas previas instantáneas en WhatsApp, Instagram, Facebook, X y rastreadores sin JS.
+> 3. **Google Business Profile Oficial:** Una **única ficha nacional `"esmasbarato.com"`** configurada como *Negocio de Área de Servicio (SAB)* con cobertura en toda **Venezuela**, acompañada de exportador CSV oficial para comercios aliados verificados.
 
 ---
 

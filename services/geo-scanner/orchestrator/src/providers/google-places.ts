@@ -47,7 +47,7 @@ export async function searchNearbyGooglePlaces(params: {
       'Content-Type': 'application/json',
       'X-Goog-Api-Key': SCANNER_CONFIG.googlePlacesApiKey,
       'X-Goog-FieldMask':
-        'places.id,places.displayName,places.primaryType,places.formattedAddress,places.location,places.nationalPhoneNumber,places.websiteUri,places.googleMapsUri,places.rating,places.userRatingCount,places.regularOpeningHours',
+        'places.id,places.displayName,places.primaryType,places.formattedAddress,places.location,places.nationalPhoneNumber,places.websiteUri,places.googleMapsUri,places.rating,places.userRatingCount,places.regularOpeningHours,places.reviews,places.editorialSummary,places.priceLevel,places.paymentOptions,places.delivery',
     },
     body: JSON.stringify({
       includedTypes: [
@@ -80,6 +80,23 @@ export async function searchNearbyGooglePlaces(params: {
 
   for (const p of places) {
     const placeId = typeof p.id === 'string' ? p.id : null;
+    const rawReviews = Array.isArray(p.reviews) ? (p.reviews as Array<Record<string, any>>) : [];
+    const googleReviews = rawReviews
+      .map((rev) => ({
+        author_name: String(rev.authorAttribution?.displayName || 'Cliente Google').trim(),
+        ...(typeof rev.authorAttribution?.photoUri === 'string'
+          ? { author_avatar_url: rev.authorAttribution.photoUri }
+          : {}),
+        rating: Math.max(1, Math.min(5, Math.round(Number(rev.rating ?? 5)))),
+        comment: String(rev.text?.text || rev.originalText?.text || '').trim(),
+        ...(typeof rev.relativePublishTimeDescription === 'string'
+          ? { relative_time: rev.relativePublishTimeDescription }
+          : {}),
+        ...(typeof rev.publishTime === 'string' ? { published_at: rev.publishTime } : {}),
+        source: 'google_business' as const,
+      }))
+      .filter((rev) => rev.comment.length > 0 || rev.rating >= 1);
+
     const item: ScrapedGbpPlace = {
       place_id: placeId,
       name: String(p.displayName?.text || 'Comercio Local'),
@@ -93,6 +110,13 @@ export async function searchNearbyGooglePlaces(params: {
       longitude: Number(p.location?.longitude ?? params.lng),
       rating: typeof p.rating === 'number' ? p.rating : undefined,
       reviews_count: Number(p.userRatingCount ?? 0),
+      google_reviews: googleReviews,
+      description_raw: typeof p.editorialSummary?.text === 'string' ? p.editorialSummary.text : undefined,
+      about_raw: {
+        ...(p.paymentOptions ? { paymentOptions: p.paymentOptions } : {}),
+        ...(typeof p.delivery === 'boolean' ? { delivery: p.delivery } : {}),
+      },
+      price_range: typeof p.priceLevel === 'string' ? p.priceLevel : undefined,
     };
     if (placeId) {
       await params.redis.setex(

@@ -488,6 +488,11 @@ export class SupabaseRepository implements EnCatiaRepository {
         is_verified: input.is_verified ?? false,
         has_aipos_express: input.has_aipos_express ?? false,
         status: input.status ?? 'active',
+        baseline_rating: input.baseline_rating ?? null,
+        baseline_reviews_count: input.baseline_reviews_count ?? 0,
+        google_reviews: input.google_reviews ?? [],
+        google_reviews_per_rating: input.google_reviews_per_rating ?? {},
+        google_maps_reviews_url: input.google_maps_reviews_url?.trim() || null,
       })
       .select('*, services:business_services(*)')
       .single();

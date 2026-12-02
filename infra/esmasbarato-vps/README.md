@@ -86,3 +86,4 @@ Toda la plataforma corre dentro del VPS Linveo sin depender de servicios externo
 6. `supabase/migrations/20261201180630_engagement_leads_owner_socials.sql`
 7. `supabase/migrations/20261201190300_geo_anchors_landmark_block.sql`
 8. `supabase/migrations/20261201192500_linveo_fullstack_rls_and_pin_rpcs.sql`
+9. `supabase/migrations/20261202092849_seo_national_geo_library_and_gbp.sql`

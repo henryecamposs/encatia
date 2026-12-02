@@ -646,6 +646,9 @@ export class DemoLocalRepository implements EnCatiaRepository {
       likes_count: input.likes_count ?? 0,
       baseline_rating: input.baseline_rating,
       baseline_reviews_count: input.baseline_reviews_count ?? 0,
+      google_reviews: input.google_reviews ?? [],
+      google_reviews_per_rating: input.google_reviews_per_rating ?? {},
+      google_maps_reviews_url: input.google_maps_reviews_url,
       created_at: nowIso,
       updated_at: nowIso,
     };

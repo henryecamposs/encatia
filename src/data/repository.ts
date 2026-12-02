@@ -69,6 +69,9 @@ export interface CreateBusinessInput {
   likes_count?: number;
   baseline_rating?: number;
   baseline_reviews_count?: number;
+  google_reviews?: Business['google_reviews'];
+  google_reviews_per_rating?: Business['google_reviews_per_rating'];
+  google_maps_reviews_url?: string;
 }
 
 export interface UpdateBusinessInput extends Partial<CreateBusinessInput> {

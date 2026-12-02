@@ -429,7 +429,11 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
                 : 'Sin cuenta de Instagram'}
             </p>
             <p className="text-[10px] text-muted-foreground">
-              Valoración previa: {r.rating ?? '—'} ★ ({r.reviews_count} opiniones)
+              Valoración Google Business: {r.rating ?? '—'} ★ ({r.reviews_count} opiniones
+              {r.google_reviews && r.google_reviews.length > 0
+                ? ` · ${r.google_reviews.length} comentarios`
+                : ''}
+              )
             </p>
           </div>
         );

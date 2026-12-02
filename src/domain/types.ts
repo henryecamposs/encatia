@@ -43,8 +43,11 @@ export interface GeoState {
   slug: string; // ej. 'caracas', 'la-guaira'
   name: string; // ej. 'Distrito Capital'
   display_city: string; // ej. 'Caracas'
+  iso_region?: string; // ISO 3166-2:VE ej. 'VE-A'
   subdomain?: string; // ej. 'encaracas.esmasbarato.com'
   alt_domains?: string[];
+  seo_keywords?: string[];
+  seo_description?: string;
   status: GeoEntityStatus;
   center_lat: number;
   center_lng: number;
@@ -61,6 +64,9 @@ export interface ZoneConfig {
   short_name: string; // ej. 'Catia'
   city: string; // ej. 'Caracas' | 'La Guaira'
   state: string; // ej. 'Distrito Capital' | 'La Guaira'
+  iso_region?: string;
+  seo_keywords?: string[];
+  seo_description?: string;
   logo_url?: string;
   badge_count_label: string; // ej. '+100'
   status: GeoEntityStatus;
@@ -78,6 +84,8 @@ export interface GeoSector {
   slug: string; // ej. 'perez-bonalde'
   name: string;
   short_label: string;
+  seo_keywords?: string[];
+  seo_description?: string;
   center_lat: number;
   center_lng: number;
   bounds: ZoneBounds;
@@ -231,6 +239,16 @@ export interface GlobalRatingSummary {
   distribution: Record<1 | 2 | 3 | 4 | 5, number>;
 }
 
+export interface GoogleBusinessReview {
+  author_name: string;
+  author_avatar_url?: string;
+  rating: number;
+  comment: string;
+  relative_time?: string;
+  published_at?: string;
+  source: 'google_business';
+}
+
 export interface Business {
   id: string;
   slug: string;
@@ -248,6 +266,8 @@ export interface Business {
   tags?: string[];
   landmark_reference: string;
   maps_url?: string;
+  gbp_place_id?: string;
+  gbp_review_url?: string;
   latitude?: number;
   longitude?: number;
   whatsapp_phone: string;
@@ -271,6 +291,9 @@ export interface Business {
   likes_count?: number;
   baseline_rating?: number;
   baseline_reviews_count?: number;
+  google_reviews?: GoogleBusinessReview[];
+  google_reviews_per_rating?: Record<string, number>;
+  google_maps_reviews_url?: string;
   created_at: string;
   updated_at: string;
 }
@@ -394,13 +417,26 @@ export interface AiposLead {
   created_at: string;
 }
 
-export type GeoAnchorType = 'BANK' | 'RETAIL_CHAIN' | 'METRO' | 'PLAZA' | 'MALL' | 'LANDMARK';
+export type GeoAnchorType =
+  | 'BANK'
+  | 'RETAIL_CHAIN'
+  | 'METRO'
+  | 'PLAZA'
+  | 'MALL'
+  | 'HOSPITAL'
+  | 'UNIVERSITY'
+  | 'TERMINAL'
+  | 'MARKET'
+  | 'PUBLIC_OFFICE'
+  | 'LANDMARK';
 export type LeadTier = 'A' | 'B' | 'C';
 export type RawBusinessStatus = 'RAW' | 'ENRICHED' | 'MIGRATED' | 'DISCARDED';
 export type ScanEngine = 'gosom_maps' | 'google_places' | 'demo_simulation';
 
 export interface GeoAnchor {
   id: string;
+  slug?: string;
+  state_id?: string;
   zone_id: string;
   sector_id?: string;
   block_id?: string;
@@ -410,8 +446,53 @@ export interface GeoAnchor {
   address_short: string;
   latitude: number;
   longitude: number;
+  is_popular?: boolean;
+  seo_aliases?: string[];
   is_active: boolean;
   created_at: string;
+}
+
+export interface GeoAnchorFilters {
+  stateId?: string;
+  zoneId?: string;
+  sectorId?: string;
+  blockId?: string;
+  anchorType?: GeoAnchorType | 'all';
+  query?: string;
+}
+
+export interface PreloadGeoLibrarySelection {
+  scope: 'all_venezuela' | 'state' | 'zone';
+  state_id?: string;
+  zone_id?: string;
+  include_blocks: boolean;
+  include_anchors: boolean;
+  overwrite_existing?: boolean;
+}
+
+export interface PreloadGeoLibraryResult {
+  states_upserted: number;
+  zones_upserted: number;
+  sectors_upserted: number;
+  blocks_upserted: number;
+  anchors_upserted: number;
+}
+
+export interface GeoSeoMetadata {
+  title: string;
+  description: string;
+  canonicalUrl: string;
+  h1: string;
+  answerSummary: string;
+  keywords: string[];
+  isoRegion: string;
+  placename: string;
+  latitude: number;
+  longitude: number;
+  ogImage: string;
+  ogType?: 'website' | 'business.business' | 'place';
+  noindex?: boolean;
+  jsonLdGraph?: Record<string, unknown>[];
 }
 
 export interface NearestAnchorRef {
@@ -458,6 +539,13 @@ export interface RawBusiness {
   longitude: number;
   rating?: number;
   reviews_count: number;
+  google_reviews?: GoogleBusinessReview[];
+  reviews_per_rating?: Record<string, number>;
+  description_raw?: string;
+  about_raw?: Record<string, unknown>;
+  price_range?: string;
+  plus_code?: string;
+  reviews_link?: string;
   nearest_anchors: NearestAnchorRef[];
   landmark_reference: string;
   detected_keywords: string[];

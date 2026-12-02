@@ -73,7 +73,8 @@ for sql_file in \
   "20261201192500_linveo_fullstack_rls_and_pin_rpcs.sql" \
   "20261202004800_admin_registration_rpc.sql" \
   "20261202010000_merchants_table_and_recovery_rpcs.sql" \
-  "20261202090500_blocks_100m_and_scan_history.sql"
+  "20261202090500_blocks_100m_and_scan_history.sql" \
+  "20261202093000_google_business_reviews_and_full_data.sql"
 do
   if [[ -f "${MIGRATIONS_DIR}/${sql_file}" ]]; then
     echo "    -> Aplicando ${sql_file}"

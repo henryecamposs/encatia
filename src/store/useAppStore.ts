@@ -316,7 +316,7 @@ function shouldOpenSplashInitially(): boolean {
   if (host === 'esmasbarato.com' || host === 'www.esmasbarato.com') {
     return true;
   }
-  // Subdominios de Estado (ej. encaracas.esmasbarato.com, enlaguaira.esmasbarato.com, enmiranda...)
+  // Subdominios de Estado (las 24 entidades de Venezuela)
   const statePrefixes = [
     'encaracas.',
     'enlaguaira.',
@@ -330,6 +330,20 @@ function shouldOpenSplashInitially(): boolean {
     'entachira.',
     'enmerida.',
     'enmargarita.',
+    'ennuevaesparta.',
+    'enfalcon.',
+    'enmonagas.',
+    'ensucre.',
+    'enportuguesa.',
+    'enbarinas.',
+    'enguarico.',
+    'entrujillo.',
+    'enyaracuy.',
+    'enapure.',
+    'encojedes.',
+    'endelta.',
+    'endeltaamacuro.',
+    'enamazonas.',
   ];
   if (statePrefixes.some((p) => host.startsWith(p))) {
     return true;

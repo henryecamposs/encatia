@@ -1,6 +1,16 @@
 // Fecha y hora: 2026-12-01 23:27:00-04:00 (America/Caracas)
 import { SCANNER_CONFIG } from '../config.js';
 
+export interface ScrapedGoogleReview {
+  author_name: string;
+  author_avatar_url?: string;
+  rating: number;
+  comment: string;
+  relative_time?: string;
+  published_at?: string;
+  source: 'google_business';
+}
+
 export interface ScrapedGbpPlace {
   place_id: string | null;
   cid?: string;
@@ -18,6 +28,13 @@ export interface ScrapedGbpPlace {
   longitude: number;
   rating?: number;
   reviews_count: number;
+  google_reviews?: ScrapedGoogleReview[];
+  reviews_per_rating?: Record<string, number>;
+  description_raw?: string;
+  about_raw?: Record<string, unknown>;
+  price_range?: string;
+  plus_code?: string;
+  reviews_link?: string;
 }
 
 /** Parser RFC 4180 ligero para el CSV devuelto por gosom/google-maps-scraper. */
@@ -78,7 +95,8 @@ export function parseGosomCsv(csvText: string): Record<string, string>[] {
 function safeJsonParse<T>(raw: string | undefined, fallback: T): T {
   if (!raw) return fallback;
   try {
-    return JSON.parse(raw) as T;
+    const parsed = JSON.parse(raw) as T | null;
+    return parsed ?? fallback;
   } catch {
     return fallback;
   }
@@ -161,16 +179,57 @@ export async function fetchBlockViaGosom(params: {
     .filter((r) => (r.title || '').trim().length > 0)
     .map((r) => {
       const openHours = safeJsonParse<Record<string, unknown>>(r.open_hours, {});
-      const imagesRaw = safeJsonParse<Array<{ image?: string } | string>>(r.images, []);
+      const imagesParsed = safeJsonParse<Array<{ image?: string } | string>>(r.images, []);
+      const imagesRaw = Array.isArray(imagesParsed) ? imagesParsed : [];
       const photosUrls = imagesRaw
         .map((img) => (typeof img === 'string' ? img : img?.image || ''))
         .filter((u) => u.startsWith('http'))
-        .slice(0, 3);
+        .slice(0, 6);
+      const thumbnail = r.thumbnail?.trim();
+      if (thumbnail && thumbnail.startsWith('http') && !photosUrls.includes(thumbnail)) {
+        photosUrls.unshift(thumbnail);
+      }
+
       const ownerObj = safeJsonParse<{ id?: string; name?: string } | null>(r.owner, null);
       const isGbpClaimed = Boolean(ownerObj && (ownerObj.id || ownerObj.name));
-      const emailsList = safeJsonParse<string[]>(r.emails, []);
+      const emailsParsed = safeJsonParse<string[]>(r.emails, []);
+      const emailsList = Array.isArray(emailsParsed) ? emailsParsed : [];
       const latNum = Number(r.latitude);
       const lngNum = Number(r.longitude);
+
+      const rawReviewsExtended = safeJsonParse<Array<Record<string, unknown>>>(r.user_reviews_extended, []);
+      const rawReviewsBase = safeJsonParse<Array<Record<string, unknown>>>(r.user_reviews, []);
+      const extArr = Array.isArray(rawReviewsExtended) ? rawReviewsExtended : [];
+      const baseArr = Array.isArray(rawReviewsBase) ? rawReviewsBase : [];
+      const combinedReviews = extArr.length > 0 ? extArr : baseArr;
+      const googleReviews: ScrapedGoogleReview[] = combinedReviews
+        .map((rev) => {
+          const author = String(rev.Name || rev.author_name || 'Cliente Google').trim();
+          const avatar = typeof rev.ProfilePicture === 'string' ? rev.ProfilePicture.trim() : undefined;
+          const ratingVal = Number(rev.Rating ?? rev.rating_float ?? 5);
+          const comment = String(rev.Description || rev.text_original || rev.text_translated || '').trim();
+          const relTime = typeof rev.When === 'string' ? rev.When.trim() : undefined;
+          const pubAt = typeof rev.published_at === 'string' ? rev.published_at.trim() : undefined;
+          return {
+            author_name: author || 'Cliente Google',
+            ...(avatar && avatar.startsWith('http') ? { author_avatar_url: avatar } : {}),
+            rating: Number.isFinite(ratingVal) ? Math.max(1, Math.min(5, Math.round(ratingVal))) : 5,
+            comment,
+            ...(relTime ? { relative_time: relTime } : {}),
+            ...(pubAt ? { published_at: pubAt } : {}),
+            source: 'google_business' as const,
+          };
+        })
+        .filter((rev) => rev.comment.length > 0 || rev.rating >= 1)
+        .slice(0, 20);
+
+      const reviewsPerRating = safeJsonParse<Record<string, number>>(r.reviews_per_rating, {});
+      const aboutRaw = safeJsonParse<Record<string, unknown>>(r.about, {});
+      const descriptionsParsed = safeJsonParse<string[]>(r.descriptions, []);
+      const descriptionsArr = Array.isArray(descriptionsParsed) ? descriptionsParsed : [];
+      const descriptionRaw =
+        descriptionsArr.find((d) => typeof d === 'string' && d.trim().length > 0)?.trim() ||
+        (r.descriptions && !r.descriptions.startsWith('[') ? r.descriptions.trim() : undefined);
 
       return {
         place_id: r.place_id?.trim() || null,
@@ -183,12 +242,19 @@ export async function fetchBlockViaGosom(params: {
         google_maps_url: r.link?.trim() || undefined,
         is_gbp_claimed: isGbpClaimed,
         opening_hours_raw: openHours,
-        photos_urls: photosUrls,
-        address_raw: r.address?.trim() || '',
+        photos_urls: photosUrls.slice(0, 6),
+        address_raw: r.complete_address?.trim() || r.address?.trim() || '',
         latitude: Number.isFinite(latNum) && latNum !== 0 ? latNum : params.lat,
         longitude: Number.isFinite(lngNum) && lngNum !== 0 ? lngNum : params.lng,
         rating: r.review_rating ? Number(r.review_rating) : undefined,
         reviews_count: r.review_count ? Number(r.review_count) : 0,
+        google_reviews: googleReviews,
+        reviews_per_rating: reviewsPerRating,
+        description_raw: descriptionRaw,
+        about_raw: aboutRaw,
+        price_range: r.price_range?.trim() || undefined,
+        plus_code: r.plus_code?.trim() || undefined,
+        reviews_link: r.reviews_link?.trim() || undefined,
       };
     });
 }

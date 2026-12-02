@@ -105,6 +105,17 @@ export function BusinessDetailPage() {
     );
   }, [business, reviews]);
 
+  const localRatingSummary = useMemo(
+    () => calculateGlobalBusinessScore(reviews),
+    [reviews],
+  );
+
+  const googleReviews = business?.google_reviews ?? [];
+  const hasGoogleBusinessData =
+    Boolean(business?.baseline_rating) ||
+    Boolean(business?.baseline_reviews_count && business.baseline_reviews_count > 0) ||
+    googleReviews.length > 0;
+
   if (isLoading) {
     return <div className="urban-card h-96 animate-pulse rounded-2xl bg-card/70" />;
   }
@@ -840,13 +851,151 @@ export function BusinessDetailPage() {
               </div>
             )}
 
-            {/* Bloque de Estrellas (1-5) y Opiniones estilo Google Business */}
+            {/* Bloque 1: Valoración y Comentarios en Google Business */}
+            {visibility.show_reviews && hasGoogleBusinessData && (
+              <div className="space-y-4 rounded-2xl border-2 border-border bg-background-elevated p-4 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-display text-xl font-black text-foreground uppercase">
+                      Valoración en Google Business
+                    </h2>
+                    <Badge variant="primary">
+                      Google Business
+                    </Badge>
+                  </div>
+                  {(business.google_maps_reviews_url || business.maps_url) && (
+                    <a
+                      href={business.google_maps_reviews_url || business.maps_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
+                    >
+                      Ver reseñas en Google <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                </div>
+
+                <div className="grid gap-4 rounded-xl border border-border-subtle bg-card p-4 sm:grid-cols-12 sm:items-center">
+                  <div className="text-center sm:col-span-4 sm:border-r sm:border-border-subtle sm:pr-4">
+                    <p className="font-display text-5xl font-black text-foreground">
+                      {business.baseline_rating ? business.baseline_rating.toFixed(1) : '—'}
+                    </p>
+                    <div className="mt-1 flex items-center justify-center gap-0.5">
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star
+                          key={s}
+                          className={`h-4 w-4 ${
+                            s <= Math.round(business.baseline_rating ?? 0)
+                              ? 'fill-warning text-warning'
+                              : 'text-muted-foreground/30'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <p className="mt-1 text-[11px] font-semibold text-muted-foreground">
+                      {business.baseline_reviews_count ?? googleReviews.length}{' '}
+                      {(business.baseline_reviews_count ?? googleReviews.length) === 1
+                        ? 'opinión en Google Business'
+                        : 'opiniones en Google Business'}
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5 sm:col-span-8">
+                    {([5, 4, 3, 2, 1] as const).map((starLevel) => {
+                      const perRating = business.google_reviews_per_rating ?? {};
+                      const hasExactDist = Object.keys(perRating).length > 0;
+                      const count = hasExactDist
+                        ? Number(perRating[String(starLevel)] ?? 0)
+                        : (ratingSummary.distribution[starLevel] || 0);
+                      const denom = business.baseline_reviews_count || googleReviews.length || 1;
+                      const pct = Math.min(100, Math.round((count / denom) * 100));
+                      return (
+                        <div key={starLevel} className="flex items-center gap-2 text-xs">
+                          <span className="w-7 font-mono font-bold text-foreground">
+                            {starLevel} ★
+                          </span>
+                          <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                            <div
+                              className="h-full rounded-full bg-warning transition-all"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <span className="w-9 text-right font-mono text-[11px] text-muted-foreground">
+                            {count}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {googleReviews.length > 0 && (
+                  <div className="space-y-2.5">
+                    {googleReviews.map((grev, idx) => (
+                      <div
+                        key={`${grev.author_name}-${idx}`}
+                        className="rounded-xl border border-border-subtle bg-card p-3.5 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            {grev.author_avatar_url ? (
+                              <img
+                                src={grev.author_avatar_url}
+                                alt={grev.author_name}
+                                className="h-6 w-6 rounded-full object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/15 text-[10px] font-black text-primary">
+                                {grev.author_name.slice(0, 1).toUpperCase()}
+                              </div>
+                            )}
+                            <span className="font-extrabold text-foreground">{grev.author_name}</span>
+                            <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                              Google Business
+                            </span>
+                          </div>
+                          {grev.relative_time && (
+                            <span className="text-[10px] text-muted-foreground">
+                              {grev.relative_time}
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-1 flex items-center gap-0.5">
+                          {[1, 2, 3, 4, 5].map((s) => (
+                            <Star
+                              key={s}
+                              className={`h-3 w-3 ${
+                                s <= grev.rating
+                                  ? 'fill-warning text-warning'
+                                  : 'text-muted-foreground/30'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                        {grev.comment && (
+                          <p className="mt-1.5 leading-relaxed text-muted-foreground">
+                            {grev.comment}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Bloque 2: Valoraciones y Opiniones locales en esta zona de esmasbarato */}
             {visibility.show_reviews && (
               <div className="space-y-4 rounded-2xl border-2 border-border bg-background-elevated p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="font-display text-xl font-black text-foreground uppercase">
-                    Calificación y Opiniones de Clientes
-                  </h2>
+                  <div>
+                    <h2 className="font-display text-xl font-black text-foreground uppercase">
+                      Valoraciones en {activeZone.name} · esmasbarato
+                    </h2>
+                    <p className="text-[11px] text-muted-foreground">
+                      Opiniones directas de vecinos y clientes en esta zona de esmasbarato.
+                    </p>
+                  </div>
                   <Button
                     variant="primary"
                     size="sm"
@@ -862,14 +1011,14 @@ export function BusinessDetailPage() {
                 <div className="grid gap-4 rounded-xl border border-border-subtle bg-card p-4 sm:grid-cols-12 sm:items-center">
                   <div className="text-center sm:col-span-4 sm:border-r sm:border-border-subtle sm:pr-4">
                     <p className="font-display text-5xl font-black text-foreground">
-                      {ratingSummary.has_ratings ? ratingSummary.score.toFixed(1) : '—'}
+                      {localRatingSummary.has_ratings ? localRatingSummary.score.toFixed(1) : '—'}
                     </p>
                     <div className="mt-1 flex items-center justify-center gap-0.5">
                       {[1, 2, 3, 4, 5].map((s) => (
                         <Star
                           key={s}
                           className={`h-4 w-4 ${
-                            s <= Math.round(ratingSummary.score)
+                            s <= Math.round(localRatingSummary.score)
                               ? 'fill-warning text-warning'
                               : 'text-muted-foreground/30'
                           }`}
@@ -877,17 +1026,19 @@ export function BusinessDetailPage() {
                       ))}
                     </div>
                     <p className="mt-1 text-[11px] font-semibold text-muted-foreground">
-                      {ratingSummary.total_reviews}{' '}
-                      {ratingSummary.total_reviews === 1 ? 'calificación' : 'calificaciones'}
+                      {reviews.length}{' '}
+                      {reviews.length === 1
+                        ? `calificación en ${activeZone.name}`
+                        : `calificaciones en ${activeZone.name}`}
                     </p>
                   </div>
 
                   <div className="space-y-1.5 sm:col-span-8">
                     {([5, 4, 3, 2, 1] as const).map((starLevel) => {
-                      const count = ratingSummary.distribution[starLevel] || 0;
+                      const count = localRatingSummary.distribution[starLevel] || 0;
                       const pct =
-                        ratingSummary.total_reviews > 0
-                          ? Math.round((count / ratingSummary.total_reviews) * 100)
+                        reviews.length > 0
+                          ? Math.round((count / reviews.length) * 100)
                           : 0;
                       return (
                         <div key={starLevel} className="flex items-center gap-2 text-xs">
@@ -911,7 +1062,7 @@ export function BusinessDetailPage() {
 
                 {reviews.length === 0 ? (
                   <p className="text-center text-xs text-muted-foreground">
-                    Sé el primero en dejar un comentario detallado sobre tu experiencia en {business.name}.
+                    Sé el primero en dejar un comentario en {activeZone.name} (esmasbarato) sobre {business.name}.
                   </p>
                 ) : (
                   <div className="space-y-2.5">
