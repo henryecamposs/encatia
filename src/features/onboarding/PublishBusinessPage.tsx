@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -28,26 +28,45 @@ import {
 } from '@/domain/schemas';
 import { addHoursCaracasIso } from '@/domain/time-caracas';
 import type { Business, BusinessPlan, PaymentMethod } from '@/domain/types';
-import { useCreateBusinessMutation, useResolvedZone } from '@/data/queries';
+import {
+  getRepository,
+  useCreateBusinessMutation,
+  useGeoSectors,
+  useResolvedZone,
+  useZones,
+} from '@/data/queries';
 import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ImageUploadField } from '@/components/ui/ImageUploadField';
+import { TurnstileWidget } from '@/components/ui/TurnstileWidget';
 import { ZoneMapPicker } from '@/components/ui/ZoneMapPicker';
 
 export function PublishBusinessPage() {
   const navigate = useNavigate();
+  const repo = getRepository();
   const createBusiness = useCreateBusinessMutation();
   const openAiposModal = useAppStore((s) => s.openAiposModal);
   const setMerchantSession = useAppStore((s) => s.setMerchantSession);
   const activeZoneSlug = useAppStore((s) => s.activeZoneSlug);
   const { data: activeZone = DEFAULT_ZONES[0]! } = useResolvedZone(activeZoneSlug);
+  const { data: allZones = DEFAULT_ZONES } = useZones();
 
+  const [selectedZoneId, setSelectedZoneId] = useState<string>(activeZone.id);
+  const { data: zoneSectors = [] } = useGeoSectors(selectedZoneId);
+  const selectedZone = allZones.find((z) => z.id === selectedZoneId) ?? activeZone;
+
+  const [ownerName, setOwnerName] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
   const [createdBiz, setCreatedBiz] = useState<Business | null>(null);
   const [customTagInput, setCustomTagInput] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(true);
   const formSectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    setSelectedZoneId(activeZone.id);
+  }, [activeZone.id]);
 
   const {
     register,
@@ -128,17 +147,54 @@ export function PublishBusinessPage() {
       return;
     }
 
+    const scannerApi =
+      (import.meta.env.VITE_SCANNER_API_URL as string | undefined)?.trim() ||
+      (repo.mode === 'supabase' ? 'https://api.esmasbarato.com/scanner/v1' : '');
+
+    if (scannerApi && !turnstileToken) {
+      setError('root', { message: 'Completa la verificación anti-bot de Cloudflare para continuar.' });
+      return;
+    }
+
     try {
-      // Cuenta en observación para aprobar pago, con 3 días (72h) de permiso inmediato para publicar
       const trialExpiresAt = addHoursCaracasIso(72);
-      const created = await createBusiness.mutateAsync({
-        ...values,
-        zone_id: activeZone.id,
-        billing_cycle: billingCycle,
-        status: 'pending',
-        trial_expires_at: trialExpiresAt,
-        is_verified: false,
-      });
+      const matchedSectorObj = zoneSectors.find((s) => s.slug === values.sector);
+      let created: Business;
+
+      if (scannerApi) {
+        const res = await fetch(`${scannerApi.replace(/\/$/, '')}/public/merchants/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...values,
+            owner_name: ownerName.trim() || values.name,
+            state_id: selectedZone.state_id ?? 'state-distrito-capital',
+            zone_id: selectedZone.id,
+            sector_id: matchedSectorObj?.id ?? null,
+            billing_cycle: billingCycle,
+            turnstileToken,
+          }),
+        });
+        const json = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          business?: Business;
+        };
+        if (!res.ok || !json.business) {
+          throw new Error(json.error || 'No se pudo registrar el comercio.');
+        }
+        created = json.business;
+      } else {
+        created = await createBusiness.mutateAsync({
+          ...values,
+          state_id: selectedZone.state_id ?? 'state-distrito-capital',
+          zone_id: selectedZone.id,
+          sector_id: matchedSectorObj?.id,
+          billing_cycle: billingCycle,
+          status: 'pending',
+          trial_expires_at: trialExpiresAt,
+          is_verified: false,
+        });
+      }
 
       // Iniciar sesión automática en Mi Negocio para que pueda publicar durante sus 3 días
       setMerchantSession({
@@ -451,17 +507,55 @@ export function PublishBusinessPage() {
 
               <div>
                 <label className="mb-1 block text-xs font-bold uppercase text-foreground">
-                  Sector en {activeZone.short_name} *
+                  Tu nombre (propietario / encargado)
+                </label>
+                <input
+                  type="text"
+                  value={ownerName}
+                  onChange={(e) => setOwnerName(e.target.value)}
+                  placeholder="Ej. Carlos Pérez (opcional)"
+                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+                  Zona del local *
+                </label>
+                <select
+                  value={selectedZoneId}
+                  onChange={(e) => {
+                    const nextZoneId = e.target.value;
+                    setSelectedZoneId(nextZoneId);
+                    setValue('sector', 'otro');
+                  }}
+                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                >
+                  {allZones.map((z) => (
+                    <option key={z.id} value={z.id}>
+                      {z.short_name} ({z.city})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+                  Sector en {selectedZone.short_name} *
                 </label>
                 <select
                   {...register('sector')}
                   className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
                 >
-                  {CATIA_SECTORS.map((s) => (
+                  {(zoneSectors.length > 0
+                    ? zoneSectors.map((s) => ({ value: s.slug, label: s.name }))
+                    : CATIA_SECTORS.filter((s) => s.value !== 'otro')
+                  ).map((s) => (
                     <option key={s.value} value={s.value}>
                       {s.label}
                     </option>
                   ))}
+                  <option value="otro">Otro sector / especificar...</option>
                 </select>
               </div>
 
@@ -639,6 +733,8 @@ export function PublishBusinessPage() {
                 </p>
               )}
             </div>
+
+            <TurnstileWidget action="merchant_register" onVerify={setTurnstileToken} />
 
             <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-muted-foreground">
               <input

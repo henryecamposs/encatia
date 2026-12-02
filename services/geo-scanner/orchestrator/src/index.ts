@@ -7,6 +7,7 @@ import { SCANNER_CONFIG } from './config.js';
 import { generateGridBlocksFromBounds, type BoundsBox } from './grid/block-generator.js';
 import { fetchBlockViaGosom } from './providers/gosom-client.js';
 import { searchNearbyGooglePlaces } from './providers/google-places.js';
+import { registerPublicMerchantRoutes } from './public-routes.js';
 
 const redis = new Redis(SCANNER_CONFIG.redisUrl, { maxRetriesPerRequest: null });
 const supabase = createClient(
@@ -195,6 +196,8 @@ new Worker(
 );
 
 const app = Fastify({ logger: true });
+
+registerPublicMerchantRoutes(app, supabase);
 
 app.get('/health', async () => ({
   status: 'ok',

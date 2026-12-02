@@ -19,8 +19,13 @@ import {
   Ticket,
 } from 'lucide-react';
 import { BUSINESS_PLANS, ENCATIA_SALES_WHATSAPP } from '@/domain/constants';
-import { buildWhatsAppUrl } from '@/domain/offer-ranking';
-import { merchantPinLoginSchema, type MerchantPinLoginValues } from '@/domain/schemas';
+import { buildWhatsAppUrl, normalizeVenezuelanPhone } from '@/domain/offer-ranking';
+import {
+  merchantPinLoginSchema,
+  merchantRecoverPinSchema,
+  type MerchantPinLoginValues,
+  type MerchantRecoverPinValues,
+} from '@/domain/schemas';
 import { formatCaracasShortDate } from '@/domain/time-caracas';
 import {
   getRepository,
@@ -35,6 +40,7 @@ import {
 import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { TurnstileWidget } from '@/components/ui/TurnstileWidget';
 import { OfferFormModal } from './OfferFormModal';
 import { ShowcaseForm } from './ShowcaseForm';
 
@@ -43,6 +49,15 @@ type MerchantTab = 'overview' | 'showcase' | 'offers' | 'chat' | 'aipos';
 function MerchantPinLoginGate() {
   const setMerchantSession = useAppStore((s) => s.setMerchantSession);
   const repo = getRepository();
+  const [mode, setMode] = useState<'login' | 'recover'>('login');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [recoverError, setRecoverError] = useState<string | null>(null);
+  const [recoveredResult, setRecoveredResult] = useState<{
+    businessId: string;
+    businessName: string;
+    whatsappPhone: string;
+    pin: string;
+  } | null>(null);
 
   const {
     register,
@@ -55,6 +70,11 @@ function MerchantPinLoginGate() {
       whatsapp_phone: '',
       pin: '',
     },
+  });
+
+  const recoverForm = useForm<MerchantRecoverPinValues>({
+    resolver: zodResolver(merchantRecoverPinSchema),
+    defaultValues: { whatsapp_phone: '' },
   });
 
   const doPinLogin = async (phone: string, pin: string) => {
@@ -74,6 +94,63 @@ function MerchantPinLoginGate() {
 
   const onSubmit = async (values: MerchantPinLoginValues) => {
     await doPinLogin(values.whatsapp_phone, values.pin);
+  };
+
+  const onRecoverPin = async (values: MerchantRecoverPinValues) => {
+    setRecoverError(null);
+    if (!turnstileToken) {
+      setRecoverError('Completa la verificación anti-bot de Cloudflare.');
+      return;
+    }
+
+    const scannerApi =
+      (import.meta.env.VITE_SCANNER_API_URL as string | undefined)?.trim() ||
+      (repo.mode === 'supabase' ? 'https://api.esmasbarato.com/scanner/v1' : '');
+
+    if (scannerApi) {
+      const res = await fetch(`${scannerApi.replace(/\/$/, '')}/public/merchants/recover-pin`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          whatsapp_phone: values.whatsapp_phone,
+          turnstileToken,
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        business_id?: string;
+        business_name?: string;
+        whatsapp_phone?: string;
+        merchant_pin?: string;
+      };
+      if (!res.ok || !json.merchant_pin) {
+        setRecoverError(json.error || 'No encontramos un comercio con ese WhatsApp.');
+        return;
+      }
+      setRecoveredResult({
+        businessId: json.business_id!,
+        businessName: json.business_name || 'Tu comercio',
+        whatsappPhone: json.whatsapp_phone || normalizeVenezuelanPhone(values.whatsapp_phone),
+        pin: json.merchant_pin,
+      });
+      return;
+    }
+
+    // Modo Demo
+    const normalized = normalizeVenezuelanPhone(values.whatsapp_phone);
+    const list = await repo.listBusinesses(true);
+    const found = list.find((b) => normalizeVenezuelanPhone(b.whatsapp_phone) === normalized);
+    if (!found) {
+      setRecoverError('No encontramos ningún comercio registrado con ese WhatsApp.');
+      return;
+    }
+    const rotated = await repo.rotateMerchantPin(found.id);
+    setRecoveredResult({
+      businessId: found.id,
+      businessName: found.name,
+      whatsappPhone: found.whatsapp_phone,
+      pin: rotated.pin,
+    });
   };
 
   return (
@@ -129,7 +206,102 @@ function MerchantPinLoginGate() {
           <Button type="submit" variant="primary" size="lg" className="w-full" disabled={isSubmitting}>
             {isSubmitting ? 'Verificando PIN...' : 'Entrar a Mi Negocio'}
           </Button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setRecoveredResult(null);
+              setRecoverError(null);
+              setMode('recover');
+            }}
+            className="w-full cursor-pointer text-center text-xs font-bold text-primary underline-offset-2 hover:underline"
+          >
+            ¿Olvidaste tu PIN? Recuperar aquí
+          </button>
         </form>
+
+        {mode === 'recover' && (
+          <div className="space-y-3 rounded-2xl border-2 border-border-subtle bg-muted/30 p-4">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-black uppercase text-foreground">
+                Recuperar PIN de Comerciante
+              </p>
+              <button
+                type="button"
+                onClick={() => setMode('login')}
+                className="cursor-pointer text-[11px] font-bold text-muted-foreground hover:text-foreground"
+              >
+                Volver
+              </button>
+            </div>
+
+            {recoveredResult ? (
+              <div className="space-y-3 rounded-xl border border-success/40 bg-success/10 p-3 text-xs">
+                <p className="font-black text-success uppercase">
+                  PIN recuperado para {recoveredResult.businessName}
+                </p>
+                <p className="font-mono text-lg font-black tracking-widest text-foreground">
+                  PIN: {recoveredResult.pin}
+                </p>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  className="w-full"
+                  onClick={() =>
+                    setMerchantSession({
+                      businessId: recoveredResult.businessId,
+                      businessName: recoveredResult.businessName,
+                      phone: recoveredResult.whatsappPhone,
+                    })
+                  }
+                >
+                  Entrar ahora a Mi Negocio
+                </Button>
+              </div>
+            ) : (
+              <form
+                onSubmit={recoverForm.handleSubmit(onRecoverPin)}
+                className="space-y-3"
+                noValidate
+              >
+                <div>
+                  <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+                    WhatsApp registrado del local
+                  </label>
+                  <input
+                    {...recoverForm.register('whatsapp_phone')}
+                    placeholder="Ej. 0414-2101001"
+                    className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                  />
+                  {recoverForm.formState.errors.whatsapp_phone && (
+                    <p className="mt-1 text-xs font-semibold text-accent-flash">
+                      {recoverForm.formState.errors.whatsapp_phone.message}
+                    </p>
+                  )}
+                </div>
+
+                <TurnstileWidget action="recover_pin" onVerify={setTurnstileToken} />
+
+                {recoverError && (
+                  <p className="text-xs font-semibold text-accent-flash">{recoverError}</p>
+                )}
+
+                <Button
+                  type="submit"
+                  variant="asphalt"
+                  size="md"
+                  className="w-full"
+                  disabled={recoverForm.formState.isSubmitting}
+                >
+                  {recoverForm.formState.isSubmitting
+                    ? 'Generando nuevo PIN...'
+                    : 'Recuperar PIN'}
+                </Button>
+              </form>
+            )}
+          </div>
+        )}
 
         {repo.mode === 'demo' && (
           <div className="space-y-2 border-t border-border-subtle pt-4">

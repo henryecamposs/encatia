@@ -1,22 +1,6 @@
 import { z } from 'zod';
 import { normalizeVenezuelanPhone } from './offer-ranking';
 
-const catiaSectorEnum = z.enum([
-  'bulevar-catia',
-  'perez-bonalde',
-  'propatria',
-  'plaza-sucre',
-  'los-flores',
-  'alta-vista',
-  'los-magallanes',
-  'la-silsa',
-  'casalta',
-  'gramoven',
-  'gato-negro',
-  'ruperto-lugo',
-  'otro',
-]);
-
 const businessCategoryEnum = z.enum([
   'talleres',
   'barberias-estetica',
@@ -54,7 +38,7 @@ export const quickFieldBusinessSchema = z.object({
   tagline: z.string().trim().min(4, 'Agrega una frase corta de qué hacen').max(120),
   description: z.string().trim().max(600),
   category: businessCategoryEnum,
-  sector: catiaSectorEnum,
+  sector: z.string().trim().min(1, 'Selecciona un sector'),
   custom_sector: z.string().trim().max(60).optional().or(z.literal('')),
   tags: z.array(z.string().trim().min(1).max(32)).max(10).optional(),
   landmark_reference: z
@@ -99,7 +83,7 @@ export const showcaseBusinessSchema = z.object({
   name: z.string().trim().min(3, 'Mínimo 3 caracteres').max(80),
   tagline: z.string().trim().min(4, 'Describe brevemente tu servicio').max(120),
   description: z.string().trim().min(10, 'Cuéntale al vecino qué ofrecen').max(600),
-  sector: catiaSectorEnum,
+  sector: z.string().trim().min(1, 'Selecciona un sector'),
   custom_sector: z.string().trim().max(60).optional().or(z.literal('')),
   tags: z.array(z.string().trim().min(1).max(32)).max(10).optional(),
   landmark_reference: z.string().trim().min(6, 'Indica un punto de referencia').max(180),
@@ -174,7 +158,7 @@ export const aiposLeadSchema = z.object({
   business_name: z.string().trim().min(2, 'Nombre del negocio requerido').max(90),
   contact_name: z.string().trim().min(2, 'Tu nombre es requerido').max(80),
   whatsapp_phone: venPhoneField,
-  sector: catiaSectorEnum,
+  sector: z.string().trim().min(1, 'Selecciona un sector'),
   billing_need: z
     .string()
     .trim()
@@ -248,3 +232,19 @@ export const geoBlockFormSchema = z.object({
 });
 
 export type GeoBlockFormValues = z.infer<typeof geoBlockFormSchema>;
+
+
+export const merchantRecoverPinSchema = z.object({
+  whatsapp_phone: venPhoneField,
+});
+
+export type MerchantRecoverPinValues = z.infer<typeof merchantRecoverPinSchema>;
+
+export const adminRecoverSchema = z.object({
+  email: z.string().trim().email('Correo electrónico inválido'),
+  setup_key: z.string().trim().min(4, 'Ingresa la clave maestra de autorización'),
+  new_password: z.string().min(8, 'Mínimo 8 caracteres para seguridad'),
+  save_to_pc: z.boolean().optional(),
+});
+
+export type AdminRecoverValues = z.infer<typeof adminRecoverSchema>;

@@ -142,6 +142,8 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       GOSOM_API_URL: http://esmasbarato-gosom:8080
       ENRICHER_API_URL: http://esmasbarato-enricher:8090
+      GOTRUE_URL: http://esmasbarato-auth:9999
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       GOOGLE_PLACES_API_KEY: ${GOOGLE_PLACES_API_KEY:-}
       PLACES_DAILY_QUOTA_MAX: ${PLACES_DAILY_QUOTA_MAX:-250}
     networks:

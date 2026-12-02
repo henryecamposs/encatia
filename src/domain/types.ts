@@ -11,7 +11,8 @@ export type CatiaSector =
   | 'gramoven'
   | 'gato-negro'
   | 'ruperto-lugo'
-  | 'otro';
+  | 'otro'
+  | (string & {});
 
 export interface ZoneBounds {
   north: number;
