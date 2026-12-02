@@ -6,6 +6,7 @@ import {
   Compass,
   Globe,
   Heart,
+  LogOut,
   MapPin,
   Menu,
   MessageSquare,
@@ -27,6 +28,7 @@ import {
   useResolvedZone,
   useVisitorConversations,
 } from '@/data/queries';
+import { getSupabaseClient } from '@/data/supabase-client';
 import { useAppStore } from '@/store/useAppStore';
 import { ZoneCrosshairLogo } from '@/components/brand/ZoneCrosshairLogo';
 import { Button } from '@/components/ui/Button';
@@ -76,6 +78,11 @@ export function AppShell({ children }: AppShellProps) {
   const openWelcomeSplash = useAppStore((s) => s.openWelcomeSplash);
   const activeZoneSlug = useAppStore((s) => s.activeZoneSlug);
   const activeStateSlug = useAppStore((s) => s.activeStateSlug);
+  const merchantSession = useAppStore((s) => s.merchantSession);
+  const adminSession = useAppStore((s) => s.adminSession);
+  const logoutMerchant = useAppStore((s) => s.logoutMerchant);
+  const logoutAdmin = useAppStore((s) => s.logoutAdmin);
+  const logoutAllSessions = useAppStore((s) => s.logoutAllSessions);
   const stateHeaderZoneFilter = useAppStore((s) => s.stateHeaderZoneFilter);
   const setStateHeaderZoneFilter = useAppStore((s) => s.setStateHeaderZoneFilter);
   const { data: activeZone = DEFAULT_ZONES[0]! } = useResolvedZone(activeZoneSlug);
@@ -303,11 +310,11 @@ export function AppShell({ children }: AppShellProps) {
                   }}
                   className="my-auto h-7 cursor-pointer bg-transparent pr-1 text-xs leading-normal font-bold whitespace-nowrap text-foreground focus:outline-none"
                 >
-                  <option value="all">
+                  <option key="all-zones" value="all">
                     Zonas {tenant?.activeState?.display_city ?? 'Caracas'}
                   </option>
-                  {(tenant?.availableZonesInScope ?? []).map((z) => (
-                    <option key={z.id} value={z.id}>
+                  {(tenant?.availableZonesInScope ?? []).map((z, idx) => (
+                    <option key={`${z.id}-${idx}`} value={z.id}>
                       {z.short_name}
                     </option>
                   ))}
@@ -322,9 +329,11 @@ export function AppShell({ children }: AppShellProps) {
                   }}
                   className="my-auto h-7 cursor-pointer bg-transparent pr-1 text-xs leading-normal font-bold whitespace-nowrap text-foreground focus:outline-none"
                 >
-                  <option value="all">Todo {activeZone.short_name}</option>
-                  {(activeZone.sectors ?? CATIA_SECTORS).map((s) => (
-                    <option key={s.value} value={s.value}>
+                  <option key="all-sectors" value="all">
+                    Todo {activeZone.short_name}
+                  </option>
+                  {(activeZone.sectors ?? CATIA_SECTORS).map((s, idx) => (
+                    <option key={`${s.value ?? 'sec'}-${idx}`} value={s.value}>
                       {s.shortLabel}
                     </option>
                   ))}
@@ -395,19 +404,55 @@ export function AppShell({ children }: AppShellProps) {
             ref={menuCardRef}
             className="fixed top-16 right-4 left-4 z-50 rounded-2xl border-2 border-border bg-card p-3 shadow-2xl sm:absolute sm:top-full sm:right-4 sm:left-auto sm:w-80"
           >
-            {/* Encabezado del menú */}
+            {/* Encabezado del menú con iconos de Favoritos y Mensajes */}
             <div className="flex items-center justify-between border-b border-border-subtle pb-2.5">
               <span className="text-xs font-black uppercase tracking-wider text-muted-foreground">
                 Menú enCatia
               </span>
-              <button
-                type="button"
-                onClick={() => setMenuOpen(false)}
-                className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground sm:hidden"
-                aria-label="Cerrar menú"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    openFavoritesDrawer();
+                  }}
+                  aria-label="Mi Lista de Favoritos"
+                  title="Mi Lista de Favoritos"
+                  className="relative inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border-subtle bg-muted/70 text-accent-flash transition-colors hover:border-primary hover:bg-muted"
+                >
+                  <Heart className="h-4 w-4" />
+                  {totalFavoritesCount > 0 && (
+                    <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-flash px-1 font-mono text-[9px] font-black text-white">
+                      {totalFavoritesCount}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    openMyMessages();
+                  }}
+                  aria-label="Mis Mensajes"
+                  title="Mis Mensajes"
+                  className="relative inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border-subtle bg-muted/70 text-primary transition-colors hover:border-primary hover:bg-muted"
+                >
+                  <MessageSquare className="h-4 w-4" />
+                  {visitorConversations.length > 0 && (
+                    <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-mono text-[9px] font-black text-primary-foreground">
+                      {visitorConversations.length}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen(false)}
+                  className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground sm:hidden"
+                  aria-label="Cerrar menú"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
 
             {/* Conmutador de Modo Claro / Modo Oscuro */}
@@ -452,12 +497,6 @@ export function AppShell({ children }: AppShellProps) {
                   icon: ShieldCheck,
                   description: 'Censo, stickers QR y moderación',
                 },
-                {
-                  to: '/publicar',
-                  label: 'Publica tu local',
-                  icon: PlusCircle,
-                  description: 'Registra tu taller o tienda gratis',
-                },
               ].map((item) => {
                 const active =
                   item.to === '/'
@@ -490,56 +529,6 @@ export function AppShell({ children }: AppShellProps) {
                 );
               })}
 
-              {/* Mi Lista de Favoritos en el desplegable */}
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  openFavoritesDrawer();
-                }}
-                className="flex w-full cursor-pointer items-start justify-between gap-3 rounded-xl p-2.5 text-left text-xs font-bold text-foreground transition-all hover:bg-muted"
-              >
-                <div className="flex items-start gap-3">
-                  <Heart className="mt-0.5 h-4 w-4 shrink-0 text-accent-flash" />
-                  <div>
-                    <div className="font-extrabold">Mi Lista de Favoritos</div>
-                    <div className="text-[10px] font-normal text-muted-foreground">
-                      Tu directorio personal de comercios y ofertas guardadas
-                    </div>
-                  </div>
-                </div>
-                {totalFavoritesCount > 0 && (
-                  <span className="rounded-full bg-accent-flash px-2 py-0.5 font-mono text-[10px] font-black text-white">
-                    {totalFavoritesCount}
-                  </span>
-                )}
-              </button>
-
-              {/* Mis Mensajes en el desplegable */}
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  openMyMessages();
-                }}
-                className="flex w-full cursor-pointer items-start justify-between gap-3 rounded-xl p-2.5 text-left text-xs font-bold text-foreground transition-all hover:bg-muted"
-              >
-                <div className="flex items-start gap-3">
-                  <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                  <div>
-                    <div className="font-extrabold">Mis Mensajes</div>
-                    <div className="text-[10px] font-normal text-muted-foreground">
-                      Retoma tus chats con locales de {activeZone.short_name}
-                    </div>
-                  </div>
-                </div>
-                {visitorConversations.length > 0 && (
-                  <span className="rounded-full bg-primary px-2 py-0.5 font-mono text-[10px] font-black text-primary-foreground">
-                    {visitorConversations.length}
-                  </span>
-                )}
-              </button>
-
               {/* Más zonas (abre el Splash selector de zonas) */}
               <button
                 type="button"
@@ -563,6 +552,76 @@ export function AppShell({ children }: AppShellProps) {
                 </span>
               </button>
             </nav>
+
+            {/* Sesiones activas (Comerciante + Admin concurrentes) y Cerrar sesión */}
+            {(merchantSession || adminSession.authenticated) && (
+              <div className="mt-3 space-y-1.5 border-t border-border-subtle pt-2.5">
+                <p className="px-2 text-[10px] font-black tracking-wider text-muted-foreground uppercase">
+                  Sesiones activas
+                </p>
+                {merchantSession && (
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-muted/60 px-2.5 py-1.5 text-xs">
+                    <div className="min-w-0">
+                      <p className="truncate font-extrabold text-foreground">
+                        {merchantSession.businessName}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">Sesión Comerciante</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        logoutMerchant();
+                        setMenuOpen(false);
+                      }}
+                      className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-border bg-card px-2 py-1 text-[11px] font-bold text-accent-flash hover:bg-accent-flash hover:text-white"
+                    >
+                      <LogOut className="h-3 w-3" />
+                      Cerrar sesión
+                    </button>
+                  </div>
+                )}
+                {adminSession.authenticated && (
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-muted/60 px-2.5 py-1.5 text-xs">
+                    <div className="min-w-0">
+                      <p className="truncate font-extrabold text-foreground">
+                        {adminSession.role === 'data_loader'
+                          ? 'Cargador de Datos'
+                          : 'Administrador Maestro'}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {adminSession.email ?? 'Sesión Admin'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void getSupabaseClient()?.auth.signOut();
+                        logoutAdmin();
+                        setMenuOpen(false);
+                      }}
+                      className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-border bg-card px-2 py-1 text-[11px] font-bold text-accent-flash hover:bg-accent-flash hover:text-white"
+                    >
+                      <LogOut className="h-3 w-3" />
+                      Cerrar sesión
+                    </button>
+                  </div>
+                )}
+                {merchantSession && adminSession.authenticated && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void getSupabaseClient()?.auth.signOut();
+                      logoutAllSessions();
+                      setMenuOpen(false);
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-accent-flash/40 px-2.5 py-1.5 text-[11px] font-extrabold text-accent-flash hover:bg-accent-flash/10"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Cerrar todas las sesiones
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* Opción de reiniciar datos si está en demo */}
             {repo.mode === 'demo' && (
