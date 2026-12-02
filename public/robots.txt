@@ -1,0 +1,36 @@
+# esmasbarato.com — Configuración oficial de rastreo para buscadores y motores de IA
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /mi-negocio
+Disallow: /mi-negocio/
+
+# Acceso explícito a buscadores tradicionales y motores de respuesta con IA (AEO / GEO)
+User-agent: Googlebot
+Allow: /
+Disallow: /admin
+Disallow: /mi-negocio
+
+User-agent: Bingbot
+Allow: /
+Disallow: /admin
+Disallow: /mi-negocio
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: meta-webindexer
+Allow: /
+
+Sitemap: https://esmasbarato.com/sitemap.xml
+Sitemap: https://esmasbarato.com/sitemap-live.xml

@@ -1,13 +1,16 @@
 ---
 title: 📜 Historial de Cambios y Registro de Decisiones
 project: enCatia
+updated: "2026-12-01 21:23:03-04:00"
 tags: [changelog, adr, historial, decisiones]
 type: changelog
 ---
 
 # 📜 Historial de Cambios y Registro de Decisiones (ADR)
 
-## 📌 Registro de Decisiones Arquitectónicas (.brain/history/decision_log.md)
+## 📌 Información Extraída del Repositorio, Entorno (`.env`) y Cerebro (`.brain/`)
+
+### 🧭 Registro de Decisiones Arquitectónicas (`.brain/history/decision_log.md`)
 # Decision Log — `enCatia`
 
 ## 2026-11-29 (`America/Caracas`, `UTC-4`)
@@ -43,13 +46,35 @@ type: changelog
 
 33. **Arranque Limpio en Producción + Semilla Geográfica Nacional (24 Estados):** Se vacían todos los comercios/ofertas de prueba en Linveo (`0` negocios) para iniciar captación real desde cero, dejando pre-sembrado todo el territorio nacional (`24` entidades federales, `48` zonas, `127` sectores, `255` bloques y `388+` puntos de referencia de sector y de bloque) mediante `20261201234100_venezuela_geo_tree_seed.sql`.
 
+## 2026-12-02 (`America/Caracas`, `UTC-4`) — SEO Hiperlocal Multi-Dominio, Biblioteca Precargable 24 Estados, Edge OG y Google Business Nacional
+
+34. **SEO Hiperlocal por Rutas Reales + Edge `HTMLRewriter` (Cero Keyword Stuffing):** En lugar de acumular listas ocultas de keywords penalizables, se habilitan landings semánticas rastreables (`/explorar`, `/estado/:slug`, `/zona/:slug`, `/zona/:slug/sector/:sectorSlug`, `/referencia/:anchorSlug`) respaldadas por `functions/_middleware.ts` en Cloudflare Pages (`HTMLRewriter`) y `<SeoHead />` con `@graph` JSON-LD vigente, `robots.txt`, `sitemap.xml` (`616` URLs) + `sitemap-live.xml`, `llms.txt` y `pricing.md`.
+35. **Biblioteca Precargable Multinivel bajo `import()` Dinámico:** Se empaqueta `src/data/venezuela-geo-library/` (`24` estados, `48` zonas, `127` sectores, `255` cuadras y `399` referencias con `state_id`, `zone_id`, `sector_id`, `block_id`, `anchor_type` y `slug`) sin inflar el bundle principal gracias a `React.lazy` y carga diferida, con precarga en 1 clic desde `/admin`.
+36. **Ficha Única Nacional en Google Business Profile (`esmasbarato.com`):** Por decisión del usuario, el kit oficial GBP configura una sola ficha nacional `"esmasbarato.com"` como *Negocio de Área de Servicio (SAB)* para toda Venezuela, acompañada de exportador CSV masivo para comercios aliados verificados.
 
 ---
 
-## 📄 CHANGELOG.md Completo
+### 📄 `CHANGELOG.md` Completo
 # Changelog — `enCatia` / Hub `esmasbarato.com`
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
+
+## [0.9.3] - 2026-12-02 (`America/Caracas`, `UTC-4`)
+
+### Added
+- **SEO Hiperlocal Multi-Dominio, AI-SEO y Redes Sociales (`specs/06-seo-hiperlocal-biblioteca-venezuela-gbp.spec.md`, `src/domain/seo.ts`, `src/components/seo/SeoHead.tsx`):**
+  - Páginas hiperlocales rastreables e indexables (`/explorar`, `/estado/:stateSlug`, `/zona/:zoneSlug`, `/zona/:zoneSlug/sector/:sectorSlug` y `/referencia/:anchorSlug`) con `<h1>` único, bloque de respuesta directa (40–60 palabras para AI Overviews, ChatGPT, Perplexity y Gemini), migas de pan y enlaces internos desde el footer (`AiposFooterBanner.tsx`).
+  - Datos estructurados Schema.org `@graph` JSON-LD vigentes en 2026 (`Organization`, `WebSite`, `BreadcrumbList`, `Place` y subtipos específicos de `LocalBusiness` con `PostalAddress` VE, `GeoCoordinates`, `OpeningHoursSpecification`, `Offer` y `AggregateRating`).
+  - Middleware Edge en Cloudflare Pages ([`functions/_middleware.ts`](functions/_middleware.ts) + [`wrangler.jsonc`](wrangler.jsonc) con `HTMLRewriter` y observabilidad activa) que inyecta en servidor `<title>`, `<meta description>`, `canonical`, etiquetas `geo.*` (`VE-A`..`VE-Z`), Open Graph / WhatsApp / Instagram / X Cards y JSON-LD para vistas previas sociales instantáneas.
+  - Recursos de rastreo y descubrimiento IA: [`public/robots.txt`](public/robots.txt), generador automático [`public/sitemap.xml`](public/sitemap.xml) (`616` URLs indexables), endpoint vivo [`functions/sitemap-live.xml.ts`](functions/sitemap-live.xml.ts), [`public/llms.txt`](public/llms.txt), [`public/pricing.md`](public/pricing.md) y [`public/manifest.webmanifest`](public/manifest.webmanifest).
+- **Biblioteca Geográfica Precargable de Toda Venezuela (`src/data/venezuela-geo-library/`, `20261202093500_seo_national_geo_library_and_gbp.sql`):**
+  - Catálogo modular bajo carga dinámica (`import()`) con las **24 entidades federales**, **48 zonas populares**, **127 sectores**, **255 cuadras comerciales** y **399 puntos de referencia** (`METRO`, `PLAZA`, `MALL`, `RETAIL_CHAIN`, `BANK`, `HOSPITAL`, `UNIVERSITY`, `TERMINAL`, `MARKET`, `PUBLIC_OFFICE`, `LANDMARK`) filtrables de forma combinada por **Estado, Zona, Sector, Cuadra y Tipo de Referencia**.
+  - Nueva pestaña en `/admin` → **`SEO & Google Business`** (`SeoAndGbpPanel.tsx`) con precargador nacional/estadal/zonal en 1 clic (`bulk_preload_geo_library_rpc`), ficha oficial única **Google Business Profile `"esmasbarato.com"`** (Área de Servicio: toda Venezuela), exportador CSV oficial de importación masiva y kit de enlaces sociales con UTM.
+  - Code-splitting con `React.lazy` en `src/App.tsx` para `/admin`, `/mi-negocio` y `/explorar`.
+
+### Recomendaciones y Pruebas de QA
+- **Validación Rich Results & Open Graph Edge:** Probar `https://esmasbarato.com/`, `https://encaracas.esmasbarato.com/`, `https://encatia.esmasbarato.com/`, `/explorar` y `/referencia/estacion-metro-perez-bonalde-catia` en *Google Rich Results Test* y compartiendo enlaces en WhatsApp/Telegram/Facebook verificando tarjeta `summary_large_image` e inyección de `HTMLRewriter`.
+- **Google Search Console & Google Business Profile:** Registrar la propiedad de dominio `esmasbarato.com` en Google Search Console, enviar `https://esmasbarato.com/sitemap.xml` y `https://esmasbarato.com/sitemap-live.xml`, e importar/verificar la ficha nacional `esmasbarato.com` en `business.google.com` usando el CSV descargado desde `/admin` → *SEO & Google Business*.
 
 ## [0.9.2] - 2026-12-01 (`America/Caracas`, `UTC-4`)
 
@@ -302,12 +327,10 @@ Todos los cambios notables de este proyecto se documentan aquí en formato incre
   - **Panel Admin de Campo (`/admin`):** Alta rápida en calle (`< 2 min`) con envío de PIN por WhatsApp en 1 clic, tablas `@tanstack/react-table` con paginación/filtros/menú `MoreVertical` para Comercios, Moderación de Ofertas & Boosts (24h/72h) y Leads AIPOS Express, más generador de **Sticker QR imprimible** Light/Dark.
 - **Calidad y Verificación:** Suite de 20 pruebas unitarias y de integración (`Vitest` + Testing Library), `tsc --noEmit`, `oxlint` y `vite build` con code-splitting optimizado para redes móviles.
 
-
 ---
-## 🤖 Análisis de la IA: Evolución del Sistema
-* **Trazabilidad Arquitectónica**: Las decisiones registradas (ADRs) demuestran una resolución efectiva de problemas de layout y modularización de componentes.
-* **Control de Versiones**: El seguimiento con Keep a Changelog asegura transparencia en los despliegues.
 
----
-## 🔗 Referencias Relacionadas
-[[000 - 🎯 enCatia - Visión General|🎯 Visión General]]
+## 🤖 Análisis y Recomendaciones de la IA (Tech Lead Assessment)
+- **Evolución Ordenada:** Entre `v0.1.0` y `v0.9.1` el proyecto consolidó 24 decisiones arquitectónicas documentadas bajo Keep a Changelog y especificaciones SDD (`specs/`), eliminando dependencias externas de nube al cerrar `v0.9.1` con PostgreSQL 17/PostGIS + Garage S3 WebP en Linveo.
+- **Relaciones dentro del Ecosistema dPana Soft:**
+  - Comparte host VPS Linveo (`50.114.206.105`) con [[02 - 🚀 Proyectos/150 - ☁️ linveo-infra/000 - ☁️ linveo-infra - Visión General|☁️ linveo-infra]] en stack 100% aislado (`/opt/esmasbarato-stack/`).
+  - Actúa como canal de adquisición comercial para [[02 - 🚀 Proyectos/100 - 🏪 AIPOS/000 - 🏪 AIPOS - Visión General|🏪 AIPOS]] (AIPOS Express) mediante `AiposFooterBanner` y `AiposLeadModal`.

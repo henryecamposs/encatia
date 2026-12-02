@@ -38,3 +38,16 @@
   - **Engagement y Comunitario vs Verificado:** Probar *Descubrir código* con y sin datos de contacto verificando registro de `device_id` en `visitor_leads`, cálculo Bayesiano `1.0–5.0 ★`, idempotencia de `toggle_business_like_rpc`, *Mi Lista de Favoritos* y retención en buzón interno (sin salto a WhatsApp) para comercios no verificados.
   - **Infraestructura Linveo:** Ejecutar `20261201_192700_init_linveo_stack.sh` sobre base virgen verificando las 6 migraciones SQL en orden estricto tras `00_bootstrap_roles_auth.sql` + GoTrue, y validar ciclo completo de backup/restore con `20261201_192800_backup_linveo.sh`.
   - **Optimización Pendiente:** Aplicar `React.lazy` a `/admin` y `/mi-negocio` para reducir el chunk principal `dist/assets/index-*.js` (`645 kB`, gzip `169 kB`).
+
+---
+
+### v0.9.3 (2026-12-02 · SEO Hiperlocal Multi-Dominio, Biblioteca Precargable 24 Estados, Edge OG y Google Business Nacional)
+- **Verificación Ejecutada (`2026-12-02 09:55 -04:00`):**
+  - `npm run lint` (`oxlint src`): **0 warnings, 0 errors** en 76 archivos (101 reglas).
+  - `npm test` (`vitest run`): **12 archivos de prueba / 40 pruebas en verde** (incluye `src/domain/__tests__/seo-and-geo-library.test.ts`).
+  - `npm run seo:sitemap`: **616 URLs indexables** generadas en `public/sitemap.xml` (24 estados, 48 zonas, 127 sectores, 399 puntos de referencia y comercios semilla).
+  - `npm run build` (`tsc --noEmit && vite build`): **0 errores**, `venezuela-library` aislada en chunk diferido (`83.65 kB` gzip) y `AdminPage` / `MerchantDashboardPage` / `ExploreVenezuelaPage` divididos con `React.lazy`.
+- **Recomendaciones QA Posdespliegue:**
+  - Validar en *Google Rich Results Test* el grafo `@graph` JSON-LD de `/`, `/explorar`, `/estado/caracas`, `/zona/catia`, `/referencia/estacion-metro-perez-bonalde-catia` y `/comercio/:slug`.
+  - Comprobar vista previa Open Graph inyectada por `functions/_middleware.ts` (`HTMLRewriter`) al pegar enlaces en WhatsApp, Telegram, Facebook e Instagram.
+  - Dar de alta `esmasbarato.com` en Google Search Console (enviando `/sitemap.xml` y `/sitemap-live.xml`) y completar verificación de propietario de la ficha nacional `esmasbarato.com` en `business.google.com`.

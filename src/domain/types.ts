@@ -572,6 +572,33 @@ export interface RawBusinessFilters {
   onlyUnclaimedGbp?: boolean;
 }
 
+export interface UpdateRawBusinessInput {
+  name?: string;
+  category?: string;
+  suggested_category?: BusinessCategory;
+  phone_raw?: string | null;
+  whatsapp_e164?: string | null;
+  whatsapp_verified?: boolean;
+  email?: string | null;
+  website?: string | null;
+  instagram_handle?: string | null;
+  instagram_followers?: number | null;
+  tiktok_url?: string | null;
+  google_maps_url?: string | null;
+  is_gbp_claimed?: boolean;
+  address_raw?: string;
+  description_raw?: string | null;
+  price_range?: string | null;
+  latitude?: number;
+  longitude?: number;
+  rating?: number | null;
+  reviews_count?: number;
+  nearest_anchors?: NearestAnchorRef[];
+  landmark_reference?: string;
+  detected_keywords?: string[];
+  status?: RawBusinessStatus;
+}
+
 export interface MigrateRawBusinessOverrides {
   whatsapp_phone?: string;
   category?: BusinessCategory;

@@ -34,3 +34,10 @@
 - [x] Bootstrap SQL `00_bootstrap_roles_auth.sql`, corrección `UUID`/métricas en `20261201180630` y migración RLS/PIN `20261201192500`.
 - [x] Garage S3 (`dxflrs/garage`) + microservicio `services/media-storage/` (optimización WebP + prefijos `esmasbarato/`, `portadas/`, `productos/`) integrados en `docker-compose.yml` y `nginx/default.conf`.
 - [x] Frontend conectado a `VITE_ESMASBARATO_API_URL`, `VITE_ESMASBARATO_ANON_KEY` y `VITE_MEDIA_UPLOAD_URL` con `ImageUploadField` por carpeta y scripts de inicialización/backup en Linveo.
+
+## Fase 2.7 — SEO Hiperlocal Multi-Dominio, Biblioteca Precargable 24 Estados y Google Business (Completada · 2026-12-02)
+- [x] Especificación SDD `specs/06-seo-hiperlocal-biblioteca-venezuela-gbp.spec.md` aprobada.
+- [x] Biblioteca Geográfica Precargable de toda Venezuela (`24` estados, `48` zonas, `127` sectores, `255` cuadras y `399` puntos de referencia multinivel filtrables por estado, zona, sector, cuadra y tipo) + migración `20261202093500_seo_national_geo_library_and_gbp.sql`.
+- [x] Rutas hiperlocales indexables (`/explorar`, `/estado/:slug`, `/zona/:slug`, `/zona/:slug/sector/:sectorSlug`, `/referencia/:anchorSlug`), `<SeoHead />` con Schema `@graph`, Cloudflare Pages Edge Middleware (`functions/_middleware.ts` + `sitemap-live.xml.ts`), `sitemap.xml` (`616` URLs), `robots.txt`, `llms.txt`, `pricing.md` y `manifest.webmanifest`.
+- [x] Consola `/admin` → **SEO & Google Business** con precargador 1-clic, ficha nacional `esmasbarato.com` (Área de Servicio Venezuela), exportador CSV oficial GBP y `React.lazy` code-splitting.
+- [ ] Verificar propiedad DNS en Google Search Console, enviar sitemaps y completar la verificación de propietario de `esmasbarato.com` en `business.google.com`.

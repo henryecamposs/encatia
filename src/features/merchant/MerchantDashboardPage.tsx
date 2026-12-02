@@ -42,6 +42,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { TurnstileWidget } from '@/components/ui/TurnstileWidget';
+import { SeoHead } from '@/components/seo/SeoHead';
+import { CANONICAL_ROOT_DOMAIN, DEFAULT_OG_IMAGE } from '@/domain/seo';
 import { OfferFormModal } from './OfferFormModal';
 import { ShowcaseForm } from './ShowcaseForm';
 
@@ -356,7 +358,27 @@ export function MerchantDashboardPage() {
   const updateOffer = useUpdateOfferMutation();
 
   if (!merchantSession) {
-    return <MerchantPinLoginGate />;
+    return (
+      <>
+        <SeoHead
+          seo={{
+            title: 'Acceso Mi Negocio | esmasbarato.com',
+            description: 'Panel privado para propietarios de comercios registrados en esmasbarato.com.',
+            canonicalUrl: `${CANONICAL_ROOT_DOMAIN}/mi-negocio`,
+            h1: 'Acceso Mi Negocio',
+            answerSummary: 'Panel privado de autogestión comercial.',
+            keywords: [],
+            isoRegion: 'VE',
+            placename: 'Venezuela',
+            latitude: 10.4806,
+            longitude: -66.9036,
+            ogImage: DEFAULT_OG_IMAGE,
+            noindex: true,
+          }}
+        />
+        <MerchantPinLoginGate />
+      </>
+    );
   }
 
   if (isLoading || !business) {

@@ -2,6 +2,23 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.3] - 2026-12-02 (`America/Caracas`, `UTC-4`)
+
+### Added
+- **SEO Hiperlocal Multi-Dominio, AI-SEO y Redes Sociales (`specs/06-seo-hiperlocal-biblioteca-venezuela-gbp.spec.md`, `src/domain/seo.ts`, `src/components/seo/SeoHead.tsx`):**
+  - Páginas hiperlocales rastreables e indexables (`/explorar`, `/estado/:stateSlug`, `/zona/:zoneSlug`, `/zona/:zoneSlug/sector/:sectorSlug` y `/referencia/:anchorSlug`) con `<h1>` único, bloque de respuesta directa (40–60 palabras para AI Overviews, ChatGPT, Perplexity y Gemini), migas de pan y enlaces internos desde el footer (`AiposFooterBanner.tsx`).
+  - Datos estructurados Schema.org `@graph` JSON-LD vigentes en 2026 (`Organization`, `WebSite`, `BreadcrumbList`, `Place` y subtipos específicos de `LocalBusiness` con `PostalAddress` VE, `GeoCoordinates`, `OpeningHoursSpecification`, `Offer` y `AggregateRating`).
+  - Middleware Edge en Cloudflare Pages ([`functions/_middleware.ts`](functions/_middleware.ts) + [`wrangler.jsonc`](wrangler.jsonc) con `HTMLRewriter` y observabilidad activa) que inyecta en servidor `<title>`, `<meta description>`, `canonical`, etiquetas `geo.*` (`VE-A`..`VE-Z`), Open Graph / WhatsApp / Instagram / X Cards y JSON-LD para vistas previas sociales instantáneas.
+  - Recursos de rastreo y descubrimiento IA: [`public/robots.txt`](public/robots.txt), generador automático [`public/sitemap.xml`](public/sitemap.xml) (`616` URLs indexables), endpoint vivo [`functions/sitemap-live.xml.ts`](functions/sitemap-live.xml.ts), [`public/llms.txt`](public/llms.txt), [`public/pricing.md`](public/pricing.md) y [`public/manifest.webmanifest`](public/manifest.webmanifest).
+- **Biblioteca Geográfica Precargable de Toda Venezuela (`src/data/venezuela-geo-library/`, `20261202093500_seo_national_geo_library_and_gbp.sql`):**
+  - Catálogo modular bajo carga dinámica (`import()`) con las **24 entidades federales**, **48 zonas populares**, **127 sectores**, **255 cuadras comerciales** y **399 puntos de referencia** (`METRO`, `PLAZA`, `MALL`, `RETAIL_CHAIN`, `BANK`, `HOSPITAL`, `UNIVERSITY`, `TERMINAL`, `MARKET`, `PUBLIC_OFFICE`, `LANDMARK`) filtrables de forma combinada por **Estado, Zona, Sector, Cuadra y Tipo de Referencia**.
+  - Nueva pestaña en `/admin` → **`SEO & Google Business`** (`SeoAndGbpPanel.tsx`) con precargador nacional/estadal/zonal en 1 clic (`bulk_preload_geo_library_rpc`), ficha oficial única **Google Business Profile `"esmasbarato.com"`** (Área de Servicio: toda Venezuela), exportador CSV oficial de importación masiva y kit de enlaces sociales con UTM.
+  - Code-splitting con `React.lazy` en `src/App.tsx` para `/admin`, `/mi-negocio` y `/explorar`.
+
+### Recomendaciones y Pruebas de QA
+- **Validación Rich Results & Open Graph Edge:** Probar `https://esmasbarato.com/`, `https://encaracas.esmasbarato.com/`, `https://encatia.esmasbarato.com/`, `/explorar` y `/referencia/estacion-metro-perez-bonalde-catia` en *Google Rich Results Test* y compartiendo enlaces en WhatsApp/Telegram/Facebook verificando tarjeta `summary_large_image` e inyección de `HTMLRewriter`.
+- **Google Search Console & Google Business Profile:** Registrar la propiedad de dominio `esmasbarato.com` en Google Search Console, enviar `https://esmasbarato.com/sitemap.xml` y `https://esmasbarato.com/sitemap-live.xml`, e importar/verificar la ficha nacional `esmasbarato.com` en `business.google.com` usando el CSV descargado desde `/admin` → *SEO & Google Business*.
+
 ## [0.9.2] - 2026-12-01 (`America/Caracas`, `UTC-4`)
 
 ### Added

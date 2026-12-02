@@ -1,7 +1,28 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Headphones, Mail, Receipt } from 'lucide-react';
+import { ArrowRight, Compass, Headphones, Mail, Receipt } from 'lucide-react';
 import { buildSupportWhatsAppUrl } from '@/domain/reputation';
 import { useAppStore } from '@/store/useAppStore';
+
+const FEATURED_SEO_STATES = [
+  { slug: 'caracas', label: 'enCaracas (Distrito Capital)' },
+  { slug: 'la-guaira', label: 'enLaGuaira' },
+  { slug: 'miranda', label: 'enMiranda' },
+  { slug: 'zulia', label: 'enZulia (Maracaibo)' },
+  { slug: 'carabobo', label: 'enCarabobo (Valencia)' },
+  { slug: 'lara', label: 'enLara (Barquisimeto)' },
+  { slug: 'aragua', label: 'enAragua (Maracay)' },
+  { slug: 'nueva-esparta', label: 'enMargarita' },
+];
+
+const FEATURED_SEO_ZONES = [
+  { slug: 'catia', label: 'enCatia' },
+  { slug: 'el-silencio', label: 'enElSilencio' },
+  { slug: 'sabana-grande', label: 'enSabanaGrande' },
+  { slug: 'el-valle', label: 'enElValle' },
+  { slug: 'chacao', label: 'enChacao' },
+  { slug: 'petare', label: 'enPetare' },
+  { slug: 'maiquetia', label: 'enMaiquetía' },
+];
 
 export function AiposFooterBanner() {
   const openAiposModal = useAppStore((s) => s.openAiposModal);
@@ -33,6 +54,47 @@ export function AiposFooterBanner() {
           <ArrowRight className="h-4 w-4" />
         </button>
       </div>
+
+      {/* Enlazado interno rastreable para Google Search (24 Estados, Zonas, Sectores y Referencias) */}
+      <nav
+        aria-label="Directorio territorial de Venezuela"
+        className="mx-auto max-w-7xl border-t border-asphalt-foreground/15 px-4 py-4 text-[11px]"
+      >
+        <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-asphalt-foreground/80">
+          <Link
+            to="/explorar"
+            className="inline-flex items-center gap-1 font-extrabold text-primary hover:underline"
+          >
+            <Compass className="h-3.5 w-3.5" />
+            Explorar los 24 Estados y Puntos de Referencia de Venezuela
+          </Link>
+          <span className="opacity-40">|</span>
+          {FEATURED_SEO_STATES.map((st) => (
+            <Link
+              key={st.slug}
+              to={`/estado/${st.slug}`}
+              className="hover:text-primary hover:underline"
+            >
+              {st.label}
+            </Link>
+          ))}
+        </div>
+        <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-asphalt-foreground/70">
+          <span className="font-bold text-asphalt-foreground/85">Zonas populares:</span>
+          {FEATURED_SEO_ZONES.map((z) => (
+            <Link key={z.slug} to={`/zona/${z.slug}`} className="hover:text-primary hover:underline">
+              {z.label}
+            </Link>
+          ))}
+          <span className="opacity-40">·</span>
+          <Link to="/referencia/estacion-metro-perez-bonalde-catia" className="hover:text-primary hover:underline">
+            Cerca de Metro Pérez Bonalde
+          </Link>
+          <Link to="/referencia/plaza-sucre-de-catia" className="hover:text-primary hover:underline">
+            Cerca de Plaza Sucre
+          </Link>
+        </div>
+      </nav>
 
       <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 border-t border-asphalt-foreground/15 px-4 py-3 text-center text-[11px] text-asphalt-foreground/75">
         <span>

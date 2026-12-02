@@ -2,16 +2,19 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   AiposLeadStatus,
   GeoAnchor,
+  GeoAnchorFilters,
   GeoBlock,
   GeoState,
   LeadCaptureRecord,
   MetricEventType,
   MigrateRawBusinessOverrides,
+  PreloadGeoLibrarySelection,
   RawBusinessFilters,
   RawBusinessStatus,
   RunScanJobInput,
   ZoneConfig,
 } from '@/domain/types';
+import { loadVenezuelaGeoLibrary } from './venezuela-geo-library';
 import { DemoLocalRepository } from './demo-repository';
 import type {
   CreateAiposLeadInput,
@@ -44,7 +47,10 @@ export const queryKeys = {
   geoSectors: (zoneId?: string) => ['geo-sectors', zoneId ?? 'all'] as const,
   geoBlocks: (sectorId?: string, zoneId?: string) =>
     ['geo-blocks', sectorId ?? 'all', zoneId ?? 'all'] as const,
-  geoAnchors: (zoneId?: string) => ['geo-anchors', zoneId ?? 'all'] as const,
+  geoAnchors: (zoneIdOrFilters?: string | GeoAnchorFilters) =>
+    ['geo-anchors', zoneIdOrFilters ?? 'all'] as const,
+  geoAnchorBySlug: (slug?: string) => ['geo-anchor-slug', slug ?? ''] as const,
+  geoLibrary: ['venezuela-geo-library'] as const,
   rawBusinesses: (filters?: RawBusinessFilters) => ['raw-businesses', filters ?? {}] as const,
   businesses: (includeAll = false, zoneId?: string) =>
     ['businesses', includeAll, zoneId ?? 'all'] as const,
@@ -168,10 +174,43 @@ export function useGenerateSectorBlocksMutation() {
   });
 }
 
-export function useGeoAnchors(zoneId?: string) {
+export function useGeoAnchors(zoneIdOrFilters?: string | GeoAnchorFilters) {
   return useQuery({
-    queryKey: queryKeys.geoAnchors(zoneId),
-    queryFn: () => getRepository().listGeoAnchors(zoneId),
+    queryKey: queryKeys.geoAnchors(zoneIdOrFilters),
+    queryFn: () => getRepository().listGeoAnchors(zoneIdOrFilters),
+  });
+}
+
+export function useGeoAnchorBySlug(slug?: string) {
+  return useQuery({
+    queryKey: queryKeys.geoAnchorBySlug(slug),
+    queryFn: () => (slug ? getRepository().getGeoAnchorBySlug(slug) : Promise.resolve(null)),
+    enabled: Boolean(slug),
+  });
+}
+
+export function useVenezuelaGeoLibrary(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.geoLibrary,
+    queryFn: () => loadVenezuelaGeoLibrary(),
+    staleTime: Infinity,
+    enabled,
+  });
+}
+
+export function usePreloadGeoLibraryMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (selection: PreloadGeoLibrarySelection) =>
+      getRepository().preloadGeoLibrary(selection),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.geoStates });
+      void qc.invalidateQueries({ queryKey: ['zones'] });
+      void qc.invalidateQueries({ queryKey: ['geo-sectors'] });
+      void qc.invalidateQueries({ queryKey: ['geo-blocks'] });
+      void qc.invalidateQueries({ queryKey: ['geo-anchors'] });
+      void qc.invalidateQueries({ queryKey: ['tenant'] });
+    },
   });
 }
 
@@ -254,6 +293,22 @@ export function useUpdateRawBusinessStatusMutation() {
   return useMutation({
     mutationFn: ({ rawId, status }: { rawId: string; status: RawBusinessStatus }) =>
       getRepository().updateRawBusinessStatus(rawId, status),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['raw-businesses'] });
+    },
+  });
+}
+
+export function useUpdateRawBusinessMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      rawId,
+      input,
+    }: {
+      rawId: string;
+      input: import('@/domain/types').UpdateRawBusinessInput;
+    }) => getRepository().updateRawBusiness(rawId, input),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['raw-businesses'] });
     },

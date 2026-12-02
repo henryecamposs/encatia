@@ -15,6 +15,7 @@ import {
   Plus,
   QrCode,
   Receipt,
+  Rocket,
   RotateCcw,
   Store,
   Tag,
@@ -54,9 +55,12 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { DataTable, type RowActionItem } from '@/components/ui/DataTable';
 import { OfferFormModal } from '@/features/merchant/OfferFormModal';
+import { SeoHead } from '@/components/seo/SeoHead';
+import { CANONICAL_ROOT_DOMAIN, DEFAULT_OG_IMAGE } from '@/domain/seo';
 import { AdminAccessGate, RegisterAdminForm } from './AdminAccessGate';
 import { GeoScannerPanel } from './GeoScannerPanel';
 import { QuickFieldRegisterForm } from './QuickFieldRegisterForm';
+import { SeoAndGbpPanel } from './SeoAndGbpPanel';
 import { StickerQrPrinter } from './StickerQrPrinter';
 import { ZonesMasterPanel } from './ZonesMasterPanel';
 
@@ -68,6 +72,7 @@ type AdminTab =
   | 'qr'
   | 'aipos'
   | 'zones'
+  | 'seo-gbp'
   | 'tags';
 
 export function AdminPage() {
@@ -118,8 +123,28 @@ export function AdminPage() {
     return offers.filter((o) => o.moderation_status === 'pending');
   }, [offers, onlyPendingOffers]);
 
+  const adminNoIndexSeo = {
+    title: 'Consola Admin | esmasbarato.com',
+    description: 'Panel administrativo interno de esmasbarato.com.',
+    canonicalUrl: `${CANONICAL_ROOT_DOMAIN}/admin`,
+    h1: 'Consola Admin',
+    answerSummary: 'Acceso administrativo restringido.',
+    keywords: [],
+    isoRegion: 'VE',
+    placename: 'Venezuela',
+    latitude: 10.4806,
+    longitude: -66.9036,
+    ogImage: DEFAULT_OG_IMAGE,
+    noindex: true,
+  };
+
   if (!adminAuthenticated) {
-    return <AdminAccessGate />;
+    return (
+      <>
+        <SeoHead seo={adminNoIndexSeo} />
+        <AdminAccessGate />
+      </>
+    );
   }
 
   const pendingOffersCount = offers.filter((o) => o.moderation_status === 'pending').length;
@@ -498,6 +523,7 @@ export function AdminPage() {
 
   return (
     <div className="w-full max-w-full min-w-0 space-y-6">
+      <SeoHead seo={adminNoIndexSeo} />
       <div className="urban-card flex w-full max-w-full min-w-0 flex-col justify-between gap-3 rounded-2xl bg-asphalt p-5 text-asphalt-foreground sm:flex-row sm:items-center">
         <div>
           <p className="text-xs font-extrabold tracking-wider text-primary uppercase">
@@ -612,6 +638,11 @@ export function AdminPage() {
             id: 'zones',
             label: 'Maestro de Zonas',
             icon: Globe,
+          },
+          {
+            id: 'seo-gbp',
+            label: 'SEO & Google Business',
+            icon: Rocket,
           },
           {
             id: 'tags',
@@ -829,6 +860,10 @@ export function AdminPage() {
             })}
           </div>
         </div>
+      )}
+
+      {tab === 'seo-gbp' && (
+        <SeoAndGbpPanel businesses={businesses} onNotify={showToast} />
       )}
 
       {offerCreateBiz && (

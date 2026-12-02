@@ -1,0 +1,24 @@
+{
+  "name": "esmasbarato.com · Comercios y Ofertas en Venezuela",
+  "short_name": "esmasbarato",
+  "description": "Directorio hiperlocal de comercios verificados, talleres, ofertas hoy, Cashea y Pago Móvil en Caracas (enCatia, enCaracas) y los 24 estados de Venezuela.",
+  "lang": "es-VE",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#E3E6EA",
+  "theme_color": "#FF5C33",
+  "icons": [
+    {
+      "src": "/brand/encatia_oficial.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/brand/encatia-light.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

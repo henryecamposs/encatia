@@ -1,13 +1,15 @@
 ---
 title: ⚡ Estrategias Avanzadas y Patrones
 project: enCatia
-tags: [estrategias, zustand, react-query, rendimiento, animación, optimización]
+updated: "2026-12-01 21:23:03-04:00"
+tags: [estrategias, zustand, react-query, postgis, webp, rendimiento]
 type: optimización
 ---
 
-# ⚡ Estrategias Avanzadas, Funciones Especiales y Rendimiento
+# ⚡ Estrategias Avanzadas, Patrones y Rendimiento
 
-## 📌 Gestión de Estado y Comportamiento (.brain/knowledge/state_and_behavior.md)
+## 📌 Información Extraída del Repositorio, Entorno (`.env`) y Cerebro (`.brain/`)
+
 # Gestión de Estado y Comportamiento — `enCatia` / Hub `esmasbarato.com`
 
 > **Última actualización:** `2026-12-01` (`America/Caracas`, `UTC-4`)
@@ -34,33 +36,15 @@ type: optimización
   - Compresión previa en el navegador (`image-compress.ts`, `< 300 KB`) y envío a `POST /media/v1/upload` en `esmasbarato-media` (`sharp` → WebP sin EXIF → Garage S3 en `esmasbarato/`, `portadas/` o `productos/`).
 - **Resiliencia Offline:** `DemoLocalRepository` detecta y repara automáticamente payloads corruptos en `localStorage` recargando la semilla de Catia + Geo-Scanner sin romper la UI.
 
+### 🚀 Patrones Técnicos Destacados
+1. **Doble Optimización WebP (Cliente + Servidor):** `src/domain/image-compress.ts` reduce la foto en el dispositivo (`< 300 KB`, máx `1280px`) y `services/media-storage/` (`sharp`) vuelve a validar, eliminar EXIF y emitir WebP inmutable en Garage S3.
+2. **Code-Splitting Manual en Vite (`vite.config.ts`):** Chunks separados para `react`, `tanstack`, `forms`, `leaflet`, `supabase` e `icons`.
+3. **Deduplicación Espacial PostGIS + Trigramas:** `upsert_raw_business_rpc` evita duplicar locales combinando `place_id`, proximidad `< 15m` y similitud `pg_trgm > 85%`, calculando referencias automáticas a anclas `< 300m`.
+4. **Identidad Sin Fricción (`device_id`):** Permite registrar leads `coupon_reveal`, likes idempotentes y favoritos sin forzar registro ni login previo del comprador.
+5. **Disciplina Horaria `America/Caracas` (`UTC-4`):** Centralizada en `src/domain/time-caracas.ts` para estado *"Abierto ahora"* y vencimiento de Ofertas Calientes.
 
 ---
 
-## 🚀 Estrategias Tecnológicas y Funciones Especiales
-
-### 1. Gestión de Caché e Invalidation Strategies (TanStack React Query v5)
-- **Invalidación Selectiva**: Las mutaciones de apuestas (`usePlaceBet`) y transacciones (`useCreateTransaction`) invocan la invalidación de claves de consulta (`wallet-balance`, `transactions-list`) para actualización instantánea sin recarga de página.
-- **Stale Time Optimizado**: Se configuran tiempos de expiración diferenciados entre el catálogo de juegos (estático/duradero) y el saldo del usuario (dinámico/reactivo).
-
-### 2. Actualizaciones Optimistas (Optimistic UI Updates)
-- Cuando el usuario realiza una jugada o registro de transacción, el estado de Zustand refrena visualmente el saldo antes de confirmar el payload en la base de datos, eliminando la latencia percibida.
-
-### 3. Rendimiento en Listado de Assets con FlashList
-- Uso de `@shopify/flash-list` en lugar de `FlatList` estándar para renderizar catálogos de juegos y tablas transaccionales masivas sin caídas de framerate en dispositivos móviles ni en Web.
-
-### 4. Animaciones de Alta Fidelidad y Micro-interacciones
-- **React Native Reanimated 4**: Animaciones procesadas a nivel nativo en el UI Thread sin saturar el JS Bridge.
-- **NativeWind v4 + Tailwind CSS**: Estilos compilados con utilidades CSS óptimas, garantizando una estética oscura premium sin sobrecarga de runtime.
-
-### 5. Optimización Head & SEO Dinámico
-- Integración de `react-helmet-async` para actualizar etiquetas OpenGraph, títulos y descripciones de meta dinámicamente según la vista activa.
-
----
-## 🤖 Análisis de la IA: Patrones de Rendimiento
-* **Evaluación de Fluidez**: La integración de FlashList y React Native Reanimated coloca la aplicación en el estándar de apps nativas de alta gama.
-* **Sincronización Realtime**: Se recomienda estrechar la integración entre WebSockets de Supabase y las invalidaciones de React Query para asegurar consistencia del balance ante eventos concurrentes.
-
----
-## 🔗 Referencias Relacionadas
-[[000 - 🎯 enCatia - Visión General|🎯 Visión General]]
+## 🤖 Análisis y Recomendaciones de la IA (Tech Lead Assessment)
+- **Resiliencia en Redes Móviles:** La combinación de WebP inmutable, `staleTime: 20s` y recuperación automática de `localStorage` ofrece una UX fluida incluso en conexiones 3G/4G intermitentes de Caracas.
+- **Escalabilidad Multi-Zona:** La resolución por subdominio (`resolveTenantContext`) permite habilitar nuevas zonas (`enChacao`, `enPetare`, `enLaGuaira`) solo agregando registros en `zones` y DNS wildcard sin recompilar el frontend.

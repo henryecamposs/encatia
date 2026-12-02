@@ -419,6 +419,15 @@ export function buildBusinessInputFromRaw(
     is_verified: overrides?.is_verified ?? false,
     has_aipos_express: false,
     status: overrides?.status ?? 'active',
+    social_profiles:
+      raw.website || raw.instagram_handle || raw.tiktok_url
+        ? {
+            website_url: raw.website || undefined,
+            instagram_handle: raw.instagram_handle || undefined,
+            instagram_followers: raw.instagram_followers || undefined,
+            tiktok_handle: raw.tiktok_url || undefined,
+          }
+        : undefined,
     baseline_rating: raw.rating,
     baseline_reviews_count: raw.reviews_count ?? 0,
     google_reviews: raw.google_reviews ?? [],

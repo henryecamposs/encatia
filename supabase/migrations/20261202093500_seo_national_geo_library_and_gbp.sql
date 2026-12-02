@@ -1,5 +1,5 @@
--- Fecha y hora: 2026-12-02 09:28:49-04:00 (America/Caracas)
--- Migración 06: SEO Hiperlocal Multi-Dominio, Biblioteca Geográfica Nacional Precargable (24 Entidades de Venezuela) y Google Business Profile
+-- Fecha y hora: 2026-12-02 09:35:00-04:00 (America/Caracas)
+-- Migración: SEO Hiperlocal Multi-Dominio, Biblioteca Geográfica Nacional Precargable (24 Entidades de Venezuela) y Google Business Profile
 
 BEGIN;
 
@@ -32,10 +32,10 @@ FROM public.zones z
 WHERE a.zone_id = z.id AND a.state_id IS NULL;
 
 UPDATE public.geo_anchors
-SET slug = lower(regexp_replace(unaccent(name || '-' || id), '[^a-zA-Z0-9]+', '-', 'g'))
+SET slug = trim(both '-' from lower(regexp_replace(public.immutable_unaccent_lower(name || '-' || zone_id || '-' || left(id::text, 6)), '[^a-z0-9]+', '-', 'g')))
 WHERE slug IS NULL;
 
--- Ampliar restricción CHECK de anchor_type con los nuevos tipos de referencia urbana
+-- Ampliar restricción CHECK de anchor_type con todos los tipos de referencia urbana
 ALTER TABLE public.geo_anchors
   DROP CONSTRAINT IF EXISTS geo_anchors_anchor_type_check;
 
@@ -62,6 +62,36 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_geo_anchors_slug_unique
 CREATE INDEX IF NOT EXISTS idx_geo_anchors_multilevel
   ON public.geo_anchors (state_id, zone_id, sector_id, block_id, anchor_type)
   WHERE is_active = true;
+
+-- Trigger para autocompletar state_id y slug en cualquier INSERT/UPDATE de geo_anchors (incluyendo semillas SQL)
+CREATE OR REPLACE FUNCTION public.enrich_geo_anchor_seo_fields()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF NEW.state_id IS NULL AND NEW.zone_id IS NOT NULL THEN
+    SELECT state_id INTO NEW.state_id FROM public.zones WHERE id = NEW.zone_id LIMIT 1;
+  END IF;
+
+  IF NEW.slug IS NULL OR btrim(NEW.slug) = '' THEN
+    NEW.slug := trim(both '-' from regexp_replace(
+      public.immutable_unaccent_lower(COALESCE(NEW.name, 'referencia') || '-' || regexp_replace(COALESCE(NEW.zone_id, 've'), '^zone-', '')),
+      '[^a-z0-9]+', '-', 'g'
+    ));
+    IF EXISTS (SELECT 1 FROM public.geo_anchors g WHERE g.slug = NEW.slug AND g.id IS DISTINCT FROM NEW.id) THEN
+      NEW.slug := NEW.slug || '-' || left(COALESCE(NEW.id::text, md5(random()::text)), 6);
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_geo_anchors_enrich_seo ON public.geo_anchors;
+CREATE TRIGGER trg_geo_anchors_enrich_seo
+  BEFORE INSERT OR UPDATE ON public.geo_anchors
+  FOR EACH ROW
+  EXECUTE FUNCTION public.enrich_geo_anchor_seo_fields();
 
 -- 3. Vinculación de Google Business Profile en comercios activos
 ALTER TABLE public.businesses
@@ -145,6 +175,8 @@ DECLARE
   v_blocks_count INT := 0;
   v_anchors_count INT := 0;
   v_item JSONB;
+  v_block_uuid UUID;
+  v_anchor_uuid UUID;
 BEGIN
   IF COALESCE(auth.role(), '') NOT IN ('authenticated', 'service_role') THEN
     RAISE EXCEPTION 'No autorizado para precargar la biblioteca geográfica nacional';
@@ -178,7 +210,8 @@ BEGIN
       seo_description = COALESCE(EXCLUDED.seo_description, public.geo_states.seo_description),
       center_lat = EXCLUDED.center_lat,
       center_lng = EXCLUDED.center_lng,
-      sort_order = EXCLUDED.sort_order;
+      sort_order = EXCLUDED.sort_order,
+      updated_at = NOW();
     v_states_count := v_states_count + 1;
   END LOOP;
 
@@ -218,7 +251,8 @@ BEGIN
       seo_keywords = EXCLUDED.seo_keywords,
       seo_description = COALESCE(EXCLUDED.seo_description, public.zones.seo_description),
       sectors = EXCLUDED.sectors,
-      bounds = EXCLUDED.bounds;
+      bounds = EXCLUDED.bounds,
+      updated_at = NOW();
     v_zones_count := v_zones_count + 1;
   END LOOP;
 
@@ -227,7 +261,7 @@ BEGIN
   LOOP
     INSERT INTO public.geo_sectors (
       id, zone_id, slug, name, short_label, seo_keywords, seo_description,
-      center_lat, center_lng, bounds, is_active
+      center_lat, center_lng, bounds, geom, is_active
     ) VALUES (
       v_item->>'id',
       v_item->>'zone_id',
@@ -239,23 +273,40 @@ BEGIN
       (v_item->>'center_lat')::DOUBLE PRECISION,
       (v_item->>'center_lng')::DOUBLE PRECISION,
       COALESCE(v_item->'bounds', '{}'::jsonb),
+      CASE
+        WHEN (v_item->'bounds') ? 'west' THEN ST_MakeEnvelope(
+          (v_item->'bounds'->>'west')::DOUBLE PRECISION,
+          (v_item->'bounds'->>'south')::DOUBLE PRECISION,
+          (v_item->'bounds'->>'east')::DOUBLE PRECISION,
+          (v_item->'bounds'->>'north')::DOUBLE PRECISION,
+          4326
+        )
+        ELSE NULL
+      END,
       COALESCE((v_item->>'is_active')::BOOLEAN, true)
     )
-    ON CONFLICT (id) DO UPDATE SET
+    ON CONFLICT (zone_id, slug) DO UPDATE SET
       seo_keywords = EXCLUDED.seo_keywords,
       seo_description = COALESCE(EXCLUDED.seo_description, public.geo_sectors.seo_description),
       bounds = EXCLUDED.bounds,
+      geom = COALESCE(EXCLUDED.geom, public.geo_sectors.geom),
       is_active = EXCLUDED.is_active;
     v_sectors_count := v_sectors_count + 1;
   END LOOP;
 
-  -- Upsert Cuadras / Bloques Populares (200m)
+  -- Upsert Cuadras / Bloques Populares (compatibles con UUID)
   FOR v_item IN SELECT * FROM jsonb_array_elements(COALESCE(p_payload->'blocks', '[]'::jsonb))
   LOOP
+    v_block_uuid := CASE
+      WHEN COALESCE(v_item->>'id', '') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      THEN (v_item->>'id')::UUID
+      ELSE gen_random_uuid()
+    END;
+
     INSERT INTO public.geo_blocks (
-      id, sector_id, zone_id, code, label, center_lat, center_lng, radius_m, bounds, is_manual
+      id, sector_id, zone_id, code, label, center_lat, center_lng, radius_m, bounds, geom, is_manual
     ) VALUES (
-      v_item->>'id',
+      v_block_uuid,
       v_item->>'sector_id',
       v_item->>'zone_id',
       v_item->>'code',
@@ -264,46 +315,61 @@ BEGIN
       (v_item->>'center_lng')::DOUBLE PRECISION,
       COALESCE((v_item->>'radius_m')::INT, 200),
       COALESCE(v_item->'bounds', '{}'::jsonb),
+      ST_SetSRID(ST_MakePoint((v_item->>'center_lng')::DOUBLE PRECISION, (v_item->>'center_lat')::DOUBLE PRECISION), 4326),
       COALESCE((v_item->>'is_manual')::BOOLEAN, false)
     )
     ON CONFLICT (sector_id, code) DO UPDATE SET
       label = EXCLUDED.label,
       center_lat = EXCLUDED.center_lat,
       center_lng = EXCLUDED.center_lng,
-      bounds = EXCLUDED.bounds;
+      bounds = EXCLUDED.bounds,
+      geom = EXCLUDED.geom;
     v_blocks_count := v_blocks_count + 1;
   END LOOP;
 
-  -- Upsert Puntos de Referencia Multinivel
+  -- Upsert Puntos de Referencia Multinivel (compatibles con UUID)
   FOR v_item IN SELECT * FROM jsonb_array_elements(COALESCE(p_payload->'anchors', '[]'::jsonb))
   LOOP
+    v_anchor_uuid := CASE
+      WHEN COALESCE(v_item->>'id', '') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      THEN (v_item->>'id')::UUID
+      ELSE gen_random_uuid()
+    END;
+
+    v_block_uuid := CASE
+      WHEN COALESCE(v_item->>'block_id', '') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      THEN (v_item->>'block_id')::UUID
+      ELSE NULL
+    END;
+
     INSERT INTO public.geo_anchors (
       id, slug, state_id, zone_id, sector_id, block_id, sector_slug,
       name, anchor_type, address_short, latitude, longitude, geom,
       is_popular, seo_aliases, is_active
     ) VALUES (
-      v_item->>'id',
-      v_item->>'slug',
-      v_item->>'state_id',
+      v_anchor_uuid,
+      NULLIF(v_item->>'slug', ''),
+      NULLIF(v_item->>'state_id', ''),
       v_item->>'zone_id',
       NULLIF(v_item->>'sector_id', ''),
-      NULLIF(v_item->>'block_id', ''),
+      v_block_uuid,
       NULLIF(v_item->>'sector_slug', ''),
       v_item->>'name',
       v_item->>'anchor_type',
       COALESCE(v_item->>'address_short', ''),
       (v_item->>'latitude')::DOUBLE PRECISION,
       (v_item->>'longitude')::DOUBLE PRECISION,
-      ST_SetSRID(ST_MakePoint((v_item->>'longitude')::DOUBLE PRECISION, (v_item->>'latitude')::DOUBLE PRECISION), 4326)::geography,
+      ST_SetSRID(ST_MakePoint((v_item->>'longitude')::DOUBLE PRECISION, (v_item->>'latitude')::DOUBLE PRECISION), 4326),
       COALESCE((v_item->>'is_popular')::BOOLEAN, true),
       ARRAY(SELECT jsonb_array_elements_text(COALESCE(v_item->'seo_aliases', '[]'::jsonb))),
       COALESCE((v_item->>'is_active')::BOOLEAN, true)
     )
-    ON CONFLICT (id) DO UPDATE SET
+    ON CONFLICT (zone_id, name) DO UPDATE SET
       slug = COALESCE(EXCLUDED.slug, public.geo_anchors.slug),
       state_id = COALESCE(EXCLUDED.state_id, public.geo_anchors.state_id),
       sector_id = COALESCE(EXCLUDED.sector_id, public.geo_anchors.sector_id),
       block_id = COALESCE(EXCLUDED.block_id, public.geo_anchors.block_id),
+      anchor_type = EXCLUDED.anchor_type,
       address_short = EXCLUDED.address_short,
       latitude = EXCLUDED.latitude,
       longitude = EXCLUDED.longitude,

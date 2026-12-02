@@ -40,6 +40,8 @@ import {
   formatFollowersWithPlus,
 } from '@/domain/reputation';
 import { LocalNetworkLogo } from '@/components/brand/LocalNetworkLogo';
+import { SeoHead } from '@/components/seo/SeoHead';
+import { buildBusinessSeo, buildSocialShareKit } from '@/domain/seo';
 import {
   formatCaracasShortDate,
   isBusinessOpenNow,
@@ -213,9 +215,23 @@ export function BusinessDetailPage() {
   // Solo ubicación, teléfono, fecha de inscripción, buzón de chat interno,
   // botón "Verificar comercio" y botón semi-disimulado "Reclamar comercio".
   // =========================================================================
+  const businessSeo = buildBusinessSeo({
+    business,
+    zone: activeZone,
+    offers,
+    ratingSummary,
+  });
+  const socialShareKit = buildSocialShareKit({
+    url: businessSeo.canonicalUrl,
+    title: business.name,
+    summary: business.tagline || businessSeo.description,
+    campaign: business.slug,
+  });
+
   if (!business.is_verified) {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-5 pb-16">
+        <SeoHead seo={businessSeo} />
         <Link
           to="/"
           className="inline-flex items-center gap-1.5 text-xs font-extrabold text-foreground hover:text-primary"
@@ -452,13 +468,25 @@ export function BusinessDetailPage() {
 
   return (
     <div className="w-full max-w-full min-w-0 space-y-6 pb-20 sm:pb-6">
-      <Link
-        to="/"
-        className="inline-flex items-center gap-1.5 text-xs font-extrabold text-foreground hover:text-primary"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Volver a todos los comercios en {activeZone.short_name}
-      </Link>
+      <SeoHead seo={businessSeo} />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-xs font-extrabold text-foreground hover:text-primary"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Volver a todos los comercios en {activeZone.short_name}
+        </Link>
+        <a
+          href={socialShareKit.whatsappShareHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-bold text-foreground hover:border-primary hover:text-primary"
+        >
+          <Share2 className="h-3.5 w-3.5 text-primary" />
+          Compartir ficha en redes
+        </a>
+      </div>
 
       {/* Cabecera Showcase */}
       <div className="urban-card overflow-hidden rounded-2xl">

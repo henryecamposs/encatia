@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "esmasbarato-hub",
+  "pages_build_output_dir": "dist",
+  "compatibility_date": "2026-12-02",
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.25
+    }
+  }
+}

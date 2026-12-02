@@ -74,7 +74,8 @@ for sql_file in \
   "20261202004800_admin_registration_rpc.sql" \
   "20261202010000_merchants_table_and_recovery_rpcs.sql" \
   "20261202090500_blocks_100m_and_scan_history.sql" \
-  "20261202093000_google_business_reviews_and_full_data.sql"
+  "20261202093000_google_business_reviews_and_full_data.sql" \
+  "20261202093500_seo_national_geo_library_and_gbp.sql"
 do
   if [[ -f "${MIGRATIONS_DIR}/${sql_file}" ]]; then
     echo "    -> Aplicando ${sql_file}"
@@ -96,6 +97,10 @@ SQL
 if [[ -f "${REPO_ROOT}/supabase/seeds/20261201234100_venezuela_geo_tree_seed.sql" ]]; then
   echo "==> [4.5/6] Aplicando Semilla Geográfica Nacional de Venezuela (24 Estados)..."
   docker exec -i esmasbarato-postgis psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" < "${REPO_ROOT}/supabase/seeds/20261201234100_venezuela_geo_tree_seed.sql" >/dev/null
+fi
+if [[ -f "${REPO_ROOT}/supabase/seeds/20261202093600_venezuela_flagship_landmarks_seo_seed.sql" ]]; then
+  echo "==> [4.6/6] Aplicando Hitos Flagship SEO y Metadatos Regionales..."
+  docker exec -i esmasbarato-postgis psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" < "${REPO_ROOT}/supabase/seeds/20261202093600_venezuela_flagship_landmarks_seo_seed.sql" >/dev/null
 fi
 
 echo "==> [5/6] Configurando Garage S3 (bucket ${GARAGE_S3_BUCKET})..."

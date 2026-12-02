@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "seo:sitemap": "node scripts/20261202_095230_generate_seo_sitemap.mjs",
+    "build": "npm run seo:sitemap && tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

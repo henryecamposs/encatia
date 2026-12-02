@@ -42,7 +42,6 @@ import type {
   ScanJobRecord,
 } from '@/domain/types';
 import {
-  useEnrichWithGooglePlacesMutation,
   useGeoAnchors,
   useGeoBlocks,
   useGeoSectors,
@@ -59,6 +58,7 @@ import { Button } from '@/components/ui/Button';
 import { DataTable, type RowActionItem } from '@/components/ui/DataTable';
 import { Dialog } from '@/components/ui/Dialog';
 import { GeoTreeSelector } from './GeoTreeSelector';
+import { ProspectEditDialog } from './ProspectEditDialog';
 
 interface GeoScannerPanelProps {
   onOpenQr: (businessId: string) => void;
@@ -139,9 +139,9 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
   });
 
   const runScan = useRunGridScanMutation();
-  const enrichPlaces = useEnrichWithGooglePlacesMutation();
   const migrateProspect = useMigrateRawBusinessMutation();
   const updateRawStatus = useUpdateRawBusinessStatusMutation();
+  const [editTarget, setEditTarget] = useState<RawBusiness | null>(null);
 
   const {
     register,
@@ -473,20 +473,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
       label: 'Completar datos comerciales',
       icon: <RefreshCw className="h-3.5 w-3.5 text-primary" />,
       hidden: (r) => r.status === 'MIGRATED' || r.status === 'DISCARDED',
-      onClick: (r) => {
-        void enrichPlaces
-          .mutateAsync(r.id)
-          .then((updated) => {
-            const msg = `Datos de "${updated.name}" completados (+${updated.whatsapp_e164}${updated.instagram_handle ? ` · @${updated.instagram_handle}` : ''}).`;
-            setEnrichNotice(msg);
-            onToast(msg);
-          })
-          .catch((err) => {
-            const msg = err instanceof Error ? err.message : 'No se pudieron completar los datos.';
-            setEnrichNotice(msg);
-            onToast(msg);
-          });
-      },
+      onClick: (r) => setEditTarget(r),
     },
     {
       label: 'Ver detalle, promociones y referencias',
@@ -827,6 +814,16 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
             </button>
           </div>
         }
+      />
+
+      {/* Modal Edición Completa en Área de Escaneo + Mapa con Puntos de Referencia */}
+      <ProspectEditDialog
+        prospect={editTarget}
+        onClose={() => setEditTarget(null)}
+        onSaved={(_, msg) => {
+          setEnrichNotice(msg);
+          onToast(msg);
+        }}
       />
 
       {/* Modal Detalle Comercial */}

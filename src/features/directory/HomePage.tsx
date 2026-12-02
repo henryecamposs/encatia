@@ -15,6 +15,8 @@ import {
 } from '@/domain/constants';
 import type { BusinessCategory } from '@/domain/types';
 import { isBusinessOpenNow } from '@/domain/time-caracas';
+import { buildHomeSeo } from '@/domain/seo';
+import { SeoHead } from '@/components/seo/SeoHead';
 import {
   useBusinesses,
   useRankedOffers,
@@ -235,8 +237,22 @@ export function HomePage() {
 
   const verifiedCategoryPhrase = VERIFIED_CATEGORY_PHRASES[filters.category];
 
+  const homeSeo = useMemo(
+    () =>
+      buildHomeSeo({
+        mode: tenant?.mode ?? 'zone',
+        activeState: tenant?.activeState ?? null,
+        activeZone,
+        verifiedCount: totalVerifiedInZone,
+        offersCount: filteredOffers.length,
+      }),
+    [tenant?.mode, tenant?.activeState, activeZone, totalVerifiedInZone, filteredOffers.length],
+  );
+
   return (
     <div className="w-full max-w-full min-w-0 space-y-8">
+      <SeoHead seo={homeSeo} />
+      <h1 className="sr-only">{homeSeo.h1}</h1>
       {/* Sección 1: Barra de Categorías en Carrusel Móvil + Filtros Rápidos */}
       <section aria-label="Filtros por categoría y pagos" className="w-full max-w-full min-w-0 space-y-3">
         {/* Carrusel horizontal de Categorías en móvil / Flex-wrap en escritorio */}

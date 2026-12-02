@@ -13,6 +13,7 @@ import type {
   ChatConversation,
   ChatMessage,
   GeoAnchor,
+  GeoAnchorFilters,
   GeoBlock,
   GeoSector,
   GeoState,
@@ -21,6 +22,8 @@ import type {
   MigrateRawBusinessOverrides,
   Offer,
   OfferModerationStatus,
+  PreloadGeoLibraryResult,
+  PreloadGeoLibrarySelection,
   RankedOffer,
   RawBusiness,
   RawBusinessFilters,
@@ -29,6 +32,7 @@ import type {
   RunScanJobInput,
   ScanJobRecord,
   ScanJobResult,
+  UpdateRawBusinessInput,
   ZoneConfig,
 } from '@/domain/types';
 
@@ -128,8 +132,10 @@ export interface EnCatiaRepository {
   deleteGeoBlock(blockId: string): Promise<void>;
   generateSectorBlocks(sectorId: string, stepMeters?: number): Promise<GeoBlock[]>;
 
-  // Escáner Comercial, Puntos Ancla y Prospectos Crudos
-  listGeoAnchors(zoneId?: string): Promise<GeoAnchor[]>;
+  // Escáner Comercial, Puntos Ancla Multinivel y Biblioteca Precargable Nacional
+  listGeoAnchors(zoneIdOrFilters?: string | GeoAnchorFilters): Promise<GeoAnchor[]>;
+  getGeoAnchorBySlug(slug: string): Promise<GeoAnchor | null>;
+  preloadGeoLibrary(selection: PreloadGeoLibrarySelection): Promise<PreloadGeoLibraryResult>;
   upsertGeoAnchor(
     anchor: Omit<GeoAnchor, 'id' | 'created_at'> & { id?: string },
   ): Promise<GeoAnchor>;
@@ -143,6 +149,7 @@ export interface EnCatiaRepository {
     overrides?: MigrateRawBusinessOverrides,
   ): Promise<{ rawBusiness: RawBusiness; business: Business }>;
   updateRawBusinessStatus(rawId: string, status: RawBusinessStatus): Promise<RawBusiness>;
+  updateRawBusiness(rawId: string, input: UpdateRawBusinessInput): Promise<RawBusiness>;
 
   // Comercios
   listBusinesses(includeAll?: boolean, zoneId?: string): Promise<Business[]>;

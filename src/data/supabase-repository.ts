@@ -29,6 +29,7 @@ import type {
   ChatConversation,
   ChatMessage,
   GeoAnchor,
+  GeoAnchorFilters,
   GeoBlock,
   GeoSector,
   GeoState,
@@ -36,6 +37,8 @@ import type {
   MetricEventType,
   MigrateRawBusinessOverrides,
   Offer,
+  PreloadGeoLibraryResult,
+  PreloadGeoLibrarySelection,
   RankedOffer,
   RawBusiness,
   RawBusinessFilters,
@@ -54,6 +57,12 @@ import type {
   UpdateBusinessInput,
   UpdateOfferAdminInput,
 } from './repository';
+import {
+  filterGeoAnchorsMultilevel,
+  loadVenezuelaGeoLibrary,
+  makeAnchorSlug,
+  selectGeoLibrarySlice,
+} from './venezuela-geo-library';
 
 /**
  * Repositorio productivo contra Supabase (PostgreSQL + RLS + RPCs + Realtime).
@@ -201,18 +210,69 @@ export class SupabaseRepository implements EnCatiaRepository {
     return this.listGeoBlocks(sectorId);
   }
 
-  async listGeoAnchors(zoneId?: string): Promise<GeoAnchor[]> {
+  async listGeoAnchors(zoneIdOrFilters?: string | GeoAnchorFilters): Promise<GeoAnchor[]> {
     let query = this.client.from('geo_anchors').select('*').order('name', { ascending: true });
-    if (zoneId) query = query.eq('zone_id', zoneId);
+    if (typeof zoneIdOrFilters === 'string' && zoneIdOrFilters) {
+      query = query.eq('zone_id', zoneIdOrFilters);
+    } else if (zoneIdOrFilters && typeof zoneIdOrFilters === 'object') {
+      if (zoneIdOrFilters.stateId && zoneIdOrFilters.stateId !== 'all') {
+        query = query.eq('state_id', zoneIdOrFilters.stateId);
+      }
+      if (zoneIdOrFilters.zoneId && zoneIdOrFilters.zoneId !== 'all') {
+        query = query.eq('zone_id', zoneIdOrFilters.zoneId);
+      }
+      if (zoneIdOrFilters.sectorId && zoneIdOrFilters.sectorId !== 'all') {
+        query = query.eq('sector_id', zoneIdOrFilters.sectorId);
+      }
+      if (zoneIdOrFilters.blockId && zoneIdOrFilters.blockId !== 'all') {
+        query = query.eq('block_id', zoneIdOrFilters.blockId);
+      }
+      if (zoneIdOrFilters.anchorType && zoneIdOrFilters.anchorType !== 'all') {
+        query = query.eq('anchor_type', zoneIdOrFilters.anchorType);
+      }
+    }
     const { data, error } = await query;
     if (error) throw new Error(error.message);
-    return (data ?? []) as GeoAnchor[];
+    const rows = ((data ?? []) as GeoAnchor[]).map((a) => ({
+      ...a,
+      slug: a.slug ?? makeAnchorSlug(a.name, a.zone_id, a.id),
+    }));
+    if (zoneIdOrFilters && typeof zoneIdOrFilters === 'object' && zoneIdOrFilters.query) {
+      return filterGeoAnchorsMultilevel(rows, { query: zoneIdOrFilters.query });
+    }
+    return rows;
+  }
+
+  async getGeoAnchorBySlug(slug: string): Promise<GeoAnchor | null> {
+    const clean = slug.trim().toLowerCase();
+    const { data, error } = await this.client
+      .from('geo_anchors')
+      .select('*')
+      .eq('slug', clean)
+      .maybeSingle();
+    if (!error && data) return data as GeoAnchor;
+    const lib = await loadVenezuelaGeoLibrary();
+    return lib.anchors.find((a) => a.slug?.toLowerCase() === clean) ?? null;
+  }
+
+  async preloadGeoLibrary(
+    selection: PreloadGeoLibrarySelection,
+  ): Promise<PreloadGeoLibraryResult> {
+    const lib = await loadVenezuelaGeoLibrary();
+    const slice = selectGeoLibrarySlice(lib, selection);
+    const { data, error } = await this.client.rpc('bulk_preload_geo_library_rpc', {
+      p_payload: slice,
+    });
+    if (error) throw new Error(error.message);
+    return data as PreloadGeoLibraryResult;
   }
 
   async upsertGeoAnchor(
     input: Omit<GeoAnchor, 'id' | 'created_at'> & { id?: string },
   ): Promise<GeoAnchor> {
     const payload: Record<string, unknown> = {
+      state_id: input.state_id ?? null,
+      slug: input.slug ?? makeAnchorSlug(input.name, input.zone_id, input.id),
       zone_id: input.zone_id,
       sector_id: input.sector_id ?? null,
       block_id: input.block_id ?? null,
@@ -222,6 +282,8 @@ export class SupabaseRepository implements EnCatiaRepository {
       address_short: input.address_short,
       latitude: input.latitude,
       longitude: input.longitude,
+      is_popular: input.is_popular ?? true,
+      seo_aliases: input.seo_aliases ?? [],
       is_active: input.is_active,
     };
     if (input.id) payload.id = input.id;
@@ -410,6 +472,28 @@ export class SupabaseRepository implements EnCatiaRepository {
     return data as RawBusiness;
   }
 
+  async updateRawBusiness(
+    rawId: string,
+    input: import('@/domain/types').UpdateRawBusinessInput,
+  ): Promise<RawBusiness> {
+    const payload: Record<string, unknown> = {
+      ...input,
+      updated_at: new Date().toISOString(),
+    };
+    if (typeof input.whatsapp_e164 === 'string' && input.whatsapp_e164.trim()) {
+      const normalized = normalizeVenezuelanPhone(input.whatsapp_e164);
+      payload.whatsapp_e164 = normalized || input.whatsapp_e164.trim();
+    }
+    const { data, error } = await this.client
+      .from('raw_businesses')
+      .update(payload)
+      .eq('id', rawId)
+      .select('*')
+      .single();
+    if (error) throw new Error(error.message);
+    return data as RawBusiness;
+  }
+
   async listBusinesses(includeAll = false, zoneId?: string): Promise<Business[]> {
     let query = this.client
       .from('businesses')
@@ -488,6 +572,7 @@ export class SupabaseRepository implements EnCatiaRepository {
         is_verified: input.is_verified ?? false,
         has_aipos_express: input.has_aipos_express ?? false,
         status: input.status ?? 'active',
+        social_profiles: input.social_profiles ?? null,
         baseline_rating: input.baseline_rating ?? null,
         baseline_reviews_count: input.baseline_reviews_count ?? 0,
         google_reviews: input.google_reviews ?? [],

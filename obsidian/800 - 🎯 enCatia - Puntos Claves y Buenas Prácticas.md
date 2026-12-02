@@ -1,13 +1,15 @@
 ---
 title: 💡 Puntos Claves y Buenas Prácticas
 project: enCatia
-tags: [diseño, ui, ux, nativewind, tailwind]
+updated: "2026-12-01 21:23:03-04:00"
+tags: [diseño, ui, ux, tailwind, accesibilidad]
 type: buenas-prácticas
 ---
 
 # 💡 Estilos, UI/UX y Buenas Prácticas
 
-## 📌 Filosofía de Diseño y Estilos (.brain/knowledge/styles_and_ui.md)
+## 📌 Información Extraída del Repositorio, Entorno (`.env`) y Cerebro (`.brain/`)
+
 # Guía de Estilos y UI/UX — `enCatia` / Hub `esmasbarato.com`
 
 > **Última actualización:** `2026-12-01` (`America/Caracas`, `UTC-4`)
@@ -40,12 +42,8 @@ type: buenas-prácticas
   - Soporte `@media print` dedicado a `.print-sticker-area` para impresión limpia de **Stickers QR** de calle.
   - Lenguaje 100% comercial en español venezolano claro (cero jerga técnica en UI pública y administrativa).
 
-
 ---
-## 🤖 Análisis de la IA: Calidad de Interfaz (UI/UX)
-* **Consistencia Visual**: El enfoque "Aesthetically Premium" en modo oscuro ofrece una experiencia envolvente acorde con los estándares de plataformas de gaming.
-* **Rendimiento Gráfico**: El truncado inteligente y la reutilización de componentes atómicos mitigan los saltos visuales durante el renderizado.
 
----
-## 🔗 Referencias Relacionadas
-[[000 - 🎯 enCatia - Visión General|🎯 Visión General]]
+## 🤖 Análisis y Recomendaciones de la IA (Tech Lead Assessment)
+- **Prevención de Regresiones CSS en Tailwind v4:** Encapsular `.urban-card`, `.urban-card-sm`, `.urban-btn` y `.flash-stamp` dentro de `@layer components` resolvió los conflictos de especificidad con utilidades como `bg-asphalt` y `text-white` en Light Mode. Mantener esta disciplina para cualquier clase custom futura.
+- **Estándares de Formularios y Listados:** Todos los formularios emplean `react-hook-form` + `zod`, y los listados administrativos usan `DataTable` (`@tanstack/react-table`) con paginación, barra de filtros y menú vertical `MoreVertical`.

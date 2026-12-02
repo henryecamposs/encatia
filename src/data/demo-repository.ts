@@ -33,6 +33,7 @@ import type {
   ChatConversation,
   ChatMessage,
   GeoAnchor,
+  GeoAnchorFilters,
   GeoBlock,
   GeoSector,
   GeoState,
@@ -40,6 +41,8 @@ import type {
   MetricEventType,
   MigrateRawBusinessOverrides,
   Offer,
+  PreloadGeoLibraryResult,
+  PreloadGeoLibrarySelection,
   RankedOffer,
   RawBusiness,
   RawBusinessFilters,
@@ -63,6 +66,12 @@ import {
   type DemoStoreSnapshot,
 } from './seed-catia';
 import { buildSimulatedPilotBatch } from './seed-geo-scanner';
+import {
+  filterGeoAnchorsMultilevel,
+  loadVenezuelaGeoLibrary,
+  makeAnchorSlug,
+  selectGeoLibrarySlice,
+} from './venezuela-geo-library';
 
 export const DEMO_STORAGE_KEY = 'encatia_demo_db_v1';
 
@@ -162,8 +171,13 @@ export class DemoLocalRepository implements EnCatiaRepository {
 
   async listGeoStates(): Promise<GeoState[]> {
     const db = this.load();
-    const list = db.geoStates && db.geoStates.length > 0 ? db.geoStates : DEFAULT_GEO_STATES;
-    return [...list].sort((a, b) => a.sort_order - b.sort_order);
+    const stored = db.geoStates && db.geoStates.length > 0 ? db.geoStates : DEFAULT_GEO_STATES;
+    const byId = new Map(stored.map((s) => [s.id, s]));
+    for (const def of DEFAULT_GEO_STATES) {
+      const prev = byId.get(def.id);
+      byId.set(def.id, prev ? { ...def, ...prev, iso_region: prev.iso_region ?? def.iso_region, seo_keywords: prev.seo_keywords ?? def.seo_keywords } : def);
+    }
+    return [...byId.values()].sort((a, b) => a.sort_order - b.sort_order);
   }
 
   async upsertGeoState(state: GeoState): Promise<GeoState> {
@@ -287,10 +301,108 @@ export class DemoLocalRepository implements EnCatiaRepository {
     return existing.filter((b) => b.sector_id === sectorId);
   }
 
-  async listGeoAnchors(zoneId?: string): Promise<GeoAnchor[]> {
+  async listGeoAnchors(zoneIdOrFilters?: string | GeoAnchorFilters): Promise<GeoAnchor[]> {
     const db = this.load();
-    const anchors = db.geoAnchors ?? [];
-    return zoneId ? anchors.filter((a) => a.zone_id === zoneId) : anchors;
+    const zones = await this.listZones();
+    const zoneStateMap = new Map(zones.map((z) => [z.id, z.state_id ?? 'state-distrito-capital']));
+    const anchors = (db.geoAnchors ?? []).map((a) => ({
+      ...a,
+      state_id: a.state_id ?? zoneStateMap.get(a.zone_id) ?? 'state-distrito-capital',
+      slug: a.slug ?? makeAnchorSlug(a.name, a.zone_id, a.id),
+    }));
+    if (!zoneIdOrFilters) return anchors;
+    if (typeof zoneIdOrFilters === 'string') {
+      return anchors.filter((a) => a.zone_id === zoneIdOrFilters);
+    }
+    return filterGeoAnchorsMultilevel(anchors, zoneIdOrFilters, zones);
+  }
+
+  async getGeoAnchorBySlug(slug: string): Promise<GeoAnchor | null> {
+    const clean = slug.trim().toLowerCase();
+    const local = await this.listGeoAnchors();
+    const found = local.find((a) => a.slug?.toLowerCase() === clean);
+    if (found) return found;
+    const lib = await loadVenezuelaGeoLibrary();
+    return lib.anchors.find((a) => a.slug?.toLowerCase() === clean) ?? null;
+  }
+
+  async preloadGeoLibrary(
+    selection: PreloadGeoLibrarySelection,
+  ): Promise<PreloadGeoLibraryResult> {
+    const lib = await loadVenezuelaGeoLibrary();
+    const slice = selectGeoLibrarySlice(lib, selection);
+    const db = this.load();
+
+    // Estados
+    const stateMap = new Map((db.geoStates ?? DEFAULT_GEO_STATES).map((s) => [s.id, s]));
+    for (const s of slice.states) {
+      const prev = stateMap.get(s.id);
+      stateMap.set(s.id, prev && !selection.overwrite_existing ? { ...s, status: prev.status } : s);
+    }
+    db.geoStates = [...stateMap.values()];
+
+    // Zonas
+    const zoneMap = new Map((db.zones ?? DEFAULT_ZONES).map((z) => [z.id, z]));
+    for (const z of slice.zones) {
+      const prev = zoneMap.get(z.id);
+      zoneMap.set(
+        z.id,
+        prev && !selection.overwrite_existing
+          ? { ...z, status: prev.status, logo_url: prev.logo_url ?? z.logo_url, payment_info: prev.payment_info }
+          : z,
+      );
+    }
+    db.zones = [...zoneMap.values()];
+
+    // Sectores
+    const secMap = new Map((db.geoSectors ?? DEFAULT_GEO_SECTORS).map((s) => [s.id, s]));
+    for (const sec of slice.sectors) {
+      secMap.set(sec.id, sec);
+    }
+    db.geoSectors = [...secMap.values()];
+
+    // Cuadras / Bloques
+    const blkList = [...(db.geoBlocks ?? [])];
+    let blocksUpserted = 0;
+    for (const blk of slice.blocks) {
+      const idx = blkList.findIndex(
+        (b) => b.id === blk.id || (b.sector_id === blk.sector_id && b.code === blk.code),
+      );
+      if (idx >= 0) {
+        blkList[idx] = { ...blkList[idx]!, ...blk, raw_count: blkList[idx]!.raw_count };
+      } else {
+        blkList.push(blk);
+      }
+      blocksUpserted += 1;
+    }
+    db.geoBlocks = blkList;
+
+    // Puntos de Referencia Multinivel
+    const ancList = [...(db.geoAnchors ?? [])];
+    let anchorsUpserted = 0;
+    for (const anc of slice.anchors) {
+      const idx = ancList.findIndex(
+        (a) =>
+          a.id === anc.id ||
+          (a.zone_id === anc.zone_id && a.name.toLowerCase() === anc.name.toLowerCase()),
+      );
+      if (idx >= 0) {
+        ancList[idx] = { ...ancList[idx]!, ...anc };
+      } else {
+        ancList.push(anc);
+      }
+      anchorsUpserted += 1;
+    }
+    db.geoAnchors = ancList;
+
+    this.save(db);
+    return {
+      states_upserted: slice.states.length,
+      zones_upserted: slice.zones.length,
+      sectors_upserted: slice.sectors.length,
+      blocks_upserted: blocksUpserted,
+      anchors_upserted: anchorsUpserted,
+    };
   }
 
   async upsertGeoAnchor(
@@ -298,10 +410,15 @@ export class DemoLocalRepository implements EnCatiaRepository {
   ): Promise<GeoAnchor> {
     const db = this.load();
     const anchors = [...(db.geoAnchors ?? [])];
+    const zones = db.zones ?? DEFAULT_ZONES;
+    const parentZone = zones.find((z) => z.id === input.zone_id);
     const idx = input.id ? anchors.findIndex((a) => a.id === input.id) : -1;
+    const id = input.id || `anc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
     const anchor: GeoAnchor = {
       ...input,
-      id: input.id || `anc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+      id,
+      state_id: input.state_id ?? parentZone?.state_id ?? 'state-distrito-capital',
+      slug: input.slug ?? makeAnchorSlug(input.name, parentZone?.slug ?? input.zone_id, id),
       created_at: idx >= 0 ? anchors[idx]!.created_at : getCaracasNow().isoCaracas,
     };
     if (idx >= 0) anchors[idx] = anchor;
@@ -486,6 +603,51 @@ export class DemoLocalRepository implements EnCatiaRepository {
       status: current.status === 'RAW' ? 'ENRICHED' : current.status,
       source_engine: 'google_places',
       enriched_at: getCaracasNow().isoCaracas,
+    };
+    list[idx] = updated;
+    db.rawBusinesses = list;
+    this.save(db);
+    return updated;
+  }
+
+  async updateRawBusiness(
+    rawId: string,
+    input: import('@/domain/types').UpdateRawBusinessInput,
+  ): Promise<RawBusiness> {
+    const db = this.load();
+    const list = [...(db.rawBusinesses ?? [])];
+    const idx = list.findIndex((r) => r.id === rawId);
+    if (idx === -1) throw new Error('Prospecto crudo no encontrado.');
+
+    const current = list[idx]!;
+    const updated: RawBusiness = {
+      ...current,
+      ...input,
+      phone_raw: input.phone_raw === null ? undefined : (input.phone_raw ?? current.phone_raw),
+      whatsapp_e164:
+        input.whatsapp_e164 === null ? undefined : (input.whatsapp_e164 ?? current.whatsapp_e164),
+      email: input.email === null ? undefined : (input.email ?? current.email),
+      website: input.website === null ? undefined : (input.website ?? current.website),
+      instagram_handle:
+        input.instagram_handle === null
+          ? undefined
+          : (input.instagram_handle ?? current.instagram_handle),
+      instagram_followers:
+        input.instagram_followers === null
+          ? undefined
+          : (input.instagram_followers ?? current.instagram_followers),
+      tiktok_url: input.tiktok_url === null ? undefined : (input.tiktok_url ?? current.tiktok_url),
+      google_maps_url:
+        input.google_maps_url === null
+          ? undefined
+          : (input.google_maps_url ?? current.google_maps_url),
+      description_raw:
+        input.description_raw === null
+          ? undefined
+          : (input.description_raw ?? current.description_raw),
+      price_range:
+        input.price_range === null ? undefined : (input.price_range ?? current.price_range),
+      rating: input.rating === null ? undefined : (input.rating ?? current.rating),
     };
     list[idx] = updated;
     db.rawBusinesses = list;
