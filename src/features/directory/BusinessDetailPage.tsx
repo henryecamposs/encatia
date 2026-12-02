@@ -39,6 +39,7 @@ import {
   DEFAULT_PUBLIC_VISIBILITY,
   formatFollowersWithPlus,
 } from '@/domain/reputation';
+import { LocalNetworkLogo } from '@/components/brand/LocalNetworkLogo';
 import {
   formatCaracasShortDate,
   isBusinessOpenNow,
@@ -137,7 +138,7 @@ export function BusinessDetailPage() {
     ? theme === 'dark'
       ? activeZone.logo_url.replace('-light.svg', '-dark.svg')
       : activeZone.logo_url.replace('-dark.svg', '-light.svg')
-    : '/brand/encatia-light.svg';
+    : null;
 
   const registrationDateText = formatCaracasShortDate(business.created_at);
 
@@ -221,11 +222,19 @@ export function BusinessDetailPage() {
                   alt={business.name}
                   className="h-full w-full rounded-xl object-cover"
                 />
-              ) : (
+              ) : zoneLogoUrl ? (
                 <img
                   src={zoneLogoUrl}
                   alt={activeZone.name}
                   className="max-h-16 w-auto object-contain"
+                />
+              ) : (
+                <LocalNetworkLogo
+                  locality={activeZone.slug}
+                  zoneName={activeZone.short_name}
+                  zoneLabel={activeZone.name}
+                  variant="compact"
+                  className="max-h-16 w-auto"
                 />
               )}
             </div>

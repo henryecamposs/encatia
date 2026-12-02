@@ -11,10 +11,12 @@ import {
   X,
 } from 'lucide-react';
 import { DEFAULT_GEO_STATES } from '@/domain/constants';
+import { resolveZoneRedirectUrl } from '@/domain/geo-scanner';
 import type { GeoState, ZoneConfig } from '@/domain/types';
 import { useGeoStates, useResolvedTenant, useZones } from '@/data/queries';
 import { useAppStore } from '@/store/useAppStore';
 import { EnCatiaLogo } from '@/components/brand/EnCatiaLogo';
+import { LocalNetworkLogo } from '@/components/brand/LocalNetworkLogo';
 import { Button } from '@/components/ui/Button';
 
 function findNearestZone(lat: number, lng: number, zones: ZoneConfig[]): ZoneConfig | null {
@@ -173,7 +175,18 @@ export function ZoneWelcomeSplash() {
       setStateHeaderZoneFilter(zone.id);
     }
     setActiveZoneSlug(zone.slug);
+
     if (zone.status === 'active') {
+      const targetUrl = resolveZoneRedirectUrl(zone);
+      if (targetUrl) {
+        window.location.assign(targetUrl);
+        return;
+      }
+      if (typeof window !== 'undefined' && window.location.hostname === 'localhost') {
+        const url = new URL(window.location.href);
+        url.searchParams.set('zona', zone.slug);
+        window.history.replaceState({}, '', url.toString());
+      }
       closeSplash();
     } else if (zone.status === 'pending') {
       setLocateMsg(
@@ -381,9 +394,13 @@ export function ZoneWelcomeSplash() {
                             className="max-h-32 w-auto max-w-[88%] object-contain transition-all duration-200 select-none group-hover:scale-105 sm:max-h-36"
                           />
                         ) : (
-                          <span className="font-display text-2xl font-black text-foreground uppercase">
-                            {z.short_name}
-                          </span>
+                          <LocalNetworkLogo
+                            locality={z.slug}
+                            zoneName={z.short_name}
+                            zoneLabel={z.name}
+                            variant="compact"
+                            className="max-h-24 w-auto max-w-[92%] transition-all duration-200 group-hover:scale-105"
+                          />
                         )}
                       </div>
 

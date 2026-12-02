@@ -522,3 +522,31 @@ export function resolveTenantContext(
       : zones,
   };
 }
+
+
+/**
+ * Devuelve la URL absoluta de destino cuando se selecciona una zona en producción multi-tenant,
+ * o null en entorno local/test para permitir cambio instantáneo en memoria (?zona=).
+ */
+export function resolveZoneRedirectUrl(
+  zone: Pick<ZoneConfig, 'domain' | 'slug'>,
+  currentHostname: string = typeof window !== 'undefined' ? window.location.hostname : 'localhost',
+  currentPathname: string = typeof window !== 'undefined' ? window.location.pathname : '/',
+): string | null {
+  const cleanHost = currentHostname.toLowerCase().trim();
+  const targetDomain = zone.domain?.toLowerCase().trim();
+  if (!targetDomain) return null;
+
+  const isMultiTenantProdHost =
+    cleanHost === 'esmasbarato.com' ||
+    cleanHost.endsWith('.esmasbarato.com') ||
+    cleanHost.endsWith('.dpana.com.ve') ||
+    cleanHost.endsWith('.pages.dev');
+
+  if (!isMultiTenantProdHost || cleanHost === targetDomain) {
+    return null;
+  }
+
+  const safePath = currentPathname && currentPathname !== '/' ? currentPathname : '';
+  return `https://${targetDomain}${safePath}`;
+}

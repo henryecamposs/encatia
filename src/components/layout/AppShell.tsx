@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { CATIA_SECTORS, DEFAULT_ZONES } from '@/domain/constants';
+import { resolveZoneRedirectUrl } from '@/domain/geo-scanner';
 import type { CatiaSector } from '@/domain/types';
 import {
   getRepository,
@@ -27,7 +28,7 @@ import {
   useVisitorConversations,
 } from '@/data/queries';
 import { useAppStore } from '@/store/useAppStore';
-import { EnCatiaLogo } from '@/components/brand/EnCatiaLogo';
+import { LocalNetworkLogo } from '@/components/brand/LocalNetworkLogo';
 import { Button } from '@/components/ui/Button';
 import { AiposFooterBanner } from './AiposFooterBanner';
 import { AiposLeadModal } from './AiposLeadModal';
@@ -90,6 +91,12 @@ export function AppShell({ children }: AppShellProps) {
   const repo = getRepository();
   const isHome = location.pathname === '/';
   const unreadNotifCount = notifications.filter((n) => !n.read).length;
+
+  useEffect(() => {
+    if (typeof document !== 'undefined' && activeZone?.name) {
+      document.title = `${activeZone.name} · Directorio y Ofertas Locales | esmasbarato.com`;
+    }
+  }, [activeZone?.name]);
 
   // Cierra los desplegables al hacer click fuera del modal en cualquier resolución o al presionar Escape
   useEffect(() => {
@@ -190,7 +197,13 @@ export function AppShell({ children }: AppShellProps) {
                   className="h-16 sm:h-20 w-auto object-contain drop-shadow-md transition-transform hover:scale-105 select-none"
                 />
               ) : (
-                <EnCatiaLogo variant="navbar" className="drop-shadow-md transition-transform hover:scale-105" />
+                <LocalNetworkLogo
+                  locality={activeZone.slug}
+                  zoneName={activeZone.short_name}
+                  zoneLabel={activeZone.name}
+                  variant="compact"
+                  className="h-14 sm:h-16 drop-shadow-md transition-transform hover:scale-105"
+                />
               )}
             </Link>
 
@@ -265,7 +278,18 @@ export function AppShell({ children }: AppShellProps) {
                   aria-label={`Filtrar por zona de ${tenant?.activeState?.display_city ?? 'Caracas'}`}
                   value={stateHeaderZoneFilter}
                   onChange={(e) => {
-                    setStateHeaderZoneFilter(e.target.value);
+                    const nextZoneId = e.target.value;
+                    if (nextZoneId !== 'all') {
+                      const chosen = (tenant?.availableZonesInScope ?? []).find((z) => z.id === nextZoneId);
+                      if (chosen) {
+                        const targetUrl = resolveZoneRedirectUrl(chosen);
+                        if (targetUrl) {
+                          window.location.assign(targetUrl);
+                          return;
+                        }
+                      }
+                    }
+                    setStateHeaderZoneFilter(nextZoneId);
                     setFilter('sector', 'all');
                     if (!isHome) navigate('/');
                   }}
