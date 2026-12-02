@@ -89,6 +89,11 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO anon, authenticated;
 NOTIFY pgrst, 'reload schema';
 SQL
 
+if [[ -f "${REPO_ROOT}/supabase/seeds/20261201234100_venezuela_geo_tree_seed.sql" ]]; then
+  echo "==> [4.5/6] Aplicando Semilla Geográfica Nacional de Venezuela (24 Estados)..."
+  docker exec -i esmasbarato-postgis psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" < "${REPO_ROOT}/supabase/seeds/20261201234100_venezuela_geo_tree_seed.sql" >/dev/null
+fi
+
 echo "==> [5/6] Configurando Garage S3 (bucket ${GARAGE_S3_BUCKET})..."
 NODE_ID="$(docker exec esmasbarato-garage /garage status | awk '/^[0-9a-f]{16}/{print $1; exit}')"
 if [[ -n "${NODE_ID}" ]]; then

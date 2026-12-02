@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "oxlint src",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "seed:geo": "npx tsx --tsconfig tsconfig.json scripts/20261201_234100_generate_venezuela_geo_seed.mts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.0.1",

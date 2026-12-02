@@ -2,6 +2,20 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.2] - 2026-12-01 (`America/Caracas`, `UTC-4`)
+
+### Added
+- **Semilla Geográfica Nacional de Venezuela — 24 Entidades Federales (`scripts/20261201_234100_generate_venezuela_geo_seed.mts`, `supabase/seeds/20261201234100_venezuela_geo_tree_seed.sql`):**
+  - Generador determinístico e idempotente (`npm run seed:geo`) y script SQL aplicado en producción (Linveo PostGIS) con los **24 estados/entidades federales**, **48 zonas comerciales populares** (`*.esmasbarato.com`), **127 sectores** con polígonos PostGIS `ST_MakeEnvelope`, **255 bloques/cuadras de 200m** y **388+ lugares de referencia** (`geo_anchors`) tanto a nivel de **sector** (`block_id IS NULL`) como específicos por **cuadra/bloque** (`block_id` asignado).
+
+### Changed & Fixed
+- **Puesta en Cero de Comercios en Producción (`Linveo PostGIS + Redis`):** Limpieza integral (`TRUNCATE ... RESTART IDENTITY CASCADE` + `FLUSHDB` en `esmasbarato-redis`) dejando `0` comercios, `0` ofertas y `0` prospectos para iniciar el alta real de negocios desde cero sobre el árbol territorial completo.
+- **Pipeline Geo-Scanner Operativo con `gosom/google-maps-scraper` (`gosom-client.ts`, `orchestrator/src/index.ts`):** Implementado polling asíncrono (`max_time: 120s`), parser CSV RFC 4180 completo de atributos Google Business Profile, actualización en vivo de `scan_jobs`/`geo_blocks` y deduplicación en Redis posterior a la persistencia en PostGIS.
+
+### Recomendaciones y Pruebas de QA
+- Verificar en `/admin` (`admin@esmasbarato.com`) la navegación fluida del selector en cascada `Estado (24) → Zona (48) → Sector (127) → Cuadra/Bloque (255)` comprobando que al seleccionar un sector o una cuadra se visualizan sus puntos de referencia en Leaflet.
+- Confirmar en `https://encatia.esmasbarato.com` que el portal público muestra estado limpio (`0` comercios y `0` ofertas) sin arrastrar datos demo y que el primer escaneo o alta manual pobla el directorio inmediatamente.
+
 ## [0.9.1] - 2026-12-01 (`America/Caracas`, `UTC-4`)
 
 ### Added

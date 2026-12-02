@@ -85,7 +85,7 @@ function AdminLoginGate() {
   } = useForm<AdminLoginValues>({
     resolver: zodResolver(adminLoginSchema),
     defaultValues: {
-      email: 'admin@encatia.com',
+      email: 'admin@esmasbarato.com',
       password: '',
     },
   });
@@ -106,7 +106,11 @@ function AdminLoginGate() {
     }
 
     // Modo semilla Demo
-    if (values.email.toLowerCase() === 'admin@encatia.com' && values.password === 'encatia2026') {
+    if (
+      (values.email.toLowerCase() === 'admin@encatia.com' ||
+        values.email.toLowerCase() === 'admin@esmasbarato.com') &&
+      values.password === 'encatia2026'
+    ) {
       setAdminAuthenticated(true);
       return;
     }
