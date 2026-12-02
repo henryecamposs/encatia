@@ -46,6 +46,7 @@ export interface DemoStoreSnapshot {
   likedKeys?: string[]; // `${businessId}:${deviceId}`
   capturedLeads?: LeadCaptureRecord[];
   aiposLeads: AiposLead[];
+  scanJobs?: import('@/domain/types').ScanJobRecord[];
 }
 
 export const DEMO_SCHEMA_VERSION = 1;

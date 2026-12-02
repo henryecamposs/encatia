@@ -265,8 +265,8 @@ export function areRawBusinessesDuplicate(
   return computeNameSimilarity(existing.name, candidate.name) > 0.85;
 }
 
-export function generateSectorGridBlocks(sector: GeoSector, stepMeters = 200): GeoBlock[] {
-  const safeStep = Math.max(120, Math.min(400, stepMeters));
+export function generateSectorGridBlocks(sector: GeoSector, stepMeters = 100): GeoBlock[] {
+  const safeStep = Math.max(80, Math.min(400, stepMeters));
   const midLatRad = (((sector.bounds.north + sector.bounds.south) / 2) * Math.PI) / 180;
   const latStep = safeStep / 110_574;
   const lngStep = safeStep / (111_320 * Math.max(0.25, Math.cos(midLatRad)));

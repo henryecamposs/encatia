@@ -133,7 +133,7 @@ export function ZoneMapPicker({
         <MapContainer
           center={[currentLat, currentLng]}
           zoom={14}
-          scrollWheelZoom={false}
+          scrollWheelZoom={true}
           maxBounds={zoneRectangle}
           maxBoundsViscosity={0.8}
           className="z-10 h-full w-full"

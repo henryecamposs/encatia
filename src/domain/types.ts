@@ -502,6 +502,32 @@ export interface RunScanJobInput {
   sector_slug: string;
   block_ids?: string[];
   engine: ScanEngine;
+  center_lat?: number;
+  center_lng?: number;
+  radius_m?: number;
+  force_rescan?: boolean;
+}
+
+export interface ScanJobRecord {
+  id: string;
+  state_id: string;
+  zone_id: string;
+  sector_id: string;
+  block_ids: string[];
+  engine: ScanEngine;
+  status: 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED' | 'PARTIAL';
+  total_blocks: number;
+  scanned_blocks: number;
+  raw_found: number;
+  dedup_skipped: number;
+  center_lat?: number | null;
+  center_lng?: number | null;
+  radius_m?: number | null;
+  force_rescan?: boolean;
+  error_message?: string | null;
+  started_at?: string | null;
+  finished_at?: string | null;
+  created_at: string;
 }
 
 export interface ScanJobResult {
@@ -511,4 +537,5 @@ export interface ScanJobResult {
   added_count: number;
   deduplicated_count: number;
   anchored_under_300m_count: number;
+  async_pending?: boolean;
 }

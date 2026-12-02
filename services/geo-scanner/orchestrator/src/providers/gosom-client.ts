@@ -104,11 +104,11 @@ export async function fetchBlockViaGosom(params: {
       lat: String(params.lat),
       lon: String(params.lng),
       zoom: 17,
-      radius: Math.max(200, params.radiusMeters),
+      radius: Math.max(100, params.radiusMeters),
       depth: 1,
       email: false,
       fast_mode: false,
-      max_time: 120,
+      max_time: 150,
     }),
   });
 
@@ -122,9 +122,9 @@ export async function fetchBlockViaGosom(params: {
     throw new Error('gosom no devolvió id de trabajo.');
   }
 
-  // Polling hasta 150s (cada 3s)
+  // Polling hasta 180s (cada 3s)
   let finishedStatus = 'pending';
-  for (let attempt = 0; attempt < 50; attempt++) {
+  for (let attempt = 0; attempt < 60; attempt++) {
     await new Promise((r) => setTimeout(r, 3000));
     const statusRes = await fetch(`${SCANNER_CONFIG.gosomApiUrl}/api/v1/jobs/${created.id}`);
     if (!statusRes.ok) continue;
@@ -139,16 +139,21 @@ export async function fetchBlockViaGosom(params: {
   if (finishedStatus === 'failed') {
     throw new Error(`gosom job ${created.id} falló durante el scraping.`);
   }
-  if (finishedStatus !== 'ok') {
-    throw new Error(`gosom job ${created.id} excedió el tiempo de espera.`);
-  }
 
   const dlRes = await fetch(`${SCANNER_CONFIG.gosomApiUrl}/api/v1/jobs/${created.id}/download`);
   if (!dlRes.ok) {
+    if (finishedStatus !== 'ok') {
+      throw new Error(`gosom job ${created.id} excedió el tiempo de espera.`);
+    }
     throw new Error(`gosom download HTTP ${dlRes.status}`);
   }
   const csvText = await dlRes.text();
-  if (!csvText.trim()) return [];
+  if (!csvText.trim()) {
+    if (finishedStatus !== 'ok') {
+      throw new Error(`gosom job ${created.id} excedió el tiempo de espera.`);
+    }
+    return [];
+  }
 
   const rows = parseGosomCsv(csvText);
 

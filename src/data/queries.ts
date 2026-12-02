@@ -203,6 +203,13 @@ export function useRawBusinesses(filters?: RawBusinessFilters) {
   });
 }
 
+export function useScanJobs(zoneId?: string, sectorId?: string) {
+  return useQuery({
+    queryKey: ['scan-jobs', zoneId ?? 'all', sectorId ?? 'all'] as const,
+    queryFn: () => getRepository().listScanJobs({ zoneId, sectorId }),
+  });
+}
+
 export function useRunGridScanMutation() {
   const qc = useQueryClient();
   return useMutation({

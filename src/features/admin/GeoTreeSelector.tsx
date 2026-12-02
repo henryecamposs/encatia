@@ -84,7 +84,7 @@ function ReferenceMap({
         {circle && Number.isFinite(circle.lat) && Number.isFinite(circle.lng) && (
           <Circle
             center={[circle.lat, circle.lng]}
-            radius={circle.radius >= 50 ? circle.radius : 200}
+            radius={circle.radius >= 50 ? circle.radius : 100}
             pathOptions={{
               color: '#FF5C33',
               weight: 2.5,
@@ -246,7 +246,7 @@ export function GeoTreeSelector({
       label: '',
       center_lat: activeSector?.center_lat ?? 10.5119,
       center_lng: activeSector?.center_lng ?? -66.9445,
-      radius_m: 200,
+      radius_m: 100,
     },
   });
 
@@ -291,7 +291,7 @@ export function GeoTreeSelector({
       label: '',
       center_lat: activeSector?.center_lat ?? 10.5119,
       center_lng: activeSector?.center_lng ?? -66.9445,
-      radius_m: 200,
+      radius_m: 100,
     });
     setBlockDialogOpen(true);
   };
@@ -400,14 +400,14 @@ export function GeoTreeSelector({
     }
   };
 
-  const handleGenerateGrid200m = async () => {
+  const handleGenerateGrid100m = async () => {
     if (!activeSector) return;
     const updated = await generateBlocks.mutateAsync({
       sectorId: activeSector.id,
-      stepMeters: 200,
+      stepMeters: 100,
     });
     onToast?.(
-      `Cuadras generadas para ${activeSector.name}: ${updated.length} bloques listos.`,
+      `Cuadras de 100m generadas para ${activeSector.name}: ${updated.length} bloques listos.`,
     );
   };
 
@@ -439,7 +439,7 @@ export function GeoTreeSelector({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => void handleGenerateGrid200m()}
+            onClick={() => void handleGenerateGrid100m()}
             disabled={!activeSector || generateBlocks.isPending}
           >
             <Grid className="h-3.5 w-3.5" />

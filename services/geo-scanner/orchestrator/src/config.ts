@@ -9,16 +9,10 @@ export const SCANNER_CONFIG = {
   googlePlacesApiKey: process.env.GOOGLE_PLACES_API_KEY || '',
   placesDailyQuotaMax: Number(process.env.PLACES_DAILY_QUOTA_MAX || 250),
   cacheTtlSeconds: 30 * 24 * 60 * 60, // 30 días
-  defaultGridStepMeters: 200,
+  defaultGridStepMeters: 100,
   defaultCategories: [
-    'talleres automotrices',
-    'barberia y estetica',
-    'restaurante comida rapida',
-    'panaderia',
-    'servicio tecnico celulares',
-    'repuestos automotrices',
-    'ferreteria',
-    'farmacia',
-    'tienda de ropa y calzado',
+    'comercio tienda',
+    'taller mecanico repuestos',
+    'restaurante farmacia barberia',
   ],
 } as const;

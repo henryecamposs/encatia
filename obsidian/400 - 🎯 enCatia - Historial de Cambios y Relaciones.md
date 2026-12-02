@@ -1,16 +1,13 @@
 ---
 title: 📜 Historial de Cambios y Registro de Decisiones
 project: enCatia
-updated: "2026-12-01 21:23:03-04:00"
 tags: [changelog, adr, historial, decisiones]
 type: changelog
 ---
 
 # 📜 Historial de Cambios y Registro de Decisiones (ADR)
 
-## 📌 Información Extraída del Repositorio, Entorno (`.env`) y Cerebro (`.brain/`)
-
-### 🧭 Registro de Decisiones Arquitectónicas (`.brain/history/decision_log.md`)
+## 📌 Registro de Decisiones Arquitectónicas (.brain/history/decision_log.md)
 # Decision Log — `enCatia`
 
 ## 2026-11-29 (`America/Caracas`, `UTC-4`)
@@ -44,12 +41,29 @@ type: changelog
 23. **Almacenamiento S3 Auto-Alojado con Garage + Optimización Doble WebP:** Se incorpora `dxflrs/garage:v1.0.1` + microservicio `services/media-storage/` (`Fastify` + `sharp` + `@aws-sdk/client-s3`) en `infra/esmasbarato-vps/`, organizando el bucket `esmasbarato-media` en 3 directorios oficiales (`esmasbarato/`, `portadas/`, `productos/`) servidos vía Nginx en `https://api.esmasbarato.com/media/*` con caché inmutable.
 24. **Independencia Total de Supabase Cloud en PostgreSQL 17/PostGIS:** Bootstrap SQL dedicado (`00_bootstrap_roles_auth.sql`) para roles y `auth.uid()`/`auth.role()`, corrección estricta `UUID` en tablas de engagement y RPCs `SECURITY DEFINER` autenticados por PIN rápido para `/mi-negocio`.
 
+33. **Arranque Limpio en Producción + Semilla Geográfica Nacional (24 Estados):** Se vacían todos los comercios/ofertas de prueba en Linveo (`0` negocios) para iniciar captación real desde cero, dejando pre-sembrado todo el territorio nacional (`24` entidades federales, `48` zonas, `127` sectores, `255` bloques y `388+` puntos de referencia de sector y de bloque) mediante `20261201234100_venezuela_geo_tree_seed.sql`.
+
+
 ---
 
-### 📄 `CHANGELOG.md` Completo
+## 📄 CHANGELOG.md Completo
 # Changelog — `enCatia` / Hub `esmasbarato.com`
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
+
+## [0.9.2] - 2026-12-01 (`America/Caracas`, `UTC-4`)
+
+### Added
+- **Semilla Geográfica Nacional de Venezuela — 24 Entidades Federales (`scripts/20261201_234100_generate_venezuela_geo_seed.mts`, `supabase/seeds/20261201234100_venezuela_geo_tree_seed.sql`):**
+  - Generador determinístico e idempotente (`npm run seed:geo`) y script SQL aplicado en producción (Linveo PostGIS) con los **24 estados/entidades federales**, **48 zonas comerciales populares** (`*.esmasbarato.com`), **127 sectores** con polígonos PostGIS `ST_MakeEnvelope`, **255 bloques/cuadras de 200m** y **388+ lugares de referencia** (`geo_anchors`) tanto a nivel de **sector** (`block_id IS NULL`) como específicos por **cuadra/bloque** (`block_id` asignado).
+
+### Changed & Fixed
+- **Puesta en Cero de Comercios en Producción (`Linveo PostGIS + Redis`):** Limpieza integral (`TRUNCATE ... RESTART IDENTITY CASCADE` + `FLUSHDB` en `esmasbarato-redis`) dejando `0` comercios, `0` ofertas y `0` prospectos para iniciar el alta real de negocios desde cero sobre el árbol territorial completo.
+- **Pipeline Geo-Scanner Operativo con `gosom/google-maps-scraper` (`gosom-client.ts`, `orchestrator/src/index.ts`):** Implementado polling asíncrono (`max_time: 120s`), parser CSV RFC 4180 completo de atributos Google Business Profile, actualización en vivo de `scan_jobs`/`geo_blocks` y deduplicación en Redis posterior a la persistencia en PostGIS.
+
+### Recomendaciones y Pruebas de QA
+- Verificar en `/admin` (`admin@esmasbarato.com`) la navegación fluida del selector en cascada `Estado (24) → Zona (48) → Sector (127) → Cuadra/Bloque (255)` comprobando que al seleccionar un sector o una cuadra se visualizan sus puntos de referencia en Leaflet.
+- Confirmar en `https://encatia.esmasbarato.com` que el portal público muestra estado limpio (`0` comercios y `0` ofertas) sin arrastrar datos demo y que el primer escaneo o alta manual pobla el directorio inmediatamente.
 
 ## [0.9.1] - 2026-12-01 (`America/Caracas`, `UTC-4`)
 
@@ -288,10 +302,12 @@ Todos los cambios notables de este proyecto se documentan aquí en formato incre
   - **Panel Admin de Campo (`/admin`):** Alta rápida en calle (`< 2 min`) con envío de PIN por WhatsApp en 1 clic, tablas `@tanstack/react-table` con paginación/filtros/menú `MoreVertical` para Comercios, Moderación de Ofertas & Boosts (24h/72h) y Leads AIPOS Express, más generador de **Sticker QR imprimible** Light/Dark.
 - **Calidad y Verificación:** Suite de 20 pruebas unitarias y de integración (`Vitest` + Testing Library), `tsc --noEmit`, `oxlint` y `vite build` con code-splitting optimizado para redes móviles.
 
----
 
-## 🤖 Análisis y Recomendaciones de la IA (Tech Lead Assessment)
-- **Evolución Ordenada:** Entre `v0.1.0` y `v0.9.1` el proyecto consolidó 24 decisiones arquitectónicas documentadas bajo Keep a Changelog y especificaciones SDD (`specs/`), eliminando dependencias externas de nube al cerrar `v0.9.1` con PostgreSQL 17/PostGIS + Garage S3 WebP en Linveo.
-- **Relaciones dentro del Ecosistema dPana Soft:**
-  - Comparte host VPS Linveo (`50.114.206.105`) con [[02 - 🚀 Proyectos/150 - ☁️ linveo-infra/000 - ☁️ linveo-infra - Visión General|☁️ linveo-infra]] en stack 100% aislado (`/opt/esmasbarato-stack/`).
-  - Actúa como canal de adquisición comercial para [[02 - 🚀 Proyectos/100 - 🏪 AIPOS/000 - 🏪 AIPOS - Visión General|🏪 AIPOS]] (AIPOS Express) mediante `AiposFooterBanner` y `AiposLeadModal`.
+---
+## 🤖 Análisis de la IA: Evolución del Sistema
+* **Trazabilidad Arquitectónica**: Las decisiones registradas (ADRs) demuestran una resolución efectiva de problemas de layout y modularización de componentes.
+* **Control de Versiones**: El seguimiento con Keep a Changelog asegura transparencia en los despliegues.
+
+---
+## 🔗 Referencias Relacionadas
+[[000 - 🎯 enCatia - Visión General|🎯 Visión General]]

@@ -1,15 +1,13 @@
 ---
 title: 🏛️ Stack Tecnológico y Arquitectura
 project: enCatia
-updated: "2026-12-01 21:23:03-04:00"
-tags: [stack, arquitectura, estructura, src, docker]
+tags: [stack, arquitectura, estructura, src]
 type: arquitectura
 ---
 
 # 🏛️ Stack Tecnológico y Arquitectura
 
-## 📌 Información Extraída del Repositorio, Entorno (`.env`) y Cerebro (`.brain/`)
-
+## 📌 Resumen de Arquitectura (.brain/knowledge/architecture.md)
 # Arquitectura del Proyecto — `enCatia` / Hub `esmasbarato.com`
 
 > **Última actualización:** `2026-12-01` (`America/Caracas`, `UTC-4`) · **Versión:** `0.9.1`
@@ -32,15 +30,18 @@ type: arquitectura
 - **Servicios:** `esmasbarato-postgis` (PostgreSQL 17 + PostGIS 3.5), `esmasbarato-postgrest`, `esmasbarato-auth` (GoTrue), `esmasbarato-redis`, `esmasbarato-garage` (S3), `esmasbarato-media` (`services/media-storage/`, Fastify + `sharp`), `esmasbarato-gosom`, `esmasbarato-enricher` (Python FastAPI), `esmasbarato-orchestrator` (Node BullMQ) y `esmasbarato-gateway` (Nginx).
 - **Rutas SPA (`src/App.tsx`):** `/` · `/comercio/:slug` · `/publicar` · `/mi-negocio` · `/admin` · `/terminos`.
 
-### 📁 Inventario Real de Archivos en `src/` (68 archivos)
-- **Dominio (`src/domain/`):** 12 archivos.
-- **Datos y Repositorios (`src/data/`):** 10 archivos.
-- **Features (`src/features/`):** 25 archivos (`directory`, `chat`, `onboarding`, `merchant`, `admin`, `legal`).
-- **Componentes Compartidos (`src/components/`):** 14 archivos (`brand`, `layout`, `ui`).
-- **Store Global (`src/store/`):** 2 archivos.
+
+## 📁 Inventario de Módulos Detectados en `src/`
+* **Vistas / Pantallas**: 0 archivos detectados.
+* **Stores Globales (Zustand)**: 0 módulos detectados.
+* **Hooks Personalizados**: 0 módulos detectados.
+* **Módulos de Librería (`src/lib/`)**: 0 módulos detectados.
 
 ---
+## 🤖 Análisis de la IA: Evaluación de Arquitectura
+* **Separación de Responsabilidades**: La arquitectura modular organizada por roles y dominios facilita la incorporación de nuevas pantallas sin colisionar con componentes existentes.
+* **Flexibilidad Universal**: La combinación de Expo con React Router DOM garantiza compatibilidad multiplataforma eficiente en Web, iOS y Android.
 
-## 🤖 Análisis y Recomendaciones de la IA (Tech Lead Assessment)
-- **Separación Limpia de Capas:** Mantener `services/media-storage/` y `services/geo-scanner/` fuera de `src/` garantiza que el bundle SPA de Vite no arrastre dependencias Node/Python ni secretos de servidor.
-- **Oportunidad de Mejora en Bundle:** El chunk principal `dist/assets/index-*.js` pesa `645 kB` (`169 kB` gzip). Implementar `React.lazy` para `AdminPage` y `MerchantDashboardPage` reducirá significativamente la descarga inicial para visitantes del portal público.
+---
+## 🔗 Referencias Relacionadas
+[[000 - 🎯 enCatia - Visión General|🎯 Visión General]]

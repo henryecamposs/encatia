@@ -42,6 +42,7 @@ import type {
   RawBusinessStatus,
   ResolvedTenantContext,
   RunScanJobInput,
+  ScanJobRecord,
   ScanJobResult,
   ZoneConfig,
 } from '@/domain/types';
@@ -176,7 +177,7 @@ export class SupabaseRepository implements EnCatiaRepository {
     if (error) throw new Error(error.message);
   }
 
-  async generateSectorBlocks(sectorId: string, stepMeters = 200): Promise<GeoBlock[]> {
+  async generateSectorBlocks(sectorId: string, stepMeters = 100): Promise<GeoBlock[]> {
     const sectors = await this.listGeoSectors();
     const sector = sectors.find((s) => s.id === sectorId);
     if (!sector) throw new Error('Sector no encontrado.');
@@ -264,12 +265,30 @@ export class SupabaseRepository implements EnCatiaRepository {
     return (data ?? []) as RawBusiness[];
   }
 
+  async listScanJobs(filters?: { zoneId?: string; sectorId?: string }): Promise<ScanJobRecord[]> {
+    let query = this.client
+      .from('scan_jobs')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(30);
+    if (filters?.zoneId) query = query.eq('zone_id', filters.zoneId);
+    if (filters?.sectorId) query = query.eq('sector_id', filters.sectorId);
+    const { data, error } = await query;
+    if (error) return [];
+    return (data ?? []) as ScanJobRecord[];
+  }
+
   async runGridScanJob(input: RunScanJobInput): Promise<ScanJobResult> {
     const blocks = await this.listGeoBlocks(input.sector_id, input.zone_id);
     const selectedBlocks =
       input.block_ids && input.block_ids.length > 0
         ? blocks.filter((b) => input.block_ids!.includes(b.id))
         : blocks;
+
+    const firstBlock = selectedBlocks[0];
+    const centerLat = input.center_lat ?? firstBlock?.center_lat ?? null;
+    const centerLng = input.center_lng ?? firstBlock?.center_lng ?? null;
+    const radiusM = input.radius_m ?? firstBlock?.radius_m ?? 100;
 
     const { data: jobRow, error } = await this.client
       .from('scan_jobs')
@@ -281,6 +300,10 @@ export class SupabaseRepository implements EnCatiaRepository {
         engine: input.engine,
         status: 'RUNNING',
         total_blocks: selectedBlocks.length,
+        center_lat: centerLat,
+        center_lng: centerLng,
+        radius_m: radiusM,
+        force_rescan: Boolean(input.force_rescan),
         started_at: new Date().toISOString(),
       })
       .select('*')
@@ -292,7 +315,7 @@ export class SupabaseRepository implements EnCatiaRepository {
     if (scannerApi && selectedBlocks.length > 0) {
       const zones = await this.listZones();
       const zoneLabel = zones.find((z) => z.id === input.zone_id)?.short_name ?? 'Catia';
-      await fetch(`${scannerApi.replace(/\/$/, '')}/jobs/scan`, {
+      const scanRes = await fetch(`${scannerApi.replace(/\/$/, '')}/jobs/scan`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -302,10 +325,18 @@ export class SupabaseRepository implements EnCatiaRepository {
           zoneLabel,
           sectorId: input.sector_id,
           sectorSlug: input.sector_slug,
-          blocks: selectedBlocks,
+          blocks: selectedBlocks.map((b) => ({
+            ...b,
+            radius_m: b.radius_m || 100,
+          })),
           engine: input.engine === 'google_places' ? 'google_places' : 'gosom_maps',
+          forceRescan: Boolean(input.force_rescan),
         }),
       });
+      if (!scanRes.ok) {
+        const errBody = await scanRes.text().catch(() => '');
+        throw new Error(`No se pudo iniciar la búsqueda (${scanRes.status}): ${errBody}`);
+      }
     }
 
     return {
@@ -315,6 +346,7 @@ export class SupabaseRepository implements EnCatiaRepository {
       added_count: 0,
       deduplicated_count: 0,
       anchored_under_300m_count: 0,
+      async_pending: Boolean(scannerApi && selectedBlocks.length > 0),
     };
   }
 

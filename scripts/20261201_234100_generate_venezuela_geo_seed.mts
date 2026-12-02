@@ -1551,7 +1551,7 @@ for (const st of VENEZUELA_GEO_TREE) {
         blocksCount++;
         const bLat = Number((sec.lat + blk.dLat).toFixed(6));
         const bLng = Number((sec.lng + blk.dLng).toFixed(6));
-        const bBounds = makeBounds(bLat, bLng, 0.0018); // ~200m radio
+        const bBounds = makeBounds(bLat, bLng, 0.0009); // ~100m radio
         const blockUuid = deterministicUuid(`block:${sectorId}:${blk.code}`);
 
         sqlLines.push(`INSERT INTO public.geo_blocks (
@@ -1560,7 +1560,7 @@ for (const st of VENEZUELA_GEO_TREE) {
   ${sqlStr(blockUuid)},
   (SELECT id FROM public.geo_sectors WHERE zone_id = ${sqlStr(zn.id)} AND slug = ${sqlStr(sec.slug)} LIMIT 1),
   ${sqlStr(zn.id)}, ${sqlStr(blk.code)}, ${sqlStr(blk.label)},
-  ${bLat}, ${bLng}, 200, ${sqlJson(bBounds)},
+  ${bLat}, ${bLng}, 100, ${sqlJson(bBounds)},
   ST_SetSRID(ST_MakePoint(${bLng}, ${bLat}), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,

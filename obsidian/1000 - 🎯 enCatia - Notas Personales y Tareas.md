@@ -1,15 +1,13 @@
 ---
 title: 📝 Notas Personales y Tareas
 project: enCatia
-updated: "2026-12-01 21:23:03-04:00"
-tags: [notas, roadmap, tareas, pendientes, deuda-técnica]
+tags: [notas, roadmap, tareas, pendientes]
 type: notas-personales
 ---
 
-# 📝 Observaciones del Programador, Deuda Técnica y Roadmap
+# 📝 Observaciones del Programador y Roadmap
 
-## 📌 Información Extraída del Repositorio, Entorno (`.env`) y Cerebro (`.brain/`)
-
+## 📌 Notas del Programador (.brain/tasks/personal_notes.md)
 # Notas Personales y Deuda Técnica — `enCatia` / Hub `esmasbarato.com`
 
 > **Última actualización:** `2026-12-01` (`America/Caracas`, `UTC-4`)
@@ -24,8 +22,8 @@ type: notas-personales
 2. **Puesta en Marcha Física en VPS Linveo:** Falta ejecutar el aprovisionamiento inicial en `50.114.206.105` (`/opt/esmasbarato-stack/`), configurar los DNS `api.esmasbarato.com` y wildcards en Cloudflare, y correr el piloto real de `1 km²` en Pérez Bonalde / Plaza Sucre.
 3. **Pruebas de Integración de Microservicios:** Incorporar suite automatizada para `services/media-storage/` (Fastify + `sharp`) y `services/geo-scanner/orchestrator/` (BullMQ) dentro del CI.
 
----
 
+## 📌 Roadmap y Deuda Técnica (.brain/tasks/roadmap.md)
 # Roadmap — `enCatia`
 
 ## Fase 1 — MVP Completo (Completada · 2026-11-29)
@@ -42,7 +40,8 @@ type: notas-personales
 - [x] Migración `20261201095652_geo_scanner_schema.sql` con PostGIS, `pg_trgm`, árbol relacional 4 niveles (`geo_states → zones → geo_sectors → geo_blocks`), 10 puntos ancla en Catia (`<300m`), deduplicación (`<15m + >85%`) y RLS admin.
 - [x] Pack unificado `infra/esmasbarato-vps/` para VPS Linveo (`/opt/esmasbarato-stack/` · `api.esmasbarato.com`) + workers `services/geo-scanner/` (`orchestrator` BullMQ + `enricher` Python `crawl4ai`/`instaloader`).
 - [x] Resolución Multi-Tenant por subdominio (`esmasbarato.com`, `encaracas.esmasbarato.com`, `encatia.esmasbarato.com`) y consola `/admin` → **Escáner & Prospectos** con migración 1-clic a Sticker QR.
-- [ ] Desplegar `/opt/esmasbarato-stack/` en VPS Linveo (`50.114.206.105`), conectar DNS `api.esmasbarato.com` y subdominios en Cloudflare Pages, y correr el piloto real de `1 km²` en Pérez Bonalde / Plaza Sucre.
+- [x] Desplegar `/opt/esmasbarato-stack/` en VPS Linveo (`50.114.206.105`), conectar DNS `api.esmasbarato.com` y subdominios en Cloudflare Pages, sembrar 67 comercios / 8 ofertas / 12 estados / 7 zonas y activar TLS + Garage S3 WebP en vivo.
+- [ ] Correr el piloto real de escaneo de `1 km²` en Pérez Bonalde / Plaza Sucre desde `/admin`.
 
 ## Fase 2.5 — Engagement, Leads por Dispositivo, Reclamo de Comercios y UX Admin (Completada · 2026-12-01)
 - [x] Especificación SDD `specs/04-engagement-reclamo-y-mejoras-admin.spec.md` consensuada vía `/grill-me`.
@@ -62,9 +61,12 @@ type: notas-personales
 - [x] Garage S3 (`dxflrs/garage`) + microservicio `services/media-storage/` (optimización WebP + prefijos `esmasbarato/`, `portadas/`, `productos/`) integrados en `docker-compose.yml` y `nginx/default.conf`.
 - [x] Frontend conectado a `VITE_ESMASBARATO_API_URL`, `VITE_ESMASBARATO_ANON_KEY` y `VITE_MEDIA_UPLOAD_URL` con `ImageUploadField` por carpeta y scripts de inicialización/backup en Linveo.
 
----
 
-## 🤖 Análisis y Recomendaciones de la IA (Tech Lead Assessment)
-1. **Prioridad 1 (Infraestructura):** Ejecutar el despliegue físico de `/opt/esmasbarato-stack/` en el VPS Linveo (`50.114.206.105`) siguiendo `infra/esmasbarato-vps/README.md` y verificar `https://api.esmasbarato.com/health` y `/media/v1/health`.
-2. **Prioridad 2 (Rendimiento Frontend):** Aplicar `React.lazy` a `/admin` y `/mi-negocio` para reducir el chunk inicial de `645 kB` por debajo de `350 kB`.
-3. **Prioridad 3 (Piloto Comercial):** Correr el primer escaneo real de `1 km²` en Pérez Bonalde / Plaza Sucre e imprimir los primeros Stickers QR para validación en calle.
+---
+## 🤖 Análisis de la IA: Plan de Acción Sugerido
+1. **Prioridad 1**: Consolidar la sincronización en tiempo real de la billetera con Supabase Realtime.
+2. **Prioridad 2**: Expandir las pruebas automatizadas QA para los endpoints de transacciones financieras.
+
+---
+## 🔗 Referencias Relacionadas
+[[000 - 🎯 enCatia - Visión General|🎯 Visión General]]

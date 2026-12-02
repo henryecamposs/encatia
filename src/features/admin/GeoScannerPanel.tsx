@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { ColumnDef } from '@tanstack/react-table';
 import {
+  AlertTriangle,
   ArrowRightCircle,
   CheckCircle2,
   Crosshair,
   ExternalLink,
   Eye,
+  History,
   MapPin,
   Phone,
   QrCode,
@@ -23,17 +26,20 @@ import {
   DEFAULT_ZONES,
   getCategoryShortLabel,
 } from '@/domain/constants';
+import { haversineMeters } from '@/domain/geo-scanner';
 import { buildWhatsAppUrl } from '@/domain/offer-ranking';
 import { formatFollowersWithPlus } from '@/domain/reputation';
 import {
   migrateProspectPhoneSchema,
   type MigrateProspectPhoneFormValues,
 } from '@/domain/schemas';
+import { formatCaracasShortDate } from '@/domain/time-caracas';
 import type {
   LeadTier,
   RawBusiness,
   RawBusinessStatus,
   ScanEngine,
+  ScanJobRecord,
 } from '@/domain/types';
 import {
   useEnrichWithGooglePlacesMutation,
@@ -44,6 +50,7 @@ import {
   useMigrateRawBusinessMutation,
   useRawBusinesses,
   useRunGridScanMutation,
+  useScanJobs,
   useUpdateRawBusinessStatusMutation,
   useZones,
 } from '@/data/queries';
@@ -66,6 +73,7 @@ const PROSPECT_STATUS_LABELS: Record<RawBusinessStatus, string> = {
 };
 
 export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
+  const queryClient = useQueryClient();
   const { data: states = DEFAULT_GEO_STATES } = useGeoStates();
   const { data: zones = DEFAULT_ZONES } = useZones();
   const { data: allSectors = DEFAULT_GEO_SECTORS } = useGeoSectors();
@@ -84,6 +92,8 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
   const [detailTarget, setDetailTarget] = useState<RawBusiness | null>(null);
   const [migrateModalTarget, setMigrateModalTarget] = useState<RawBusiness | null>(null);
   const [enrichNotice, setEnrichNotice] = useState<string | null>(null);
+  const [duplicateJobPrompt, setDuplicateJobPrompt] = useState<ScanJobRecord | null>(null);
+  const [pollingJobId, setPollingJobId] = useState<string | null>(null);
   const [lastMigratedBiz, setLastMigratedBiz] = useState<{
     id: string;
     name: string;
@@ -92,6 +102,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
 
   const { data: blocks = [] } = useGeoBlocks(undefined, selectedZoneId);
   const { data: anchors = [] } = useGeoAnchors(selectedZoneId);
+  const { data: scanJobs = [] } = useScanJobs(selectedZoneId, selectedSectorId);
 
   const activeSector = useMemo(
     () => allSectors.find((s) => s.id === selectedSectorId),
@@ -199,19 +210,111 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
     }
   };
 
-  const handleExecuteScan = async () => {
-    if (!activeSector) return;
-    const res = await runScan.mutateAsync({
-      state_id: selectedStateId,
-      zone_id: selectedZoneId,
-      sector_id: activeSector.id,
-      sector_slug: activeSector.slug,
-      block_ids: selectedBlockId === 'all' ? undefined : [selectedBlockId],
-      engine,
+  const activeBlock = useMemo(
+    () => (selectedBlockId !== 'all' ? blocks.find((b) => b.id === selectedBlockId) : undefined),
+    [blocks, selectedBlockId],
+  );
+
+  const targetCoords = useMemo(() => {
+    const lat = activeBlock?.center_lat ?? activeSector?.center_lat ?? null;
+    const lng = activeBlock?.center_lng ?? activeSector?.center_lng ?? null;
+    const radius_m = activeBlock?.radius_m ?? 100;
+    return { lat, lng, radius_m };
+  }, [activeBlock, activeSector]);
+
+  // Polling en vivo cuando hay una búsqueda asíncrona en curso
+  useEffect(() => {
+    if (!pollingJobId) return;
+    const timer = window.setInterval(() => {
+      void queryClient.invalidateQueries({ queryKey: ['scan-jobs'] });
+      void queryClient.invalidateQueries({ queryKey: ['raw-businesses'] });
+      void queryClient.invalidateQueries({ queryKey: ['geo-blocks'] });
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [pollingJobId, queryClient]);
+
+  useEffect(() => {
+    if (!pollingJobId) return;
+    const activeJob = scanJobs.find((j) => j.id === pollingJobId);
+    if (!activeJob) return;
+    if (activeJob.status === 'COMPLETED') {
+      setPollingJobId(null);
+      onToast(
+        `Búsqueda completada (${activeJob.engine === 'google_places' ? 'Google Places' : 'Google Maps'}): +${activeJob.raw_found} comercios encontrados · ${activeJob.dedup_skipped} duplicados filtrados.`,
+      );
+    } else if (activeJob.status === 'FAILED') {
+      setPollingJobId(null);
+      onToast(
+        `La búsqueda finalizó con error: ${activeJob.error_message || 'Revisa la conexión del motor de mapas.'}`,
+      );
+    }
+  }, [pollingJobId, scanJobs, onToast]);
+
+  // Limpiar aviso de búsqueda repetida al cambiar bloque/sector/motor
+  useEffect(() => {
+    setDuplicateJobPrompt(null);
+  }, [selectedBlockId, selectedSectorId, engine]);
+
+  const findMatchingPreviousJob = (): ScanJobRecord | undefined => {
+    if (targetCoords.lat === null || targetCoords.lng === null) return undefined;
+    return scanJobs.find((job) => {
+      if (job.status !== 'COMPLETED') return false;
+      if (job.engine !== engine) return false;
+      if (selectedBlockId !== 'all' && job.block_ids.includes(selectedBlockId)) {
+        return true;
+      }
+      if (job.center_lat != null && job.center_lng != null) {
+        const dist = haversineMeters(
+          targetCoords.lat!,
+          targetCoords.lng!,
+          job.center_lat,
+          job.center_lng,
+        );
+        return dist <= 50;
+      }
+      return false;
     });
-    onToast(
-      `Búsqueda completada: +${res.added_count} comercios nuevos · ${res.deduplicated_count} duplicados filtrados · ${res.anchored_under_300m_count} con referencia cercana.`,
-    );
+  };
+
+  const handleExecuteScan = async (forceRescan = false) => {
+    if (!activeSector) return;
+
+    if (!forceRescan) {
+      const previous = findMatchingPreviousJob();
+      if (previous) {
+        setDuplicateJobPrompt(previous);
+        return;
+      }
+    }
+
+    setDuplicateJobPrompt(null);
+    try {
+      const res = await runScan.mutateAsync({
+        state_id: selectedStateId,
+        zone_id: selectedZoneId,
+        sector_id: activeSector.id,
+        sector_slug: activeSector.slug,
+        block_ids: selectedBlockId === 'all' ? undefined : [selectedBlockId],
+        engine,
+        center_lat: targetCoords.lat ?? undefined,
+        center_lng: targetCoords.lng ?? undefined,
+        radius_m: targetCoords.radius_m,
+        force_rescan: forceRescan,
+      });
+
+      if (res.async_pending) {
+        setPollingJobId(res.job_id);
+        onToast(
+          `Búsqueda iniciada en ${activeBlock ? activeBlock.code : activeSector.name} (100m). Cargando comercios en tiempo real...`,
+        );
+      } else {
+        onToast(
+          `Búsqueda completada: +${res.added_count} comercios nuevos · ${res.deduplicated_count} duplicados filtrados · ${res.anchored_under_300m_count} con referencia cercana.`,
+        );
+      }
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : 'No se pudo iniciar la búsqueda.');
+    }
   };
 
   const stats = useMemo(() => {
@@ -474,14 +577,65 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
               type="button"
               variant="primary"
               size="md"
-              onClick={() => void handleExecuteScan()}
-              disabled={runScan.isPending}
+              onClick={() => void handleExecuteScan(false)}
+              disabled={runScan.isPending || Boolean(pollingJobId)}
             >
               <Crosshair className="h-4 w-4" />
-              {runScan.isPending ? 'Buscando comercios...' : 'Buscar comercios aquí'}
+              {runScan.isPending || pollingJobId ? 'Buscando comercios...' : 'Buscar comercios aquí'}
             </Button>
           </div>
         </div>
+
+        {duplicateJobPrompt && (
+          <div className="flex flex-col justify-between gap-3 rounded-xl border-2 border-warning bg-warning/15 p-3.5 text-xs sm:flex-row sm:items-center">
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+              <div className="space-y-0.5">
+                <p className="font-black text-asphalt-foreground uppercase">
+                  Ya existe una búsqueda anterior en estas coordenadas
+                </p>
+                <p className="text-asphalt-foreground/85">
+                  Consultado el <strong>{formatCaracasShortDate(duplicateJobPrompt.created_at)}</strong> con{' '}
+                  <strong>
+                    {duplicateJobPrompt.engine === 'google_places'
+                      ? 'Google Places'
+                      : 'Google Maps'}
+                  </strong>{' '}
+                  ({duplicateJobPrompt.raw_found} comercios encontrados). ¿Deseas regenerar la búsqueda?
+                </p>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setDuplicateJobPrompt(null)}
+              >
+                Usar guardados
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => void handleExecuteScan(true)}
+                disabled={runScan.isPending || Boolean(pollingJobId)}
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Regenerar búsqueda
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {pollingJobId && (
+          <div className="flex items-center gap-2 rounded-xl border border-primary/40 bg-primary/15 px-3 py-2 text-xs font-bold text-asphalt-foreground">
+            <RefreshCw className="h-3.5 w-3.5 animate-spin text-primary" />
+            <span>
+              Extrayendo comercios en vivo para {activeBlock ? activeBlock.code : activeSector?.name} (radio 100m)... Los locales aparecerán automáticamente aquí abajo.
+            </span>
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-2.5 border-t border-asphalt-foreground/15 pt-3 text-xs sm:grid-cols-4">
           <div className="rounded-xl bg-white/10 px-3 py-2">
@@ -522,6 +676,42 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
             <span className="ml-1.5 text-[11px] text-asphalt-foreground/85">disponibles</span>
           </div>
         </div>
+
+        {scanJobs.length > 0 && (
+          <div className="space-y-1.5 border-t border-asphalt-foreground/15 pt-3">
+            <div className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-asphalt-foreground/80 uppercase">
+              <History className="h-3.5 w-3.5 text-primary" />
+              <span>Registro de búsquedas en {activeSector?.name ?? 'este sector'}</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {scanJobs.slice(0, 6).map((j) => (
+                <div
+                  key={j.id}
+                  className="inline-flex items-center gap-2 rounded-lg bg-white/10 px-2.5 py-1 text-[11px] text-asphalt-foreground"
+                >
+                  <span className="font-bold text-primary">
+                    {j.engine === 'google_places' ? 'Google Places' : 'Google Maps'}
+                  </span>
+                  <span className="font-mono text-[10px] text-asphalt-foreground/75">
+                    {j.center_lat != null && j.center_lng != null
+                      ? `${j.center_lat.toFixed(4)}, ${j.center_lng.toFixed(4)} (${j.radius_m ?? 100}m)`
+                      : `Radio ${j.radius_m ?? 100}m`}
+                  </span>
+                  <span className="font-bold">
+                    {j.status === 'COMPLETED'
+                      ? `+${j.raw_found} enc.`
+                      : j.status === 'FAILED'
+                        ? 'Error'
+                        : 'En curso'}
+                  </span>
+                  <span className="text-[10px] text-asphalt-foreground/70">
+                    {formatCaracasShortDate(j.created_at)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Banner de completado comercial (img4) */}

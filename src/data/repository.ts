@@ -27,6 +27,7 @@ import type {
   RawBusinessStatus,
   ResolvedTenantContext,
   RunScanJobInput,
+  ScanJobRecord,
   ScanJobResult,
   ZoneConfig,
 } from '@/domain/types';
@@ -131,6 +132,7 @@ export interface EnCatiaRepository {
   ): Promise<GeoAnchor>;
   deleteGeoAnchor(anchorId: string): Promise<void>;
   listRawBusinesses(filters?: RawBusinessFilters): Promise<RawBusiness[]>;
+  listScanJobs(filters?: { zoneId?: string; sectorId?: string }): Promise<ScanJobRecord[]>;
   runGridScanJob(input: RunScanJobInput): Promise<ScanJobResult>;
   enrichWithGooglePlaces(rawId: string): Promise<RawBusiness>;
   migrateRawBusiness(

@@ -269,7 +269,7 @@ export class DemoLocalRepository implements EnCatiaRepository {
     this.save(db);
   }
 
-  async generateSectorBlocks(sectorId: string, stepMeters = 200): Promise<GeoBlock[]> {
+  async generateSectorBlocks(sectorId: string, stepMeters = 100): Promise<GeoBlock[]> {
     const db = this.load();
     const sectors = db.geoSectors ?? DEFAULT_GEO_SECTORS;
     const sector = sectors.find((s) => s.id === sectorId);
@@ -358,6 +358,14 @@ export class DemoLocalRepository implements EnCatiaRepository {
     });
   }
 
+  async listScanJobs(filters?: { zoneId?: string; sectorId?: string }): Promise<import('@/domain/types').ScanJobRecord[]> {
+    const db = this.load();
+    let list = [...(db.scanJobs ?? [])];
+    if (filters?.zoneId) list = list.filter((j) => j.zone_id === filters.zoneId);
+    if (filters?.sectorId) list = list.filter((j) => j.sector_id === filters.sectorId);
+    return list.sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+
   async runGridScanJob(input: RunScanJobInput): Promise<ScanJobResult> {
     const db = this.load();
     const sectors = db.geoSectors ?? DEFAULT_GEO_SECTORS;
@@ -406,11 +414,36 @@ export class DemoLocalRepository implements EnCatiaRepository {
       blk.raw_count = rawList.filter((r) => r.block_id === blk.id).length;
     }
 
+    const jobId = `job-${Date.now().toString(36)}`;
+    db.scanJobs = [
+      {
+        id: jobId,
+        state_id: input.state_id,
+        zone_id: input.zone_id,
+        sector_id: input.sector_id,
+        block_ids: blocks.map((b) => b.id),
+        engine: input.engine,
+        status: 'COMPLETED' as const,
+        total_blocks: Math.max(1, blocks.length),
+        scanned_blocks: Math.max(1, blocks.length),
+        raw_found: added,
+        dedup_skipped: deduplicated,
+        center_lat: centerLat,
+        center_lng: centerLng,
+        radius_m: input.radius_m ?? blocks[0]?.radius_m ?? 100,
+        force_rescan: Boolean(input.force_rescan),
+        started_at: nowIso,
+        finished_at: nowIso,
+        created_at: nowIso,
+      },
+      ...(db.scanJobs ?? []),
+    ].slice(0, 50);
+
     db.rawBusinesses = rawList;
     this.save(db);
 
     return {
-      job_id: `job-${Date.now().toString(36)}`,
+      job_id: jobId,
       engine: input.engine,
       scanned_blocks: Math.max(1, blocks.length),
       added_count: added,

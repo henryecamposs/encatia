@@ -118,7 +118,7 @@ INSERT INTO public.geo_blocks (
   'bab9ca21-6969-48f8-abe6-aa62dcabc8a9',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'perez-bonalde' LIMIT 1),
   'zone-catia', 'PB-C01', 'Salida Metro Pérez Bonalde / Bulevar España',
-  10.5119, -66.9445, 200, '{"north":10.5137,"south":10.5101,"east":-66.9427,"west":-66.9463}'::jsonb,
+  10.5119, -66.9445, 100, '{"north":10.5128,"south":10.511,"east":-66.9436,"west":-66.9454}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9445, 10.5119), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -150,7 +150,7 @@ INSERT INTO public.geo_blocks (
   '9bcb8bd3-8e80-4d47-ab4a-ec64631bbc5e',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'perez-bonalde' LIMIT 1),
   'zone-catia', 'PB-C02', 'Corredor Av. Atlántico / Mercado de Catia',
-  10.5107, -66.9454, 200, '{"north":10.5125,"south":10.5089,"east":-66.9436,"west":-66.9472}'::jsonb,
+  10.5107, -66.9454, 100, '{"north":10.5116,"south":10.5098,"east":-66.9445,"west":-66.9463}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9454, 10.5107), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -182,7 +182,7 @@ INSERT INTO public.geo_blocks (
   '8f221fe2-5d76-4a56-acd8-53f5073d3afc',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'perez-bonalde' LIMIT 1),
   'zone-catia', 'PB-C03', 'Calle Colombia / Clínica Panamericana',
-  10.513, -66.9453, 200, '{"north":10.5148,"south":10.5112,"east":-66.9435,"west":-66.9471}'::jsonb,
+  10.513, -66.9453, 100, '{"north":10.5139,"south":10.5121,"east":-66.9444,"west":-66.9462}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9453, 10.513), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -260,7 +260,7 @@ INSERT INTO public.geo_blocks (
   '3a55f934-00cc-41a0-afd1-5f9ce8032e99',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'plaza-sucre' LIMIT 1),
   'zone-catia', 'PS-C01', 'Entorno Plaza Sucre / Iglesia El Carmen',
-  10.5144, -66.9422, 200, '{"north":10.5162,"south":10.5126,"east":-66.9404,"west":-66.944}'::jsonb,
+  10.5144, -66.9422, 100, '{"north":10.5153,"south":10.5135,"east":-66.9413,"west":-66.9431}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9422, 10.5144), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -292,7 +292,7 @@ INSERT INTO public.geo_blocks (
   'c948b2d7-f91f-4754-aacf-124a2f70e241',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'plaza-sucre' LIMIT 1),
   'zone-catia', 'PS-C02', 'Av. Sucre tramo Los Robles - Teatros',
-  10.5156, -66.9432, 200, '{"north":10.5174,"south":10.5138,"east":-66.9414,"west":-66.945}'::jsonb,
+  10.5156, -66.9432, 100, '{"north":10.5165,"south":10.5147,"east":-66.9423,"west":-66.9441}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9432, 10.5156), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -386,7 +386,7 @@ INSERT INTO public.geo_blocks (
   '5fa4ca53-7020-43ca-ae93-949c963c07f0',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'bulevar-catia' LIMIT 1),
   'zone-catia', 'BC-C01', 'Casco Central / Eje Principal Bulevar',
-  10.5132, -66.9433, 200, '{"north":10.515,"south":10.5114,"east":-66.9415,"west":-66.9451}'::jsonb,
+  10.5132, -66.9433, 100, '{"north":10.5141,"south":10.5123,"east":-66.9424,"west":-66.9442}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9433, 10.5132), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -418,7 +418,7 @@ INSERT INTO public.geo_blocks (
   'fc0ce26a-ae26-4584-abad-c301d95c7054',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'bulevar-catia' LIMIT 1),
   'zone-catia', 'BC-C02', 'Corredor Comercial Norte Bulevar',
-  10.5148, -66.9421, 200, '{"north":10.5166,"south":10.513,"east":-66.9403,"west":-66.9439}'::jsonb,
+  10.5148, -66.9421, 100, '{"north":10.5157,"south":10.5139,"east":-66.9412,"west":-66.943}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9421, 10.5148), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -496,7 +496,7 @@ INSERT INTO public.geo_blocks (
   '8b975f7e-be36-4c5a-af55-079822f892ab',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'propatria' LIMIT 1),
   'zone-catia', 'PRO-C01', 'Casco Central / Eje Principal Propatria',
-  10.5067, -66.9522, 200, '{"north":10.5085,"south":10.5049,"east":-66.9504,"west":-66.954}'::jsonb,
+  10.5067, -66.9522, 100, '{"north":10.5076,"south":10.5058,"east":-66.9513,"west":-66.9531}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9522, 10.5067), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -528,7 +528,7 @@ INSERT INTO public.geo_blocks (
   '413e8266-3eba-4c33-ac67-9c16827026b5',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'propatria' LIMIT 1),
   'zone-catia', 'PRO-C02', 'Corredor Comercial Norte Propatria',
-  10.5083, -66.951, 200, '{"north":10.5101,"south":10.5065,"east":-66.9492,"west":-66.9528}'::jsonb,
+  10.5083, -66.951, 100, '{"north":10.5092,"south":10.5074,"east":-66.9501,"west":-66.9519}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.951, 10.5083), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -590,7 +590,7 @@ INSERT INTO public.geo_blocks (
   '891ab1c8-2e10-4857-a33e-93dc4d4841c6',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'los-flores' LIMIT 1),
   'zone-catia', 'LF-C01', 'Casco Central / Eje Principal Los Flores',
-  10.5175, -66.939, 200, '{"north":10.5193,"south":10.5157,"east":-66.9372,"west":-66.9408}'::jsonb,
+  10.5175, -66.939, 100, '{"north":10.5184,"south":10.5166,"east":-66.9381,"west":-66.9399}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.939, 10.5175), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -622,7 +622,7 @@ INSERT INTO public.geo_blocks (
   '7f00a0bc-930e-4ac4-a4e2-b44c6ebf47db',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'los-flores' LIMIT 1),
   'zone-catia', 'LF-C02', 'Corredor Comercial Norte Los Flores',
-  10.5191, -66.9378, 200, '{"north":10.5209,"south":10.5173,"east":-66.936,"west":-66.9396}'::jsonb,
+  10.5191, -66.9378, 100, '{"north":10.52,"south":10.5182,"east":-66.9369,"west":-66.9387}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9378, 10.5191), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -684,7 +684,7 @@ INSERT INTO public.geo_blocks (
   '4b34e0bf-cae0-4d82-a59b-99b04cc2fbaf',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'alta-vista' LIMIT 1),
   'zone-catia', 'AV-C01', 'Casco Central / Eje Principal Alta Vista',
-  10.5192, -66.945, 200, '{"north":10.521,"south":10.5174,"east":-66.9432,"west":-66.9468}'::jsonb,
+  10.5192, -66.945, 100, '{"north":10.5201,"south":10.5183,"east":-66.9441,"west":-66.9459}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.945, 10.5192), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -716,7 +716,7 @@ INSERT INTO public.geo_blocks (
   '0a77546c-ac37-41c4-af81-18c25cd834aa',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'alta-vista' LIMIT 1),
   'zone-catia', 'AV-C02', 'Corredor Comercial Norte Alta Vista',
-  10.5208, -66.9438, 200, '{"north":10.5226,"south":10.519,"east":-66.942,"west":-66.9456}'::jsonb,
+  10.5208, -66.9438, 100, '{"north":10.5217,"south":10.5199,"east":-66.9429,"west":-66.9447}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9438, 10.5208), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -778,7 +778,7 @@ INSERT INTO public.geo_blocks (
   'f0e4d7c4-f365-4243-a2ea-8189d8672e6e',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'los-magallanes' LIMIT 1),
   'zone-catia', 'LM-C01', 'Casco Central / Eje Principal Magallanes',
-  10.5148, -66.9535, 200, '{"north":10.5166,"south":10.513,"east":-66.9517,"west":-66.9553}'::jsonb,
+  10.5148, -66.9535, 100, '{"north":10.5157,"south":10.5139,"east":-66.9526,"west":-66.9544}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9535, 10.5148), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -810,7 +810,7 @@ INSERT INTO public.geo_blocks (
   '486af324-1b00-4aae-ab65-ddd2b5aecf98',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'los-magallanes' LIMIT 1),
   'zone-catia', 'LM-C02', 'Corredor Comercial Norte Magallanes',
-  10.5164, -66.9523, 200, '{"north":10.5182,"south":10.5146,"east":-66.9505,"west":-66.9541}'::jsonb,
+  10.5164, -66.9523, 100, '{"north":10.5173,"south":10.5155,"east":-66.9514,"west":-66.9532}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9523, 10.5164), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -872,7 +872,7 @@ INSERT INTO public.geo_blocks (
   '40ed3c1d-3076-4dae-a2e7-f9b925739542',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'la-silsa' LIMIT 1),
   'zone-catia', 'LS-C01', 'Casco Central / Eje Principal La Silsa',
-  10.5055, -66.938, 200, '{"north":10.5073,"south":10.5037,"east":-66.9362,"west":-66.9398}'::jsonb,
+  10.5055, -66.938, 100, '{"north":10.5064,"south":10.5046,"east":-66.9371,"west":-66.9389}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.938, 10.5055), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -904,7 +904,7 @@ INSERT INTO public.geo_blocks (
   'cd3ae1e0-37d9-46e1-aa33-e6f765828918',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'la-silsa' LIMIT 1),
   'zone-catia', 'LS-C02', 'Corredor Comercial Norte La Silsa',
-  10.5071, -66.9368, 200, '{"north":10.5089,"south":10.5053,"east":-66.935,"west":-66.9386}'::jsonb,
+  10.5071, -66.9368, 100, '{"north":10.508,"south":10.5062,"east":-66.9359,"west":-66.9377}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9368, 10.5071), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -966,7 +966,7 @@ INSERT INTO public.geo_blocks (
   '5f645a85-6e04-4014-a902-0ae7cefb2948',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'casalta' LIMIT 1),
   'zone-catia', 'CAS-C01', 'Casco Central / Eje Principal Casalta',
-  10.502, -66.956, 200, '{"north":10.5038,"south":10.5002,"east":-66.9542,"west":-66.9578}'::jsonb,
+  10.502, -66.956, 100, '{"north":10.5029,"south":10.5011,"east":-66.9551,"west":-66.9569}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.956, 10.502), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -998,7 +998,7 @@ INSERT INTO public.geo_blocks (
   'c192864f-2cab-44a4-a303-e5623e83bd1d',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'casalta' LIMIT 1),
   'zone-catia', 'CAS-C02', 'Corredor Comercial Norte Casalta',
-  10.5036, -66.9548, 200, '{"north":10.5054,"south":10.5018,"east":-66.953,"west":-66.9566}'::jsonb,
+  10.5036, -66.9548, 100, '{"north":10.5045,"south":10.5027,"east":-66.9539,"west":-66.9557}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9548, 10.5036), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -1060,7 +1060,7 @@ INSERT INTO public.geo_blocks (
   '9434e289-032f-4add-aa67-e15fed346bfb',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'gramoven' LIMIT 1),
   'zone-catia', 'GRA-C01', 'Casco Central / Eje Principal Gramovén',
-  10.522, -66.9565, 200, '{"north":10.5238,"south":10.5202,"east":-66.9547,"west":-66.9583}'::jsonb,
+  10.522, -66.9565, 100, '{"north":10.5229,"south":10.5211,"east":-66.9556,"west":-66.9574}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9565, 10.522), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -1092,7 +1092,7 @@ INSERT INTO public.geo_blocks (
   'aa28a56c-2667-4ea5-aa67-1d9413dc43c5',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'gramoven' LIMIT 1),
   'zone-catia', 'GRA-C02', 'Corredor Comercial Norte Gramovén',
-  10.5236, -66.9553, 200, '{"north":10.5254,"south":10.5218,"east":-66.9535,"west":-66.9571}'::jsonb,
+  10.5236, -66.9553, 100, '{"north":10.5245,"south":10.5227,"east":-66.9544,"west":-66.9562}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9553, 10.5236), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -1154,7 +1154,7 @@ INSERT INTO public.geo_blocks (
   '1cff85f4-fa69-489f-a222-fd539d1fde29',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'gato-negro' LIMIT 1),
   'zone-catia', 'GN-C01', 'Casco Central / Eje Principal Gato Negro',
-  10.5125, -66.9345, 200, '{"north":10.5143,"south":10.5107,"east":-66.9327,"west":-66.9363}'::jsonb,
+  10.5125, -66.9345, 100, '{"north":10.5134,"south":10.5116,"east":-66.9336,"west":-66.9354}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9345, 10.5125), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -1186,7 +1186,7 @@ INSERT INTO public.geo_blocks (
   'b2bc3a80-e938-46a4-aebb-c749cda6bced',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'gato-negro' LIMIT 1),
   'zone-catia', 'GN-C02', 'Corredor Comercial Norte Gato Negro',
-  10.5141, -66.9333, 200, '{"north":10.5159,"south":10.5123,"east":-66.9315,"west":-66.9351}'::jsonb,
+  10.5141, -66.9333, 100, '{"north":10.515,"south":10.5132,"east":-66.9324,"west":-66.9342}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9333, 10.5141), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -1248,7 +1248,7 @@ INSERT INTO public.geo_blocks (
   '7730837a-bd79-4bb8-a96c-0330e45b27d2',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'ruperto-lugo' LIMIT 1),
   'zone-catia', 'RL-C01', 'Casco Central / Eje Principal Ruperto Lugo',
-  10.5165, -66.932, 200, '{"north":10.5183,"south":10.5147,"east":-66.9302,"west":-66.9338}'::jsonb,
+  10.5165, -66.932, 100, '{"north":10.5174,"south":10.5156,"east":-66.9311,"west":-66.9329}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.932, 10.5165), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -1280,7 +1280,7 @@ INSERT INTO public.geo_blocks (
   '949a0708-e192-41d3-a3cf-46af75f10fb8',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia' AND slug = 'ruperto-lugo' LIMIT 1),
   'zone-catia', 'RL-C02', 'Corredor Comercial Norte Ruperto Lugo',
-  10.5181, -66.9308, 200, '{"north":10.5199,"south":10.5163,"east":-66.929,"west":-66.9326}'::jsonb,
+  10.5181, -66.9308, 100, '{"north":10.519,"south":10.5172,"east":-66.9299,"west":-66.9317}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9308, 10.5181), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -1367,7 +1367,7 @@ INSERT INTO public.geo_blocks (
   '0f8e4e66-025f-45b2-aaae-c4508d09f527',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-sabana-grande' AND slug = 'bulevar-sabana-grande' LIMIT 1),
   'zone-sabana-grande', 'BSG-C01', 'Casco Central / Eje Principal Bulevar SG',
-  10.4946, -66.8778, 200, '{"north":10.4964,"south":10.4928,"east":-66.876,"west":-66.8796}'::jsonb,
+  10.4946, -66.8778, 100, '{"north":10.4955,"south":10.4937,"east":-66.8769,"west":-66.8787}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8778, 10.4946), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -1399,7 +1399,7 @@ INSERT INTO public.geo_blocks (
   '38b31a2f-2bfd-4329-a590-4b2a15b8d7e3',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-sabana-grande' AND slug = 'bulevar-sabana-grande' LIMIT 1),
   'zone-sabana-grande', 'BSG-C02', 'Corredor Comercial Norte Bulevar SG',
-  10.4962, -66.8766, 200, '{"north":10.498,"south":10.4944,"east":-66.8748,"west":-66.8784}'::jsonb,
+  10.4962, -66.8766, 100, '{"north":10.4971,"south":10.4953,"east":-66.8757,"west":-66.8775}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8766, 10.4962), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -1461,7 +1461,7 @@ INSERT INTO public.geo_blocks (
   'd1e37279-b848-4c90-ac27-f0ee46713610',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-sabana-grande' AND slug = 'plaza-venezuela' LIMIT 1),
   'zone-sabana-grande', 'PV-C01', 'Casco Central / Eje Principal Plaza Venezuela',
-  10.4969, -66.8856, 200, '{"north":10.4987,"south":10.4951,"east":-66.8838,"west":-66.8874}'::jsonb,
+  10.4969, -66.8856, 100, '{"north":10.4978,"south":10.496,"east":-66.8847,"west":-66.8865}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8856, 10.4969), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -1493,7 +1493,7 @@ INSERT INTO public.geo_blocks (
   'eeb09a9e-acc5-4ef0-a15f-57e3ef9cedfd',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-sabana-grande' AND slug = 'plaza-venezuela' LIMIT 1),
   'zone-sabana-grande', 'PV-C02', 'Corredor Comercial Norte Plaza Venezuela',
-  10.4985, -66.8844, 200, '{"north":10.5003,"south":10.4967,"east":-66.8826,"west":-66.8862}'::jsonb,
+  10.4985, -66.8844, 100, '{"north":10.4994,"south":10.4976,"east":-66.8835,"west":-66.8853}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8844, 10.4985), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -1555,7 +1555,7 @@ INSERT INTO public.geo_blocks (
   '62b3f4a6-fd0c-4ac2-a44d-7866598138bc',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-sabana-grande' AND slug = 'chacaito-oeste' LIMIT 1),
   'zone-sabana-grande', 'CO-C01', 'Casco Central / Eje Principal Chacaíto',
-  10.4922, -66.8685, 200, '{"north":10.494,"south":10.4904,"east":-66.8667,"west":-66.8703}'::jsonb,
+  10.4922, -66.8685, 100, '{"north":10.4931,"south":10.4913,"east":-66.8676,"west":-66.8694}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8685, 10.4922), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -1587,7 +1587,7 @@ INSERT INTO public.geo_blocks (
   'f0454077-9f7e-4ef8-af04-e8f0dfefdffd',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-sabana-grande' AND slug = 'chacaito-oeste' LIMIT 1),
   'zone-sabana-grande', 'CO-C02', 'Corredor Comercial Norte Chacaíto',
-  10.4938, -66.8673, 200, '{"north":10.4956,"south":10.492,"east":-66.8655,"west":-66.8691}'::jsonb,
+  10.4938, -66.8673, 100, '{"north":10.4947,"south":10.4929,"east":-66.8664,"west":-66.8682}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8673, 10.4938), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -1649,7 +1649,7 @@ INSERT INTO public.geo_blocks (
   'f352bcf5-53d5-4aa2-a3c2-88b5791f1df7',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-sabana-grande' AND slug = 'el-recreo-florida' LIMIT 1),
   'zone-sabana-grande', 'ERF-C01', 'Casco Central / Eje Principal El Recreo',
-  10.4928, -66.8758, 200, '{"north":10.4946,"south":10.491,"east":-66.874,"west":-66.8776}'::jsonb,
+  10.4928, -66.8758, 100, '{"north":10.4937,"south":10.4919,"east":-66.8749,"west":-66.8767}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8758, 10.4928), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -1681,7 +1681,7 @@ INSERT INTO public.geo_blocks (
   'd26c6d17-78b8-4e5d-ac64-0d4494af819c',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-sabana-grande' AND slug = 'el-recreo-florida' LIMIT 1),
   'zone-sabana-grande', 'ERF-C02', 'Corredor Comercial Norte El Recreo',
-  10.4944, -66.8746, 200, '{"north":10.4962,"south":10.4926,"east":-66.8728,"west":-66.8764}'::jsonb,
+  10.4944, -66.8746, 100, '{"north":10.4953,"south":10.4935,"east":-66.8737,"west":-66.8755}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8746, 10.4944), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -1743,7 +1743,7 @@ INSERT INTO public.geo_blocks (
   '2d619612-80da-4b53-a425-a1d9582e8f0b',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-sabana-grande' AND slug = 'san-bernardino' LIMIT 1),
   'zone-sabana-grande', 'SB-C01', 'Casco Central / Eje Principal San Bernardino',
-  10.5082, -66.8975, 200, '{"north":10.51,"south":10.5064,"east":-66.8957,"west":-66.8993}'::jsonb,
+  10.5082, -66.8975, 100, '{"north":10.5091,"south":10.5073,"east":-66.8966,"west":-66.8984}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8975, 10.5082), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -1775,7 +1775,7 @@ INSERT INTO public.geo_blocks (
   '65ae8440-e498-4395-acd3-4b6b7e7f5bc7',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-sabana-grande' AND slug = 'san-bernardino' LIMIT 1),
   'zone-sabana-grande', 'SB-C02', 'Corredor Comercial Norte San Bernardino',
-  10.5098, -66.8963, 200, '{"north":10.5116,"south":10.508,"east":-66.8945,"west":-66.8981}'::jsonb,
+  10.5098, -66.8963, 100, '{"north":10.5107,"south":10.5089,"east":-66.8954,"west":-66.8972}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8963, 10.5098), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -1862,7 +1862,7 @@ INSERT INTO public.geo_blocks (
   'eca084c7-39a2-42f3-a2e7-4b44c0c4660e',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-el-silencio' AND slug = 'capitolio-centro' LIMIT 1),
   'zone-el-silencio', 'CC-C01', 'Casco Central / Eje Principal Capitolio',
-  10.5058, -66.9146, 200, '{"north":10.5076,"south":10.504,"east":-66.9128,"west":-66.9164}'::jsonb,
+  10.5058, -66.9146, 100, '{"north":10.5067,"south":10.5049,"east":-66.9137,"west":-66.9155}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9146, 10.5058), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -1894,7 +1894,7 @@ INSERT INTO public.geo_blocks (
   '63d19697-0e72-47bd-abef-305c8e4b9b50',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-el-silencio' AND slug = 'capitolio-centro' LIMIT 1),
   'zone-el-silencio', 'CC-C02', 'Corredor Comercial Norte Capitolio',
-  10.5074, -66.9134, 200, '{"north":10.5092,"south":10.5056,"east":-66.9116,"west":-66.9152}'::jsonb,
+  10.5074, -66.9134, 100, '{"north":10.5083,"south":10.5065,"east":-66.9125,"west":-66.9143}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9134, 10.5074), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -1956,7 +1956,7 @@ INSERT INTO public.geo_blocks (
   '96876058-9c5d-4ef7-a169-f25d01069c69',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-el-silencio' AND slug = 'la-hoyada' LIMIT 1),
   'zone-el-silencio', 'LH-C01', 'Casco Central / Eje Principal La Hoyada',
-  10.5032, -66.9098, 200, '{"north":10.505,"south":10.5014,"east":-66.908,"west":-66.9116}'::jsonb,
+  10.5032, -66.9098, 100, '{"north":10.5041,"south":10.5023,"east":-66.9089,"west":-66.9107}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9098, 10.5032), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -1988,7 +1988,7 @@ INSERT INTO public.geo_blocks (
   '33a8298b-f33c-45cf-add8-dcba1a389450',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-el-silencio' AND slug = 'la-hoyada' LIMIT 1),
   'zone-el-silencio', 'LH-C02', 'Corredor Comercial Norte La Hoyada',
-  10.5048, -66.9086, 200, '{"north":10.5066,"south":10.503,"east":-66.9068,"west":-66.9104}'::jsonb,
+  10.5048, -66.9086, 100, '{"north":10.5057,"south":10.5039,"east":-66.9077,"west":-66.9095}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9086, 10.5048), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -2050,7 +2050,7 @@ INSERT INTO public.geo_blocks (
   '4154cc72-4049-4f4b-a2d2-ae62274602f1',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-el-silencio' AND slug = 'la-candelaria' LIMIT 1),
   'zone-el-silencio', 'LC-C01', 'Casco Central / Eje Principal La Candelaria',
-  10.5052, -66.9022, 200, '{"north":10.507,"south":10.5034,"east":-66.9004,"west":-66.904}'::jsonb,
+  10.5052, -66.9022, 100, '{"north":10.5061,"south":10.5043,"east":-66.9013,"west":-66.9031}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9022, 10.5052), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -2082,7 +2082,7 @@ INSERT INTO public.geo_blocks (
   'f2837ad1-75f5-4d50-abb1-d36ea2f8363a',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-el-silencio' AND slug = 'la-candelaria' LIMIT 1),
   'zone-el-silencio', 'LC-C02', 'Corredor Comercial Norte La Candelaria',
-  10.5068, -66.901, 200, '{"north":10.5086,"south":10.505,"east":-66.8992,"west":-66.9028}'::jsonb,
+  10.5068, -66.901, 100, '{"north":10.5077,"south":10.5059,"east":-66.9001,"west":-66.9019}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.901, 10.5068), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -2144,7 +2144,7 @@ INSERT INTO public.geo_blocks (
   'b3e9c2f6-2dfa-4429-a6a4-cd0539322bfb',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-el-silencio' AND slug = 'quinta-crespo' LIMIT 1),
   'zone-el-silencio', 'QC-C01', 'Casco Central / Eje Principal Quinta Crespo',
-  10.4962, -66.9178, 200, '{"north":10.498,"south":10.4944,"east":-66.916,"west":-66.9196}'::jsonb,
+  10.4962, -66.9178, 100, '{"north":10.4971,"south":10.4953,"east":-66.9169,"west":-66.9187}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9178, 10.4962), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -2176,7 +2176,7 @@ INSERT INTO public.geo_blocks (
   '819fb179-549c-4507-a134-508b9096cd5c',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-el-silencio' AND slug = 'quinta-crespo' LIMIT 1),
   'zone-el-silencio', 'QC-C02', 'Corredor Comercial Norte Quinta Crespo',
-  10.4978, -66.9166, 200, '{"north":10.4996,"south":10.496,"east":-66.9148,"west":-66.9184}'::jsonb,
+  10.4978, -66.9166, 100, '{"north":10.4987,"south":10.4969,"east":-66.9157,"west":-66.9175}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9166, 10.4978), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -2263,7 +2263,7 @@ INSERT INTO public.geo_blocks (
   '05ef7557-1718-4c50-ac52-8f265fe30fe7',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-el-valle' AND slug = 'los-jardines' LIMIT 1),
   'zone-el-valle', 'LJ-C01', 'Casco Central / Eje Principal Los Jardines',
-  10.4605, -66.9102, 200, '{"north":10.4623,"south":10.4587,"east":-66.9084,"west":-66.912}'::jsonb,
+  10.4605, -66.9102, 100, '{"north":10.4614,"south":10.4596,"east":-66.9093,"west":-66.9111}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9102, 10.4605), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -2295,7 +2295,7 @@ INSERT INTO public.geo_blocks (
   'b1cd51c5-4745-49a9-a865-26f61bd16ea4',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-el-valle' AND slug = 'los-jardines' LIMIT 1),
   'zone-el-valle', 'LJ-C02', 'Corredor Comercial Norte Los Jardines',
-  10.4621, -66.909, 200, '{"north":10.4639,"south":10.4603,"east":-66.9072,"west":-66.9108}'::jsonb,
+  10.4621, -66.909, 100, '{"north":10.463,"south":10.4612,"east":-66.9081,"west":-66.9099}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.909, 10.4621), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -2357,7 +2357,7 @@ INSERT INTO public.geo_blocks (
   '78e5a200-c8a3-4759-a274-531fb2f79f1e',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-el-valle' AND slug = 'centro-el-valle' LIMIT 1),
   'zone-el-valle', 'CEV-C01', 'Casco Central / Eje Principal El Valle Centro',
-  10.4678, -66.9048, 200, '{"north":10.4696,"south":10.466,"east":-66.903,"west":-66.9066}'::jsonb,
+  10.4678, -66.9048, 100, '{"north":10.4687,"south":10.4669,"east":-66.9039,"west":-66.9057}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9048, 10.4678), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -2389,7 +2389,7 @@ INSERT INTO public.geo_blocks (
   '668fffa8-7194-46f4-a05b-4b568712077f',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-el-valle' AND slug = 'centro-el-valle' LIMIT 1),
   'zone-el-valle', 'CEV-C02', 'Corredor Comercial Norte El Valle Centro',
-  10.4694, -66.9036, 200, '{"north":10.4712,"south":10.4676,"east":-66.9018,"west":-66.9054}'::jsonb,
+  10.4694, -66.9036, 100, '{"north":10.4703,"south":10.4685,"east":-66.9027,"west":-66.9045}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9036, 10.4694), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -2451,7 +2451,7 @@ INSERT INTO public.geo_blocks (
   'a3492305-de76-42f7-a9ff-c20a632fe591',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-el-valle' AND slug = 'coche' LIMIT 1),
   'zone-el-valle', 'COC-C01', 'Casco Central / Eje Principal Coche',
-  10.4512, -66.9165, 200, '{"north":10.453,"south":10.4494,"east":-66.9147,"west":-66.9183}'::jsonb,
+  10.4512, -66.9165, 100, '{"north":10.4521,"south":10.4503,"east":-66.9156,"west":-66.9174}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9165, 10.4512), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -2483,7 +2483,7 @@ INSERT INTO public.geo_blocks (
   '452afa5c-7a31-4c38-ab6b-df886d320c70',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-el-valle' AND slug = 'coche' LIMIT 1),
   'zone-el-valle', 'COC-C02', 'Corredor Comercial Norte Coche',
-  10.4528, -66.9153, 200, '{"north":10.4546,"south":10.451,"east":-66.9135,"west":-66.9171}'::jsonb,
+  10.4528, -66.9153, 100, '{"north":10.4537,"south":10.4519,"east":-66.9144,"west":-66.9162}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9153, 10.4528), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -2570,7 +2570,7 @@ INSERT INTO public.geo_blocks (
   '85eff056-cf83-4b2f-a70a-b1be17f1181b',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-el-paraiso' AND slug = 'plaza-madariaga' LIMIT 1),
   'zone-el-paraiso', 'PM-C01', 'Casco Central / Eje Principal Madariaga',
-  10.4865, -66.9355, 200, '{"north":10.4883,"south":10.4847,"east":-66.9337,"west":-66.9373}'::jsonb,
+  10.4865, -66.9355, 100, '{"north":10.4874,"south":10.4856,"east":-66.9346,"west":-66.9364}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9355, 10.4865), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -2602,7 +2602,7 @@ INSERT INTO public.geo_blocks (
   'af56d18a-7c93-43d9-a83c-9d00a264fe2b',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-el-paraiso' AND slug = 'plaza-madariaga' LIMIT 1),
   'zone-el-paraiso', 'PM-C02', 'Corredor Comercial Norte Madariaga',
-  10.4881, -66.9343, 200, '{"north":10.4899,"south":10.4863,"east":-66.9325,"west":-66.9361}'::jsonb,
+  10.4881, -66.9343, 100, '{"north":10.489,"south":10.4872,"east":-66.9334,"west":-66.9352}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9343, 10.4881), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -2664,7 +2664,7 @@ INSERT INTO public.geo_blocks (
   'd4c0bc52-310a-48f1-af1e-22b01a755fae',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-el-paraiso' AND slug = 'montalban' LIMIT 1),
   'zone-el-paraiso', 'MON-C01', 'Casco Central / Eje Principal Montalbán',
-  10.4748, -66.9562, 200, '{"north":10.4766,"south":10.473,"east":-66.9544,"west":-66.958}'::jsonb,
+  10.4748, -66.9562, 100, '{"north":10.4757,"south":10.4739,"east":-66.9553,"west":-66.9571}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9562, 10.4748), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -2696,7 +2696,7 @@ INSERT INTO public.geo_blocks (
   'ebb08cde-81c3-48dd-a5e5-57913c04d865',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-el-paraiso' AND slug = 'montalban' LIMIT 1),
   'zone-el-paraiso', 'MON-C02', 'Corredor Comercial Norte Montalbán',
-  10.4764, -66.955, 200, '{"north":10.4782,"south":10.4746,"east":-66.9532,"west":-66.9568}'::jsonb,
+  10.4764, -66.955, 100, '{"north":10.4773,"south":10.4755,"east":-66.9541,"west":-66.9559}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.955, 10.4764), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -2758,7 +2758,7 @@ INSERT INTO public.geo_blocks (
   'e218c7dc-14cc-4ad2-af6c-c38783df9cac',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-el-paraiso' AND slug = 'san-martin' LIMIT 1),
   'zone-el-paraiso', 'SM-C01', 'Casco Central / Eje Principal San Martín',
-  10.4955, -66.9332, 200, '{"north":10.4973,"south":10.4937,"east":-66.9314,"west":-66.935}'::jsonb,
+  10.4955, -66.9332, 100, '{"north":10.4964,"south":10.4946,"east":-66.9323,"west":-66.9341}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9332, 10.4955), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -2790,7 +2790,7 @@ INSERT INTO public.geo_blocks (
   '550e2c52-fe91-4389-a87e-d637cafca934',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-el-paraiso' AND slug = 'san-martin' LIMIT 1),
   'zone-el-paraiso', 'SM-C02', 'Corredor Comercial Norte San Martín',
-  10.4971, -66.932, 200, '{"north":10.4989,"south":10.4953,"east":-66.9302,"west":-66.9338}'::jsonb,
+  10.4971, -66.932, 100, '{"north":10.498,"south":10.4962,"east":-66.9311,"west":-66.9329}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.932, 10.4971), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -2877,7 +2877,7 @@ INSERT INTO public.geo_blocks (
   'e35a16f5-d228-4122-aae8-e5c623ec3ba8',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-caricuao' AND slug = 'ruiz-pineda' LIMIT 1),
   'zone-caricuao', 'RP-C01', 'Casco Central / Eje Principal Ruiz Pineda',
-  10.4335, -66.9862, 200, '{"north":10.4353,"south":10.4317,"east":-66.9844,"west":-66.988}'::jsonb,
+  10.4335, -66.9862, 100, '{"north":10.4344,"south":10.4326,"east":-66.9853,"west":-66.9871}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9862, 10.4335), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -2909,7 +2909,7 @@ INSERT INTO public.geo_blocks (
   '9845e25a-548f-46a4-aa77-bf4f6d75ac69',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-caricuao' AND slug = 'ruiz-pineda' LIMIT 1),
   'zone-caricuao', 'RP-C02', 'Corredor Comercial Norte Ruiz Pineda',
-  10.4351, -66.985, 200, '{"north":10.4369,"south":10.4333,"east":-66.9832,"west":-66.9868}'::jsonb,
+  10.4351, -66.985, 100, '{"north":10.436,"south":10.4342,"east":-66.9841,"west":-66.9859}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.985, 10.4351), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -2971,7 +2971,7 @@ INSERT INTO public.geo_blocks (
   'ef8aca06-a204-49cc-aeee-eaff4e3e46c5',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-caricuao' AND slug = 'ud3-zoologico' LIMIT 1),
   'zone-caricuao', 'UZ-C01', 'Casco Central / Eje Principal UD3-UD5',
-  10.4388, -66.9715, 200, '{"north":10.4406,"south":10.437,"east":-66.9697,"west":-66.9733}'::jsonb,
+  10.4388, -66.9715, 100, '{"north":10.4397,"south":10.4379,"east":-66.9706,"west":-66.9724}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9715, 10.4388), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -3003,7 +3003,7 @@ INSERT INTO public.geo_blocks (
   '71a82034-4686-4cdf-a300-a26856a215b7',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-caricuao' AND slug = 'ud3-zoologico' LIMIT 1),
   'zone-caricuao', 'UZ-C02', 'Corredor Comercial Norte UD3-UD5',
-  10.4404, -66.9703, 200, '{"north":10.4422,"south":10.4386,"east":-66.9685,"west":-66.9721}'::jsonb,
+  10.4404, -66.9703, 100, '{"north":10.4413,"south":10.4395,"east":-66.9694,"west":-66.9712}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9703, 10.4404), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -3065,7 +3065,7 @@ INSERT INTO public.geo_blocks (
   '6733d13a-257a-4f97-abb3-2fbcd04d80e5',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-caricuao' AND slug = 'antimano' LIMIT 1),
   'zone-caricuao', 'ANT-C01', 'Casco Central / Eje Principal Antímano',
-  10.4622, -66.9765, 200, '{"north":10.464,"south":10.4604,"east":-66.9747,"west":-66.9783}'::jsonb,
+  10.4622, -66.9765, 100, '{"north":10.4631,"south":10.4613,"east":-66.9756,"west":-66.9774}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9765, 10.4622), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -3097,7 +3097,7 @@ INSERT INTO public.geo_blocks (
   '522460eb-21a8-45ab-aec9-38bb908c4efd',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-caricuao' AND slug = 'antimano' LIMIT 1),
   'zone-caricuao', 'ANT-C02', 'Corredor Comercial Norte Antímano',
-  10.4638, -66.9753, 200, '{"north":10.4656,"south":10.462,"east":-66.9735,"west":-66.9771}'::jsonb,
+  10.4638, -66.9753, 100, '{"north":10.4647,"south":10.4629,"east":-66.9744,"west":-66.9762}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9753, 10.4638), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -3201,7 +3201,7 @@ INSERT INTO public.geo_blocks (
   '1a3caa6d-6dbe-42fa-aa3d-426783dd88c5',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-chacao' AND slug = 'casco-chacao' LIMIT 1),
   'zone-chacao', 'CC-C01', 'Casco Central / Eje Principal Chacao Centro',
-  10.4925, -66.8552, 200, '{"north":10.4943,"south":10.4907,"east":-66.8534,"west":-66.857}'::jsonb,
+  10.4925, -66.8552, 100, '{"north":10.4934,"south":10.4916,"east":-66.8543,"west":-66.8561}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8552, 10.4925), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -3233,7 +3233,7 @@ INSERT INTO public.geo_blocks (
   'db232705-8a07-4533-abc4-8f6c71976b99',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-chacao' AND slug = 'casco-chacao' LIMIT 1),
   'zone-chacao', 'CC-C02', 'Corredor Comercial Norte Chacao Centro',
-  10.4941, -66.854, 200, '{"north":10.4959,"south":10.4923,"east":-66.8522,"west":-66.8558}'::jsonb,
+  10.4941, -66.854, 100, '{"north":10.495,"south":10.4932,"east":-66.8531,"west":-66.8549}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.854, 10.4941), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -3295,7 +3295,7 @@ INSERT INTO public.geo_blocks (
   'f976f9c7-1a6c-4593-a489-0de04d3846ed',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-chacao' AND slug = 'altamira' LIMIT 1),
   'zone-chacao', 'ALT-C01', 'Casco Central / Eje Principal Altamira',
-  10.4968, -66.8488, 200, '{"north":10.4986,"south":10.495,"east":-66.847,"west":-66.8506}'::jsonb,
+  10.4968, -66.8488, 100, '{"north":10.4977,"south":10.4959,"east":-66.8479,"west":-66.8497}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8488, 10.4968), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -3327,7 +3327,7 @@ INSERT INTO public.geo_blocks (
   '529a055b-8e20-449b-aa21-15f359e7d4a9',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-chacao' AND slug = 'altamira' LIMIT 1),
   'zone-chacao', 'ALT-C02', 'Corredor Comercial Norte Altamira',
-  10.4984, -66.8476, 200, '{"north":10.5002,"south":10.4966,"east":-66.8458,"west":-66.8494}'::jsonb,
+  10.4984, -66.8476, 100, '{"north":10.4993,"south":10.4975,"east":-66.8467,"west":-66.8485}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8476, 10.4984), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -3389,7 +3389,7 @@ INSERT INTO public.geo_blocks (
   'a5c47f5e-c39b-4cf0-af0c-7293fc1759b5',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-chacao' AND slug = 'los-palos-grandes' LIMIT 1),
   'zone-chacao', 'LPG-C01', 'Casco Central / Eje Principal Palos Grandes',
-  10.4995, -66.8422, 200, '{"north":10.5013,"south":10.4977,"east":-66.8404,"west":-66.844}'::jsonb,
+  10.4995, -66.8422, 100, '{"north":10.5004,"south":10.4986,"east":-66.8413,"west":-66.8431}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8422, 10.4995), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -3421,7 +3421,7 @@ INSERT INTO public.geo_blocks (
   'bffa12d0-9fca-4217-ae2b-c6580f0ac280',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-chacao' AND slug = 'los-palos-grandes' LIMIT 1),
   'zone-chacao', 'LPG-C02', 'Corredor Comercial Norte Palos Grandes',
-  10.5011, -66.841, 200, '{"north":10.5029,"south":10.4993,"east":-66.8392,"west":-66.8428}'::jsonb,
+  10.5011, -66.841, 100, '{"north":10.502,"south":10.5002,"east":-66.8401,"west":-66.8419}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.841, 10.5011), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -3483,7 +3483,7 @@ INSERT INTO public.geo_blocks (
   '474f3f95-1585-4942-a07f-293847d5fc18',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-chacao' AND slug = 'chuao-ccct' LIMIT 1),
   'zone-chacao', 'CC-C01', 'Casco Central / Eje Principal CCCT',
-  10.4848, -66.8548, 200, '{"north":10.4866,"south":10.483,"east":-66.853,"west":-66.8566}'::jsonb,
+  10.4848, -66.8548, 100, '{"north":10.4857,"south":10.4839,"east":-66.8539,"west":-66.8557}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8548, 10.4848), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -3515,7 +3515,7 @@ INSERT INTO public.geo_blocks (
   'dc94eb43-c51a-4927-a8d4-3964868cda9c',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-chacao' AND slug = 'chuao-ccct' LIMIT 1),
   'zone-chacao', 'CC-C02', 'Corredor Comercial Norte CCCT',
-  10.4864, -66.8536, 200, '{"north":10.4882,"south":10.4846,"east":-66.8518,"west":-66.8554}'::jsonb,
+  10.4864, -66.8536, 100, '{"north":10.4873,"south":10.4855,"east":-66.8527,"west":-66.8545}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8536, 10.4864), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -3602,7 +3602,7 @@ INSERT INTO public.geo_blocks (
   '8f59cb93-1c16-4833-a50d-0c9c482b629d',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-petare' AND slug = 'redoma-petare' LIMIT 1),
   'zone-petare', 'RP-C01', 'Casco Central / Eje Principal Redoma Petare',
-  10.4765, -66.8038, 200, '{"north":10.4783,"south":10.4747,"east":-66.802,"west":-66.8056}'::jsonb,
+  10.4765, -66.8038, 100, '{"north":10.4774,"south":10.4756,"east":-66.8029,"west":-66.8047}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8038, 10.4765), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -3634,7 +3634,7 @@ INSERT INTO public.geo_blocks (
   '775bbc34-5730-4a15-aa47-ff0ba3733f04',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-petare' AND slug = 'redoma-petare' LIMIT 1),
   'zone-petare', 'RP-C02', 'Corredor Comercial Norte Redoma Petare',
-  10.4781, -66.8026, 200, '{"north":10.4799,"south":10.4763,"east":-66.8008,"west":-66.8044}'::jsonb,
+  10.4781, -66.8026, 100, '{"north":10.479,"south":10.4772,"east":-66.8017,"west":-66.8035}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8026, 10.4781), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -3696,7 +3696,7 @@ INSERT INTO public.geo_blocks (
   '27ce35d8-cae9-4383-aff9-38f61a18d4a6',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-petare' AND slug = 'la-urbina' LIMIT 1),
   'zone-petare', 'LU-C01', 'Casco Central / Eje Principal La Urbina',
-  10.4882, -66.8065, 200, '{"north":10.49,"south":10.4864,"east":-66.8047,"west":-66.8083}'::jsonb,
+  10.4882, -66.8065, 100, '{"north":10.4891,"south":10.4873,"east":-66.8056,"west":-66.8074}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8065, 10.4882), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -3728,7 +3728,7 @@ INSERT INTO public.geo_blocks (
   'ef34b211-8901-4b7b-aac6-3d1bf676bf41',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-petare' AND slug = 'la-urbina' LIMIT 1),
   'zone-petare', 'LU-C02', 'Corredor Comercial Norte La Urbina',
-  10.4898, -66.8053, 200, '{"north":10.4916,"south":10.488,"east":-66.8035,"west":-66.8071}'::jsonb,
+  10.4898, -66.8053, 100, '{"north":10.4907,"south":10.4889,"east":-66.8044,"west":-66.8062}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8053, 10.4898), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -3790,7 +3790,7 @@ INSERT INTO public.geo_blocks (
   'e8ab2b69-2770-4b51-a3d2-5e50a9e86d8c',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-petare' AND slug = 'los-dos-caminos' LIMIT 1),
   'zone-petare', 'LDC-C01', 'Casco Central / Eje Principal Dos Caminos',
-  10.4945, -66.8318, 200, '{"north":10.4963,"south":10.4927,"east":-66.83,"west":-66.8336}'::jsonb,
+  10.4945, -66.8318, 100, '{"north":10.4954,"south":10.4936,"east":-66.8309,"west":-66.8327}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8318, 10.4945), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -3822,7 +3822,7 @@ INSERT INTO public.geo_blocks (
   '3617975a-c929-4b1f-a2ff-1ba9b739d1a2',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-petare' AND slug = 'los-dos-caminos' LIMIT 1),
   'zone-petare', 'LDC-C02', 'Corredor Comercial Norte Dos Caminos',
-  10.4961, -66.8306, 200, '{"north":10.4979,"south":10.4943,"east":-66.8288,"west":-66.8324}'::jsonb,
+  10.4961, -66.8306, 100, '{"north":10.497,"south":10.4952,"east":-66.8297,"west":-66.8315}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8306, 10.4961), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -3884,7 +3884,7 @@ INSERT INTO public.geo_blocks (
   '479e958f-c68e-44df-a544-e7912125fee1',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-petare' AND slug = 'boleita-cortijos' LIMIT 1),
   'zone-petare', 'BC-C01', 'Casco Central / Eje Principal Boleíta',
-  10.4918, -66.8215, 200, '{"north":10.4936,"south":10.49,"east":-66.8197,"west":-66.8233}'::jsonb,
+  10.4918, -66.8215, 100, '{"north":10.4927,"south":10.4909,"east":-66.8206,"west":-66.8224}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8215, 10.4918), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -3916,7 +3916,7 @@ INSERT INTO public.geo_blocks (
   '2d137aa9-24ac-48ec-a120-b52bb0a2fb99',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-petare' AND slug = 'boleita-cortijos' LIMIT 1),
   'zone-petare', 'BC-C02', 'Corredor Comercial Norte Boleíta',
-  10.4934, -66.8203, 200, '{"north":10.4952,"south":10.4916,"east":-66.8185,"west":-66.8221}'::jsonb,
+  10.4934, -66.8203, 100, '{"north":10.4943,"south":10.4925,"east":-66.8194,"west":-66.8212}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8203, 10.4934), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -4003,7 +4003,7 @@ INSERT INTO public.geo_blocks (
   '7a8b02f9-7943-4581-a0bf-adf35ad2eb78',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-baruta' AND slug = 'las-mercedes' LIMIT 1),
   'zone-baruta', 'LM-C01', 'Casco Central / Eje Principal Las Mercedes',
-  10.4805, -66.8608, 200, '{"north":10.4823,"south":10.4787,"east":-66.859,"west":-66.8626}'::jsonb,
+  10.4805, -66.8608, 100, '{"north":10.4814,"south":10.4796,"east":-66.8599,"west":-66.8617}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8608, 10.4805), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -4035,7 +4035,7 @@ INSERT INTO public.geo_blocks (
   'ec50460a-4fb4-4b79-ac11-efa4e5666af7',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-baruta' AND slug = 'las-mercedes' LIMIT 1),
   'zone-baruta', 'LM-C02', 'Corredor Comercial Norte Las Mercedes',
-  10.4821, -66.8596, 200, '{"north":10.4839,"south":10.4803,"east":-66.8578,"west":-66.8614}'::jsonb,
+  10.4821, -66.8596, 100, '{"north":10.483,"south":10.4812,"east":-66.8587,"west":-66.8605}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8596, 10.4821), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -4097,7 +4097,7 @@ INSERT INTO public.geo_blocks (
   'ecc0803c-062d-47da-add9-a128fcc4457b',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-baruta' AND slug = 'la-trinidad' LIMIT 1),
   'zone-baruta', 'LT-C01', 'Casco Central / Eje Principal La Trinidad',
-  10.4328, -66.8752, 200, '{"north":10.4346,"south":10.431,"east":-66.8734,"west":-66.877}'::jsonb,
+  10.4328, -66.8752, 100, '{"north":10.4337,"south":10.4319,"east":-66.8743,"west":-66.8761}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8752, 10.4328), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -4129,7 +4129,7 @@ INSERT INTO public.geo_blocks (
   '5046710b-38f4-4ea5-ac40-76ce1c32b0e6',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-baruta' AND slug = 'la-trinidad' LIMIT 1),
   'zone-baruta', 'LT-C02', 'Corredor Comercial Norte La Trinidad',
-  10.4344, -66.874, 200, '{"north":10.4362,"south":10.4326,"east":-66.8722,"west":-66.8758}'::jsonb,
+  10.4344, -66.874, 100, '{"north":10.4353,"south":10.4335,"east":-66.8731,"west":-66.8749}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.874, 10.4344), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -4191,7 +4191,7 @@ INSERT INTO public.geo_blocks (
   '13d95e60-4c8b-41c0-ac29-f478e37d0d18',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-baruta' AND slug = 'prados-concresa' LIMIT 1),
   'zone-baruta', 'PC-C01', 'Casco Central / Eje Principal Concresa',
-  10.4525, -66.872, 200, '{"north":10.4543,"south":10.4507,"east":-66.8702,"west":-66.8738}'::jsonb,
+  10.4525, -66.872, 100, '{"north":10.4534,"south":10.4516,"east":-66.8711,"west":-66.8729}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.872, 10.4525), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -4223,7 +4223,7 @@ INSERT INTO public.geo_blocks (
   '7b2bc95c-2427-4d81-a267-2db6303b9df0',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-baruta' AND slug = 'prados-concresa' LIMIT 1),
   'zone-baruta', 'PC-C02', 'Corredor Comercial Norte Concresa',
-  10.4541, -66.8708, 200, '{"north":10.4559,"south":10.4523,"east":-66.869,"west":-66.8726}'::jsonb,
+  10.4541, -66.8708, 100, '{"north":10.455,"south":10.4532,"east":-66.8699,"west":-66.8717}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8708, 10.4541), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -4310,7 +4310,7 @@ INSERT INTO public.geo_blocks (
   '26f05b86-66ae-4b54-a472-8fe4f38b6f4c',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-los-teques' AND slug = 'centro-los-teques' LIMIT 1),
   'zone-los-teques', 'CLT-C01', 'Casco Central / Eje Principal Centro LTQ',
-  10.3452, -67.0428, 200, '{"north":10.347,"south":10.3434,"east":-67.041,"west":-67.0446}'::jsonb,
+  10.3452, -67.0428, 100, '{"north":10.3461,"south":10.3443,"east":-67.0419,"west":-67.0437}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.0428, 10.3452), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -4342,7 +4342,7 @@ INSERT INTO public.geo_blocks (
   'ca95b7cb-6891-41a2-a563-77f7dc7b9689',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-los-teques' AND slug = 'centro-los-teques' LIMIT 1),
   'zone-los-teques', 'CLT-C02', 'Corredor Comercial Norte Centro LTQ',
-  10.3468, -67.0416, 200, '{"north":10.3486,"south":10.345,"east":-67.0398,"west":-67.0434}'::jsonb,
+  10.3468, -67.0416, 100, '{"north":10.3477,"south":10.3459,"east":-67.0407,"west":-67.0425}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.0416, 10.3468), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -4404,7 +4404,7 @@ INSERT INTO public.geo_blocks (
   'f76184f5-2bec-45fd-a2bf-a9c35370539e',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-los-teques' AND slug = 'san-antonio-altos' LIMIT 1),
   'zone-los-teques', 'SAA-C01', 'Casco Central / Eje Principal San Antonio',
-  10.3742, -66.9518, 200, '{"north":10.376,"south":10.3724,"east":-66.95,"west":-66.9536}'::jsonb,
+  10.3742, -66.9518, 100, '{"north":10.3751,"south":10.3733,"east":-66.9509,"west":-66.9527}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9518, 10.3742), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -4436,7 +4436,7 @@ INSERT INTO public.geo_blocks (
   '17163fe0-fb9d-4d05-a402-1c3a1be154e5',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-los-teques' AND slug = 'san-antonio-altos' LIMIT 1),
   'zone-los-teques', 'SAA-C02', 'Corredor Comercial Norte San Antonio',
-  10.3758, -66.9506, 200, '{"north":10.3776,"south":10.374,"east":-66.9488,"west":-66.9524}'::jsonb,
+  10.3758, -66.9506, 100, '{"north":10.3767,"south":10.3749,"east":-66.9497,"west":-66.9515}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9506, 10.3758), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -4498,7 +4498,7 @@ INSERT INTO public.geo_blocks (
   'eccd6c9e-a2df-4981-acdc-c9cc645232de',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-los-teques' AND slug = 'carrizal' LIMIT 1),
   'zone-los-teques', 'CAR-C01', 'Casco Central / Eje Principal La Cascada',
-  10.3568, -66.9885, 200, '{"north":10.3586,"south":10.355,"east":-66.9867,"west":-66.9903}'::jsonb,
+  10.3568, -66.9885, 100, '{"north":10.3577,"south":10.3559,"east":-66.9876,"west":-66.9894}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9885, 10.3568), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -4530,7 +4530,7 @@ INSERT INTO public.geo_blocks (
   'df678ab9-ed5d-4aeb-aba0-d3fc4e62f648',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-los-teques' AND slug = 'carrizal' LIMIT 1),
   'zone-los-teques', 'CAR-C02', 'Corredor Comercial Norte La Cascada',
-  10.3584, -66.9873, 200, '{"north":10.3602,"south":10.3566,"east":-66.9855,"west":-66.9891}'::jsonb,
+  10.3584, -66.9873, 100, '{"north":10.3593,"south":10.3575,"east":-66.9864,"west":-66.9882}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9873, 10.3584), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -4617,7 +4617,7 @@ INSERT INTO public.geo_blocks (
   '2aafa4a0-d166-4e74-a00a-ec177ecf62ee',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-guarenas-guatire' AND slug = 'intercomunal-guarenas' LIMIT 1),
   'zone-guarenas-guatire', 'IG-C01', 'Casco Central / Eje Principal Guarenas',
-  10.4718, -66.6085, 200, '{"north":10.4736,"south":10.47,"east":-66.6067,"west":-66.6103}'::jsonb,
+  10.4718, -66.6085, 100, '{"north":10.4727,"south":10.4709,"east":-66.6076,"west":-66.6094}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.6085, 10.4718), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -4649,7 +4649,7 @@ INSERT INTO public.geo_blocks (
   'aa58bdbc-f627-45f1-a11e-e19a104e92a5',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-guarenas-guatire' AND slug = 'intercomunal-guarenas' LIMIT 1),
   'zone-guarenas-guatire', 'IG-C02', 'Corredor Comercial Norte Guarenas',
-  10.4734, -66.6073, 200, '{"north":10.4752,"south":10.4716,"east":-66.6055,"west":-66.6091}'::jsonb,
+  10.4734, -66.6073, 100, '{"north":10.4743,"south":10.4725,"east":-66.6064,"west":-66.6082}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.6073, 10.4734), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -4711,7 +4711,7 @@ INSERT INTO public.geo_blocks (
   '099a1dcc-4d7e-48c9-a932-5baa84cce4b0',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-guarenas-guatire' AND slug = 'buenaventura-guatire' LIMIT 1),
   'zone-guarenas-guatire', 'BG-C01', 'Casco Central / Eje Principal Guatire',
-  10.4712, -66.554, 200, '{"north":10.473,"south":10.4694,"east":-66.5522,"west":-66.5558}'::jsonb,
+  10.4712, -66.554, 100, '{"north":10.4721,"south":10.4703,"east":-66.5531,"west":-66.5549}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.554, 10.4712), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -4743,7 +4743,7 @@ INSERT INTO public.geo_blocks (
   'f995fc56-5f24-4f72-aed2-b260fb0ffbd4',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-guarenas-guatire' AND slug = 'buenaventura-guatire' LIMIT 1),
   'zone-guarenas-guatire', 'BG-C02', 'Corredor Comercial Norte Guatire',
-  10.4728, -66.5528, 200, '{"north":10.4746,"south":10.471,"east":-66.551,"west":-66.5546}'::jsonb,
+  10.4728, -66.5528, 100, '{"north":10.4737,"south":10.4719,"east":-66.5519,"west":-66.5537}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.5528, 10.4728), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -4830,7 +4830,7 @@ INSERT INTO public.geo_blocks (
   'c01e90f0-b2cb-43ce-a53c-88164291a8a5',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-charallave' AND slug = 'centro-charallave' LIMIT 1),
   'zone-charallave', 'CC-C01', 'Casco Central / Eje Principal Charallave',
-  10.2432, -66.8568, 200, '{"north":10.245,"south":10.2414,"east":-66.855,"west":-66.8586}'::jsonb,
+  10.2432, -66.8568, 100, '{"north":10.2441,"south":10.2423,"east":-66.8559,"west":-66.8577}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8568, 10.2432), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -4862,7 +4862,7 @@ INSERT INTO public.geo_blocks (
   '1d6b0c22-b073-4770-a1ff-21c5ae2a869e',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-charallave' AND slug = 'centro-charallave' LIMIT 1),
   'zone-charallave', 'CC-C02', 'Corredor Comercial Norte Charallave',
-  10.2448, -66.8556, 200, '{"north":10.2466,"south":10.243,"east":-66.8538,"west":-66.8574}'::jsonb,
+  10.2448, -66.8556, 100, '{"north":10.2457,"south":10.2439,"east":-66.8547,"west":-66.8565}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8556, 10.2448), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -4924,7 +4924,7 @@ INSERT INTO public.geo_blocks (
   '065b41eb-f834-419e-a3ec-a51e3204a4e6',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-charallave' AND slug = 'cua-ocumare' LIMIT 1),
   'zone-charallave', 'CO-C01', 'Casco Central / Eje Principal Cúa',
-  10.1585, -66.8858, 200, '{"north":10.1603,"south":10.1567,"east":-66.884,"west":-66.8876}'::jsonb,
+  10.1585, -66.8858, 100, '{"north":10.1594,"south":10.1576,"east":-66.8849,"west":-66.8867}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8858, 10.1585), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -4956,7 +4956,7 @@ INSERT INTO public.geo_blocks (
   'a43ed00a-9288-45e6-a1de-2035717a3b8d',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-charallave' AND slug = 'cua-ocumare' LIMIT 1),
   'zone-charallave', 'CO-C02', 'Corredor Comercial Norte Cúa',
-  10.1601, -66.8846, 200, '{"north":10.1619,"south":10.1583,"east":-66.8828,"west":-66.8864}'::jsonb,
+  10.1601, -66.8846, 100, '{"north":10.161,"south":10.1592,"east":-66.8837,"west":-66.8855}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8846, 10.1601), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -5060,7 +5060,7 @@ INSERT INTO public.geo_blocks (
   '5d6b7267-0cce-4fe6-ac28-56f507a2cedb',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maiquetia' AND slug = 'maiquetia-centro' LIMIT 1),
   'zone-maiquetia', 'MC-C01', 'Casco Central / Eje Principal El Cónsul',
-  10.5968, -66.9542, 200, '{"north":10.5986,"south":10.595,"east":-66.9524,"west":-66.956}'::jsonb,
+  10.5968, -66.9542, 100, '{"north":10.5977,"south":10.5959,"east":-66.9533,"west":-66.9551}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9542, 10.5968), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -5092,7 +5092,7 @@ INSERT INTO public.geo_blocks (
   '4a2f039a-d7a4-41a3-aea3-393d4ef86f57',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maiquetia' AND slug = 'maiquetia-centro' LIMIT 1),
   'zone-maiquetia', 'MC-C02', 'Corredor Comercial Norte El Cónsul',
-  10.5984, -66.953, 200, '{"north":10.6002,"south":10.5966,"east":-66.9512,"west":-66.9548}'::jsonb,
+  10.5984, -66.953, 100, '{"north":10.5993,"south":10.5975,"east":-66.9521,"west":-66.9539}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.953, 10.5984), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -5154,7 +5154,7 @@ INSERT INTO public.geo_blocks (
   'd5ebe94f-eb45-48bc-aaf7-f42c3986eddc',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maiquetia' AND slug = 'casco-la-guaira' LIMIT 1),
   'zone-maiquetia', 'CLG-C01', 'Casco Central / Eje Principal La Guaira',
-  10.6018, -66.9328, 200, '{"north":10.6036,"south":10.6,"east":-66.931,"west":-66.9346}'::jsonb,
+  10.6018, -66.9328, 100, '{"north":10.6027,"south":10.6009,"east":-66.9319,"west":-66.9337}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9328, 10.6018), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -5186,7 +5186,7 @@ INSERT INTO public.geo_blocks (
   'd9fc424a-4d8f-4f19-a661-9bb11b5b38c3',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maiquetia' AND slug = 'casco-la-guaira' LIMIT 1),
   'zone-maiquetia', 'CLG-C02', 'Corredor Comercial Norte La Guaira',
-  10.6034, -66.9316, 200, '{"north":10.6052,"south":10.6016,"east":-66.9298,"west":-66.9334}'::jsonb,
+  10.6034, -66.9316, 100, '{"north":10.6043,"south":10.6025,"east":-66.9307,"west":-66.9325}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.9316, 10.6034), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -5273,7 +5273,7 @@ INSERT INTO public.geo_blocks (
   'cd230ec6-7c4f-45a4-a1ca-3f4d27dcc4f0',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia-la-mar' AND slug = 'atlantida' LIMIT 1),
   'zone-catia-la-mar', 'ATL-C01', 'Casco Central / Eje Principal Atlántida',
-  10.6038, -67.0245, 200, '{"north":10.6056,"south":10.602,"east":-67.0227,"west":-67.0263}'::jsonb,
+  10.6038, -67.0245, 100, '{"north":10.6047,"south":10.6029,"east":-67.0236,"west":-67.0254}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.0245, 10.6038), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -5305,7 +5305,7 @@ INSERT INTO public.geo_blocks (
   '5113e1ba-a05b-4fb2-a66c-2184344003c4',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia-la-mar' AND slug = 'atlantida' LIMIT 1),
   'zone-catia-la-mar', 'ATL-C02', 'Corredor Comercial Norte Atlántida',
-  10.6054, -67.0233, 200, '{"north":10.6072,"south":10.6036,"east":-67.0215,"west":-67.0251}'::jsonb,
+  10.6054, -67.0233, 100, '{"north":10.6063,"south":10.6045,"east":-67.0224,"west":-67.0242}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.0233, 10.6054), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -5367,7 +5367,7 @@ INSERT INTO public.geo_blocks (
   'e2039032-cc58-43f1-a489-5ead2b128bd4',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia-la-mar' AND slug = 'playa-grande' LIMIT 1),
   'zone-catia-la-mar', 'PG-C01', 'Casco Central / Eje Principal Playa Grande',
-  10.6088, -67.0112, 200, '{"north":10.6106,"south":10.607,"east":-67.0094,"west":-67.013}'::jsonb,
+  10.6088, -67.0112, 100, '{"north":10.6097,"south":10.6079,"east":-67.0103,"west":-67.0121}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.0112, 10.6088), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -5399,7 +5399,7 @@ INSERT INTO public.geo_blocks (
   '5ca7e094-23ac-45e4-ade4-3fb82aa3078d',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-catia-la-mar' AND slug = 'playa-grande' LIMIT 1),
   'zone-catia-la-mar', 'PG-C02', 'Corredor Comercial Norte Playa Grande',
-  10.6104, -67.01, 200, '{"north":10.6122,"south":10.6086,"east":-67.0082,"west":-67.0118}'::jsonb,
+  10.6104, -67.01, 100, '{"north":10.6113,"south":10.6095,"east":-67.0091,"west":-67.0109}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.01, 10.6104), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -5486,7 +5486,7 @@ INSERT INTO public.geo_blocks (
   'dae5abf7-800d-42ad-a525-a856d00a68bb',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-caraballeda' AND slug = 'macuto-paseo' LIMIT 1),
   'zone-caraballeda', 'MP-C01', 'Casco Central / Eje Principal Macuto',
-  10.6062, -66.8915, 200, '{"north":10.608,"south":10.6044,"east":-66.8897,"west":-66.8933}'::jsonb,
+  10.6062, -66.8915, 100, '{"north":10.6071,"south":10.6053,"east":-66.8906,"west":-66.8924}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8915, 10.6062), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -5518,7 +5518,7 @@ INSERT INTO public.geo_blocks (
   '8b4779b9-28cd-4b7c-ada9-f04abeae2205',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-caraballeda' AND slug = 'macuto-paseo' LIMIT 1),
   'zone-caraballeda', 'MP-C02', 'Corredor Comercial Norte Macuto',
-  10.6078, -66.8903, 200, '{"north":10.6096,"south":10.606,"east":-66.8885,"west":-66.8921}'::jsonb,
+  10.6078, -66.8903, 100, '{"north":10.6087,"south":10.6069,"east":-66.8894,"west":-66.8912}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8903, 10.6078), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -5580,7 +5580,7 @@ INSERT INTO public.geo_blocks (
   'cb4282d5-b92f-456e-a628-4c6361d8a159',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-caraballeda' AND slug = 'caribe-tanaguarena' LIMIT 1),
   'zone-caraballeda', 'CT-C01', 'Casco Central / Eje Principal Caribe',
-  10.6138, -66.8485, 200, '{"north":10.6156,"south":10.612,"east":-66.8467,"west":-66.8503}'::jsonb,
+  10.6138, -66.8485, 100, '{"north":10.6147,"south":10.6129,"east":-66.8476,"west":-66.8494}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8485, 10.6138), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -5612,7 +5612,7 @@ INSERT INTO public.geo_blocks (
   '93d27251-28c4-422f-af63-ba89cf2e1482',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-caraballeda' AND slug = 'caribe-tanaguarena' LIMIT 1),
   'zone-caraballeda', 'CT-C02', 'Corredor Comercial Norte Caribe',
-  10.6154, -66.8473, 200, '{"north":10.6172,"south":10.6136,"east":-66.8455,"west":-66.8491}'::jsonb,
+  10.6154, -66.8473, 100, '{"north":10.6163,"south":10.6145,"east":-66.8464,"west":-66.8482}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.8473, 10.6154), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -5716,7 +5716,7 @@ INSERT INTO public.geo_blocks (
   '417159e6-ad1e-4201-ac5f-2009cf43421a',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maracaibo' AND slug = 'cinco-de-julio' LIMIT 1),
   'zone-maracaibo', 'CDJ-C01', 'Casco Central / Eje Principal 5 de Julio',
-  10.6692, -71.6085, 200, '{"north":10.671,"south":10.6674,"east":-71.6067,"west":-71.6103}'::jsonb,
+  10.6692, -71.6085, 100, '{"north":10.6701,"south":10.6683,"east":-71.6076,"west":-71.6094}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.6085, 10.6692), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -5748,7 +5748,7 @@ INSERT INTO public.geo_blocks (
   'a7312081-5900-4d2f-a998-70359d883d72',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maracaibo' AND slug = 'cinco-de-julio' LIMIT 1),
   'zone-maracaibo', 'CDJ-C02', 'Corredor Comercial Norte 5 de Julio',
-  10.6708, -71.6073, 200, '{"north":10.6726,"south":10.669,"east":-71.6055,"west":-71.6091}'::jsonb,
+  10.6708, -71.6073, 100, '{"north":10.6717,"south":10.6699,"east":-71.6064,"west":-71.6082}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.6073, 10.6708), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -5810,7 +5810,7 @@ INSERT INTO public.geo_blocks (
   '6a9c75c7-dd6c-4784-a2ca-4a539b3df0c3',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maracaibo' AND slug = 'delicias-norte' LIMIT 1),
   'zone-maracaibo', 'DN-C01', 'Casco Central / Eje Principal Delicias Norte',
-  10.7185, -71.6295, 200, '{"north":10.7203,"south":10.7167,"east":-71.6277,"west":-71.6313}'::jsonb,
+  10.7185, -71.6295, 100, '{"north":10.7194,"south":10.7176,"east":-71.6286,"west":-71.6304}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.6295, 10.7185), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -5842,7 +5842,7 @@ INSERT INTO public.geo_blocks (
   '233cf141-1f92-4c22-abca-cfb08ef3a2a0',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maracaibo' AND slug = 'delicias-norte' LIMIT 1),
   'zone-maracaibo', 'DN-C02', 'Corredor Comercial Norte Delicias Norte',
-  10.7201, -71.6283, 200, '{"north":10.7219,"south":10.7183,"east":-71.6265,"west":-71.6301}'::jsonb,
+  10.7201, -71.6283, 100, '{"north":10.721,"south":10.7192,"east":-71.6274,"west":-71.6292}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.6283, 10.7201), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -5904,7 +5904,7 @@ INSERT INTO public.geo_blocks (
   'f0397f9a-8413-4f70-a5a6-2e198906a3ad',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maracaibo' AND slug = 'bella-vista-mcbo' LIMIT 1),
   'zone-maracaibo', 'BVM-C01', 'Casco Central / Eje Principal Bella Vista',
-  10.6582, -71.6042, 200, '{"north":10.66,"south":10.6564,"east":-71.6024,"west":-71.606}'::jsonb,
+  10.6582, -71.6042, 100, '{"north":10.6591,"south":10.6573,"east":-71.6033,"west":-71.6051}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.6042, 10.6582), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -5936,7 +5936,7 @@ INSERT INTO public.geo_blocks (
   '3159ed48-6b11-4e29-a587-a7ee88aa9504',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maracaibo' AND slug = 'bella-vista-mcbo' LIMIT 1),
   'zone-maracaibo', 'BVM-C02', 'Corredor Comercial Norte Bella Vista',
-  10.6598, -71.603, 200, '{"north":10.6616,"south":10.658,"east":-71.6012,"west":-71.6048}'::jsonb,
+  10.6598, -71.603, 100, '{"north":10.6607,"south":10.6589,"east":-71.6021,"west":-71.6039}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.603, 10.6598), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -5998,7 +5998,7 @@ INSERT INTO public.geo_blocks (
   'fdd5fd92-8762-467d-a237-dbc809820b2c',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maracaibo' AND slug = 'la-limpia-curva' LIMIT 1),
   'zone-maracaibo', 'LLC-C01', 'Casco Central / Eje Principal La Limpia',
-  10.6698, -71.6785, 200, '{"north":10.6716,"south":10.668,"east":-71.6767,"west":-71.6803}'::jsonb,
+  10.6698, -71.6785, 100, '{"north":10.6707,"south":10.6689,"east":-71.6776,"west":-71.6794}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.6785, 10.6698), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -6030,7 +6030,7 @@ INSERT INTO public.geo_blocks (
   '9c780bca-5b2d-448c-a932-73f4d644cbc2',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maracaibo' AND slug = 'la-limpia-curva' LIMIT 1),
   'zone-maracaibo', 'LLC-C02', 'Corredor Comercial Norte La Limpia',
-  10.6714, -71.6773, 200, '{"north":10.6732,"south":10.6696,"east":-71.6755,"west":-71.6791}'::jsonb,
+  10.6714, -71.6773, 100, '{"north":10.6723,"south":10.6705,"east":-71.6764,"west":-71.6782}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.6773, 10.6714), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -6092,7 +6092,7 @@ INSERT INTO public.geo_blocks (
   'c68ad6c6-25b0-4bef-a134-0df0364ca549',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maracaibo' AND slug = 'casco-central-mcbo' LIMIT 1),
   'zone-maracaibo', 'CCM-C01', 'Casco Central / Eje Principal Centro Mcbo',
-  10.6415, -71.6075, 200, '{"north":10.6433,"south":10.6397,"east":-71.6057,"west":-71.6093}'::jsonb,
+  10.6415, -71.6075, 100, '{"north":10.6424,"south":10.6406,"east":-71.6066,"west":-71.6084}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.6075, 10.6415), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -6124,7 +6124,7 @@ INSERT INTO public.geo_blocks (
   'afb54329-f804-402f-a271-8a7630c3d9d8',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maracaibo' AND slug = 'casco-central-mcbo' LIMIT 1),
   'zone-maracaibo', 'CCM-C02', 'Corredor Comercial Norte Centro Mcbo',
-  10.6431, -71.6063, 200, '{"north":10.6449,"south":10.6413,"east":-71.6045,"west":-71.6081}'::jsonb,
+  10.6431, -71.6063, 100, '{"north":10.644,"south":10.6422,"east":-71.6054,"west":-71.6072}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.6063, 10.6431), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -6211,7 +6211,7 @@ INSERT INTO public.geo_blocks (
   'ca83ee00-08fc-4ba4-a1bc-39960eee9c64',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-francisco' AND slug = 'la-coromoto' LIMIT 1),
   'zone-san-francisco', 'LC-C01', 'Casco Central / Eje Principal La Coromoto',
-  10.5785, -71.6382, 200, '{"north":10.5803,"south":10.5767,"east":-71.6364,"west":-71.64}'::jsonb,
+  10.5785, -71.6382, 100, '{"north":10.5794,"south":10.5776,"east":-71.6373,"west":-71.6391}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.6382, 10.5785), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -6243,7 +6243,7 @@ INSERT INTO public.geo_blocks (
   '1326a8d9-b941-4b38-ac65-00b74c41f5b2',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-francisco' AND slug = 'la-coromoto' LIMIT 1),
   'zone-san-francisco', 'LC-C02', 'Corredor Comercial Norte La Coromoto',
-  10.5801, -71.637, 200, '{"north":10.5819,"south":10.5783,"east":-71.6352,"west":-71.6388}'::jsonb,
+  10.5801, -71.637, 100, '{"north":10.581,"south":10.5792,"east":-71.6361,"west":-71.6379}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.637, 10.5801), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -6305,7 +6305,7 @@ INSERT INTO public.geo_blocks (
   '08251215-d012-441a-a26e-7f4144265475',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-francisco' AND slug = 'zona-sur-soler' LIMIT 1),
   'zone-san-francisco', 'ZSS-C01', 'Casco Central / Eje Principal El Soler',
-  10.5382, -71.6765, 200, '{"north":10.54,"south":10.5364,"east":-71.6747,"west":-71.6783}'::jsonb,
+  10.5382, -71.6765, 100, '{"north":10.5391,"south":10.5373,"east":-71.6756,"west":-71.6774}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.6765, 10.5382), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -6337,7 +6337,7 @@ INSERT INTO public.geo_blocks (
   '57ff1e6f-5b5b-46b4-a4e4-d6cedd9bd873',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-francisco' AND slug = 'zona-sur-soler' LIMIT 1),
   'zone-san-francisco', 'ZSS-C02', 'Corredor Comercial Norte El Soler',
-  10.5398, -71.6753, 200, '{"north":10.5416,"south":10.538,"east":-71.6735,"west":-71.6771}'::jsonb,
+  10.5398, -71.6753, 100, '{"north":10.5407,"south":10.5389,"east":-71.6744,"west":-71.6762}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.6753, 10.5398), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -6424,7 +6424,7 @@ INSERT INTO public.geo_blocks (
   'efbaede7-981b-4465-a1df-afac4950dda0',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-costa-oriental' AND slug = 'centro-cabimas' LIMIT 1),
   'zone-costa-oriental', 'CC-C01', 'Casco Central / Eje Principal Cabimas',
-  10.3995, -71.4525, 200, '{"north":10.4013,"south":10.3977,"east":-71.4507,"west":-71.4543}'::jsonb,
+  10.3995, -71.4525, 100, '{"north":10.4004,"south":10.3986,"east":-71.4516,"west":-71.4534}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.4525, 10.3995), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -6456,7 +6456,7 @@ INSERT INTO public.geo_blocks (
   'bc9be63c-f5e5-4036-a9b7-4e403e45835f',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-costa-oriental' AND slug = 'centro-cabimas' LIMIT 1),
   'zone-costa-oriental', 'CC-C02', 'Corredor Comercial Norte Cabimas',
-  10.4011, -71.4513, 200, '{"north":10.4029,"south":10.3993,"east":-71.4495,"west":-71.4531}'::jsonb,
+  10.4011, -71.4513, 100, '{"north":10.402,"south":10.4002,"east":-71.4504,"west":-71.4522}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.4513, 10.4011), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -6518,7 +6518,7 @@ INSERT INTO public.geo_blocks (
   '647224a4-47d3-4351-ae5c-68449db1f226',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-costa-oriental' AND slug = 'centro-ojeda' LIMIT 1),
   'zone-costa-oriental', 'CO-C01', 'Casco Central / Eje Principal Ciudad Ojeda',
-  10.1985, -71.3095, 200, '{"north":10.2003,"south":10.1967,"east":-71.3077,"west":-71.3113}'::jsonb,
+  10.1985, -71.3095, 100, '{"north":10.1994,"south":10.1976,"east":-71.3086,"west":-71.3104}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.3095, 10.1985), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -6550,7 +6550,7 @@ INSERT INTO public.geo_blocks (
   'ddf0b772-9027-4019-a19c-2fecdad58129',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-costa-oriental' AND slug = 'centro-ojeda' LIMIT 1),
   'zone-costa-oriental', 'CO-C02', 'Corredor Comercial Norte Ciudad Ojeda',
-  10.2001, -71.3083, 200, '{"north":10.2019,"south":10.1983,"east":-71.3065,"west":-71.3101}'::jsonb,
+  10.2001, -71.3083, 100, '{"north":10.201,"south":10.1992,"east":-71.3074,"west":-71.3092}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.3083, 10.2001), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -6654,7 +6654,7 @@ INSERT INTO public.geo_blocks (
   '94c80068-57c5-42ce-a66d-0aebc4849759',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-valencia' AND slug = 'el-vinedo-bolivar' LIMIT 1),
   'zone-valencia', 'EVB-C01', 'Casco Central / Eje Principal El Viñedo',
-  10.2145, -68.0092, 200, '{"north":10.2163,"south":10.2127,"east":-68.0074,"west":-68.011}'::jsonb,
+  10.2145, -68.0092, 100, '{"north":10.2154,"south":10.2136,"east":-68.0083,"west":-68.0101}'::jsonb,
   ST_SetSRID(ST_MakePoint(-68.0092, 10.2145), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -6686,7 +6686,7 @@ INSERT INTO public.geo_blocks (
   '654da320-f181-4638-aca5-ed28c14aea8d',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-valencia' AND slug = 'el-vinedo-bolivar' LIMIT 1),
   'zone-valencia', 'EVB-C02', 'Corredor Comercial Norte El Viñedo',
-  10.2161, -68.008, 200, '{"north":10.2179,"south":10.2143,"east":-68.0062,"west":-68.0098}'::jsonb,
+  10.2161, -68.008, 100, '{"north":10.217,"south":10.2152,"east":-68.0071,"west":-68.0089}'::jsonb,
   ST_SetSRID(ST_MakePoint(-68.008, 10.2161), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -6748,7 +6748,7 @@ INSERT INTO public.geo_blocks (
   'e9f75b3a-e3b3-4345-af64-d264b161863d',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-valencia' AND slug = 'naguanagua' LIMIT 1),
   'zone-valencia', 'NAG-C01', 'Casco Central / Eje Principal Naguanagua',
-  10.2542, -68.0068, 200, '{"north":10.256,"south":10.2524,"east":-68.005,"west":-68.0086}'::jsonb,
+  10.2542, -68.0068, 100, '{"north":10.2551,"south":10.2533,"east":-68.0059,"west":-68.0077}'::jsonb,
   ST_SetSRID(ST_MakePoint(-68.0068, 10.2542), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -6780,7 +6780,7 @@ INSERT INTO public.geo_blocks (
   '15a8dbef-716a-4252-aa0b-674f40a2b41f',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-valencia' AND slug = 'naguanagua' LIMIT 1),
   'zone-valencia', 'NAG-C02', 'Corredor Comercial Norte Naguanagua',
-  10.2558, -68.0056, 200, '{"north":10.2576,"south":10.254,"east":-68.0038,"west":-68.0074}'::jsonb,
+  10.2558, -68.0056, 100, '{"north":10.2567,"south":10.2549,"east":-68.0047,"west":-68.0065}'::jsonb,
   ST_SetSRID(ST_MakePoint(-68.0056, 10.2558), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -6842,7 +6842,7 @@ INSERT INTO public.geo_blocks (
   '2dcba430-ce3c-4b42-af40-770832b3d2f7',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-valencia' AND slug = 'san-diego-valencia' LIMIT 1),
   'zone-valencia', 'SDV-C01', 'Casco Central / Eje Principal San Diego',
-  10.2298, -67.9612, 200, '{"north":10.2316,"south":10.228,"east":-67.9594,"west":-67.963}'::jsonb,
+  10.2298, -67.9612, 100, '{"north":10.2307,"south":10.2289,"east":-67.9603,"west":-67.9621}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.9612, 10.2298), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -6874,7 +6874,7 @@ INSERT INTO public.geo_blocks (
   '3662e9b0-2f2b-4801-a902-a38ac47764b3',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-valencia' AND slug = 'san-diego-valencia' LIMIT 1),
   'zone-valencia', 'SDV-C02', 'Corredor Comercial Norte San Diego',
-  10.2314, -67.96, 200, '{"north":10.2332,"south":10.2296,"east":-67.9582,"west":-67.9618}'::jsonb,
+  10.2314, -67.96, 100, '{"north":10.2323,"south":10.2305,"east":-67.9591,"west":-67.9609}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.96, 10.2314), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -6936,7 +6936,7 @@ INSERT INTO public.geo_blocks (
   '1ad0b2a6-b941-49c6-a17b-dd5e31f43460',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-valencia' AND slug = 'la-isabelica' LIMIT 1),
   'zone-valencia', 'LI-C01', 'Casco Central / Eje Principal La Isabelica',
-  10.1518, -67.9635, 200, '{"north":10.1536,"south":10.15,"east":-67.9617,"west":-67.9653}'::jsonb,
+  10.1518, -67.9635, 100, '{"north":10.1527,"south":10.1509,"east":-67.9626,"west":-67.9644}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.9635, 10.1518), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -6968,7 +6968,7 @@ INSERT INTO public.geo_blocks (
   'e707a05a-2d23-4719-aabe-650f1dec8325',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-valencia' AND slug = 'la-isabelica' LIMIT 1),
   'zone-valencia', 'LI-C02', 'Corredor Comercial Norte La Isabelica',
-  10.1534, -67.9623, 200, '{"north":10.1552,"south":10.1516,"east":-67.9605,"west":-67.9641}'::jsonb,
+  10.1534, -67.9623, 100, '{"north":10.1543,"south":10.1525,"east":-67.9614,"west":-67.9632}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.9623, 10.1534), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -7030,7 +7030,7 @@ INSERT INTO public.geo_blocks (
   'f1f0cca6-9d71-495d-a567-8bc869fe7379',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-valencia' AND slug = 'centro-valencia' LIMIT 1),
   'zone-valencia', 'CV-C01', 'Casco Central / Eje Principal Centro Valencia',
-  10.1782, -68.0005, 200, '{"north":10.18,"south":10.1764,"east":-67.9987,"west":-68.0023}'::jsonb,
+  10.1782, -68.0005, 100, '{"north":10.1791,"south":10.1773,"east":-67.9996,"west":-68.0014}'::jsonb,
   ST_SetSRID(ST_MakePoint(-68.0005, 10.1782), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -7062,7 +7062,7 @@ INSERT INTO public.geo_blocks (
   'd5e4d10d-9303-466d-aff2-67d7cb9d81d5',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-valencia' AND slug = 'centro-valencia' LIMIT 1),
   'zone-valencia', 'CV-C02', 'Corredor Comercial Norte Centro Valencia',
-  10.1798, -67.9993, 200, '{"north":10.1816,"south":10.178,"east":-67.9975,"west":-68.0011}'::jsonb,
+  10.1798, -67.9993, 100, '{"north":10.1807,"south":10.1789,"east":-67.9984,"west":-68.0002}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.9993, 10.1798), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -7149,7 +7149,7 @@ INSERT INTO public.geo_blocks (
   '0828f01e-2f59-4e85-a2ae-2a312e0f209d',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-puerto-cabello' AND slug = 'centro-pto-cabello' LIMIT 1),
   'zone-puerto-cabello', 'CPC-C01', 'Casco Central / Eje Principal Malecón PC',
-  10.4768, -68.0112, 200, '{"north":10.4786,"south":10.475,"east":-68.0094,"west":-68.013}'::jsonb,
+  10.4768, -68.0112, 100, '{"north":10.4777,"south":10.4759,"east":-68.0103,"west":-68.0121}'::jsonb,
   ST_SetSRID(ST_MakePoint(-68.0112, 10.4768), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -7181,7 +7181,7 @@ INSERT INTO public.geo_blocks (
   '2cdbc789-35ca-428d-a93f-fafa2c913487',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-puerto-cabello' AND slug = 'centro-pto-cabello' LIMIT 1),
   'zone-puerto-cabello', 'CPC-C02', 'Corredor Comercial Norte Malecón PC',
-  10.4784, -68.01, 200, '{"north":10.4802,"south":10.4766,"east":-68.0082,"west":-68.0118}'::jsonb,
+  10.4784, -68.01, 100, '{"north":10.4793,"south":10.4775,"east":-68.0091,"west":-68.0109}'::jsonb,
   ST_SetSRID(ST_MakePoint(-68.01, 10.4784), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -7243,7 +7243,7 @@ INSERT INTO public.geo_blocks (
   'faa1b245-e3eb-4a92-abc8-7b6b43073f8a',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-puerto-cabello' AND slug = 'rancho-grande' LIMIT 1),
   'zone-puerto-cabello', 'RG-C01', 'Casco Central / Eje Principal Rancho Grande',
-  10.4652, -68.0218, 200, '{"north":10.467,"south":10.4634,"east":-68.02,"west":-68.0236}'::jsonb,
+  10.4652, -68.0218, 100, '{"north":10.4661,"south":10.4643,"east":-68.0209,"west":-68.0227}'::jsonb,
   ST_SetSRID(ST_MakePoint(-68.0218, 10.4652), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -7275,7 +7275,7 @@ INSERT INTO public.geo_blocks (
   'ec57ee1a-ec65-4dc3-a2c0-90efef5c9d6d',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-puerto-cabello' AND slug = 'rancho-grande' LIMIT 1),
   'zone-puerto-cabello', 'RG-C02', 'Corredor Comercial Norte Rancho Grande',
-  10.4668, -68.0206, 200, '{"north":10.4686,"south":10.465,"east":-68.0188,"west":-68.0224}'::jsonb,
+  10.4668, -68.0206, 100, '{"north":10.4677,"south":10.4659,"east":-68.0197,"west":-68.0215}'::jsonb,
   ST_SetSRID(ST_MakePoint(-68.0206, 10.4668), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -7379,7 +7379,7 @@ INSERT INTO public.geo_blocks (
   'eda8073a-266a-4d4e-a342-c837d0858e4d',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-barquisimeto' AND slug = 'este-trinitarias' LIMIT 1),
   'zone-barquisimeto', 'ET-C01', 'Casco Central / Eje Principal Este Bqto',
-  10.0725, -69.2885, 200, '{"north":10.0743,"south":10.0707,"east":-69.2867,"west":-69.2903}'::jsonb,
+  10.0725, -69.2885, 100, '{"north":10.0734,"south":10.0716,"east":-69.2876,"west":-69.2894}'::jsonb,
   ST_SetSRID(ST_MakePoint(-69.2885, 10.0725), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -7411,7 +7411,7 @@ INSERT INTO public.geo_blocks (
   '55cee657-1cbc-4e18-adaf-dcc66b1e9e51',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-barquisimeto' AND slug = 'este-trinitarias' LIMIT 1),
   'zone-barquisimeto', 'ET-C02', 'Corredor Comercial Norte Este Bqto',
-  10.0741, -69.2873, 200, '{"north":10.0759,"south":10.0723,"east":-69.2855,"west":-69.2891}'::jsonb,
+  10.0741, -69.2873, 100, '{"north":10.075,"south":10.0732,"east":-69.2864,"west":-69.2882}'::jsonb,
   ST_SetSRID(ST_MakePoint(-69.2873, 10.0741), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -7473,7 +7473,7 @@ INSERT INTO public.geo_blocks (
   '621608b5-1b63-483c-a0fa-2dd9dfb51286',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-barquisimeto' AND slug = 'av-20-centro' LIMIT 1),
   'zone-barquisimeto', 'A2C-C01', 'Casco Central / Eje Principal Av. 20 Centro',
-  10.0662, -69.3188, 200, '{"north":10.068,"south":10.0644,"east":-69.317,"west":-69.3206}'::jsonb,
+  10.0662, -69.3188, 100, '{"north":10.0671,"south":10.0653,"east":-69.3179,"west":-69.3197}'::jsonb,
   ST_SetSRID(ST_MakePoint(-69.3188, 10.0662), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -7505,7 +7505,7 @@ INSERT INTO public.geo_blocks (
   'e6b219af-03a8-4b56-a39d-1a22aaf89ffe',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-barquisimeto' AND slug = 'av-20-centro' LIMIT 1),
   'zone-barquisimeto', 'A2C-C02', 'Corredor Comercial Norte Av. 20 Centro',
-  10.0678, -69.3176, 200, '{"north":10.0696,"south":10.066,"east":-69.3158,"west":-69.3194}'::jsonb,
+  10.0678, -69.3176, 100, '{"north":10.0687,"south":10.0669,"east":-69.3167,"west":-69.3185}'::jsonb,
   ST_SetSRID(ST_MakePoint(-69.3176, 10.0678), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -7567,7 +7567,7 @@ INSERT INTO public.geo_blocks (
   '446baaf7-fc6e-481b-a3f3-67f3b23b226a',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-barquisimeto' AND slug = 'oeste-obelisco' LIMIT 1),
   'zone-barquisimeto', 'OO-C01', 'Casco Central / Eje Principal Oeste Bqto',
-  10.0628, -69.3642, 200, '{"north":10.0646,"south":10.061,"east":-69.3624,"west":-69.366}'::jsonb,
+  10.0628, -69.3642, 100, '{"north":10.0637,"south":10.0619,"east":-69.3633,"west":-69.3651}'::jsonb,
   ST_SetSRID(ST_MakePoint(-69.3642, 10.0628), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -7599,7 +7599,7 @@ INSERT INTO public.geo_blocks (
   '5bffefcc-59df-43bd-a5fd-77e431096fb0',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-barquisimeto' AND slug = 'oeste-obelisco' LIMIT 1),
   'zone-barquisimeto', 'OO-C02', 'Corredor Comercial Norte Oeste Bqto',
-  10.0644, -69.363, 200, '{"north":10.0662,"south":10.0626,"east":-69.3612,"west":-69.3648}'::jsonb,
+  10.0644, -69.363, 100, '{"north":10.0653,"south":10.0635,"east":-69.3621,"west":-69.3639}'::jsonb,
   ST_SetSRID(ST_MakePoint(-69.363, 10.0644), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -7686,7 +7686,7 @@ INSERT INTO public.geo_blocks (
   'ae7ce713-2824-4583-ab14-3e63339be46d',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-cabudare' AND slug = 'valle-hondo' LIMIT 1),
   'zone-cabudare', 'VH-C01', 'Casco Central / Eje Principal Valle Hondo',
-  10.0365, -69.2672, 200, '{"north":10.0383,"south":10.0347,"east":-69.2654,"west":-69.269}'::jsonb,
+  10.0365, -69.2672, 100, '{"north":10.0374,"south":10.0356,"east":-69.2663,"west":-69.2681}'::jsonb,
   ST_SetSRID(ST_MakePoint(-69.2672, 10.0365), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -7718,7 +7718,7 @@ INSERT INTO public.geo_blocks (
   '28379ba2-7f74-495a-a7df-6c35fa4402d8',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-cabudare' AND slug = 'valle-hondo' LIMIT 1),
   'zone-cabudare', 'VH-C02', 'Corredor Comercial Norte Valle Hondo',
-  10.0381, -69.266, 200, '{"north":10.0399,"south":10.0363,"east":-69.2642,"west":-69.2678}'::jsonb,
+  10.0381, -69.266, 100, '{"north":10.039,"south":10.0372,"east":-69.2651,"west":-69.2669}'::jsonb,
   ST_SetSRID(ST_MakePoint(-69.266, 10.0381), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -7780,7 +7780,7 @@ INSERT INTO public.geo_blocks (
   '4c275f0d-26dc-4a67-ac7d-7dc986c23752',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-cabudare' AND slug = 'centro-cabudare' LIMIT 1),
   'zone-cabudare', 'CC-C01', 'Casco Central / Eje Principal Cabudare Centro',
-  10.0278, -69.2595, 200, '{"north":10.0296,"south":10.026,"east":-69.2577,"west":-69.2613}'::jsonb,
+  10.0278, -69.2595, 100, '{"north":10.0287,"south":10.0269,"east":-69.2586,"west":-69.2604}'::jsonb,
   ST_SetSRID(ST_MakePoint(-69.2595, 10.0278), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -7812,7 +7812,7 @@ INSERT INTO public.geo_blocks (
   '4a44910b-0bf8-4d6b-a045-132f21b19bca',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-cabudare' AND slug = 'centro-cabudare' LIMIT 1),
   'zone-cabudare', 'CC-C02', 'Corredor Comercial Norte Cabudare Centro',
-  10.0294, -69.2583, 200, '{"north":10.0312,"south":10.0276,"east":-69.2565,"west":-69.2601}'::jsonb,
+  10.0294, -69.2583, 100, '{"north":10.0303,"south":10.0285,"east":-69.2574,"west":-69.2592}'::jsonb,
   ST_SetSRID(ST_MakePoint(-69.2583, 10.0294), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -7916,7 +7916,7 @@ INSERT INTO public.geo_blocks (
   'ddcb91b6-8c23-4085-a646-871453caafa6',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maracay' AND slug = 'las-delicias' LIMIT 1),
   'zone-maracay', 'LD-C01', 'Casco Central / Eje Principal Las Delicias',
-  10.2652, -67.5892, 200, '{"north":10.267,"south":10.2634,"east":-67.5874,"west":-67.591}'::jsonb,
+  10.2652, -67.5892, 100, '{"north":10.2661,"south":10.2643,"east":-67.5883,"west":-67.5901}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.5892, 10.2652), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -7948,7 +7948,7 @@ INSERT INTO public.geo_blocks (
   '2edd26c3-ea5b-4382-a839-b40e495bdc80',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maracay' AND slug = 'las-delicias' LIMIT 1),
   'zone-maracay', 'LD-C02', 'Corredor Comercial Norte Las Delicias',
-  10.2668, -67.588, 200, '{"north":10.2686,"south":10.265,"east":-67.5862,"west":-67.5898}'::jsonb,
+  10.2668, -67.588, 100, '{"north":10.2677,"south":10.2659,"east":-67.5871,"west":-67.5889}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.588, 10.2668), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -8010,7 +8010,7 @@ INSERT INTO public.geo_blocks (
   '2a2aa1fc-2ad6-4889-ac28-daf4ed17e4c6',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maracay' AND slug = 'av-bolivar-mcy' LIMIT 1),
   'zone-maracay', 'ABM-C01', 'Casco Central / Eje Principal Centro Maracay',
-  10.2478, -67.5965, 200, '{"north":10.2496,"south":10.246,"east":-67.5947,"west":-67.5983}'::jsonb,
+  10.2478, -67.5965, 100, '{"north":10.2487,"south":10.2469,"east":-67.5956,"west":-67.5974}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.5965, 10.2478), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -8042,7 +8042,7 @@ INSERT INTO public.geo_blocks (
   'e4737817-9bd5-4301-aff0-6c9240682f2f',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maracay' AND slug = 'av-bolivar-mcy' LIMIT 1),
   'zone-maracay', 'ABM-C02', 'Corredor Comercial Norte Centro Maracay',
-  10.2494, -67.5953, 200, '{"north":10.2512,"south":10.2476,"east":-67.5935,"west":-67.5971}'::jsonb,
+  10.2494, -67.5953, 100, '{"north":10.2503,"south":10.2485,"east":-67.5944,"west":-67.5962}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.5953, 10.2494), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -8104,7 +8104,7 @@ INSERT INTO public.geo_blocks (
   '59214d9e-f355-4aea-a8e4-c63ada7bb4d8',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maracay' AND slug = 'el-limon-cana' LIMIT 1),
   'zone-maracay', 'ELC-C01', 'Casco Central / Eje Principal El Limón',
-  10.2895, -67.6322, 200, '{"north":10.2913,"south":10.2877,"east":-67.6304,"west":-67.634}'::jsonb,
+  10.2895, -67.6322, 100, '{"north":10.2904,"south":10.2886,"east":-67.6313,"west":-67.6331}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.6322, 10.2895), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -8136,7 +8136,7 @@ INSERT INTO public.geo_blocks (
   '18c31852-611d-46ef-ab21-e34c05da85d5',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maracay' AND slug = 'el-limon-cana' LIMIT 1),
   'zone-maracay', 'ELC-C02', 'Corredor Comercial Norte El Limón',
-  10.2911, -67.631, 200, '{"north":10.2929,"south":10.2893,"east":-67.6292,"west":-67.6328}'::jsonb,
+  10.2911, -67.631, 100, '{"north":10.292,"south":10.2902,"east":-67.6301,"west":-67.6319}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.631, 10.2911), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -8223,7 +8223,7 @@ INSERT INTO public.geo_blocks (
   'eb2d1a64-b7d9-489e-ac67-25e388738e9e',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-turmero-cagua' AND slug = 'encrucijada-turmero' LIMIT 1),
   'zone-turmero-cagua', 'ET-C01', 'Casco Central / Eje Principal Turmero',
-  10.2195, -67.4685, 200, '{"north":10.2213,"south":10.2177,"east":-67.4667,"west":-67.4703}'::jsonb,
+  10.2195, -67.4685, 100, '{"north":10.2204,"south":10.2186,"east":-67.4676,"west":-67.4694}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.4685, 10.2195), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -8255,7 +8255,7 @@ INSERT INTO public.geo_blocks (
   '1836ec8a-2791-4b09-ae0e-6dd25568553c',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-turmero-cagua' AND slug = 'encrucijada-turmero' LIMIT 1),
   'zone-turmero-cagua', 'ET-C02', 'Corredor Comercial Norte Turmero',
-  10.2211, -67.4673, 200, '{"north":10.2229,"south":10.2193,"east":-67.4655,"west":-67.4691}'::jsonb,
+  10.2211, -67.4673, 100, '{"north":10.222,"south":10.2202,"east":-67.4664,"west":-67.4682}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.4673, 10.2211), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -8317,7 +8317,7 @@ INSERT INTO public.geo_blocks (
   'ccbde168-94f5-4d37-a349-391dcccaa63f',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-turmero-cagua' AND slug = 'centro-cagua' LIMIT 1),
   'zone-turmero-cagua', 'CC-C01', 'Casco Central / Eje Principal Cagua',
-  10.1865, -67.4592, 200, '{"north":10.1883,"south":10.1847,"east":-67.4574,"west":-67.461}'::jsonb,
+  10.1865, -67.4592, 100, '{"north":10.1874,"south":10.1856,"east":-67.4583,"west":-67.4601}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.4592, 10.1865), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -8349,7 +8349,7 @@ INSERT INTO public.geo_blocks (
   'c397048a-a35a-4180-ad9e-16ac5bd1fb51',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-turmero-cagua' AND slug = 'centro-cagua' LIMIT 1),
   'zone-turmero-cagua', 'CC-C02', 'Corredor Comercial Norte Cagua',
-  10.1881, -67.458, 200, '{"north":10.1899,"south":10.1863,"east":-67.4562,"west":-67.4598}'::jsonb,
+  10.1881, -67.458, 100, '{"north":10.189,"south":10.1872,"east":-67.4571,"west":-67.4589}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.458, 10.1881), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -8436,7 +8436,7 @@ INSERT INTO public.geo_blocks (
   'a2f1eb81-f023-413d-a371-e413d13f54c7',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-la-victoria' AND slug = 'centro-la-victoria' LIMIT 1),
   'zone-la-victoria', 'CLV-C01', 'Casco Central / Eje Principal La Victoria',
-  10.2282, -67.3332, 200, '{"north":10.23,"south":10.2264,"east":-67.3314,"west":-67.335}'::jsonb,
+  10.2282, -67.3332, 100, '{"north":10.2291,"south":10.2273,"east":-67.3323,"west":-67.3341}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.3332, 10.2282), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -8468,7 +8468,7 @@ INSERT INTO public.geo_blocks (
   '68306bd0-5a7e-4742-a59e-ed819014a365',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-la-victoria' AND slug = 'centro-la-victoria' LIMIT 1),
   'zone-la-victoria', 'CLV-C02', 'Corredor Comercial Norte La Victoria',
-  10.2298, -67.332, 200, '{"north":10.2316,"south":10.228,"east":-67.3302,"west":-67.3338}'::jsonb,
+  10.2298, -67.332, 100, '{"north":10.2307,"south":10.2289,"east":-67.3311,"west":-67.3329}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.332, 10.2298), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -8572,7 +8572,7 @@ INSERT INTO public.geo_blocks (
   '7bd93290-b153-4e74-a063-f03e44920942',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-lecheria' AND slug = 'principal-lecheria' LIMIT 1),
   'zone-lecheria', 'PL-C01', 'Casco Central / Eje Principal Lechería',
-  10.1942, -64.6918, 200, '{"north":10.196,"south":10.1924,"east":-64.69,"west":-64.6936}'::jsonb,
+  10.1942, -64.6918, 100, '{"north":10.1951,"south":10.1933,"east":-64.6909,"west":-64.6927}'::jsonb,
   ST_SetSRID(ST_MakePoint(-64.6918, 10.1942), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -8604,7 +8604,7 @@ INSERT INTO public.geo_blocks (
   '1aa60251-1b3a-45f2-ac3d-d3aca58c7033',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-lecheria' AND slug = 'principal-lecheria' LIMIT 1),
   'zone-lecheria', 'PL-C02', 'Corredor Comercial Norte Lechería',
-  10.1958, -64.6906, 200, '{"north":10.1976,"south":10.194,"east":-64.6888,"west":-64.6924}'::jsonb,
+  10.1958, -64.6906, 100, '{"north":10.1967,"south":10.1949,"east":-64.6897,"west":-64.6915}'::jsonb,
   ST_SetSRID(ST_MakePoint(-64.6906, 10.1958), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -8666,7 +8666,7 @@ INSERT INTO public.geo_blocks (
   'a921f7a5-03de-42f2-aa97-acfa69dbd4fd',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-lecheria' AND slug = 'puerto-la-cruz' LIMIT 1),
   'zone-lecheria', 'PLC-C01', 'Casco Central / Eje Principal Puerto La Cruz',
-  10.2192, -64.6328, 200, '{"north":10.221,"south":10.2174,"east":-64.631,"west":-64.6346}'::jsonb,
+  10.2192, -64.6328, 100, '{"north":10.2201,"south":10.2183,"east":-64.6319,"west":-64.6337}'::jsonb,
   ST_SetSRID(ST_MakePoint(-64.6328, 10.2192), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -8698,7 +8698,7 @@ INSERT INTO public.geo_blocks (
   'cb294175-d8cb-44b4-a49b-24fb8467c01d',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-lecheria' AND slug = 'puerto-la-cruz' LIMIT 1),
   'zone-lecheria', 'PLC-C02', 'Corredor Comercial Norte Puerto La Cruz',
-  10.2208, -64.6316, 200, '{"north":10.2226,"south":10.219,"east":-64.6298,"west":-64.6334}'::jsonb,
+  10.2208, -64.6316, 100, '{"north":10.2217,"south":10.2199,"east":-64.6307,"west":-64.6325}'::jsonb,
   ST_SetSRID(ST_MakePoint(-64.6316, 10.2208), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -8760,7 +8760,7 @@ INSERT INTO public.geo_blocks (
   '8afe613e-4fc7-47c8-a6c2-444920a85b68',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-lecheria' AND slug = 'barcelona-centro' LIMIT 1),
   'zone-lecheria', 'BC-C01', 'Casco Central / Eje Principal Barcelona',
-  10.1452, -64.6828, 200, '{"north":10.147,"south":10.1434,"east":-64.681,"west":-64.6846}'::jsonb,
+  10.1452, -64.6828, 100, '{"north":10.1461,"south":10.1443,"east":-64.6819,"west":-64.6837}'::jsonb,
   ST_SetSRID(ST_MakePoint(-64.6828, 10.1452), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -8792,7 +8792,7 @@ INSERT INTO public.geo_blocks (
   '27cf5bc8-47e3-4496-ad1f-63afb693e892',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-lecheria' AND slug = 'barcelona-centro' LIMIT 1),
   'zone-lecheria', 'BC-C02', 'Corredor Comercial Norte Barcelona',
-  10.1468, -64.6816, 200, '{"north":10.1486,"south":10.145,"east":-64.6798,"west":-64.6834}'::jsonb,
+  10.1468, -64.6816, 100, '{"north":10.1477,"south":10.1459,"east":-64.6807,"west":-64.6825}'::jsonb,
   ST_SetSRID(ST_MakePoint(-64.6816, 10.1468), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -8879,7 +8879,7 @@ INSERT INTO public.geo_blocks (
   'd537d99d-3808-4913-ada3-eb64ad13bd88',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-el-tigre' AND slug = 'av-miranda-tigre' LIMIT 1),
   'zone-el-tigre', 'AMT-C01', 'Casco Central / Eje Principal El Tigre',
-  8.8892, -64.2485, 200, '{"north":8.891,"south":8.8874,"east":-64.2467,"west":-64.2503}'::jsonb,
+  8.8892, -64.2485, 100, '{"north":8.8901,"south":8.8883,"east":-64.2476,"west":-64.2494}'::jsonb,
   ST_SetSRID(ST_MakePoint(-64.2485, 8.8892), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -8911,7 +8911,7 @@ INSERT INTO public.geo_blocks (
   'c11bf640-eacd-4252-a6a2-ba6c94a62438',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-el-tigre' AND slug = 'av-miranda-tigre' LIMIT 1),
   'zone-el-tigre', 'AMT-C02', 'Corredor Comercial Norte El Tigre',
-  8.8908, -64.2473, 200, '{"north":8.8926,"south":8.889,"east":-64.2455,"west":-64.2491}'::jsonb,
+  8.8908, -64.2473, 100, '{"north":8.8917,"south":8.8899,"east":-64.2464,"west":-64.2482}'::jsonb,
   ST_SetSRID(ST_MakePoint(-64.2473, 8.8908), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -9015,7 +9015,7 @@ INSERT INTO public.geo_blocks (
   '0a144fbc-0ce0-49b3-a4f8-9f328a475de1',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-puerto-ordaz' AND slug = 'alta-vista-pzo' LIMIT 1),
   'zone-puerto-ordaz', 'AVP-C01', 'Casco Central / Eje Principal Alta Vista PZO',
-  8.2975, -62.7295, 200, '{"north":8.2993,"south":8.2957,"east":-62.7277,"west":-62.7313}'::jsonb,
+  8.2975, -62.7295, 100, '{"north":8.2984,"south":8.2966,"east":-62.7286,"west":-62.7304}'::jsonb,
   ST_SetSRID(ST_MakePoint(-62.7295, 8.2975), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -9047,7 +9047,7 @@ INSERT INTO public.geo_blocks (
   'e032b71c-40c9-4e45-adf4-3ff7ecb29717',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-puerto-ordaz' AND slug = 'alta-vista-pzo' LIMIT 1),
   'zone-puerto-ordaz', 'AVP-C02', 'Corredor Comercial Norte Alta Vista PZO',
-  8.2991, -62.7283, 200, '{"north":8.3009,"south":8.2973,"east":-62.7265,"west":-62.7301}'::jsonb,
+  8.2991, -62.7283, 100, '{"north":8.3,"south":8.2982,"east":-62.7274,"west":-62.7292}'::jsonb,
   ST_SetSRID(ST_MakePoint(-62.7283, 8.2991), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -9109,7 +9109,7 @@ INSERT INTO public.geo_blocks (
   'b144f944-7685-4e6f-a358-6999f39a49a1',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-puerto-ordaz' AND slug = 'unare' LIMIT 1),
   'zone-puerto-ordaz', 'UNA-C01', 'Casco Central / Eje Principal Unare',
-  8.2768, -62.7685, 200, '{"north":8.2786,"south":8.275,"east":-62.7667,"west":-62.7703}'::jsonb,
+  8.2768, -62.7685, 100, '{"north":8.2777,"south":8.2759,"east":-62.7676,"west":-62.7694}'::jsonb,
   ST_SetSRID(ST_MakePoint(-62.7685, 8.2768), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -9141,7 +9141,7 @@ INSERT INTO public.geo_blocks (
   '58e0663e-d5ab-4548-a352-e056e4be1937',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-puerto-ordaz' AND slug = 'unare' LIMIT 1),
   'zone-puerto-ordaz', 'UNA-C02', 'Corredor Comercial Norte Unare',
-  8.2784, -62.7673, 200, '{"north":8.2802,"south":8.2766,"east":-62.7655,"west":-62.7691}'::jsonb,
+  8.2784, -62.7673, 100, '{"north":8.2793,"south":8.2775,"east":-62.7664,"west":-62.7682}'::jsonb,
   ST_SetSRID(ST_MakePoint(-62.7673, 8.2784), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -9203,7 +9203,7 @@ INSERT INTO public.geo_blocks (
   '70dcc5af-690e-4766-aafc-96a3acc7e959',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-puerto-ordaz' AND slug = 'san-felix' LIMIT 1),
   'zone-puerto-ordaz', 'SF-C01', 'Casco Central / Eje Principal San Félix',
-  8.3585, -62.6562, 200, '{"north":8.3603,"south":8.3567,"east":-62.6544,"west":-62.658}'::jsonb,
+  8.3585, -62.6562, 100, '{"north":8.3594,"south":8.3576,"east":-62.6553,"west":-62.6571}'::jsonb,
   ST_SetSRID(ST_MakePoint(-62.6562, 8.3585), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -9235,7 +9235,7 @@ INSERT INTO public.geo_blocks (
   '810f8913-6502-4a01-ae2b-358ab5c2c62b',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-puerto-ordaz' AND slug = 'san-felix' LIMIT 1),
   'zone-puerto-ordaz', 'SF-C02', 'Corredor Comercial Norte San Félix',
-  8.3601, -62.655, 200, '{"north":8.3619,"south":8.3583,"east":-62.6532,"west":-62.6568}'::jsonb,
+  8.3601, -62.655, 100, '{"north":8.361,"south":8.3592,"east":-62.6541,"west":-62.6559}'::jsonb,
   ST_SetSRID(ST_MakePoint(-62.655, 8.3601), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -9322,7 +9322,7 @@ INSERT INTO public.geo_blocks (
   '28e727c3-f680-4499-a32b-41677ac74e09',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-ciudad-bolivar' AND slug = 'paseo-meneses' LIMIT 1),
   'zone-ciudad-bolivar', 'PM-C01', 'Casco Central / Eje Principal Paseo Meneses',
-  8.1285, -63.5462, 200, '{"north":8.1303,"south":8.1267,"east":-63.5444,"west":-63.548}'::jsonb,
+  8.1285, -63.5462, 100, '{"north":8.1294,"south":8.1276,"east":-63.5453,"west":-63.5471}'::jsonb,
   ST_SetSRID(ST_MakePoint(-63.5462, 8.1285), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -9354,7 +9354,7 @@ INSERT INTO public.geo_blocks (
   '8b62ff1a-28c9-4e29-a0d2-7fdaf90d01b1',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-ciudad-bolivar' AND slug = 'paseo-meneses' LIMIT 1),
   'zone-ciudad-bolivar', 'PM-C02', 'Corredor Comercial Norte Paseo Meneses',
-  8.1301, -63.545, 200, '{"north":8.1319,"south":8.1283,"east":-63.5432,"west":-63.5468}'::jsonb,
+  8.1301, -63.545, 100, '{"north":8.131,"south":8.1292,"east":-63.5441,"west":-63.5459}'::jsonb,
   ST_SetSRID(ST_MakePoint(-63.545, 8.1301), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -9458,7 +9458,7 @@ INSERT INTO public.geo_blocks (
   'b37ad54d-fbf3-41e5-a020-765b5a4762c8',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-margarita' AND slug = 'pampatar-sambil' LIMIT 1),
   'zone-margarita', 'PS-C01', 'Casco Central / Eje Principal Pampatar',
-  10.9968, -63.8135, 200, '{"north":10.9986,"south":10.995,"east":-63.8117,"west":-63.8153}'::jsonb,
+  10.9968, -63.8135, 100, '{"north":10.9977,"south":10.9959,"east":-63.8126,"west":-63.8144}'::jsonb,
   ST_SetSRID(ST_MakePoint(-63.8135, 10.9968), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -9490,7 +9490,7 @@ INSERT INTO public.geo_blocks (
   'dad83e07-f9a7-4650-a35c-d18a43448b92',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-margarita' AND slug = 'pampatar-sambil' LIMIT 1),
   'zone-margarita', 'PS-C02', 'Corredor Comercial Norte Pampatar',
-  10.9984, -63.8123, 200, '{"north":11.0002,"south":10.9966,"east":-63.8105,"west":-63.8141}'::jsonb,
+  10.9984, -63.8123, 100, '{"north":10.9993,"south":10.9975,"east":-63.8114,"west":-63.8132}'::jsonb,
   ST_SetSRID(ST_MakePoint(-63.8123, 10.9984), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -9552,7 +9552,7 @@ INSERT INTO public.geo_blocks (
   '6f875fbf-b247-4901-a9c9-f5c7a7d20de0',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-margarita' AND slug = 'cuatro-de-mayo' LIMIT 1),
   'zone-margarita', 'CDM-C01', 'Casco Central / Eje Principal Porlamar',
-  10.9612, -63.8482, 200, '{"north":10.963,"south":10.9594,"east":-63.8464,"west":-63.85}'::jsonb,
+  10.9612, -63.8482, 100, '{"north":10.9621,"south":10.9603,"east":-63.8473,"west":-63.8491}'::jsonb,
   ST_SetSRID(ST_MakePoint(-63.8482, 10.9612), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -9584,7 +9584,7 @@ INSERT INTO public.geo_blocks (
   '92b9ba7e-0bfb-4066-a5b8-77d0e6d09257',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-margarita' AND slug = 'cuatro-de-mayo' LIMIT 1),
   'zone-margarita', 'CDM-C02', 'Corredor Comercial Norte Porlamar',
-  10.9628, -63.847, 200, '{"north":10.9646,"south":10.961,"east":-63.8452,"west":-63.8488}'::jsonb,
+  10.9628, -63.847, 100, '{"north":10.9637,"south":10.9619,"east":-63.8461,"west":-63.8479}'::jsonb,
   ST_SetSRID(ST_MakePoint(-63.847, 10.9628), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -9646,7 +9646,7 @@ INSERT INTO public.geo_blocks (
   '5be42086-77d6-47dd-ae17-76abb0d75e47',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-margarita' AND slug = 'juan-griego' LIMIT 1),
   'zone-margarita', 'JG-C01', 'Casco Central / Eje Principal Juan Griego',
-  11.0815, -63.9655, 200, '{"north":11.0833,"south":11.0797,"east":-63.9637,"west":-63.9673}'::jsonb,
+  11.0815, -63.9655, 100, '{"north":11.0824,"south":11.0806,"east":-63.9646,"west":-63.9664}'::jsonb,
   ST_SetSRID(ST_MakePoint(-63.9655, 11.0815), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -9678,7 +9678,7 @@ INSERT INTO public.geo_blocks (
   '19553a67-3d61-461a-a4c1-7ad9841eb459',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-margarita' AND slug = 'juan-griego' LIMIT 1),
   'zone-margarita', 'JG-C02', 'Corredor Comercial Norte Juan Griego',
-  11.0831, -63.9643, 200, '{"north":11.0849,"south":11.0813,"east":-63.9625,"west":-63.9661}'::jsonb,
+  11.0831, -63.9643, 100, '{"north":11.084,"south":11.0822,"east":-63.9634,"west":-63.9652}'::jsonb,
   ST_SetSRID(ST_MakePoint(-63.9643, 11.0831), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -9782,7 +9782,7 @@ INSERT INTO public.geo_blocks (
   'aaa32139-81f0-422b-a37d-20ae76986e0a',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-cristobal' AND slug = 'barrio-obrero' LIMIT 1),
   'zone-san-cristobal', 'BO-C01', 'Casco Central / Eje Principal Barrio Obrero',
-  7.7715, -72.2168, 200, '{"north":7.7733,"south":7.7697,"east":-72.215,"west":-72.2186}'::jsonb,
+  7.7715, -72.2168, 100, '{"north":7.7724,"south":7.7706,"east":-72.2159,"west":-72.2177}'::jsonb,
   ST_SetSRID(ST_MakePoint(-72.2168, 7.7715), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -9814,7 +9814,7 @@ INSERT INTO public.geo_blocks (
   '26c004f8-9948-44db-a28d-d538564a9da5',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-cristobal' AND slug = 'barrio-obrero' LIMIT 1),
   'zone-san-cristobal', 'BO-C02', 'Corredor Comercial Norte Barrio Obrero',
-  7.7731, -72.2156, 200, '{"north":7.7749,"south":7.7713,"east":-72.2138,"west":-72.2174}'::jsonb,
+  7.7731, -72.2156, 100, '{"north":7.774,"south":7.7722,"east":-72.2147,"west":-72.2165}'::jsonb,
   ST_SetSRID(ST_MakePoint(-72.2156, 7.7731), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -9876,7 +9876,7 @@ INSERT INTO public.geo_blocks (
   '09b320b7-743a-4512-a074-6fbf47e0478f',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-cristobal' AND slug = 'la-concordia-sambil' LIMIT 1),
   'zone-san-cristobal', 'LCS-C01', 'Casco Central / Eje Principal La Concordia',
-  7.7568, -72.2315, 200, '{"north":7.7586,"south":7.755,"east":-72.2297,"west":-72.2333}'::jsonb,
+  7.7568, -72.2315, 100, '{"north":7.7577,"south":7.7559,"east":-72.2306,"west":-72.2324}'::jsonb,
   ST_SetSRID(ST_MakePoint(-72.2315, 7.7568), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -9908,7 +9908,7 @@ INSERT INTO public.geo_blocks (
   '0521bdd5-bb3d-4912-a6c6-ee1088d050d7',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-cristobal' AND slug = 'la-concordia-sambil' LIMIT 1),
   'zone-san-cristobal', 'LCS-C02', 'Corredor Comercial Norte La Concordia',
-  7.7584, -72.2303, 200, '{"north":7.7602,"south":7.7566,"east":-72.2285,"west":-72.2321}'::jsonb,
+  7.7584, -72.2303, 100, '{"north":7.7593,"south":7.7575,"east":-72.2294,"west":-72.2312}'::jsonb,
   ST_SetSRID(ST_MakePoint(-72.2303, 7.7584), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -9970,7 +9970,7 @@ INSERT INTO public.geo_blocks (
   'b0c40e5b-8e88-4274-aa41-b23073370c7d',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-cristobal' AND slug = 'septima-avenida-sc' LIMIT 1),
   'zone-san-cristobal', 'SAS-C01', 'Casco Central / Eje Principal Centro SC',
-  7.7665, -72.2288, 200, '{"north":7.7683,"south":7.7647,"east":-72.227,"west":-72.2306}'::jsonb,
+  7.7665, -72.2288, 100, '{"north":7.7674,"south":7.7656,"east":-72.2279,"west":-72.2297}'::jsonb,
   ST_SetSRID(ST_MakePoint(-72.2288, 7.7665), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -10002,7 +10002,7 @@ INSERT INTO public.geo_blocks (
   'eee12ec0-c4f5-4993-aa22-cb79492eb4df',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-cristobal' AND slug = 'septima-avenida-sc' LIMIT 1),
   'zone-san-cristobal', 'SAS-C02', 'Corredor Comercial Norte Centro SC',
-  7.7681, -72.2276, 200, '{"north":7.7699,"south":7.7663,"east":-72.2258,"west":-72.2294}'::jsonb,
+  7.7681, -72.2276, 100, '{"north":7.769,"south":7.7672,"east":-72.2267,"west":-72.2285}'::jsonb,
   ST_SetSRID(ST_MakePoint(-72.2276, 7.7681), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -10089,7 +10089,7 @@ INSERT INTO public.geo_blocks (
   '9555f565-7d34-4979-aa47-fb1881b8664d',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-frontera-tachira' AND slug = 'av-venezuela-frontera' LIMIT 1),
   'zone-frontera-tachira', 'AVF-C01', 'Casco Central / Eje Principal San Antonio',
-  7.8162, -72.4452, 200, '{"north":7.818,"south":7.8144,"east":-72.4434,"west":-72.447}'::jsonb,
+  7.8162, -72.4452, 100, '{"north":7.8171,"south":7.8153,"east":-72.4443,"west":-72.4461}'::jsonb,
   ST_SetSRID(ST_MakePoint(-72.4452, 7.8162), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -10121,7 +10121,7 @@ INSERT INTO public.geo_blocks (
   '0cfb77de-e989-47b6-ac5f-fd9e06e95103',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-frontera-tachira' AND slug = 'av-venezuela-frontera' LIMIT 1),
   'zone-frontera-tachira', 'AVF-C02', 'Corredor Comercial Norte San Antonio',
-  7.8178, -72.444, 200, '{"north":7.8196,"south":7.816,"east":-72.4422,"west":-72.4458}'::jsonb,
+  7.8178, -72.444, 100, '{"north":7.8187,"south":7.8169,"east":-72.4431,"west":-72.4449}'::jsonb,
   ST_SetSRID(ST_MakePoint(-72.444, 7.8178), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -10183,7 +10183,7 @@ INSERT INTO public.geo_blocks (
   '83f2e464-11aa-42ae-a0f4-c2205f35525b',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-frontera-tachira' AND slug = 'tariba-centro' LIMIT 1),
   'zone-frontera-tachira', 'TC-C01', 'Casco Central / Eje Principal Táriba',
-  7.8188, -72.2242, 200, '{"north":7.8206,"south":7.817,"east":-72.2224,"west":-72.226}'::jsonb,
+  7.8188, -72.2242, 100, '{"north":7.8197,"south":7.8179,"east":-72.2233,"west":-72.2251}'::jsonb,
   ST_SetSRID(ST_MakePoint(-72.2242, 7.8188), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -10215,7 +10215,7 @@ INSERT INTO public.geo_blocks (
   '530eae03-b48f-4fb9-aa3e-f4fab2023fe4',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-frontera-tachira' AND slug = 'tariba-centro' LIMIT 1),
   'zone-frontera-tachira', 'TC-C02', 'Corredor Comercial Norte Táriba',
-  7.8204, -72.223, 200, '{"north":7.8222,"south":7.8186,"east":-72.2212,"west":-72.2248}'::jsonb,
+  7.8204, -72.223, 100, '{"north":7.8213,"south":7.8195,"east":-72.2221,"west":-72.2239}'::jsonb,
   ST_SetSRID(ST_MakePoint(-72.223, 7.8204), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -10319,7 +10319,7 @@ INSERT INTO public.geo_blocks (
   '07fd9f5b-8402-4190-a1d4-72e32177c24d',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-merida-ciudad' AND slug = 'las-americas-merida' LIMIT 1),
   'zone-merida-ciudad', 'LAM-C01', 'Casco Central / Eje Principal Las Américas',
-  8.5795, -71.1682, 200, '{"north":8.5813,"south":8.5777,"east":-71.1664,"west":-71.17}'::jsonb,
+  8.5795, -71.1682, 100, '{"north":8.5804,"south":8.5786,"east":-71.1673,"west":-71.1691}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.1682, 8.5795), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -10351,7 +10351,7 @@ INSERT INTO public.geo_blocks (
   '7b23d6fd-4018-4e26-acf4-b8a27e201f01',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-merida-ciudad' AND slug = 'las-americas-merida' LIMIT 1),
   'zone-merida-ciudad', 'LAM-C02', 'Corredor Comercial Norte Las Américas',
-  8.5811, -71.167, 200, '{"north":8.5829,"south":8.5793,"east":-71.1652,"west":-71.1688}'::jsonb,
+  8.5811, -71.167, 100, '{"north":8.582,"south":8.5802,"east":-71.1661,"west":-71.1679}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.167, 8.5811), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -10413,7 +10413,7 @@ INSERT INTO public.geo_blocks (
   'ccf4cec2-9a61-40bd-ab48-f3f0fc2b1488',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-merida-ciudad' AND slug = 'centro-merida' LIMIT 1),
   'zone-merida-ciudad', 'CM-C01', 'Casco Central / Eje Principal Centro Mérida',
-  8.5978, -71.1442, 200, '{"north":8.5996,"south":8.596,"east":-71.1424,"west":-71.146}'::jsonb,
+  8.5978, -71.1442, 100, '{"north":8.5987,"south":8.5969,"east":-71.1433,"west":-71.1451}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.1442, 8.5978), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -10445,7 +10445,7 @@ INSERT INTO public.geo_blocks (
   'd7e87f7b-f7cc-46d0-a26a-cb71b42c0bae',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-merida-ciudad' AND slug = 'centro-merida' LIMIT 1),
   'zone-merida-ciudad', 'CM-C02', 'Corredor Comercial Norte Centro Mérida',
-  8.5994, -71.143, 200, '{"north":8.6012,"south":8.5976,"east":-71.1412,"west":-71.1448}'::jsonb,
+  8.5994, -71.143, 100, '{"north":8.6003,"south":8.5985,"east":-71.1421,"west":-71.1439}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.143, 8.5994), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -10507,7 +10507,7 @@ INSERT INTO public.geo_blocks (
   '143a2ab5-bc5d-4d93-a986-b7d7175afa80',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-merida-ciudad' AND slug = 'ejido-merida' LIMIT 1),
   'zone-merida-ciudad', 'EM-C01', 'Casco Central / Eje Principal Ejido',
-  8.5465, -71.2408, 200, '{"north":8.5483,"south":8.5447,"east":-71.239,"west":-71.2426}'::jsonb,
+  8.5465, -71.2408, 100, '{"north":8.5474,"south":8.5456,"east":-71.2399,"west":-71.2417}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.2408, 8.5465), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -10539,7 +10539,7 @@ INSERT INTO public.geo_blocks (
   'aa1c6c53-9ceb-471e-a242-c93d0edd2b9c',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-merida-ciudad' AND slug = 'ejido-merida' LIMIT 1),
   'zone-merida-ciudad', 'EM-C02', 'Corredor Comercial Norte Ejido',
-  8.5481, -71.2396, 200, '{"north":8.5499,"south":8.5463,"east":-71.2378,"west":-71.2414}'::jsonb,
+  8.5481, -71.2396, 100, '{"north":8.549,"south":8.5472,"east":-71.2387,"west":-71.2405}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.2396, 8.5481), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -10626,7 +10626,7 @@ INSERT INTO public.geo_blocks (
   'bd158f1c-feb1-439d-a5a0-4c488eadd332',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-el-vigia' AND slug = 'av-bolivar-vigia' LIMIT 1),
   'zone-el-vigia', 'ABV-C01', 'Casco Central / Eje Principal El Vigía',
-  8.6192, -71.6512, 200, '{"north":8.621,"south":8.6174,"east":-71.6494,"west":-71.653}'::jsonb,
+  8.6192, -71.6512, 100, '{"north":8.6201,"south":8.6183,"east":-71.6503,"west":-71.6521}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.6512, 8.6192), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -10658,7 +10658,7 @@ INSERT INTO public.geo_blocks (
   '85777801-448b-47a3-a800-6b55cf055b03',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-el-vigia' AND slug = 'av-bolivar-vigia' LIMIT 1),
   'zone-el-vigia', 'ABV-C02', 'Corredor Comercial Norte El Vigía',
-  8.6208, -71.65, 200, '{"north":8.6226,"south":8.619,"east":-71.6482,"west":-71.6518}'::jsonb,
+  8.6208, -71.65, 100, '{"north":8.6217,"south":8.6199,"east":-71.6491,"west":-71.6509}'::jsonb,
   ST_SetSRID(ST_MakePoint(-71.65, 8.6208), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -10762,7 +10762,7 @@ INSERT INTO public.geo_blocks (
   '9c8eb918-9456-4e1f-aa32-bf1b280da732',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maturin' AND slug = 'tipuro' LIMIT 1),
   'zone-maturin', 'TIP-C01', 'Casco Central / Eje Principal Tipuro',
-  9.7842, -63.1685, 200, '{"north":9.786,"south":9.7824,"east":-63.1667,"west":-63.1703}'::jsonb,
+  9.7842, -63.1685, 100, '{"north":9.7851,"south":9.7833,"east":-63.1676,"west":-63.1694}'::jsonb,
   ST_SetSRID(ST_MakePoint(-63.1685, 9.7842), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -10794,7 +10794,7 @@ INSERT INTO public.geo_blocks (
   'c9758ff5-6793-4fe1-acf0-52ebe136bce8',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maturin' AND slug = 'tipuro' LIMIT 1),
   'zone-maturin', 'TIP-C02', 'Corredor Comercial Norte Tipuro',
-  9.7858, -63.1673, 200, '{"north":9.7876,"south":9.784,"east":-63.1655,"west":-63.1691}'::jsonb,
+  9.7858, -63.1673, 100, '{"north":9.7867,"south":9.7849,"east":-63.1664,"west":-63.1682}'::jsonb,
   ST_SetSRID(ST_MakePoint(-63.1673, 9.7858), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -10856,7 +10856,7 @@ INSERT INTO public.geo_blocks (
   'a1abb6ee-789e-46ea-adfb-c173c8f5385a',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maturin' AND slug = 'centro-maturin' LIMIT 1),
   'zone-maturin', 'CM-C01', 'Casco Central / Eje Principal Centro Maturín',
-  9.7462, -63.1815, 200, '{"north":9.748,"south":9.7444,"east":-63.1797,"west":-63.1833}'::jsonb,
+  9.7462, -63.1815, 100, '{"north":9.7471,"south":9.7453,"east":-63.1806,"west":-63.1824}'::jsonb,
   ST_SetSRID(ST_MakePoint(-63.1815, 9.7462), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -10888,7 +10888,7 @@ INSERT INTO public.geo_blocks (
   '0e297312-dc22-4f03-a48d-71bcd4caf386',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maturin' AND slug = 'centro-maturin' LIMIT 1),
   'zone-maturin', 'CM-C02', 'Corredor Comercial Norte Centro Maturín',
-  9.7478, -63.1803, 200, '{"north":9.7496,"south":9.746,"east":-63.1785,"west":-63.1821}'::jsonb,
+  9.7478, -63.1803, 100, '{"north":9.7487,"south":9.7469,"east":-63.1794,"west":-63.1812}'::jsonb,
   ST_SetSRID(ST_MakePoint(-63.1803, 9.7478), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -10950,7 +10950,7 @@ INSERT INTO public.geo_blocks (
   'e0af2dc9-f572-4db5-ad68-9de5787773cf',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maturin' AND slug = 'la-floresta-maturin' LIMIT 1),
   'zone-maturin', 'LFM-C01', 'Casco Central / Eje Principal Juanico',
-  9.7365, -63.1695, 200, '{"north":9.7383,"south":9.7347,"east":-63.1677,"west":-63.1713}'::jsonb,
+  9.7365, -63.1695, 100, '{"north":9.7374,"south":9.7356,"east":-63.1686,"west":-63.1704}'::jsonb,
   ST_SetSRID(ST_MakePoint(-63.1695, 9.7365), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -10982,7 +10982,7 @@ INSERT INTO public.geo_blocks (
   'ad687e3d-4a0e-44df-adb0-da3d59639d1a',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-maturin' AND slug = 'la-floresta-maturin' LIMIT 1),
   'zone-maturin', 'LFM-C02', 'Corredor Comercial Norte Juanico',
-  9.7381, -63.1683, 200, '{"north":9.7399,"south":9.7363,"east":-63.1665,"west":-63.1701}'::jsonb,
+  9.7381, -63.1683, 100, '{"north":9.739,"south":9.7372,"east":-63.1674,"west":-63.1692}'::jsonb,
   ST_SetSRID(ST_MakePoint(-63.1683, 9.7381), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -11086,7 +11086,7 @@ INSERT INTO public.geo_blocks (
   'd09a3748-d791-44fa-a775-b6c043586780',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-punto-fijo' AND slug = 'centro-punto-fijo' LIMIT 1),
   'zone-punto-fijo', 'CPF-C01', 'Casco Central / Eje Principal Paraguaná',
-  11.7082, -70.1845, 200, '{"north":11.71,"south":11.7064,"east":-70.1827,"west":-70.1863}'::jsonb,
+  11.7082, -70.1845, 100, '{"north":11.7091,"south":11.7073,"east":-70.1836,"west":-70.1854}'::jsonb,
   ST_SetSRID(ST_MakePoint(-70.1845, 11.7082), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -11118,7 +11118,7 @@ INSERT INTO public.geo_blocks (
   '5480d61b-3c93-4fa1-a01f-0366df116133',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-punto-fijo' AND slug = 'centro-punto-fijo' LIMIT 1),
   'zone-punto-fijo', 'CPF-C02', 'Corredor Comercial Norte Paraguaná',
-  11.7098, -70.1833, 200, '{"north":11.7116,"south":11.708,"east":-70.1815,"west":-70.1851}'::jsonb,
+  11.7098, -70.1833, 100, '{"north":11.7107,"south":11.7089,"east":-70.1824,"west":-70.1842}'::jsonb,
   ST_SetSRID(ST_MakePoint(-70.1833, 11.7098), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -11180,7 +11180,7 @@ INSERT INTO public.geo_blocks (
   'edbdc808-69cb-4e7b-a7dd-410dd9394936',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-punto-fijo' AND slug = 'puerta-maraven' LIMIT 1),
   'zone-punto-fijo', 'PM-C01', 'Casco Central / Eje Principal Puerta Maraven',
-  11.6625, -70.1955, 200, '{"north":11.6643,"south":11.6607,"east":-70.1937,"west":-70.1973}'::jsonb,
+  11.6625, -70.1955, 100, '{"north":11.6634,"south":11.6616,"east":-70.1946,"west":-70.1964}'::jsonb,
   ST_SetSRID(ST_MakePoint(-70.1955, 11.6625), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -11212,7 +11212,7 @@ INSERT INTO public.geo_blocks (
   '626358dd-77ad-4aff-a2cd-3e9374e331c6',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-punto-fijo' AND slug = 'puerta-maraven' LIMIT 1),
   'zone-punto-fijo', 'PM-C02', 'Corredor Comercial Norte Puerta Maraven',
-  11.6641, -70.1943, 200, '{"north":11.6659,"south":11.6623,"east":-70.1925,"west":-70.1961}'::jsonb,
+  11.6641, -70.1943, 100, '{"north":11.665,"south":11.6632,"east":-70.1934,"west":-70.1952}'::jsonb,
   ST_SetSRID(ST_MakePoint(-70.1943, 11.6641), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -11299,7 +11299,7 @@ INSERT INTO public.geo_blocks (
   'e426f9f2-51a8-4eb5-a3dd-ece03f1d2723',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-coro' AND slug = 'manaure-coro' LIMIT 1),
   'zone-coro', 'MC-C01', 'Casco Central / Eje Principal Av. Manaure',
-  11.4068, -69.6712, 200, '{"north":11.4086,"south":11.405,"east":-69.6694,"west":-69.673}'::jsonb,
+  11.4068, -69.6712, 100, '{"north":11.4077,"south":11.4059,"east":-69.6703,"west":-69.6721}'::jsonb,
   ST_SetSRID(ST_MakePoint(-69.6712, 11.4068), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -11331,7 +11331,7 @@ INSERT INTO public.geo_blocks (
   '9f2bde18-80d9-48a6-ab1e-eb64f163974c',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-coro' AND slug = 'manaure-coro' LIMIT 1),
   'zone-coro', 'MC-C02', 'Corredor Comercial Norte Av. Manaure',
-  11.4084, -69.67, 200, '{"north":11.4102,"south":11.4066,"east":-69.6682,"west":-69.6718}'::jsonb,
+  11.4084, -69.67, 100, '{"north":11.4093,"south":11.4075,"east":-69.6691,"west":-69.6709}'::jsonb,
   ST_SetSRID(ST_MakePoint(-69.67, 11.4084), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -11435,7 +11435,7 @@ INSERT INTO public.geo_blocks (
   '482eddd2-aa1b-4567-a2ef-1ed1f0cb01cf',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-acarigua' AND slug = 'llano-mall-acarigua' LIMIT 1),
   'zone-acarigua', 'LMA-C01', 'Casco Central / Eje Principal Acarigua Centro',
-  9.5568, -69.2028, 200, '{"north":9.5586,"south":9.555,"east":-69.201,"west":-69.2046}'::jsonb,
+  9.5568, -69.2028, 100, '{"north":9.5577,"south":9.5559,"east":-69.2019,"west":-69.2037}'::jsonb,
   ST_SetSRID(ST_MakePoint(-69.2028, 9.5568), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -11467,7 +11467,7 @@ INSERT INTO public.geo_blocks (
   '0f57a4e1-fc9d-4312-a846-8ccf4da1be76',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-acarigua' AND slug = 'llano-mall-acarigua' LIMIT 1),
   'zone-acarigua', 'LMA-C02', 'Corredor Comercial Norte Acarigua Centro',
-  9.5584, -69.2016, 200, '{"north":9.5602,"south":9.5566,"east":-69.1998,"west":-69.2034}'::jsonb,
+  9.5584, -69.2016, 100, '{"north":9.5593,"south":9.5575,"east":-69.2007,"west":-69.2025}'::jsonb,
   ST_SetSRID(ST_MakePoint(-69.2016, 9.5584), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -11529,7 +11529,7 @@ INSERT INTO public.geo_blocks (
   '0156e4dd-ed39-463a-ac34-9fa226495def',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-acarigua' AND slug = 'araure-las-villas' LIMIT 1),
   'zone-acarigua', 'ALV-C01', 'Casco Central / Eje Principal Araure',
-  9.5752, -69.2145, 200, '{"north":9.577,"south":9.5734,"east":-69.2127,"west":-69.2163}'::jsonb,
+  9.5752, -69.2145, 100, '{"north":9.5761,"south":9.5743,"east":-69.2136,"west":-69.2154}'::jsonb,
   ST_SetSRID(ST_MakePoint(-69.2145, 9.5752), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -11561,7 +11561,7 @@ INSERT INTO public.geo_blocks (
   'ed514dae-8baa-4118-a0b2-2dd2eeb60b22',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-acarigua' AND slug = 'araure-las-villas' LIMIT 1),
   'zone-acarigua', 'ALV-C02', 'Corredor Comercial Norte Araure',
-  9.5768, -69.2133, 200, '{"north":9.5786,"south":9.575,"east":-69.2115,"west":-69.2151}'::jsonb,
+  9.5768, -69.2133, 100, '{"north":9.5777,"south":9.5759,"east":-69.2124,"west":-69.2142}'::jsonb,
   ST_SetSRID(ST_MakePoint(-69.2133, 9.5768), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -11648,7 +11648,7 @@ INSERT INTO public.geo_blocks (
   '359d57d5-3d7d-44ee-a43f-d079a3e6e864',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-guanare' AND slug = 'centro-guanare' LIMIT 1),
   'zone-guanare', 'CG-C01', 'Casco Central / Eje Principal Guanare Centro',
-  9.0432, -69.7445, 200, '{"north":9.045,"south":9.0414,"east":-69.7427,"west":-69.7463}'::jsonb,
+  9.0432, -69.7445, 100, '{"north":9.0441,"south":9.0423,"east":-69.7436,"west":-69.7454}'::jsonb,
   ST_SetSRID(ST_MakePoint(-69.7445, 9.0432), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -11680,7 +11680,7 @@ INSERT INTO public.geo_blocks (
   'e6b24873-f7d2-450a-a8fa-3372f2c9a15d',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-guanare' AND slug = 'centro-guanare' LIMIT 1),
   'zone-guanare', 'CG-C02', 'Corredor Comercial Norte Guanare Centro',
-  9.0448, -69.7433, 200, '{"north":9.0466,"south":9.043,"east":-69.7415,"west":-69.7451}'::jsonb,
+  9.0448, -69.7433, 100, '{"north":9.0457,"south":9.0439,"east":-69.7424,"west":-69.7442}'::jsonb,
   ST_SetSRID(ST_MakePoint(-69.7433, 9.0448), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -11784,7 +11784,7 @@ INSERT INTO public.geo_blocks (
   'a31a82bb-71c4-45a3-aa4a-0c09595d5978',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-barinas-ciudad' AND slug = 'alto-barinas' LIMIT 1),
   'zone-barinas-ciudad', 'AB-C01', 'Casco Central / Eje Principal Alto Barinas',
-  8.6048, -70.2365, 200, '{"north":8.6066,"south":8.603,"east":-70.2347,"west":-70.2383}'::jsonb,
+  8.6048, -70.2365, 100, '{"north":8.6057,"south":8.6039,"east":-70.2356,"west":-70.2374}'::jsonb,
   ST_SetSRID(ST_MakePoint(-70.2365, 8.6048), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -11816,7 +11816,7 @@ INSERT INTO public.geo_blocks (
   '14518e2f-fb96-47ab-a2c7-c218f05f5a68',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-barinas-ciudad' AND slug = 'alto-barinas' LIMIT 1),
   'zone-barinas-ciudad', 'AB-C02', 'Corredor Comercial Norte Alto Barinas',
-  8.6064, -70.2353, 200, '{"north":8.6082,"south":8.6046,"east":-70.2335,"west":-70.2371}'::jsonb,
+  8.6064, -70.2353, 100, '{"north":8.6073,"south":8.6055,"east":-70.2344,"west":-70.2362}'::jsonb,
   ST_SetSRID(ST_MakePoint(-70.2353, 8.6064), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -11878,7 +11878,7 @@ INSERT INTO public.geo_blocks (
   '0a1a0654-5f51-494b-a6d5-c310bc3d29bd',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-barinas-ciudad' AND slug = 'av-23-enero-barinas' LIMIT 1),
   'zone-barinas-ciudad', 'A2E-C01', 'Casco Central / Eje Principal 23 de Enero',
-  8.6245, -70.2085, 200, '{"north":8.6263,"south":8.6227,"east":-70.2067,"west":-70.2103}'::jsonb,
+  8.6245, -70.2085, 100, '{"north":8.6254,"south":8.6236,"east":-70.2076,"west":-70.2094}'::jsonb,
   ST_SetSRID(ST_MakePoint(-70.2085, 8.6245), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -11910,7 +11910,7 @@ INSERT INTO public.geo_blocks (
   '49deb2e9-6f99-4885-a7fb-86dc0754cb8b',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-barinas-ciudad' AND slug = 'av-23-enero-barinas' LIMIT 1),
   'zone-barinas-ciudad', 'A2E-C02', 'Corredor Comercial Norte 23 de Enero',
-  8.6261, -70.2073, 200, '{"north":8.6279,"south":8.6243,"east":-70.2055,"west":-70.2091}'::jsonb,
+  8.6261, -70.2073, 100, '{"north":8.627,"south":8.6252,"east":-70.2064,"west":-70.2082}'::jsonb,
   ST_SetSRID(ST_MakePoint(-70.2073, 8.6261), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -12014,7 +12014,7 @@ INSERT INTO public.geo_blocks (
   '97886d39-9694-4038-aab8-45de73868957',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-cumana' AND slug = 'bermudez-cumana' LIMIT 1),
   'zone-cumana', 'BC-C01', 'Casco Central / Eje Principal Cumaná Centro',
-  10.4612, -64.1812, 200, '{"north":10.463,"south":10.4594,"east":-64.1794,"west":-64.183}'::jsonb,
+  10.4612, -64.1812, 100, '{"north":10.4621,"south":10.4603,"east":-64.1803,"west":-64.1821}'::jsonb,
   ST_SetSRID(ST_MakePoint(-64.1812, 10.4612), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -12046,7 +12046,7 @@ INSERT INTO public.geo_blocks (
   '27a8e0ee-87cc-40b1-a589-489b299a11ff',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-cumana' AND slug = 'bermudez-cumana' LIMIT 1),
   'zone-cumana', 'BC-C02', 'Corredor Comercial Norte Cumaná Centro',
-  10.4628, -64.18, 200, '{"north":10.4646,"south":10.461,"east":-64.1782,"west":-64.1818}'::jsonb,
+  10.4628, -64.18, 100, '{"north":10.4637,"south":10.4619,"east":-64.1791,"west":-64.1809}'::jsonb,
   ST_SetSRID(ST_MakePoint(-64.18, 10.4628), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -12108,7 +12108,7 @@ INSERT INTO public.geo_blocks (
   '9929ccc5-1b31-4e8a-aba7-91a143c681b2',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-cumana' AND slug = 'carupano-centro' LIMIT 1),
   'zone-cumana', 'CC-C01', 'Casco Central / Eje Principal Carúpano',
-  10.6678, -63.2585, 200, '{"north":10.6696,"south":10.666,"east":-63.2567,"west":-63.2603}'::jsonb,
+  10.6678, -63.2585, 100, '{"north":10.6687,"south":10.6669,"east":-63.2576,"west":-63.2594}'::jsonb,
   ST_SetSRID(ST_MakePoint(-63.2585, 10.6678), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -12140,7 +12140,7 @@ INSERT INTO public.geo_blocks (
   '2f2a8368-b2ad-434e-a0ae-ce2ff784a13f',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-cumana' AND slug = 'carupano-centro' LIMIT 1),
   'zone-cumana', 'CC-C02', 'Corredor Comercial Norte Carúpano',
-  10.6694, -63.2573, 200, '{"north":10.6712,"south":10.6676,"east":-63.2555,"west":-63.2591}'::jsonb,
+  10.6694, -63.2573, 100, '{"north":10.6703,"south":10.6685,"east":-63.2564,"west":-63.2582}'::jsonb,
   ST_SetSRID(ST_MakePoint(-63.2573, 10.6694), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -12244,7 +12244,7 @@ INSERT INTO public.geo_blocks (
   '0b0f71dd-4f96-472b-a77b-91ff971b4afe',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-valera' AND slug = 'av-bolivar-valera' LIMIT 1),
   'zone-valera', 'ABV-C01', 'Casco Central / Eje Principal Valera Centro',
-  9.3168, -70.6042, 200, '{"north":9.3186,"south":9.315,"east":-70.6024,"west":-70.606}'::jsonb,
+  9.3168, -70.6042, 100, '{"north":9.3177,"south":9.3159,"east":-70.6033,"west":-70.6051}'::jsonb,
   ST_SetSRID(ST_MakePoint(-70.6042, 9.3168), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -12276,7 +12276,7 @@ INSERT INTO public.geo_blocks (
   'f9415683-3ae7-4ffd-a77b-ccc55527d30a',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-valera' AND slug = 'av-bolivar-valera' LIMIT 1),
   'zone-valera', 'ABV-C02', 'Corredor Comercial Norte Valera Centro',
-  9.3184, -70.603, 200, '{"north":9.3202,"south":9.3166,"east":-70.6012,"west":-70.6048}'::jsonb,
+  9.3184, -70.603, 100, '{"north":9.3193,"south":9.3175,"east":-70.6021,"west":-70.6039}'::jsonb,
   ST_SetSRID(ST_MakePoint(-70.603, 9.3184), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -12338,7 +12338,7 @@ INSERT INTO public.geo_blocks (
   'a1baed5c-e9bb-4f52-a413-737dc433f565',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-valera' AND slug = 'trujillo-capital' LIMIT 1),
   'zone-valera', 'TC-C01', 'Casco Central / Eje Principal Trujillo Cap.',
-  9.3662, -70.4365, 200, '{"north":9.368,"south":9.3644,"east":-70.4347,"west":-70.4383}'::jsonb,
+  9.3662, -70.4365, 100, '{"north":9.3671,"south":9.3653,"east":-70.4356,"west":-70.4374}'::jsonb,
   ST_SetSRID(ST_MakePoint(-70.4365, 9.3662), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -12370,7 +12370,7 @@ INSERT INTO public.geo_blocks (
   '0364c118-7c00-4171-a7b1-fd1e70ff21b9',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-valera' AND slug = 'trujillo-capital' LIMIT 1),
   'zone-valera', 'TC-C02', 'Corredor Comercial Norte Trujillo Cap.',
-  9.3678, -70.4353, 200, '{"north":9.3696,"south":9.366,"east":-70.4335,"west":-70.4371}'::jsonb,
+  9.3678, -70.4353, 100, '{"north":9.3687,"south":9.3669,"east":-70.4344,"west":-70.4362}'::jsonb,
   ST_SetSRID(ST_MakePoint(-70.4353, 9.3678), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -12474,7 +12474,7 @@ INSERT INTO public.geo_blocks (
   '605f7622-765d-43b3-a578-2a08e8bad41f',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-felipe' AND slug = 'independencia-sf' LIMIT 1),
   'zone-san-felipe', 'IS-C01', 'Casco Central / Eje Principal San Felipe',
-  10.3385, -68.7442, 200, '{"north":10.3403,"south":10.3367,"east":-68.7424,"west":-68.746}'::jsonb,
+  10.3385, -68.7442, 100, '{"north":10.3394,"south":10.3376,"east":-68.7433,"west":-68.7451}'::jsonb,
   ST_SetSRID(ST_MakePoint(-68.7442, 10.3385), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -12506,7 +12506,7 @@ INSERT INTO public.geo_blocks (
   '54dd33d0-cf41-4a66-a288-ba39e9835041',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-felipe' AND slug = 'independencia-sf' LIMIT 1),
   'zone-san-felipe', 'IS-C02', 'Corredor Comercial Norte San Felipe',
-  10.3401, -68.743, 200, '{"north":10.3419,"south":10.3383,"east":-68.7412,"west":-68.7448}'::jsonb,
+  10.3401, -68.743, 100, '{"north":10.341,"south":10.3392,"east":-68.7421,"west":-68.7439}'::jsonb,
   ST_SetSRID(ST_MakePoint(-68.743, 10.3401), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -12568,7 +12568,7 @@ INSERT INTO public.geo_blocks (
   'c4c7de0c-347a-4faa-a33d-feb640d13a4a',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-felipe' AND slug = 'yaritagua' LIMIT 1),
   'zone-san-felipe', 'YAR-C01', 'Casco Central / Eje Principal Yaritagua',
-  10.0802, -69.1262, 200, '{"north":10.082,"south":10.0784,"east":-69.1244,"west":-69.128}'::jsonb,
+  10.0802, -69.1262, 100, '{"north":10.0811,"south":10.0793,"east":-69.1253,"west":-69.1271}'::jsonb,
   ST_SetSRID(ST_MakePoint(-69.1262, 10.0802), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -12600,7 +12600,7 @@ INSERT INTO public.geo_blocks (
   '4290a285-1449-4ade-a1be-1273511350d8',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-felipe' AND slug = 'yaritagua' LIMIT 1),
   'zone-san-felipe', 'YAR-C02', 'Corredor Comercial Norte Yaritagua',
-  10.0818, -69.125, 200, '{"north":10.0836,"south":10.08,"east":-69.1232,"west":-69.1268}'::jsonb,
+  10.0818, -69.125, 100, '{"north":10.0827,"south":10.0809,"east":-69.1241,"west":-69.1259}'::jsonb,
   ST_SetSRID(ST_MakePoint(-69.125, 10.0818), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -12704,7 +12704,7 @@ INSERT INTO public.geo_blocks (
   '2b0928c7-3772-4df1-a89f-c00a3290cebd',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-juan-morros' AND slug = 'bolivar-san-juan' LIMIT 1),
   'zone-san-juan-morros', 'BSJ-C01', 'Casco Central / Eje Principal San Juan',
-  9.9118, -67.3542, 200, '{"north":9.9136,"south":9.91,"east":-67.3524,"west":-67.356}'::jsonb,
+  9.9118, -67.3542, 100, '{"north":9.9127,"south":9.9109,"east":-67.3533,"west":-67.3551}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.3542, 9.9118), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -12736,7 +12736,7 @@ INSERT INTO public.geo_blocks (
   'd2859476-048f-4f14-a426-f1731ee4fc4e',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-juan-morros' AND slug = 'bolivar-san-juan' LIMIT 1),
   'zone-san-juan-morros', 'BSJ-C02', 'Corredor Comercial Norte San Juan',
-  9.9134, -67.353, 200, '{"north":9.9152,"south":9.9116,"east":-67.3512,"west":-67.3548}'::jsonb,
+  9.9134, -67.353, 100, '{"north":9.9143,"south":9.9125,"east":-67.3521,"west":-67.3539}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.353, 9.9134), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -12798,7 +12798,7 @@ INSERT INTO public.geo_blocks (
   '51d041b7-cac1-40b4-a115-7a92c08f87e6',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-juan-morros' AND slug = 'valle-la-pascua' LIMIT 1),
   'zone-san-juan-morros', 'VLP-C01', 'Casco Central / Eje Principal Valle Pascua',
-  9.2155, -66.0078, 200, '{"north":9.2173,"south":9.2137,"east":-66.006,"west":-66.0096}'::jsonb,
+  9.2155, -66.0078, 100, '{"north":9.2164,"south":9.2146,"east":-66.0069,"west":-66.0087}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.0078, 9.2155), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -12830,7 +12830,7 @@ INSERT INTO public.geo_blocks (
   'ccd870e8-b625-42a8-acf7-923ee6ee44df',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-juan-morros' AND slug = 'valle-la-pascua' LIMIT 1),
   'zone-san-juan-morros', 'VLP-C02', 'Corredor Comercial Norte Valle Pascua',
-  9.2171, -66.0066, 200, '{"north":9.2189,"south":9.2153,"east":-66.0048,"west":-66.0084}'::jsonb,
+  9.2171, -66.0066, 100, '{"north":9.218,"south":9.2162,"east":-66.0057,"west":-66.0075}'::jsonb,
   ST_SetSRID(ST_MakePoint(-66.0066, 9.2171), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -12892,7 +12892,7 @@ INSERT INTO public.geo_blocks (
   '8866292b-ace0-48d6-ac94-9960330b9bf4',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-juan-morros' AND slug = 'calabozo-centro' LIMIT 1),
   'zone-san-juan-morros', 'CC-C01', 'Casco Central / Eje Principal Calabozo',
-  8.9242, -67.4292, 200, '{"north":8.926,"south":8.9224,"east":-67.4274,"west":-67.431}'::jsonb,
+  8.9242, -67.4292, 100, '{"north":8.9251,"south":8.9233,"east":-67.4283,"west":-67.4301}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.4292, 8.9242), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -12924,7 +12924,7 @@ INSERT INTO public.geo_blocks (
   '698429fb-b9db-4da7-af6b-49a1b6ab33d6',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-juan-morros' AND slug = 'calabozo-centro' LIMIT 1),
   'zone-san-juan-morros', 'CC-C02', 'Corredor Comercial Norte Calabozo',
-  8.9258, -67.428, 200, '{"north":8.9276,"south":8.924,"east":-67.4262,"west":-67.4298}'::jsonb,
+  8.9258, -67.428, 100, '{"north":8.9267,"south":8.9249,"east":-67.4271,"west":-67.4289}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.428, 8.9258), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -13028,7 +13028,7 @@ INSERT INTO public.geo_blocks (
   '05bc16b1-b5b2-4167-a764-06669aac4d0c',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-carlos' AND slug = 'bolivar-san-carlos' LIMIT 1),
   'zone-san-carlos', 'BSC-C01', 'Casco Central / Eje Principal San Carlos',
-  9.6625, -68.5842, 200, '{"north":9.6643,"south":9.6607,"east":-68.5824,"west":-68.586}'::jsonb,
+  9.6625, -68.5842, 100, '{"north":9.6634,"south":9.6616,"east":-68.5833,"west":-68.5851}'::jsonb,
   ST_SetSRID(ST_MakePoint(-68.5842, 9.6625), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -13060,7 +13060,7 @@ INSERT INTO public.geo_blocks (
   '58f3b420-848f-463d-ae0c-066446867711',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-carlos' AND slug = 'bolivar-san-carlos' LIMIT 1),
   'zone-san-carlos', 'BSC-C02', 'Corredor Comercial Norte San Carlos',
-  9.6641, -68.583, 200, '{"north":9.6659,"south":9.6623,"east":-68.5812,"west":-68.5848}'::jsonb,
+  9.6641, -68.583, 100, '{"north":9.665,"south":9.6632,"east":-68.5821,"west":-68.5839}'::jsonb,
   ST_SetSRID(ST_MakePoint(-68.583, 9.6641), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -13122,7 +13122,7 @@ INSERT INTO public.geo_blocks (
   '85425515-34c5-4a09-a0bf-8cd9ab03b14e',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-carlos' AND slug = 'tinaquillo-centro' LIMIT 1),
   'zone-san-carlos', 'TC-C01', 'Casco Central / Eje Principal Tinaquillo',
-  9.9188, -68.3048, 200, '{"north":9.9206,"south":9.917,"east":-68.303,"west":-68.3066}'::jsonb,
+  9.9188, -68.3048, 100, '{"north":9.9197,"south":9.9179,"east":-68.3039,"west":-68.3057}'::jsonb,
   ST_SetSRID(ST_MakePoint(-68.3048, 9.9188), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -13154,7 +13154,7 @@ INSERT INTO public.geo_blocks (
   '2e99b118-11a1-431c-a010-63a1838fa545',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-carlos' AND slug = 'tinaquillo-centro' LIMIT 1),
   'zone-san-carlos', 'TC-C02', 'Corredor Comercial Norte Tinaquillo',
-  9.9204, -68.3036, 200, '{"north":9.9222,"south":9.9186,"east":-68.3018,"west":-68.3054}'::jsonb,
+  9.9204, -68.3036, 100, '{"north":9.9213,"south":9.9195,"east":-68.3027,"west":-68.3045}'::jsonb,
   ST_SetSRID(ST_MakePoint(-68.3036, 9.9204), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -13258,7 +13258,7 @@ INSERT INTO public.geo_blocks (
   '6e783f76-45f1-4968-a6bb-f3498bddc7ae',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-fernando' AND slug = 'paseo-libertador-sf' LIMIT 1),
   'zone-san-fernando', 'PLS-C01', 'Casco Central / Eje Principal San Fernando',
-  7.8892, -67.4718, 200, '{"north":7.891,"south":7.8874,"east":-67.47,"west":-67.4736}'::jsonb,
+  7.8892, -67.4718, 100, '{"north":7.8901,"south":7.8883,"east":-67.4709,"west":-67.4727}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.4718, 7.8892), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -13290,7 +13290,7 @@ INSERT INTO public.geo_blocks (
   '1b2fe622-5bcc-40f5-af01-17800ec79eef',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-fernando' AND slug = 'paseo-libertador-sf' LIMIT 1),
   'zone-san-fernando', 'PLS-C02', 'Corredor Comercial Norte San Fernando',
-  7.8908, -67.4706, 200, '{"north":7.8926,"south":7.889,"east":-67.4688,"west":-67.4724}'::jsonb,
+  7.8908, -67.4706, 100, '{"north":7.8917,"south":7.8899,"east":-67.4697,"west":-67.4715}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.4706, 7.8908), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -13352,7 +13352,7 @@ INSERT INTO public.geo_blocks (
   '22cc9274-c916-4491-ae09-31c989b6acd4',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-fernando' AND slug = 'biruaca' LIMIT 1),
   'zone-san-fernando', 'BIR-C01', 'Casco Central / Eje Principal Biruaca',
-  7.8448, -67.5168, 200, '{"north":7.8466,"south":7.843,"east":-67.515,"west":-67.5186}'::jsonb,
+  7.8448, -67.5168, 100, '{"north":7.8457,"south":7.8439,"east":-67.5159,"west":-67.5177}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.5168, 7.8448), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -13384,7 +13384,7 @@ INSERT INTO public.geo_blocks (
   '3b59b7c0-e254-4ee0-aaf6-ad64ee7d54ed',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-san-fernando' AND slug = 'biruaca' LIMIT 1),
   'zone-san-fernando', 'BIR-C02', 'Corredor Comercial Norte Biruaca',
-  7.8464, -67.5156, 200, '{"north":7.8482,"south":7.8446,"east":-67.5138,"west":-67.5174}'::jsonb,
+  7.8464, -67.5156, 100, '{"north":7.8473,"south":7.8455,"east":-67.5147,"west":-67.5165}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.5156, 7.8464), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -13488,7 +13488,7 @@ INSERT INTO public.geo_blocks (
   'ed73af42-f265-44cc-aca1-51216c30b4e8',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-tucupita' AND slug = 'paseo-manamo' LIMIT 1),
   'zone-tucupita', 'PM-C01', 'Casco Central / Eje Principal Tucupita',
-  9.0588, -62.0512, 200, '{"north":9.0606,"south":9.057,"east":-62.0494,"west":-62.053}'::jsonb,
+  9.0588, -62.0512, 100, '{"north":9.0597,"south":9.0579,"east":-62.0503,"west":-62.0521}'::jsonb,
   ST_SetSRID(ST_MakePoint(-62.0512, 9.0588), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -13520,7 +13520,7 @@ INSERT INTO public.geo_blocks (
   'b4feb262-b486-4d7a-a539-9cb5444670b7',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-tucupita' AND slug = 'paseo-manamo' LIMIT 1),
   'zone-tucupita', 'PM-C02', 'Corredor Comercial Norte Tucupita',
-  9.0604, -62.05, 200, '{"north":9.0622,"south":9.0586,"east":-62.0482,"west":-62.0518}'::jsonb,
+  9.0604, -62.05, 100, '{"north":9.0613,"south":9.0595,"east":-62.0491,"west":-62.0509}'::jsonb,
   ST_SetSRID(ST_MakePoint(-62.05, 9.0604), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -13624,7 +13624,7 @@ INSERT INTO public.geo_blocks (
   '683052e1-84bd-4125-a135-a7c2b8365aa0',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-puerto-ayacucho' AND slug = 'av-orinoco-ayacucho' LIMIT 1),
   'zone-puerto-ayacucho', 'AOA-C01', 'Casco Central / Eje Principal Pto. Ayacucho',
-  5.6645, -67.6248, 200, '{"north":5.6663,"south":5.6627,"east":-67.623,"west":-67.6266}'::jsonb,
+  5.6645, -67.6248, 100, '{"north":5.6654,"south":5.6636,"east":-67.6239,"west":-67.6257}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.6248, 5.6645), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,
@@ -13656,7 +13656,7 @@ INSERT INTO public.geo_blocks (
   '5b05299a-7b70-47c3-ad15-3782c17caecd',
   (SELECT id FROM public.geo_sectors WHERE zone_id = 'zone-puerto-ayacucho' AND slug = 'av-orinoco-ayacucho' LIMIT 1),
   'zone-puerto-ayacucho', 'AOA-C02', 'Corredor Comercial Norte Pto. Ayacucho',
-  5.6661, -67.6236, 200, '{"north":5.6679,"south":5.6643,"east":-67.6218,"west":-67.6254}'::jsonb,
+  5.6661, -67.6236, 100, '{"north":5.667,"south":5.6652,"east":-67.6227,"west":-67.6245}'::jsonb,
   ST_SetSRID(ST_MakePoint(-67.6236, 5.6661), 4326), FALSE
 ) ON CONFLICT (sector_id, code) DO UPDATE SET
   label = EXCLUDED.label,

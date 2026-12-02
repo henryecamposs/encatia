@@ -35,6 +35,7 @@ new Worker(
       radiusMeters,
       engine,
       categories,
+      forceRescan,
     } = job.data as {
       scanJobId: string;
       stateId: string;
@@ -48,94 +49,109 @@ new Worker(
       radiusMeters: number;
       engine: 'gosom_maps' | 'google_places';
       categories: string[];
+      forceRescan?: boolean;
     };
 
-    const places =
-      engine === 'google_places'
-        ? await searchNearbyGooglePlaces({ lat, lng, radiusMeters, redis })
-        : await fetchBlockViaGosom({
-            lat,
-            lng,
-            radiusMeters,
-            categories: categories.length > 0 ? categories : [...SCANNER_CONFIG.defaultCategories],
-            jobLabel: `${zoneId}:${sectorSlug}:${blockId}`,
-          });
+    try {
+      const places =
+        engine === 'google_places'
+          ? await searchNearbyGooglePlaces({ lat, lng, radiusMeters, redis })
+          : await fetchBlockViaGosom({
+              lat,
+              lng,
+              radiusMeters,
+              categories: categories.length > 0 ? categories : [...SCANNER_CONFIG.defaultCategories],
+              jobLabel: `${zoneId}:${sectorSlug}:${blockId}`,
+            });
 
-    let addedInBlock = 0;
-    let dedupInBlock = 0;
+      let addedInBlock = 0;
+      let dedupInBlock = 0;
 
-    for (const place of places) {
-      if (place.place_id) {
-        const seenKey = `dedup:place:${place.place_id}`;
-        const alreadyQueued = await redis.get(seenKey);
-        if (alreadyQueued) {
-          dedupInBlock++;
+      for (const place of places) {
+        if (!forceRescan && place.place_id) {
+          const seenKey = `dedup:place:${place.place_id}`;
+          const alreadyQueued = await redis.get(seenKey);
+          if (alreadyQueued) {
+            dedupInBlock++;
+            continue;
+          }
+        }
+
+        const { data, error: rpcErr } = await supabase.rpc('upsert_raw_business_rpc', {
+          p_payload: {
+            ...place,
+            scan_job_id: scanJobId,
+            state_id: stateId,
+            zone_id: zoneId,
+            sector_id: sectorId,
+            sector_slug: sectorSlug,
+            block_id: blockId,
+            source_engine: engine,
+          },
+        });
+        if (rpcErr) {
+          app.log.error({ rpcErr, place: place.name }, 'Error en upsert_raw_business_rpc');
           continue;
+        }
+
+        if (place.place_id) {
+          await redis.setex(`dedup:place:${place.place_id}`, SCANNER_CONFIG.cacheTtlSeconds, '1');
+        }
+
+        const record = (data as { deduplicated?: boolean; record?: { id: string } } | null)?.record;
+        const deduplicated = Boolean((data as { deduplicated?: boolean } | null)?.deduplicated);
+
+        if (deduplicated) {
+          dedupInBlock++;
+        } else if (record?.id) {
+          addedInBlock++;
+          await enrichSocialQueue.add(
+            'enrich',
+            { rawId: record.id, place, zoneLabel },
+            { attempts: 3, backoff: { type: 'exponential', delay: 30_000 } },
+          );
         }
       }
 
-      const { data, error: rpcErr } = await supabase.rpc('upsert_raw_business_rpc', {
-        p_payload: {
-          ...place,
-          scan_job_id: scanJobId,
-          state_id: stateId,
-          zone_id: zoneId,
-          sector_id: sectorId,
-          sector_slug: sectorSlug,
-          block_id: blockId,
-          source_engine: engine,
-        },
-      });
-      if (rpcErr) {
-        app.log.error({ rpcErr, place: place.name }, 'Error en upsert_raw_business_rpc');
-        continue;
+      // Actualizar contadores reales del bloque y scan_job
+      await supabase
+        .from('geo_blocks')
+        .update({ last_scanned_at: new Date().toISOString(), raw_count: addedInBlock + dedupInBlock })
+        .eq('id', blockId);
+
+      const { data: jobRow } = await supabase
+        .from('scan_jobs')
+        .select('total_blocks, scanned_blocks, raw_found, dedup_skipped')
+        .eq('id', scanJobId)
+        .maybeSingle();
+
+      if (jobRow) {
+        const nextScanned = Number(jobRow.scanned_blocks ?? 0) + 1;
+        const totalBlocks = Number(jobRow.total_blocks ?? 1);
+        const isDone = nextScanned >= totalBlocks;
+        await supabase
+          .from('scan_jobs')
+          .update({
+            scanned_blocks: nextScanned,
+            raw_found: Number(jobRow.raw_found ?? 0) + addedInBlock,
+            dedup_skipped: Number(jobRow.dedup_skipped ?? 0) + dedupInBlock,
+            status: isDone ? 'COMPLETED' : 'RUNNING',
+            ...(isDone ? { finished_at: new Date().toISOString() } : {}),
+          })
+          .eq('id', scanJobId);
       }
-
-      if (place.place_id) {
-        await redis.setex(`dedup:place:${place.place_id}`, SCANNER_CONFIG.cacheTtlSeconds, '1');
-      }
-
-      const record = (data as { deduplicated?: boolean; record?: { id: string } } | null)?.record;
-      const deduplicated = Boolean((data as { deduplicated?: boolean } | null)?.deduplicated);
-
-      if (deduplicated) {
-        dedupInBlock++;
-      } else if (record?.id) {
-        addedInBlock++;
-        await enrichSocialQueue.add(
-          'enrich',
-          { rawId: record.id, place, zoneLabel },
-          { attempts: 3, backoff: { type: 'exponential', delay: 30_000 } },
-        );
-      }
-    }
-
-    // Actualizar contadores reales del bloque y scan_job
-    await supabase
-      .from('geo_blocks')
-      .update({ last_scanned_at: new Date().toISOString(), raw_count: addedInBlock + dedupInBlock })
-      .eq('id', blockId);
-
-    const { data: jobRow } = await supabase
-      .from('scan_jobs')
-      .select('total_blocks, scanned_blocks, raw_found, dedup_skipped')
-      .eq('id', scanJobId)
-      .maybeSingle();
-
-    if (jobRow) {
-      const nextScanned = Number(jobRow.scanned_blocks ?? 0) + 1;
-      const totalBlocks = Number(jobRow.total_blocks ?? 1);
-      const isDone = nextScanned >= totalBlocks;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Error ejecutando búsqueda en mapa.';
+      app.log.error({ err, scanJobId, blockId }, 'Error en worker fetch-places');
       await supabase
         .from('scan_jobs')
         .update({
-          scanned_blocks: nextScanned,
-          raw_found: Number(jobRow.raw_found ?? 0) + addedInBlock,
-          dedup_skipped: Number(jobRow.dedup_skipped ?? 0) + dedupInBlock,
-          status: isDone ? 'COMPLETED' : 'RUNNING',
-          ...(isDone ? { finished_at: new Date().toISOString() } : {}),
+          status: 'FAILED',
+          error_message: message,
+          finished_at: new Date().toISOString(),
         })
         .eq('id', scanJobId);
+      throw err;
     }
   },
   { connection: redis, concurrency: 2 },
@@ -232,7 +248,13 @@ app.post('/jobs/scan', async (req) => {
     blocks: Array<{ id: string; center_lat: number; center_lng: number; radius_m: number }>;
     engine?: 'gosom_maps' | 'google_places';
     categories?: string[];
+    forceRescan?: boolean;
   };
+
+  const baseCats =
+    body.categories && body.categories.length > 0
+      ? body.categories
+      : [...SCANNER_CONFIG.defaultCategories];
 
   for (const blk of body.blocks) {
     await fetchPlacesQueue.add('scan-block', {
@@ -245,11 +267,14 @@ app.post('/jobs/scan', async (req) => {
       blockId: blk.id,
       lat: blk.center_lat,
       lng: blk.center_lng,
-      radiusMeters: blk.radius_m || 200,
+      radiusMeters: blk.radius_m || 100,
       engine: body.engine ?? 'gosom_maps',
-      categories: (body.categories ?? []).map((c) =>
-        c.toLowerCase().includes(body.zoneLabel.toLowerCase()) ? c : `${c} ${body.sectorSlug.replace(/-/g, ' ')} ${body.zoneLabel}`,
+      categories: baseCats.map((c) =>
+        c.toLowerCase().includes(body.zoneLabel.toLowerCase())
+          ? c
+          : `${c} ${body.sectorSlug.replace(/-/g, ' ')} ${body.zoneLabel}`,
       ),
+      forceRescan: Boolean(body.forceRescan),
     });
   }
 
