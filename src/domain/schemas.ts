@@ -201,6 +201,17 @@ export const adminLoginSchema = z.object({
 
 export type AdminLoginValues = z.infer<typeof adminLoginSchema>;
 
+export const adminRegisterSchema = z.object({
+  full_name: z.string().trim().min(3, 'Ingresa nombre y apellido').max(80),
+  email: z.string().trim().email('Correo electrónico inválido'),
+  phone: z.string().trim().max(25).optional().or(z.literal('')),
+  password: z.string().min(8, 'Mínimo 8 caracteres para seguridad'),
+  setup_key: z.string().trim().optional().or(z.literal('')),
+  save_to_pc: z.boolean().optional(),
+});
+
+export type AdminRegisterValues = z.infer<typeof adminRegisterSchema>;
+
 export const chatMessageSchema = z.object({
   visitor_name: z.string().trim().min(2, 'Dinos tu nombre para atenderte').max(60),
   visitor_phone: z.string().trim().max(25).optional().or(z.literal('')),

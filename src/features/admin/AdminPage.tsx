@@ -1,6 +1,4 @@
 import { useMemo, useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import type { ColumnDef } from '@tanstack/react-table';
 import {
   BadgeCheck,
@@ -18,10 +16,11 @@ import {
   QrCode,
   Receipt,
   RotateCcw,
-  ShieldCheck,
   Store,
   Tag,
   Trash2,
+  UserPlus,
+  X,
   XCircle,
   Zap,
 } from 'lucide-react';
@@ -33,7 +32,6 @@ import {
   getSectorShortLabel,
 } from '@/domain/constants';
 import { buildWhatsAppUrl } from '@/domain/offer-ranking';
-import { adminLoginSchema, type AdminLoginValues } from '@/domain/schemas';
 import { formatCaracasShortDate, isExpiredTimestamp } from '@/domain/time-caracas';
 import type {
   AiposLead,
@@ -42,7 +40,6 @@ import type {
   Offer,
 } from '@/domain/types';
 import {
-  getRepository,
   useAiposLeads,
   useAllOffers,
   useBusinesses,
@@ -52,12 +49,12 @@ import {
   useUpdateBusinessMutation,
   useUpdateOfferMutation,
 } from '@/data/queries';
-import { getSupabaseClient } from '@/data/supabase-client';
 import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { DataTable, type RowActionItem } from '@/components/ui/DataTable';
 import { OfferFormModal } from '@/features/merchant/OfferFormModal';
+import { AdminAccessGate, RegisterAdminForm } from './AdminAccessGate';
 import { GeoScannerPanel } from './GeoScannerPanel';
 import { QuickFieldRegisterForm } from './QuickFieldRegisterForm';
 import { StickerQrPrinter } from './StickerQrPrinter';
@@ -73,129 +70,12 @@ type AdminTab =
   | 'zones'
   | 'tags';
 
-function AdminLoginGate() {
-  const setAdminAuthenticated = useAppStore((s) => s.setAdminAuthenticated);
-  const repo = getRepository();
-
-  const {
-    register,
-    handleSubmit,
-    setError,
-    formState: { errors, isSubmitting },
-  } = useForm<AdminLoginValues>({
-    resolver: zodResolver(adminLoginSchema),
-    defaultValues: {
-      email: 'admin@esmasbarato.com',
-      password: '',
-    },
-  });
-
-  const onSubmit = async (values: AdminLoginValues) => {
-    const supa = getSupabaseClient();
-    if (supa) {
-      const { error } = await supa.auth.signInWithPassword({
-        email: values.email,
-        password: values.password,
-      });
-      if (error) {
-        setError('password', { message: 'Correo o contraseña inválidos.' });
-        return;
-      }
-      setAdminAuthenticated(true);
-      return;
-    }
-
-    // Modo semilla Demo
-    if (
-      (values.email.toLowerCase() === 'admin@encatia.com' ||
-        values.email.toLowerCase() === 'admin@esmasbarato.com') &&
-      values.password === 'encatia2026'
-    ) {
-      setAdminAuthenticated(true);
-      return;
-    }
-    setError('password', {
-      message: 'En modo demo usa admin@encatia.com / encatia2026 o el botón de entrada rápida.',
-    });
-  };
-
-  return (
-    <div className="mx-auto max-w-md py-6">
-      <div className="urban-card space-y-5 rounded-2xl p-6">
-        <div className="space-y-1 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-border bg-asphalt text-primary">
-            <ShieldCheck className="h-6 w-6" />
-          </div>
-          <h1 className="font-display text-3xl font-black uppercase text-foreground">
-            Admin de Campo enCatia
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            Control de comercios, aprobación manual de ofertas, Boosts Flash, Stickers QR y Leads AIPOS Express.
-          </p>
-        </div>
-
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5" noValidate>
-          <div>
-            <label className="mb-1 block text-xs font-bold uppercase text-foreground">
-              Correo Admin
-            </label>
-            <input
-              {...register('email')}
-              type="email"
-              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
-            />
-            {errors.email && (
-              <p className="mt-1 text-xs font-semibold text-accent-flash">
-                {errors.email.message}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-bold uppercase text-foreground">
-              Contraseña
-            </label>
-            <input
-              {...register('password')}
-              type="password"
-              placeholder="••••••••"
-              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
-            />
-            {errors.password && (
-              <p className="mt-1 text-xs font-semibold text-accent-flash">
-                {errors.password.message}
-              </p>
-            )}
-          </div>
-
-          <Button type="submit" variant="asphalt" size="lg" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? 'Ingresando...' : 'Ingresar a Consola Admin'}
-          </Button>
-        </form>
-
-        {repo.mode === 'demo' && (
-          <div className="border-t border-border-subtle pt-4">
-            <Button
-              variant="primary"
-              size="md"
-              className="w-full"
-              onClick={() => setAdminAuthenticated(true)}
-            >
-              <Zap className="h-4 w-4" />
-              Entrar directo como Admin Demo (1 clic)
-            </Button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
 export function AdminPage() {
   const adminAuthenticated = useAppStore((s) => s.adminAuthenticated);
   const setAdminAuthenticated = useAppStore((s) => s.setAdminAuthenticated);
 
   const [tab, setTab] = useState<AdminTab>('businesses');
+  const [showRegisterAdminModal, setShowRegisterAdminModal] = useState(false);
   const [qrBusinessId, setQrBusinessId] = useState<string | null>(null);
   const [onlyPendingOffers, setOnlyPendingOffers] = useState(false);
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'pending' | 'paused'>('all');
@@ -239,7 +119,7 @@ export function AdminPage() {
   }, [offers, onlyPendingOffers]);
 
   if (!adminAuthenticated) {
-    return <AdminLoginGate />;
+    return <AdminAccessGate />;
   }
 
   const pendingOffersCount = offers.filter((o) => o.moderation_status === 'pending').length;
@@ -631,16 +511,61 @@ export function AdminPage() {
           </p>
         </div>
 
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setAdminAuthenticated(false)}
-          className="self-start sm:self-auto"
-        >
-          <LogOut className="h-3.5 w-3.5" />
-          Cerrar sesión Admin
-        </Button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => setShowRegisterAdminModal(true)}
+          >
+            <UserPlus className="h-3.5 w-3.5" />
+            Registrar Admin
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setAdminAuthenticated(false)}
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            Cerrar sesión Admin
+          </Button>
+        </div>
       </div>
+
+      {showRegisterAdminModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-asphalt/80 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Registrar nuevo administrador"
+        >
+          <div className="urban-card w-full max-w-md space-y-4 rounded-2xl bg-card p-5">
+            <div className="flex items-center justify-between border-b border-border-subtle pb-3">
+              <div>
+                <h2 className="font-display text-2xl font-black uppercase text-foreground">
+                  Registrar Administrador
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Guarda el nuevo acceso en base de datos y descarga el respaldo para tu PC.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowRegisterAdminModal(false)}
+                aria-label="Cerrar modal"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border text-foreground hover:bg-muted"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <RegisterAdminForm
+              requireSetupKey={false}
+              onSuccess={(payload) => {
+                showToast(`Administrador ${payload.email} registrado en base de datos.`);
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {toastMsg && (
         <div
