@@ -221,11 +221,9 @@ export function getSystemTheme(): ThemeMode {
 
 function readInitialTheme(): ThemeMode {
   if (typeof window === 'undefined') return 'light';
-  const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-  const resolved: ThemeMode =
-    stored === 'dark' || stored === 'light' ? stored : getSystemTheme();
-  applyThemeToDom(resolved);
-  return resolved;
+  window.localStorage.setItem(THEME_STORAGE_KEY, 'light');
+  applyThemeToDom('light');
+  return 'light';
 }
 
 function readInitialVisitor(): { deviceId: string; token: string; name: string; phone: string } {
@@ -570,19 +568,3 @@ export const useAppStore = create<AppState>((set, get) => ({
   openWelcomeSplash: () => set({ welcomeSplashOpen: true }),
   closeWelcomeSplash: () => set({ welcomeSplashOpen: false }),
 }));
-
-// Escucha reactiva en tiempo real del tema configurado en el navegador o dispositivo
-if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-  try {
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const handleSystemThemeChange = (e: MediaQueryListEvent) => {
-      const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-      if (!stored) {
-        useAppStore.getState().setTheme(e.matches ? 'dark' : 'light', false);
-      }
-    };
-    mediaQuery.addEventListener?.('change', handleSystemThemeChange);
-  } catch {
-    // Compatibilidad con navegadores antiguos
-  }
-}
