@@ -11,7 +11,7 @@
 | Servicio / Contenedor | Imagen / Stack | Puerto Interno | Función |
 | :--- | :--- | :---: | :--- |
 | **`esmasbarato-gateway`** | `nginx:1.27-alpine` | `8080` | Gateway HTTP unificado con CORS multi-tenant (`esmasbarato.com`, `*.esmasbarato.com`, `*.dpana.com.ve`, `*.pages.dev`, `localhost`). |
-| **`esmasbarato-postgis`** | `postgis/postgis:17-3.5-alpine` | `5432` (y `127.0.0.1:5433` en host) | Base de datos PostgreSQL 17 + PostGIS 3.5 + `pg_trgm` + `unaccent` + `pgcrypto`. |
+| **`esmasbarato-postgis`** | `postgis/postgis:17-3.5-alpine` | `5432` (y `5433` externo en host) | Base de datos PostgreSQL 17 + PostGIS 3.5 + `pg_trgm` + `unaccent` + `pgcrypto`. |
 | **`esmasbarato-redis`** | `redis:7.4-alpine` | `6379` | Colas BullMQ, caché de enriquecimiento (`30` días), deduplicación de `place_id` y cuota diaria de Google Places. |
 | **`esmasbarato-postgrest`** | `postgrest/postgrest:v12.2.3` | `3000` | API REST `/rest/v1/*` directa sobre PostgreSQL con RLS y JWT HS256. |
 | **`esmasbarato-auth`** | `supabase/gotrue:v2.158.1` | `9999` | Autenticación `/auth/v1/*` (GoTrue) para administradores y perfiles. |
@@ -52,34 +52,19 @@ Enrutado por **Dokploy Traefik** (`/etc/dokploy/traefik/dynamic/esmasbarato.yml`
 
 ---
 
-## 4. Conexión Segura con pgAdmin 4 desde PC Local (Túnel SSH)
+## 4. Conexión con pgAdmin 4 desde PC Local (Acceso Directo Externo)
 
-Por seguridad (y para no colisionar con `aipos-postgres` en `:5432`), `esmasbarato-postgis` **no expone su puerto a internet**; únicamente escucha en **`127.0.0.1:5433`** dentro del VPS.
+`esmasbarato-postgis` está publicado en el puerto **`5433`** del VPS (`50.114.206.105`) para no colisionar con `aipos-postgres` en `:5432`.
 
-Para conectarte desde **pgAdmin 4** en Windows:
+En **pgAdmin 4** (`Object → Register → Server...`):
 
-1. En pgAdmin 4: **Object → Register → Server...**
-2. Pestaña **General**:
-   - **Name:** `esmasbarato-linveo-postgis`
-3. Pestaña **Connection**:
-   - **Host name/address:** `127.0.0.1`
+1. Pestaña **General**: `esmasbarato-linveo-postgis`
+2. Pestaña **Connection**:
+   - **Host name/address:** `50.114.206.105`
    - **Port:** `5433`
    - **Maintenance database:** `esmasbarato`
    - **Username:** `postgres`
    - **Password:** *(valor de `POSTGRES_PASSWORD` en `/opt/esmasbarato/infra/esmasbarato-vps/.env`)*
-4. Pestaña **SSH Tunnel**:
-   - **Use SSH tunneling:** `Yes`
-   - **Tunnel host:** `50.114.206.105`
-   - **Tunnel port:** `22`
-   - **Username:** `root`
-   - **Authentication:** `Identity file`
-   - **Identity file:** `C:\Users\DELL\.ssh\id_ed25519` *(tu llave SSH privada)*
-
-> **Alternativa CLI rápida (port-forward manual):**
-> ```powershell
-> ssh -i "$env:USERPROFILE\.ssh\id_ed25519" -N -L 5433:127.0.0.1:5433 root@50.114.206.105
-> ```
-> Con esa ventana abierta, puedes conectar cualquier cliente (pgAdmin, DBeaver, DataGrip) directo a `localhost:5433`.
 
 ---
 
