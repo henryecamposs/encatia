@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, type ComponentType } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -15,17 +15,63 @@ import { HomePage } from '@/features/directory/HomePage';
 import { PublishBusinessPage } from '@/features/onboarding/PublishBusinessPage';
 import { TermsPage } from '@/features/legal/TermsPage';
 
-const AdminPage = lazy(() =>
-  import('@/features/admin/AdminPage').then((m) => ({ default: m.AdminPage })),
+function lazyWithRetry<T extends ComponentType<Record<string, never>>>(
+  factory: () => Promise<{ default: T }>,
+  chunkKey: string,
+) {
+  return lazy(async () => {
+    try {
+      const mod = await factory();
+      if (typeof window !== 'undefined') {
+        window.sessionStorage.removeItem(`encatia_chunk_retry_${chunkKey}`);
+      }
+      return mod;
+    } catch (err) {
+      if (typeof window !== 'undefined') {
+        const guardKey = `encatia_chunk_retry_${chunkKey}`;
+        if (!window.sessionStorage.getItem(guardKey)) {
+          window.sessionStorage.setItem(guardKey, '1');
+          if ('caches' in window) {
+            const keys = await window.caches.keys();
+            await Promise.all(keys.map((k) => window.caches.delete(k)));
+          }
+          window.location.reload();
+          return new Promise<{ default: T }>(() => {});
+        }
+      }
+      throw err;
+    }
+  });
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('vite:preloadError', () => {
+    const guardKey = 'encatia_vite_preload_retry';
+    if (!window.sessionStorage.getItem(guardKey)) {
+      window.sessionStorage.setItem(guardKey, '1');
+      window.location.reload();
+    }
+  });
+}
+
+const AdminPage = lazyWithRetry(
+  () => import('@/features/admin/AdminPage').then((m) => ({ default: m.AdminPage })),
+  'admin',
 );
-const MerchantDashboardPage = lazy(() =>
-  import('@/features/merchant/MerchantDashboardPage').then((m) => ({
-    default: m.MerchantDashboardPage,
-  })),
+const MerchantDashboardPage = lazyWithRetry(
+  () =>
+    import('@/features/merchant/MerchantDashboardPage').then((m) => ({
+      default: m.MerchantDashboardPage,
+    })),
+  'merchant',
 );
-const ExploreVenezuelaPage = lazy(() => import('@/features/directory/ExploreVenezuelaPage'));
-const LogoShowcasePage = lazy(() =>
-  import('@/features/brand/LogoShowcasePage').then((m) => ({ default: m.LogoShowcasePage })),
+const ExploreVenezuelaPage = lazyWithRetry(
+  () => import('@/features/directory/ExploreVenezuelaPage'),
+  'explore',
+);
+const LogoShowcasePage = lazyWithRetry(
+  () => import('@/features/brand/LogoShowcasePage').then((m) => ({ default: m.LogoShowcasePage })),
+  'logos',
 );
 
 const APP_BUILD_ID =

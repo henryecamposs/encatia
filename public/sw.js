@@ -183,12 +183,17 @@ async function handleApiDataCacheFirst(request, event) {
   return fetchAndCacheApiData(request);
 }
 
-async function handleStaticAssetCacheFirst(request) {
+async function handleStaticAssetCacheFirst(request, url) {
   const cache = await caches.open(SHELL_CACHE);
   const cached = await cache.match(request);
   if (cached) return cached;
 
   const netResponse = await fetch(request);
+  const contentType = (netResponse.headers.get('content-type') || '').toLowerCase();
+  const isScriptOrStyle = /\.(js|mjs|css)(\?|$)/i.test(url.pathname);
+  if (isScriptOrStyle && contentType.includes('text/html')) {
+    return new Response('Chunk desactualizado', { status: 404 });
+  }
   if (netResponse && netResponse.ok) {
     await cache.put(request, netResponse.clone());
   }
@@ -228,6 +233,6 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (isStaticAsset(url)) {
-    event.respondWith(handleStaticAssetCacheFirst(request));
+    event.respondWith(handleStaticAssetCacheFirst(request, url));
   }
 });
