@@ -16,7 +16,11 @@ import {
 } from '@/domain/constants';
 import { haversineMeters } from '@/domain/geo-scanner';
 import { appendUtmToUrl } from '@/domain/message-templates';
-import { promptInstallOrBookmarkSite, trackUserActivity } from '@/domain/user-analytics';
+import {
+  activateSiteNotifications,
+  promptInstallOrBookmarkSite,
+  trackUserActivity,
+} from '@/domain/user-analytics';
 import type { BusinessCategory } from '@/domain/types';
 import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import { isBusinessOpenNow } from '@/domain/time-caracas';
@@ -64,15 +68,17 @@ export function HomePage() {
 
   const { data: activeZone = EMPTY_ZONE_PLACEHOLDER } = useResolvedZone(activeZoneSlug);
   const { data: tenant } = useResolvedTenant(activeZoneSlug, activeStateSlug);
+  const isAllZonesMode = tenant?.mode === 'national' && !activeZoneSlug;
   const isStateHubMode = tenant?.mode === 'state' && !activeZoneSlug;
 
   const allowedZoneIds = useMemo(() => {
+    if (isAllZonesMode) return null;
     if (!isStateHubMode) return new Set(activeZone.id ? [activeZone.id] : []);
     if (stateHeaderZoneFilter !== 'all') return new Set([stateHeaderZoneFilter]);
     return new Set(
       (tenant?.availableZonesInScope ?? (activeZone.id ? [activeZone] : [])).map((z) => z.id),
     );
-  }, [isStateHubMode, stateHeaderZoneFilter, tenant?.availableZonesInScope, activeZone]);
+  }, [isAllZonesMode, isStateHubMode, stateHeaderZoneFilter, tenant?.availableZonesInScope, activeZone]);
 
   const {
     data: rankedOffers = [],
@@ -85,11 +91,15 @@ export function HomePage() {
     isLoading: loadingBusinesses,
     isError: errorBusinesses,
     refetch: refetchBusinesses,
-  } = useBusinesses(false, isStateHubMode ? undefined : activeZone.id || undefined);
+  } = useBusinesses(false, isAllZonesMode || isStateHubMode ? undefined : activeZone.id || undefined);
 
   const setFilter = useAppStore((s) => s.setFilter);
   const siteFavorited = useAppStore((s) => s.siteFavorited);
   const toggleSiteFavorite = useAppStore((s) => s.toggleSiteFavorite);
+  const notificationsOptIn = useAppStore((s) => s.notificationsOptIn);
+  const setNotificationsOptIn = useAppStore((s) => s.setNotificationsOptIn);
+  const setNotifMenuOpen = useAppStore((s) => s.setNotifMenuOpen);
+  const addNotification = useAppStore((s) => s.addNotification);
   const [siteFavNotice, setSiteFavNotice] = useState<string | null>(null);
   const siteFavTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -177,7 +187,7 @@ export function HomePage() {
 
   const filteredOffers = useMemo(() => {
     return rankedOffers.filter((offer) => {
-      if (!allowedZoneIds.has(offer.business.zone_id ?? 'zone-catia')) {
+      if (allowedZoneIds && !allowedZoneIds.has(offer.business.zone_id ?? 'zone-catia')) {
         return false;
       }
       if (filters.sector !== 'all' && offer.business.sector !== filters.sector) {
@@ -207,7 +217,7 @@ export function HomePage() {
 
   const filteredBusinesses = useMemo(() => {
     return businesses.filter((biz) => {
-      if (!allowedZoneIds.has(biz.zone_id ?? 'zone-catia')) return false;
+      if (allowedZoneIds && !allowedZoneIds.has(biz.zone_id ?? 'zone-catia')) return false;
       if (filters.sector !== 'all' && biz.sector !== filters.sector) return false;
       if (filters.category !== 'all' && biz.category !== filters.category) return false;
       if (selectedAnchor) {
@@ -245,7 +255,7 @@ export function HomePage() {
   const totalVerifiedInZone = useMemo(
     () =>
       businesses.filter(
-        (b) => allowedZoneIds.has(b.zone_id ?? 'zone-catia') && b.is_verified,
+        (b) => (!allowedZoneIds || allowedZoneIds.has(b.zone_id ?? 'zone-catia')) && b.is_verified,
       ).length,
     [businesses, allowedZoneIds],
   );
@@ -376,21 +386,47 @@ export function HomePage() {
   };
 
   const handleToggleSiteFavorite = async () => {
-    const isFav = toggleSiteFavorite(activeZone.id || null, activeZone.name);
+    const isFav = toggleSiteFavorite(
+      isAllZonesMode ? null : activeZone.id || null,
+      isAllZonesMode ? 'esmasbarato.com' : activeZone.name,
+    );
+    const label = isAllZonesMode ? 'esmasbarato.com' : activeZone.name;
     if (isFav) {
       const outcome = await promptInstallOrBookmarkSite();
-      setSiteFavNotice(
+      const favText =
         outcome === 'installed'
-          ? `${activeZone.name} instalado en tu dispositivo.`
-          : `${activeZone.name} guardado en tus favoritos (usa Ctrl+D o Agregar a pantalla de inicio para acceso directo).`,
-      );
+          ? `¡Gracias por tu Me gusta! ${label} instalado y agregado a favoritos.`
+          : `¡Gracias por tu Me gusta! ${label} guardado en favoritos (Ctrl+D o Agregar a pantalla de inicio).`;
+
+      if (!notificationsOptIn) {
+        setSiteFavNotice(`${favText} ¿Quieres también recibir notificaciones de ofertas?`);
+        setNotifMenuOpen(true);
+      } else {
+        setSiteFavNotice(favText);
+      }
     } else {
-      setSiteFavNotice(`${activeZone.name} quitado de tus sitios favoritos.`);
+      setSiteFavNotice(`${label} quitado de tus sitios favoritos.`);
     }
     if (siteFavTimerRef.current !== null) {
       clearTimeout(siteFavTimerRef.current);
     }
-    siteFavTimerRef.current = setTimeout(() => setSiteFavNotice(null), 4000);
+    siteFavTimerRef.current = setTimeout(() => setSiteFavNotice(null), 6000);
+  };
+
+  const handleActivateNotifFromBanner = async () => {
+    const res = await activateSiteNotifications({
+      preferredZoneId: isAllZonesMode ? null : activeZone.id || null,
+      zoneName: isAllZonesMode ? 'esmasbarato.com' : activeZone.name,
+    });
+    setNotificationsOptIn(res.optedIn);
+    if (res.optedIn) {
+      addNotification({
+        title: `Notificaciones activadas · ${isAllZonesMode ? 'esmasbarato.com' : activeZone.short_name}`,
+        body: 'Recibirás avisos de ofertas calientes, cupones y nuevos comercios verificados.',
+      });
+      setSiteFavNotice('¡Notificaciones activadas y sitio guardado en favoritos!');
+      setNotifMenuOpen(false);
+    }
   };
 
   const homeSeo = useMemo(
@@ -482,16 +518,30 @@ export function HomePage() {
         </div>
 
         {siteFavNotice && (
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-accent-flash/40 bg-accent-flash/10 px-3 py-1.5 text-xs font-bold text-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent-flash/40 bg-accent-flash/10 px-3 py-2 text-xs font-bold text-foreground">
             <span>{siteFavNotice}</span>
-            <button
-              type="button"
-              onClick={() => setSiteFavNotice(null)}
-              aria-label="Cerrar aviso"
-              className="cursor-pointer rounded p-0.5 text-muted-foreground hover:text-foreground"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+            <div className="flex items-center gap-2">
+              {!notificationsOptIn && (
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    void handleActivateNotifFromBanner();
+                  }}
+                >
+                  Recibir notificaciones
+                </Button>
+              )}
+              <button
+                type="button"
+                onClick={() => setSiteFavNotice(null)}
+                aria-label="Cerrar aviso"
+                className="cursor-pointer rounded p-0.5 text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
         )}
 

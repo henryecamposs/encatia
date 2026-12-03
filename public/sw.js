@@ -209,6 +209,7 @@ self.addEventListener('fetch', (event) => {
 
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
   if (url.pathname === '/sw.js') return;
+  if (url.pathname.startsWith('/api/') || /\.(xml|txt|md|json)(\?|$)/i.test(url.pathname)) return;
   if (url.hostname === 'api.esmasbarato.com' && url.pathname.startsWith('/auth/')) return;
 
   if (request.mode === 'navigate' && url.origin === self.location.origin) {

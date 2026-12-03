@@ -39,6 +39,7 @@ import {
 } from '@/data/queries';
 import { getSupabaseClient } from '@/data/supabase-client';
 import { useAppStore } from '@/store/useAppStore';
+import { EsMasBaratoLogo } from '@/components/brand/EsMasBaratoLogo';
 import { ZoneCrosshairLogo } from '@/components/brand/ZoneCrosshairLogo';
 import { Button } from '@/components/ui/Button';
 import { AiposFooterBanner } from './AiposFooterBanner';
@@ -63,7 +64,8 @@ interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
+  const notifOpen = useAppStore((s) => s.notifMenuOpen);
+  const setNotifOpen = useAppStore((s) => s.setNotifMenuOpen);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const menuCardRef = useRef<HTMLDivElement>(null);
@@ -110,6 +112,7 @@ export function AppShell({ children }: AppShellProps) {
   const { data: activeZone = EMPTY_ZONE_PLACEHOLDER } = useResolvedZone(activeZoneSlug);
   const { data: tenant } = useResolvedTenant(activeZoneSlug, activeStateSlug);
   const isStateHubMode = tenant?.mode === 'state' && !activeZoneSlug;
+  const isNoZoneSubdomain = tenant?.mode !== 'zone' && !activeZoneSlug;
   const visitorIdentity = useAppStore((s) => s.visitorIdentity);
   const { data: visitorConversations = [] } = useVisitorConversations(visitorIdentity.token);
   const { dispatchMessage } = useProgrammedMessenger();
@@ -277,12 +280,16 @@ export function AppShell({ children }: AppShellProps) {
             <Link
               to="/"
               className="relative -my-3 sm:-my-4 flex shrink-0 items-center overflow-visible focus:outline-none"
-              aria-label={`Ir al inicio de ${activeZone.name}`}
+              aria-label={isNoZoneSubdomain ? 'Ir al inicio de esmasbarato.com' : `Ir al inicio de ${activeZone.name}`}
             >
-              <ZoneCrosshairLogo
-                zone={activeZone.short_name}
-                className="h-16 sm:h-20 w-auto drop-shadow-md transition-transform hover:scale-105"
-              />
+              {isNoZoneSubdomain ? (
+                <EsMasBaratoLogo className="h-16 sm:h-20 w-auto drop-shadow-md transition-transform hover:scale-105" />
+              ) : (
+                <ZoneCrosshairLogo
+                  zone={activeZone.short_name}
+                  className="h-16 sm:h-20 w-auto drop-shadow-md transition-transform hover:scale-105"
+                />
+              )}
             </Link>
 
             {/* Acciones en móvil (centradas verticalmente con el logo) */}
@@ -313,7 +320,7 @@ export function AppShell({ children }: AppShellProps) {
                 type="button"
                 onClick={() => {
                   setMenuOpen(false);
-                  setNotifOpen((prev) => !prev);
+                  setNotifOpen(!notifOpen);
                 }}
                 aria-label="Notificaciones"
                 aria-expanded={notifOpen}
@@ -433,7 +440,7 @@ export function AppShell({ children }: AppShellProps) {
               type="button"
               onClick={() => {
                 setMenuOpen(false);
-                setNotifOpen((prev) => !prev);
+                setNotifOpen(!notifOpen);
               }}
               aria-label="Notificaciones"
               aria-expanded={notifOpen}

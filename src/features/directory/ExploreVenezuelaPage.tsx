@@ -15,7 +15,6 @@ import {
   Sparkles,
 } from 'lucide-react';
 import {
-  BUSINESS_CATEGORIES,
   GEO_ANCHOR_TYPE_LABELS,
   getCategoryLabel,
   SUGGESTED_BUSINESS_TAGS,

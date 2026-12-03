@@ -14,7 +14,7 @@ import { resolveZoneRedirectUrl } from '@/domain/geo-scanner';
 import type { GeoState, ZoneConfig } from '@/domain/types';
 import { useBusinesses, useGeoStates, useResolvedTenant, useZones } from '@/data/queries';
 import { useAppStore } from '@/store/useAppStore';
-import { EnCatiaLogo } from '@/components/brand/EnCatiaLogo';
+import { EsMasBaratoLogo } from '@/components/brand/EsMasBaratoLogo';
 import { ZoneCrosshairLogo } from '@/components/brand/ZoneCrosshairLogo';
 import { Button } from '@/components/ui/Button';
 
@@ -211,7 +211,7 @@ export function ZoneWelcomeSplash() {
       <div className="urban-card relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-card">
         <div className="flex items-center justify-between border-b-2 border-border bg-asphalt px-5 py-3 text-asphalt-foreground">
           <div className="flex items-center gap-3">
-            <EnCatiaLogo variant="full" forceTheme="dark" className="h-9" />
+            <EsMasBaratoLogo forceTheme="dark" className="h-12 w-auto" />
             <div>
               <p className="text-[10px] font-black tracking-widest text-primary uppercase">
                 esmasbarato.com

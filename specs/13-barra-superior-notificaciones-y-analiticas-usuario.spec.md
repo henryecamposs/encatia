@@ -36,3 +36,4 @@
 - Menú de notificaciones muestra la tarjeta de activación de notificaciones y se despliega automáticamente al iniciar si el usuario aún no recibe notificaciones.
 - Al ver un local, aplicar/limpiar filtros, buscar, compartir, marcar favorito o activar notificaciones, se persisten los registros en `encatia_user_analytics_v1` y en `public.user_activity_events`.
 - `oxlint src`, `tsc --noEmit`, `vitest run` y `npm run build` pasan sin errores.
+

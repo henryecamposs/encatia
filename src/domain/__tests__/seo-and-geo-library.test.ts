@@ -3,16 +3,22 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_GEO_STATES, DEFAULT_ZONES } from '@/domain/constants';
 import {
   buildAnchorSeo,
+  buildBusinessIndexNowUrls,
   buildBusinessSeo,
+  buildCategorySeo,
   buildGoogleBusinessBulkCsv,
   buildHomeSeo,
   buildNationalGbpKit,
   buildSocialShareKit,
+  buildTagSeo,
+  extractActiveTagSummaries,
+  slugifySeoTag,
 } from '@/domain/seo';
 import { DemoLocalRepository } from '@/data/demo-repository';
 import {
   filterGeoAnchorsMultilevel,
   loadVenezuelaGeoLibrary,
+  mergeGeoLibraryWithLiveDb,
 } from '@/data/venezuela-geo-library';
 
 describe('SEO Hiperlocal, Biblioteca Nacional 24 Estados y Google Business Profile', () => {
@@ -129,5 +135,76 @@ describe('SEO Hiperlocal, Biblioteca Nacional 24 Estados y Google Business Profi
     });
     expect(social.instagramBioLink).toContain('utm_source=instagram');
     expect(social.whatsappShareHref).toContain('wa.me');
+  });
+
+  it('normaliza e indexa categorías, #tags comerciales, URLs IndexNow y entidades geográficas dinámicas (Spec 14)', async () => {
+    expect(slugifySeoTag('#dPana Soft · Facturación Fiscal!')).toBe('dpana-soft-facturacion-fiscal');
+    expect(slugifySeoTag('  24 Horas / Delivery  ')).toBe('24-horas-delivery');
+
+    const repo = new DemoLocalRepository();
+    const businesses = await repo.listBusinesses();
+    const first = businesses[0]!;
+    const taggedBiz = {
+      ...first,
+      slug: 'dpana-soft',
+      name: 'dPana Soft',
+      status: 'active' as const,
+      tags: ['Software POS', 'Facturación Fiscal', '#dPanaSoft'],
+    };
+
+    const tagSummaries = extractActiveTagSummaries([taggedBiz]);
+    expect(tagSummaries.map((t) => t.slug)).toContain('software-pos');
+    expect(tagSummaries.map((t) => t.slug)).toContain('facturacion-fiscal');
+    expect(tagSummaries.map((t) => t.slug)).toContain('dpanasoft');
+
+    const catSeo = buildCategorySeo({
+      category: 'tecnicos-reparacion',
+      businessesCount: 12,
+      offersCount: 3,
+      topTags: tagSummaries,
+      sampleBusinesses: [taggedBiz],
+    });
+    expect(catSeo.canonicalUrl).toBe('https://esmasbarato.com/categoria/tecnicos-reparacion');
+    expect(catSeo.jsonLdGraph?.length).toBe(3);
+
+    const tagSeo = buildTagSeo({
+      tagSlug: 'software-pos',
+      tagLabel: 'Software POS',
+      businessesCount: 4,
+      offersCount: 1,
+      relatedCategories: ['tecnicos-reparacion'],
+      sampleBusinesses: [taggedBiz],
+    });
+    expect(tagSeo.canonicalUrl).toBe('https://esmasbarato.com/tag/software-pos');
+    expect(tagSeo.h1).toContain('#Software POS');
+
+    const indexNowUrls = buildBusinessIndexNowUrls({
+      ...taggedBiz,
+      zoneSlug: 'catia',
+    });
+    expect(indexNowUrls).toContain('https://esmasbarato.com/comercio/dpana-soft');
+    expect(indexNowUrls).toContain('https://esmasbarato.com/categoria/' + taggedBiz.category);
+    expect(indexNowUrls).toContain('https://esmasbarato.com/tag/software-pos');
+    expect(indexNowUrls).toContain('https://esmasbarato.com/zona/catia');
+
+    const baseLib = await loadVenezuelaGeoLibrary();
+    const merged = mergeGeoLibraryWithLiveDb(baseLib, {
+      anchors: [
+        {
+          id: 'anc-dynamic-dpana-hq',
+          zone_id: 'zone-catia',
+          slug: 'torre-comercial-dpana-catia',
+          name: 'Torre Comercial dPana',
+          anchor_type: 'LANDMARK',
+          address_short: 'Av. Sucre, Catia',
+          latitude: 10.513,
+          longitude: -66.943,
+          is_active: true,
+          created_at: '2026-12-03T10:00:00-04:00',
+        },
+      ],
+    });
+    expect(merged.counts.anchors).toBe(baseLib.counts.anchors + 1);
+    expect(merged.anchors.some((a) => a.slug === 'torre-comercial-dpana-catia')).toBe(true);
   });
 });

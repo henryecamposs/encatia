@@ -341,3 +341,4 @@ GRANT EXECUTE ON FUNCTION public.get_user_analytics_summary_rpc(text, integer) T
 NOTIFY pgrst, 'reload schema';
 
 COMMIT;
+

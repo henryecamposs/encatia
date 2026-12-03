@@ -153,6 +153,8 @@ interface AppState {
   toggleSiteFavorite: (zoneId?: string | null, zoneName?: string) => boolean;
   notificationsOptIn: boolean;
   setNotificationsOptIn: (optedIn: boolean) => void;
+  notifMenuOpen: boolean;
+  setNotifMenuOpen: (open: boolean) => void;
 }
 
 const THEME_STORAGE_KEY = 'encatia_theme_v1';
@@ -735,4 +737,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
     set({ notificationsOptIn: optedIn });
   },
+  notifMenuOpen: false,
+  setNotifMenuOpen: (open) => set({ notifMenuOpen: open }),
 }));
