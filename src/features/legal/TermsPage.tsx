@@ -54,7 +54,7 @@ export function TermsPage() {
               Términos y Condiciones de Uso
             </h1>
             <p className="text-xs text-muted-foreground">
-              enCatia Hub · Ecosistema dPana Soft · Última actualización: Noviembre 2026
+              esmasbarato.com · by dPana Soft · Última actualización: Noviembre 2026
             </p>
           </div>
         </div>
@@ -64,7 +64,7 @@ export function TermsPage() {
             1. Naturaleza del Servicio
           </h2>
           <p className="text-muted-foreground">
-            enCatia Hub es un directorio hiperlocal y canal de contacto directo que conecta a vecinos y clientes con comercios, talleres y prestadores de servicios de su zona. No actuamos como intermediarios de pago en transacciones entre clientes y comercios.
+            esmasbarato.com es un directorio hiperlocal y canal de contacto directo que conecta a vecinos y clientes con comercios, talleres y prestadores de servicios de su zona. No actuamos como intermediarios de pago en transacciones entre clientes y comercios.
           </p>
         </section>
 

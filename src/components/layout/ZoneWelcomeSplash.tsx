@@ -1,12 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Crosshair,
   Loader2,
   Lock,
   MapPin,
+  Search,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -61,10 +60,9 @@ export function ZoneWelcomeSplash() {
 
   const [selectedStateId, setSelectedStateId] = useState<string>('state-distrito-capital');
   const [highlightedSlug, setHighlightedSlug] = useState<string>(lastConsultedZoneSlug);
+  const [zoneQuery, setZoneQuery] = useState('');
   const [locating, setLocating] = useState(false);
   const [locateMsg, setLocateMsg] = useState<string | null>(null);
-  const [showCopies, setShowCopies] = useState(false);
-  const statesScrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (tenant?.activeState?.id) {
@@ -72,21 +70,10 @@ export function ZoneWelcomeSplash() {
     }
   }, [tenant?.activeState?.id]);
 
-  const scrollStates = (direction: 'left' | 'right') => {
-    if (!statesScrollRef.current) return;
-    const delta = direction === 'left' ? -220 : 220;
-    statesScrollRef.current.scrollBy({ left: delta, behavior: 'smooth' });
-  };
-
   useEffect(() => {
     if (!open) {
-      setShowCopies(false);
-      return;
+      setZoneQuery('');
     }
-    const timer = window.setTimeout(() => {
-      setShowCopies(true);
-    }, 2500);
-    return () => window.clearTimeout(timer);
   }, [open]);
 
   useEffect(() => {
@@ -101,13 +88,18 @@ export function ZoneWelcomeSplash() {
     [states, selectedStateId],
   );
 
-  const stateZones = useMemo(
-    () =>
-      zones.filter(
+  const visibleZones = useMemo(() => {
+    const q = zoneQuery.trim().toLowerCase();
+    if (!q) {
+      return zones.filter(
         (z) => (z.state_id ?? 'state-distrito-capital') === selectedState.id,
-      ),
-    [zones, selectedState.id],
-  );
+      );
+    }
+    return zones.filter((z) => {
+      const haystack = `${z.name} ${z.short_name} ${z.city} ${z.slug}`.toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [zones, selectedState.id, zoneQuery]);
 
   if (!open) return null;
 
@@ -215,15 +207,15 @@ export function ZoneWelcomeSplash() {
       aria-modal="true"
       aria-label="Selector de Zonas en Venezuela"
     >
-      <div className="urban-card relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-card">
-        <div className="flex items-center justify-between border-b-2 border-border bg-asphalt px-5 py-4 text-asphalt-foreground">
+      <div className="urban-card relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-card">
+        <div className="flex items-center justify-between border-b-2 border-border bg-asphalt px-5 py-3 text-asphalt-foreground">
           <div className="flex items-center gap-3">
-            <EnCatiaLogo variant="full" forceTheme="dark" className="h-10" />
+            <EnCatiaLogo variant="full" forceTheme="dark" className="h-9" />
             <div>
-              <p className="text-[11px] font-black tracking-widest text-primary uppercase">
-                Hub Multi-Zona · esmasbarato.com
+              <p className="text-[10px] font-black tracking-widest text-primary uppercase">
+                esmasbarato.com
               </p>
-              <h2 className="font-display text-2xl font-black uppercase leading-none">
+              <h2 className="font-display text-xl font-black uppercase leading-none sm:text-2xl">
                 {selectedState.display_city} ({selectedState.name})
               </h2>
             </div>
@@ -233,24 +225,31 @@ export function ZoneWelcomeSplash() {
             type="button"
             onClick={closeSplash}
             aria-label="Cerrar selector de zonas"
-            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-asphalt-foreground/25 text-asphalt-foreground hover:bg-primary"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border border-asphalt-foreground/25 text-asphalt-foreground hover:bg-primary"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex-1 space-y-4 overflow-y-auto p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-border bg-muted/50 p-3">
-            <div className="text-xs">
-              <p className="font-extrabold text-foreground">¿En qué zona estás ahorita?</p>
-              <p className="text-[11px] text-muted-foreground">
-                Usa tu GPS o elige tu Estado y Zona desde nuestro catálogo nacional.
-              </p>
+        <div className="flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
+          {/* Buscador de zonas + Botón Ubícame a la derecha */}
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="search"
+                value={zoneQuery}
+                onChange={(e) => setZoneQuery(e.target.value)}
+                placeholder="Buscar zona o ciudad (ej. Catia, Sabana Grande, Chacao)..."
+                aria-label="Buscar zona"
+                className="h-10 w-full rounded-xl border-2 border-border bg-card pr-3 pl-9 text-xs font-semibold text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+              />
             </div>
             <Button
               type="button"
               variant="primary"
               size="sm"
+              className="h-10 shrink-0 px-3.5"
               onClick={handleLocateMe}
               disabled={locating}
             >
@@ -264,52 +263,27 @@ export function ZoneWelcomeSplash() {
           </div>
 
           {locateMsg && (
-            <div className="flex items-center gap-2 rounded-xl border border-primary/40 bg-primary/10 px-3 py-2 text-xs font-bold text-foreground">
-              <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+            <div className="flex items-center gap-2 rounded-xl border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-bold text-foreground">
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
               <span>{locateMsg}</span>
             </div>
           )}
 
-          {/* Carrusel Relacional de Estados (geo_states desde BD) */}
+          {/* Array de Estados y Regiones sin carrusel */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <p className="text-[11px] font-black tracking-wider text-muted-foreground uppercase">
-                Estados y Regiones ({states.length})
-              </p>
-              <div className="flex items-center gap-1.5">
-                <span className="mr-1 hidden text-[10px] text-muted-foreground sm:inline">
-                  Desliza por Venezuela
-                </span>
-                <button
-                  type="button"
-                  onClick={() => scrollStates('left')}
-                  aria-label="Desplazar estados a la izquierda"
-                  className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg border border-border-subtle bg-card text-foreground transition-transform hover:bg-muted active:scale-95"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollStates('right')}
-                  aria-label="Desplazar estados a la derecha"
-                  className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg border border-border-subtle bg-card text-foreground transition-transform hover:bg-muted active:scale-95"
-                >
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-            <div
-              ref={statesScrollRef}
-              className="no-scrollbar flex items-center gap-2 overflow-x-auto rounded-xl border border-border-subtle bg-background-elevated p-1.5 scroll-smooth"
-            >
+            <p className="text-[10px] font-black tracking-wider text-muted-foreground uppercase">
+              Estados y Regiones ({states.length})
+            </p>
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border-subtle bg-background-elevated p-2">
               {states.map((st) => {
                 const isActiveOrPending = st.status !== 'inactive';
-                const isSelected = selectedState.id === st.id;
+                const isSelected = !zoneQuery.trim() && selectedState.id === st.id;
                 return (
                   <button
                     key={st.id}
                     type="button"
                     onClick={() => {
+                      setZoneQuery('');
                       setSelectedStateId(st.id);
                       if (!isActiveOrPending) {
                         setLocateMsg(
@@ -319,7 +293,7 @@ export function ZoneWelcomeSplash() {
                         setLocateMsg(null);
                       }
                     }}
-                    className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-extrabold whitespace-nowrap transition-all ${
+                    className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-[11px] font-extrabold whitespace-nowrap transition-all ${
                       isSelected
                         ? 'border-border bg-primary text-primary-foreground shadow-sm'
                         : isActiveOrPending
@@ -327,31 +301,39 @@ export function ZoneWelcomeSplash() {
                           : 'border-border-subtle bg-muted/60 text-muted-foreground opacity-70'
                     }`}
                   >
-                    <MapPin className="h-3.5 w-3.5" />
+                    <MapPin className="h-3 w-3" />
                     <span>
                       {st.display_city !== st.name
                         ? `${st.display_city} (${st.name})`
                         : st.name}
                     </span>
-                    {!isActiveOrPending && <Lock className="ml-0.5 h-3 w-3" />}
+                    {!isActiveOrPending && <Lock className="ml-0.5 h-2.5 w-2.5" />}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Grid Relacional de Zonas del Estado Seleccionado */}
+          {/* Grid Relacional de Zonas */}
           <div className="space-y-2">
-            <p className="text-[11px] font-black tracking-wider text-muted-foreground uppercase">
-              Zonas en {selectedState.display_city} ({stateZones.length})
+            <p className="text-[10px] font-black tracking-wider text-muted-foreground uppercase">
+              {zoneQuery.trim()
+                ? `Resultados para "${zoneQuery.trim()}" (${visibleZones.length})`
+                : `Zonas en ${selectedState.display_city} (${visibleZones.length})`}
             </p>
-            {stateZones.length === 0 ? (
-              <div className="rounded-2xl border-2 border-dashed border-border-subtle bg-muted/30 p-6 text-center text-xs text-muted-foreground">
-                Aún no hay zonas activadas en <strong>{selectedState.name}</strong>. Pronto abriremos convocatoria comercial en {selectedState.subdomain ?? 'esmasbarato.com'}.
+            {visibleZones.length === 0 ? (
+              <div className="rounded-2xl border-2 border-dashed border-border-subtle bg-muted/30 p-5 text-center text-xs text-muted-foreground">
+                {zoneQuery.trim() ? (
+                  <>No encontramos zonas que coincidan con <strong>{zoneQuery.trim()}</strong>.</>
+                ) : (
+                  <>
+                    Aún no hay zonas activadas en <strong>{selectedState.name}</strong>. Pronto abriremos convocatoria comercial en {selectedState.subdomain ?? 'esmasbarato.com'}.
+                  </>
+                )}
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {stateZones.map((z) => {
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {visibleZones.map((z) => {
                   const isHighlighted = highlightedSlug === z.slug;
                   const isInactive = z.status === 'inactive';
                   const isPending = z.status === 'pending';
@@ -362,7 +344,7 @@ export function ZoneWelcomeSplash() {
                       key={z.id}
                       type="button"
                       onClick={() => handleSelectZone(z)}
-                      className={`group relative flex min-h-[160px] cursor-pointer flex-col items-center justify-center rounded-2xl border-0 p-3 text-center transition-all sm:min-h-[175px] sm:p-4 ${
+                      className={`group relative flex min-h-[125px] cursor-pointer flex-col items-center justify-center rounded-2xl border border-border-subtle p-2.5 text-center transition-all sm:min-h-[138px] sm:p-3 ${
                         isInactive
                           ? 'bg-muted/30 opacity-75 hover:bg-muted/50 hover:opacity-100'
                           : isPending
@@ -373,7 +355,7 @@ export function ZoneWelcomeSplash() {
                       }`}
                     >
                       {isHighlighted && !isInactive && (
-                        <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-success px-2 py-0.5 text-[9px] font-black text-success-foreground uppercase shadow-xs">
+                        <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-success px-2 py-0.5 text-[9px] font-black text-success-foreground uppercase shadow-xs">
                           <CheckCircle2 className="h-2.5 w-2.5" />
                           Tu zona
                         </span>
@@ -381,7 +363,7 @@ export function ZoneWelcomeSplash() {
 
                       {affiliateCount > 30 && (
                         <span
-                          className={`absolute top-2.5 right-2.5 rounded-full px-2 py-0.5 font-mono text-[10px] font-black shadow-xs ${
+                          className={`absolute top-2 right-2 rounded-full px-2 py-0.5 font-mono text-[10px] font-black shadow-xs ${
                             isInactive
                               ? 'bg-muted text-muted-foreground'
                               : isPending
@@ -393,15 +375,15 @@ export function ZoneWelcomeSplash() {
                         </span>
                       )}
 
-                      <div className="flex h-24 w-full items-center justify-center px-1 py-1 sm:h-28">
+                      <div className="flex h-20 w-full items-center justify-center px-1 py-1 sm:h-22">
                         <ZoneCrosshairLogo
                           zone={z.short_name}
-                          className="max-h-24 w-auto max-w-[92%] transition-all duration-200 group-hover:scale-105"
+                          className="max-h-20 w-auto max-w-[92%] transition-all duration-200 group-hover:scale-105"
                         />
                       </div>
 
                       <span
-                        className={`absolute right-2.5 bottom-2.5 rounded-md px-2 py-0.5 text-[9px] font-black tracking-wider uppercase shadow-xs ${
+                        className={`absolute right-2 bottom-2 rounded-md px-2 py-0.5 text-[9px] font-black tracking-wider uppercase shadow-xs ${
                           isInactive
                             ? 'bg-muted/80 text-muted-foreground'
                             : isPending
@@ -419,46 +401,22 @@ export function ZoneWelcomeSplash() {
           </div>
         </div>
 
-        <div className="space-y-2 border-t-2 border-border bg-muted/40 px-5 py-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-foreground">
-              <input
-                type="checkbox"
-                checked={hideWelcomeSplash}
-                onChange={(e) => setHideWelcomeSplash(e.target.checked)}
-                className="h-4 w-4 rounded accent-primary"
-              />
-              No mostrar de nuevo
-            </label>
+        {/* Footer de una sola fila: Copyright + by dPana Soft + check al final */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-border bg-muted/40 px-4 py-2.5">
+          <p className="text-[11px] text-muted-foreground">
+            © {new Date().getFullYear()} esmasbarato.com ·{' '}
+            <span className="font-bold text-primary">by dPana Soft</span> · Todos los derechos reservados.
+          </p>
 
-            <Button
-              type="button"
-              variant="asphalt"
-              size="sm"
-              onClick={() => {
-                const target =
-                  stateZones.find((z) => z.slug === highlightedSlug) ??
-                  stateZones[0] ??
-                  zones.find((z) => z.slug === highlightedSlug) ??
-                  zones[0];
-                if (target) {
-                  setActiveZoneSlug(target.slug);
-                }
-                closeSplash();
-              }}
-            >
-              Entrar a{' '}
-              {zones.find((z) => z.slug === highlightedSlug)?.short_name ??
-                stateZones[0]?.short_name ??
-                'Catia'}
-            </Button>
-          </div>
-
-          {showCopies && (
-            <p className="animate-fade-in text-center text-[10px] text-muted-foreground">
-              © {new Date().getFullYear()} esmasbarato.com · enCatia Hub · Ecosistema dPana Soft · Todos los derechos reservados.
-            </p>
-          )}
+          <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-bold text-foreground">
+            <input
+              type="checkbox"
+              checked={hideWelcomeSplash}
+              onChange={(e) => setHideWelcomeSplash(e.target.checked)}
+              className="h-3.5 w-3.5 rounded accent-primary"
+            />
+            No mostrar de nuevo
+          </label>
         </div>
       </div>
     </div>

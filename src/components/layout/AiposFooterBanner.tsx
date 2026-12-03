@@ -122,8 +122,8 @@ export function AiposFooterBanner() {
 
       <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 border-t border-asphalt-foreground/15 px-4 py-3 text-center text-[11px] text-asphalt-foreground/75">
         <span>
-          © {new Date().getFullYear()} esmasbarato.com · Un producto del ecosistema{' '}
-          <span className="font-bold text-primary">dPana Soft</span>
+          © {new Date().getFullYear()} esmasbarato.com ·{' '}
+          <span className="font-bold text-primary">by dPana Soft</span>
         </span>
         <span className="opacity-50">·</span>
         <a
