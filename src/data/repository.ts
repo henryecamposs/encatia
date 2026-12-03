@@ -135,6 +135,8 @@ export interface EnCatiaRepository {
     stateSlugOverride?: string | null,
   ): Promise<ResolvedTenantContext>;
   listGeoSectors(zoneId?: string): Promise<GeoSector[]>;
+  upsertGeoSector(sector: Omit<GeoSector, 'id'> & { id?: string }): Promise<GeoSector>;
+  deleteGeoSector(sectorId: string): Promise<void>;
   listGeoBlocks(sectorId?: string, zoneId?: string): Promise<GeoBlock[]>;
   upsertGeoBlock(
     block: Omit<GeoBlock, 'id' | 'raw_count'> & { id?: string; raw_count?: number },

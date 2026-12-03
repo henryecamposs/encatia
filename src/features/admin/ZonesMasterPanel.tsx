@@ -180,8 +180,8 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
     selectedStateFilter === 'all'
       ? zones
       : zones.filter(
-          (z) => (z.state_id ?? 'state-distrito-capital') === selectedStateFilter,
-        );
+        (z) => (z.state_id ?? 'state-distrito-capital') === selectedStateFilter,
+      );
 
   const applyBoundsToEditingZone = (nextBounds: ZoneBounds) => {
     setEditingZone((prev) => {
@@ -568,7 +568,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
             {/* Mapa Leaflet interactivo para trazar / arrastrar el cerco */}
             {showFenceMap && typeof window !== 'undefined' && import.meta.env.MODE !== 'test' && (
               <div className="space-y-1.5">
-                <div className="h-80 min-h-[300px] w-full overflow-hidden rounded-xl border-2 border-border bg-muted">
+                <div className="h-80 min-h-[400px] w-full overflow-hidden rounded-xl border-2 border-border bg-muted">
                   <MapContainer
                     center={[editingZone.center_lat, editingZone.center_lng]}
                     zoom={14}

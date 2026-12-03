@@ -18,6 +18,20 @@ export const ENCATIA_SALES_WHATSAPP =
     (import.meta.env.VITE_ENCATIA_SALES_WHATSAPP as string | undefined)) ||
   '584143662876';
 
+export function getConfiguredMasterPin(): string {
+  const raw =
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? (import.meta.env.VITE_MASTER_PIN as string | undefined)
+      : undefined;
+  return (raw ?? '').trim();
+}
+
+export function verifyMasterPin(candidatePin: string): boolean {
+  const configured = getConfiguredMasterPin();
+  if (!configured) return false;
+  return candidatePin.trim() === configured;
+}
+
 export const AIPOS_EXPRESS_DEMO_URL = 'https://aipossuite.com/aipos-express';
 
 export const TERMS_VERSION = '2026-11';

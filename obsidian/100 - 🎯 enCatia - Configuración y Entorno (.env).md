@@ -13,6 +13,12 @@ type: configuración
 
 ### 🔑 Matriz de Variables de Entorno Detectadas
 
+#### 📄 Archivo `.env`
+| Variable | Valor (Sanitizado) | Estado |
+| :--- | :--- | :--- |
+| `VITE_MASTER_PIN` | `202699` | ✅ Presente |
+
+
 #### 📄 Archivo `.env.local`
 | Variable | Valor (Sanitizado) | Estado |
 | :--- | :--- | :--- |
@@ -23,6 +29,7 @@ type: configuración
 | `VITE_SCANNER_API_URL` | `https://api.esmasbarato.com/scanner/v1` | ✅ Presente |
 | `VITE_ENCATIA_SALES_WHATSAPP` | `584143662876` | ✅ Presente |
 | `VITE_TURNSTILE_SITE_KEY` | `0x4A...pLUH` | ✅ Presente |
+| `VITE_MASTER_PIN` | `202699` | ✅ Presente |
 
 
 #### 📄 Archivo `.env.example`
@@ -34,6 +41,7 @@ type: configuración
 | `VITE_MEDIA_UPLOAD_URL` | `https://api.esmasbarato.com/media/v1/upload` | ✅ Presente |
 | `VITE_SCANNER_API_URL` | `https://api.esmasbarato.com/scanner/v1` | ✅ Presente |
 | `VITE_ENCATIA_SALES_WHATSAPP` | `584143662876` | ✅ Presente |
+| `VITE_MASTER_PIN` | `CHANGE_ME_MASTER_PIN` | ✅ Presente |
 
 
 #### 📄 Archivo `.env.production`
@@ -79,7 +87,7 @@ type: configuración
 
 ---
 ## 🤖 Análisis de la IA: Seguridad y Entornos
-* **Registro de Variables de Entorno**: Se han escaneado dinámicamente 20 variables de entorno. Se aplica una máscara de protección a credenciales sensibles para prevenir filtraciones en la documentación.
+* **Registro de Variables de Entorno**: Se han escaneado dinámicamente 23 variables de entorno. Se aplica una máscara de protección a credenciales sensibles para prevenir filtraciones en la documentación.
 * **Manejo de Rutas API**: La aplicación centraliza la conexión con APIs externas mediante clientes instanciados en `src/lib/` (ej. Supabase SDK) y hooks reactivos en `src/hooks/queries/`.
 * **Aislamiento de Entornos**: Asegurar que los archivos con credenciales reales (`.env.local`) permanezcan ignorados por Git y que únicamente las plantillas (`.env.example`) sean versionadas.
 

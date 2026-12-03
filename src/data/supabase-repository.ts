@@ -146,6 +146,40 @@ export class SupabaseRepository implements EnCatiaRepository {
     return (data ?? []) as GeoSector[];
   }
 
+  async upsertGeoSector(sector: Omit<GeoSector, 'id'> & { id?: string }): Promise<GeoSector> {
+    const id = sector.id || `sec-${sector.zone_id.replace(/^zone-/, '')}-${sector.slug}`;
+    const payload = {
+      id,
+      zone_id: sector.zone_id,
+      slug: sector.slug,
+      name: sector.name,
+      short_label: sector.short_label,
+      center_lat: sector.center_lat,
+      center_lng: sector.center_lng,
+      bounds: sector.bounds,
+      is_active: sector.is_active,
+      ...(sector.seo_keywords ? { seo_keywords: sector.seo_keywords } : {}),
+      ...(sector.seo_description !== undefined ? { seo_description: sector.seo_description } : {}),
+    };
+    const { data, error } = await this.client
+      .from('geo_sectors')
+      .upsert(payload, { onConflict: 'id' })
+      .select('*')
+      .single();
+    if (error) throw new Error(error.message);
+    return data as GeoSector;
+  }
+
+  async deleteGeoSector(sectorId: string): Promise<void> {
+    await this.client
+      .from('raw_businesses')
+      .update({ sector_id: null, block_id: null })
+      .eq('sector_id', sectorId);
+    await this.client.from('geo_blocks').delete().eq('sector_id', sectorId);
+    const { error } = await this.client.from('geo_sectors').delete().eq('id', sectorId);
+    if (error) throw new Error(error.message);
+  }
+
   async listGeoBlocks(sectorId?: string, zoneId?: string): Promise<GeoBlock[]> {
     let query = this.client.from('geo_blocks').select('*').order('code', { ascending: true });
     if (zoneId) query = query.eq('zone_id', zoneId);

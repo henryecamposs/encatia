@@ -301,18 +301,31 @@ export function areRawBusinessesDuplicate(
 }
 
 /**
- * Builds exact 100m x 100m square bounds (±50m from center) without overlap.
+ * Builds exact N m x N m square bounds (±sideMeters/2 from center) without overlap.
  */
-export function buildSquare100x100Bounds(centerLat: number, centerLng: number): ZoneBounds {
-  const halfLat = 50 / 110_574;
+export function buildSquareBounds(
+  centerLat: number,
+  centerLng: number,
+  sideMeters = 100,
+): ZoneBounds {
+  const clamped = Number.isFinite(sideMeters) ? Math.min(1000, Math.max(50, sideMeters)) : 100;
+  const halfMeters = clamped / 2;
+  const halfLat = halfMeters / 110_574;
   const latRad = (centerLat * Math.PI) / 180;
-  const halfLng = 50 / (111_320 * Math.max(0.25, Math.cos(latRad)));
+  const halfLng = halfMeters / (111_320 * Math.max(0.25, Math.cos(latRad)));
   return {
     north: Number((centerLat + halfLat).toFixed(6)),
     south: Number((centerLat - halfLat).toFixed(6)),
     east: Number((centerLng + halfLng).toFixed(6)),
     west: Number((centerLng - halfLng).toFixed(6)),
   };
+}
+
+/**
+ * Builds exact 100m x 100m square bounds (±50m from center) without overlap.
+ */
+export function buildSquare100x100Bounds(centerLat: number, centerLng: number): ZoneBounds {
+  return buildSquareBounds(centerLat, centerLng, 100);
 }
 
 /**

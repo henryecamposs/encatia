@@ -69,3 +69,7 @@
 - [x] Migración `20261203095223_dynamic_seo_entities_categories_tags_rpc.sql` ejecutada en Linveo (`esmasbarato-postgis`: índices GIN de `tags`, `seo_slugify_tag`, `get_public_seo_sitemap_entries_rpc` ampliado y `get_public_seo_entity_rpc`).
 - [x] Pre-renderizado semántico Edge (`functions/_middleware.ts` en `<head>` + `<div id="root">` + HTTP `404` anti Soft-404), Sitemap Index vivo (`functions/sitemap.xml.ts` + `sitemap-live.xml.ts`), `llms.txt` & `llms-full.txt` dinámicos y endpoint `/api/indexnow`.
 - [x] Rutas indexables `/categoria/:categorySlug` y `/tag/:tagSlug`, fusión territorial viva (`mergeGeoLibraryWithLiveDb`) y enlaces internos en tarjetas/vitrinas (`18` archivos / `63` pruebas `Vitest`, `oxlint src functions` `0` errores, `tsc --noEmit` y `npm run build` en verde).
+
+## Fase 2.13 — Edición de Área de Cuadras (`N × N` m), Edición/Eliminación de Sectores y PIN Maestro (Completada · 2026-12-03)
+- [x] Especificación SDD `specs/15-edicion-area-cuadras-y-sector-pin-maestro.spec.md` aprobada.
+- [x] `buildSquareBounds` configurable (`50`–`1000` m), `upsertGeoSector` / `deleteGeoSector`, `GeoTreeSelector.tsx` con botones Editar/Eliminar en barra inferior y modal de confirmación con `VITE_MASTER_PIN` en `.env` (`18` archivos / `64` pruebas `Vitest` + `oxlint` + `tsc` + `vite build` en verde).

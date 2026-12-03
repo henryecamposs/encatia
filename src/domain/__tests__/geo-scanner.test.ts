@@ -1,16 +1,19 @@
 // Fecha y hora: 2026-12-01 10:04:40-04:00 (America/Caracas)
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_GEO_STATES, DEFAULT_ZONES } from '../constants';
+import { DEFAULT_GEO_STATES, DEFAULT_ZONES, verifyMasterPin } from '../constants';
 import {
   areRawBusinessesDuplicate,
   buildBusinessInputFromRaw,
+  buildSquareBounds,
   calculateLeadTier,
   computeNearestAnchorsLocal,
   extractCommercialSignals,
   generateSectorGridBlocks,
+  haversineMeters,
   hasOwnWebsiteDomain,
   resolveTenantContext,
 } from '../geo-scanner';
+import { DemoLocalRepository } from '@/data/demo-repository';
 import type { GeoAnchor, GeoSector, RawBusiness } from '../types';
 
 describe('Geo-Scanner Domain (Señales VE, Scoring, Anclas <300m, Dedup y Subdominios esmasbarato.com)', () => {
@@ -246,5 +249,33 @@ describe('Geo-Scanner Domain (Señales VE, Scoring, Anclas <300m, Dedup y Subdom
     );
     expect(zoneDirect.mode).toBe('zone');
     expect(zoneDirect.activeZone?.slug).toBe('catia');
+  });
+
+  it('calculates configurable N×N square bounds (e.g. 200×200) and supports sector upsert/delete + master PIN check', async () => {
+    const sq100 = buildSquareBounds(10.5119, -66.9445, 100);
+    const sq200 = buildSquareBounds(10.5119, -66.9445, 200);
+    const height100 = haversineMeters(sq100.south, -66.9445, sq100.north, -66.9445);
+    const height200 = haversineMeters(sq200.south, -66.9445, sq200.north, -66.9445);
+    expect(height100).toBeGreaterThan(95);
+    expect(height100).toBeLessThan(105);
+    expect(height200).toBeGreaterThan(190);
+    expect(height200).toBeLessThan(210);
+
+    expect(verifyMasterPin('000000')).toBe(false);
+
+    window.localStorage.clear();
+    const repo = new DemoLocalRepository();
+    const initialSectors = await repo.listGeoSectors('zone-catia');
+    const target = initialSectors[0]!;
+    const updated = await repo.upsertGeoSector({
+      ...target,
+      name: `${target.name} Editado`,
+      short_label: 'Editado',
+    });
+    expect(updated.name).toContain('Editado');
+
+    await repo.deleteGeoSector(target.id);
+    const afterDelete = await repo.listGeoSectors('zone-catia');
+    expect(afterDelete.some((s) => s.id === target.id)).toBe(false);
   });
 });

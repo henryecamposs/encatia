@@ -58,6 +58,7 @@ type: changelog
 41. **Pre-renderizado Semántico en Cloudflare Edge + Protección Anti Soft-404:** `functions/_middleware.ts` consulta `get_public_seo_entity_rpc` en PostgreSQL Linveo e inyecta tanto `<head>` completo (Meta tags, `canonical` unificado en `esmasbarato.com`, Open Graph, Geo-tags VE y JSON-LD `@graph`) como contenido HTML semántico dentro de `<div id="root">` (`<h1>`, enlaces internos a categorías y `#tags`, servicios y ofertas) para indexación inmediata por Googlebot sin depender de JS diferido, devolviendo `404` + `noindex` para entidades inexistentes.
 42. **Taxonomía Comercial Indexable (`/categoria/:slug` y `/tag/:tagSlug`) + Fusión Territorial Viva:** Toda categoría oficial y cualquier `#tag` asignado a comercios activos genera automáticamente una landing indexable conectada con `ExploreVenezuelaPage.tsx`, `BusinessDetailPage.tsx` y `BusinessCard.tsx`; `mergeGeoLibraryWithLiveDb` fusiona zonas, sectores y referencias dinámicas de BD con el catálogo base.
 43. **Sitemaps, `llms.txt` e IndexNow en Piloto Automático:** `/sitemap.xml` actúa como Sitemap Index vivo (`/sitemap-base.xml` + `/sitemap-live.xml`), `/llms.txt` y `/llms-full.txt` se generan en vivo desde PostgreSQL en Cloudflare Edge, y `POST /api/indexnow` notifica proactivamente URLs nuevas/actualizadas tras altas/ediciones o desde `/admin`.
+44. **Dimensión Editable de Cuadra (`N × N` m) y Borrado de Sectores/Cuadras Protegido por PIN Maestro (Spec 15):** Las cuadras permiten configurar su lado en metros (`50`–`1000` m, ej. `200m × 200m` vía `buildSquareBounds`) y tanto sectores como cuadras disponen de botones *Editar* y *Eliminar* en la barra de resumen de `GeoTreeSelector.tsx`, exigiendo confirmación con `VITE_MASTER_PIN` almacenado únicamente en `.env` / `.env.local`.
 
 ## 2026-12-03 (`America/Caracas`, `UTC-4`) — Acciones Superiores, Suscripción a Notificaciones y Analíticas Integrales de Usuario
 
@@ -70,6 +71,18 @@ type: changelog
 # Changelog — `enCatia` / Hub `esmasbarato.com`
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
+
+## [0.9.11] - 2026-12-03 (`America/Caracas`, `UTC-4`)
+
+### Added & Changed
+- **Dimensión Configurable de Cuadra (`N × N` m), Edición/Eliminación de Sector y Confirmación con PIN Maestro ([`specs/15-edicion-area-cuadras-y-sector-pin-maestro.spec.md`](specs/15-edicion-area-cuadras-y-sector-pin-maestro.spec.md)):**
+  - **Metros de Área Editables ([`GeoTreeSelector.tsx`](src/features/admin/GeoTreeSelector.tsx), [`geo-scanner.ts`](src/domain/geo-scanner.ts)):** El modal *Editar Cuadra o Bloque* permite indicar los metros de lado (`50`–`1000` m, ej. `200` → `Cuadrado 200m × 200m`), actualizando el rectángulo de vista previa en Leaflet y recalculando `bounds` con `buildSquareBounds`.
+  - **Botones Editar y Eliminar para Sector y Cuadra ([`GeoTreeSelector.tsx`](src/features/admin/GeoTreeSelector.tsx)):** Incorporados en la barra de resumen inferior (*Referencias en ...*) para editar o eliminar la cuadra activa o el sector seleccionado (*Todo el sector*), respaldados por `upsertGeoSector` y `deleteGeoSector` en [`repository.ts`](src/data/repository.ts), [`supabase-repository.ts`](src/data/supabase-repository.ts) y [`demo-repository.ts`](src/data/demo-repository.ts).
+  - **Confirmación con PIN Maestro (`VITE_MASTER_PIN` en `.env`):** Toda eliminación de sector o cuadra exige validar el PIN maestro configurado en `.env` / `.env.local` (documentado como placeholder en `.env.example` sin exponer secretos en Git) mediante `verifyMasterPin` en [`constants.ts`](src/domain/constants.ts).
+
+### Recomendaciones y Pruebas de QA
+- **Área y Eliminación Protegida (`/admin` → Búsqueda & Prospectos):** Editar una cuadra cambiando los metros a `200`, comprobar que el mapa muestra `200m × 200m` y probar eliminar un sector o cuadra con PIN inválido (bloquea) vs `VITE_MASTER_PIN` válido (elimina y actualiza).
+- **Suite Automatizada:** `oxlint src functions` (`0` advertencias, `0` errores en `106` archivos), `tsc --noEmit` (`0` errores), `vitest run` (`18` archivos / `64` pruebas en verde) y `npm run build` en verde.
 
 ## [0.9.10] - 2026-12-03 (`America/Caracas`, `UTC-4`)
 

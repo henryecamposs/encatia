@@ -6,6 +6,7 @@ import type {
   GeoAnchor,
   GeoAnchorFilters,
   GeoBlock,
+  GeoSector,
   GeoState,
   LeadCaptureRecord,
   MessageQueueStatus,
@@ -194,6 +195,31 @@ export function useGeoSectors(zoneId?: string) {
   return useQuery({
     queryKey: queryKeys.geoSectors(zoneId),
     queryFn: () => getRepository().listGeoSectors(zoneId),
+  });
+}
+
+export function useUpsertGeoSectorMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (sector: Omit<GeoSector, 'id'> & { id?: string }) =>
+      getRepository().upsertGeoSector(sector),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['geo-sectors'] });
+      void qc.invalidateQueries({ queryKey: ['geo-blocks'] });
+    },
+  });
+}
+
+export function useDeleteGeoSectorMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (sectorId: string) => getRepository().deleteGeoSector(sectorId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['geo-sectors'] });
+      void qc.invalidateQueries({ queryKey: ['geo-blocks'] });
+      void qc.invalidateQueries({ queryKey: ['raw-businesses'] });
+      void qc.invalidateQueries({ queryKey: ['geo-anchors'] });
+    },
   });
 }
 

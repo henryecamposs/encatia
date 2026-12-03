@@ -267,6 +267,36 @@ export class DemoLocalRepository implements EnCatiaRepository {
     return zoneId ? list.filter((s) => s.zone_id === zoneId) : list;
   }
 
+  async upsertGeoSector(
+    input: Omit<GeoSector, 'id'> & { id?: string },
+  ): Promise<GeoSector> {
+    const db = this.load();
+    const list = [...(db.geoSectors && db.geoSectors.length > 0 ? db.geoSectors : DEFAULT_GEO_SECTORS)];
+    const sector: GeoSector = {
+      ...input,
+      id: input.id || `sec-${input.zone_id.replace(/^zone-/, '')}-${input.slug}`,
+    };
+    const idx = list.findIndex((s) => s.id === sector.id);
+    if (idx === -1) list.push(sector);
+    else list[idx] = { ...list[idx]!, ...sector };
+    db.geoSectors = list;
+    this.save(db);
+    return sector;
+  }
+
+  async deleteGeoSector(sectorId: string): Promise<void> {
+    const db = this.load();
+    const list = [...(db.geoSectors && db.geoSectors.length > 0 ? db.geoSectors : DEFAULT_GEO_SECTORS)];
+    db.geoSectors = list.filter((s) => s.id !== sectorId);
+    db.geoBlocks = (db.geoBlocks ?? []).filter((b) => b.sector_id !== sectorId);
+    if (db.rawBusinesses) {
+      db.rawBusinesses = db.rawBusinesses.map((r) =>
+        r.sector_id === sectorId ? { ...r, sector_id: undefined, block_id: undefined } : r,
+      );
+    }
+    this.save(db);
+  }
+
   async listGeoBlocks(sectorId?: string, zoneId?: string): Promise<GeoBlock[]> {
     const db = this.load();
     let list = db.geoBlocks ?? [];

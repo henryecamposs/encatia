@@ -233,6 +233,20 @@ export const geoBlockFormSchema = z.object({
 
 export type GeoBlockFormValues = z.infer<typeof geoBlockFormSchema>;
 
+export const geoSectorFormSchema = z.object({
+  name: z.string().trim().min(2, 'Nombre del sector requerido').max(80),
+  short_label: z.string().trim().min(2, 'Etiqueta corta requerida').max(40),
+  slug: z
+    .string()
+    .trim()
+    .min(2, 'Slug requerido')
+    .max(60)
+    .regex(/^[a-z0-9-]+$/, 'Usa minúsculas, números y guiones'),
+  is_active: z.boolean(),
+});
+
+export type GeoSectorFormValues = z.infer<typeof geoSectorFormSchema>;
+
 
 export const merchantRecoverPinSchema = z.object({
   whatsapp_phone: venPhoneField,

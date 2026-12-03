@@ -63,3 +63,13 @@
 - **Escenarios QA Posdespliegue:**
   - Confirmar con Google Search Console (Inspector de URLs) y `curl` que `/comercio/:slug`, `/categoria/talleres`, `/tag/:tagSlug` y `/referencia/:slug` devuelven HTML semántico (`<h1>`, `canonical`, JSON-LD `@graph`) directamente desde Edge y que `/comercio/no-existe-test` retorna `404` + `noindex`.
   - Crear/aprobar un comercio con `#tags` y un punto de referencia nuevo en `/admin` y validar su aparición inmediata en `/sitemap-live.xml`, `/llms.txt`, `/llms-full.txt` y notificación `/api/indexnow`.
+
+---
+
+### v0.9.11 (2026-12-03 · Dimensión Editable de Cuadra, Edición/Eliminación de Sector y PIN Maestro — Spec 15)
+- **Verificación Ejecutada (`2026-12-03 14:25 -04:00`):**
+  - `npx oxlint src functions`: **0 warnings, 0 errors** en `106` archivos (101 reglas).
+  - `npm test` (`vitest run`): **18 archivos de prueba / 64 pruebas en verde** (incluye `buildSquareBounds` `200m × 200m`, `verifyMasterPin`, `upsertGeoSector` y `deleteGeoSector` en `geo-scanner.test.ts`).
+  - `npm run build`: **0 errores**, `623` URLs base y bundle productivo en verde (`8.08s`).
+- **Escenarios QA Posdespliegue:**
+  - En Cloudflare Pages → Settings → Environment variables, asegurar que `VITE_MASTER_PIN` esté configurado antes del build productivo si se usa eliminación en producción.

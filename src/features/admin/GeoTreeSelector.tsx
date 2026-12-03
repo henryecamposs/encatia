@@ -15,6 +15,7 @@ import {
   ChevronRight,
   Grid,
   Layers,
+  Lock,
   Map as MapIcon,
   MapPin,
   MapPinned,
@@ -23,13 +24,20 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { verifyMasterPin } from '@/domain/constants';
 import {
   buildSquare100x100Bounds,
+  buildSquareBounds,
   findAnchorInsideBounds,
   generateSectorGridBlocks,
   haversineMeters,
 } from '@/domain/geo-scanner';
-import { geoBlockFormSchema, type GeoBlockFormValues } from '@/domain/schemas';
+import {
+  geoBlockFormSchema,
+  geoSectorFormSchema,
+  type GeoBlockFormValues,
+  type GeoSectorFormValues,
+} from '@/domain/schemas';
 import type {
   Business,
   GeoAnchor,
@@ -43,13 +51,16 @@ import type {
 import {
   useDeleteGeoAnchorMutation,
   useDeleteGeoBlockMutation,
+  useDeleteGeoSectorMutation,
   useGenerateSectorBlocksMutation,
   useUpsertGeoAnchorMutation,
   useUpsertGeoBlockMutation,
+  useUpsertGeoSectorMutation,
 } from '@/data/queries';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 
 interface GeoTreeSelectorProps {
   states: GeoState[];
@@ -221,7 +232,7 @@ function ReferenceMap({
           );
         })}
         {circle && Number.isFinite(circle.lat) && Number.isFinite(circle.lng) && (() => {
-          const sq = buildSquare100x100Bounds(circle.lat, circle.lng);
+          const sq = buildSquareBounds(circle.lat, circle.lng, circle.radius);
           return (
             <Rectangle
               bounds={[
@@ -377,8 +388,19 @@ export function GeoTreeSelector({
   const generateBlocks = useGenerateSectorBlocksMutation();
   const upsertBlock = useUpsertGeoBlockMutation();
   const deleteBlock = useDeleteGeoBlockMutation();
+  const upsertSector = useUpsertGeoSectorMutation();
+  const deleteSector = useDeleteGeoSectorMutation();
   const upsertAnchor = useUpsertGeoAnchorMutation();
   const deleteAnchor = useDeleteGeoAnchorMutation();
+
+  const [sectorEditOpen, setSectorEditOpen] = useState(false);
+  const [editingSector, setEditingSector] = useState<GeoSector | null>(null);
+  const [pendingDeleteTarget, setPendingDeleteTarget] = useState<
+    { kind: 'sector'; sector: GeoSector } | { kind: 'block'; block: GeoBlock } | null
+  >(null);
+  const [masterPinInput, setMasterPinInput] = useState('');
+  const [masterPinError, setMasterPinError] = useState('');
+  const [isDeletingWithPin, setIsDeletingWithPin] = useState(false);
 
   const activeState = states.find((s) => s.id === selectedStateId) ?? states[0];
   const stateZones = zones.filter(
@@ -472,6 +494,19 @@ export function GeoTreeSelector({
   const modalCenterLat = watch('center_lat');
   const modalCenterLng = watch('center_lng');
   const modalRadiusM = watch('radius_m');
+  const previewSideMeters = Number.isFinite(modalRadiusM)
+    ? Math.min(1000, Math.max(50, Math.round(modalRadiusM)))
+    : 100;
+
+  const sectorForm = useForm<GeoSectorFormValues>({
+    resolver: zodResolver(geoSectorFormSchema),
+    defaultValues: {
+      name: '',
+      short_label: '',
+      slug: '',
+      is_active: true,
+    },
+  });
 
   const blockLandmarks = useMemo(
     () =>
@@ -571,10 +606,76 @@ export function GeoTreeSelector({
     setBlockDialogOpen(true);
   };
 
-  const handleDeleteBlock = async (blk: GeoBlock) => {
-    await deleteBlock.mutateAsync(blk.id);
-    onSelectBlock('all');
-    onToast?.(`Cuadra / bloque "${blk.label}" eliminado del sector.`);
+  const handleDeleteBlock = (blk: GeoBlock) => {
+    setMasterPinInput('');
+    setMasterPinError('');
+    setPendingDeleteTarget({ kind: 'block', block: blk });
+  };
+
+  const openEditSector = (sec: GeoSector) => {
+    setEditingSector(sec);
+    sectorForm.reset({
+      name: sec.name,
+      short_label: sec.short_label,
+      slug: sec.slug,
+      is_active: sec.is_active,
+    });
+    setSectorEditOpen(true);
+  };
+
+  const onSaveSector = async (values: GeoSectorFormValues) => {
+    if (!editingSector) return;
+    try {
+      const saved = await upsertSector.mutateAsync({
+        ...editingSector,
+        name: values.name.trim(),
+        short_label: values.short_label.trim(),
+        slug: values.slug.trim().toLowerCase(),
+        is_active: values.is_active,
+      });
+      setSectorEditOpen(false);
+      onToast?.(`Sector "${saved.name}" actualizado.`);
+    } catch (err) {
+      onToast?.(err instanceof Error ? err.message : 'No se pudo actualizar el sector.');
+    }
+  };
+
+  const handleDeleteSector = (sec: GeoSector) => {
+    setMasterPinInput('');
+    setMasterPinError('');
+    setPendingDeleteTarget({ kind: 'sector', sector: sec });
+  };
+
+  const handleConfirmDeleteWithMasterPin = async () => {
+    if (!pendingDeleteTarget) return;
+    if (!verifyMasterPin(masterPinInput)) {
+      setMasterPinError('PIN maestro incorrecto. Verifica la clave configurada en .env.');
+      return;
+    }
+
+    setIsDeletingWithPin(true);
+    setMasterPinError('');
+    try {
+      if (pendingDeleteTarget.kind === 'block') {
+        const blk = pendingDeleteTarget.block;
+        await deleteBlock.mutateAsync(blk.id);
+        onSelectBlock('all');
+        onToast?.(`Cuadra / bloque "${blk.label}" eliminado del sector.`);
+      } else {
+        const sec = pendingDeleteTarget.sector;
+        await deleteSector.mutateAsync(sec.id);
+        const remaining = zoneSectors.filter((s) => s.id !== sec.id);
+        onSelectSector(remaining[0]?.id ?? '');
+        onSelectBlock('all');
+        onToast?.(`Sector "${sec.name}" eliminado junto con sus bloques asociados.`);
+      }
+      setPendingDeleteTarget(null);
+      setMasterPinInput('');
+    } catch (err) {
+      setMasterPinError(err instanceof Error ? err.message : 'No se pudo completar la eliminación.');
+    } finally {
+      setIsDeletingWithPin(false);
+    }
   };
 
   const handleDeleteLandmark = async (anchor: GeoAnchor) => {
@@ -658,7 +759,10 @@ export function GeoTreeSelector({
   const onSaveBlock = async (values: GeoBlockFormValues) => {
     if (!activeSector || !activeZone) return;
     try {
-      const squareBounds = buildSquare100x100Bounds(values.center_lat, values.center_lng);
+      const sideMeters = Number.isFinite(values.radius_m)
+        ? Math.min(1000, Math.max(50, Math.round(values.radius_m)))
+        : 100;
+      const squareBounds = buildSquareBounds(values.center_lat, values.center_lng, sideMeters);
       const upperCode = values.code.toUpperCase();
       const insideAnchor = findAnchorInsideBounds(squareBounds, anchors);
       const resolvedLabel =
@@ -674,7 +778,7 @@ export function GeoTreeSelector({
         label: resolvedLabel,
         center_lat: values.center_lat,
         center_lng: values.center_lng,
-        radius_m: 100,
+        radius_m: sideMeters,
         bounds: squareBounds,
         is_manual: true,
         last_scanned_at: null,
@@ -998,13 +1102,62 @@ export function GeoTreeSelector({
           )}
         </div>
 
-        {activeBlock && (
-          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-primary">
-            <MapPin className="h-3.5 w-3.5" />
-            Cuadro 100m × 100m · {activeBlock.center_lat.toFixed(4)},{' '}
-            {activeBlock.center_lng.toFixed(4)}
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {activeBlock && (
+            <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-primary">
+              <MapPin className="h-3.5 w-3.5" />
+              Cuadro {activeBlock.radius_m}m × {activeBlock.radius_m}m ·{' '}
+              {activeBlock.center_lat.toFixed(4)}, {activeBlock.center_lng.toFixed(4)}
+            </span>
+          )}
+
+          {(activeBlock || activeSector) && (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() =>
+                  activeBlock
+                    ? openEditBlock(activeBlock)
+                    : activeSector && openEditSector(activeSector)
+                }
+                title={
+                  activeBlock
+                    ? `Editar cuadra ${activeBlock.code}`
+                    : `Editar sector ${activeSector?.name ?? ''}`
+                }
+                aria-label={
+                  activeBlock
+                    ? 'Editar cuadra desde barra resumen'
+                    : 'Editar sector seleccionado'
+                }
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-2 border-border bg-card text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  activeBlock
+                    ? handleDeleteBlock(activeBlock)
+                    : activeSector && handleDeleteSector(activeSector)
+                }
+                title={
+                  activeBlock
+                    ? `Eliminar cuadra ${activeBlock.code} (requiere PIN maestro)`
+                    : `Eliminar sector ${activeSector?.name ?? ''} (requiere PIN maestro)`
+                }
+                aria-label={
+                  activeBlock
+                    ? 'Eliminar cuadra desde barra resumen'
+                    : 'Eliminar sector seleccionado'
+                }
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-2 border-border bg-card text-accent-flash transition-colors hover:bg-accent-flash hover:text-white"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Mapa interactivo opcional */}
@@ -1194,13 +1347,31 @@ export function GeoTreeSelector({
               )}
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-foreground uppercase">
-                Dimensión de Cuadra
+              <label
+                htmlFor="block-dimension-meters"
+                className="mb-1 block text-xs font-bold text-foreground uppercase"
+              >
+                Metros de Área ({previewSideMeters}m × {previewSideMeters}m)
               </label>
-              <input type="hidden" {...register('radius_m', { valueAsNumber: true })} value={100} />
-              <div className="flex h-10 w-full items-center rounded-xl border-2 border-border bg-muted px-3 font-mono text-xs font-bold text-foreground">
-                Cuadrado 100m × 100m
+              <div className="flex items-center gap-2">
+                <input
+                  id="block-dimension-meters"
+                  type="number"
+                  min={50}
+                  max={1000}
+                  step={10}
+                  {...register('radius_m', { valueAsNumber: true })}
+                  className="h-10 w-28 rounded-xl border-2 border-border bg-card px-3 font-mono text-xs font-bold text-foreground"
+                />
+                <span className="flex h-10 flex-1 items-center rounded-xl border-2 border-border bg-muted px-3 font-mono text-xs font-bold text-foreground">
+                  Cuadrado {previewSideMeters}m × {previewSideMeters}m
+                </span>
               </div>
+              {errors.radius_m && (
+                <p className="mt-1 text-xs font-semibold text-accent-flash">
+                  {errors.radius_m.message}
+                </p>
+              )}
             </div>
           </div>
 
@@ -1791,6 +1962,177 @@ export function GeoTreeSelector({
               {generateBlocks.isPending
                 ? 'Creando...'
                 : `Crear ${includedSplitBlocks.length} cuadras`}
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+
+      {/* Modal para editar Sector */}
+      <Dialog
+        open={sectorEditOpen}
+        onClose={() => setSectorEditOpen(false)}
+        maxWidthClass="w-[90vw] sm:w-full sm:max-w-lg"
+        title="Editar Sector"
+        subtitle={activeZone ? `${activeZone.short_name} (${activeZone.city})` : undefined}
+      >
+        <form
+          onSubmit={sectorForm.handleSubmit(onSaveSector)}
+          className="space-y-3.5"
+          noValidate
+        >
+          <div>
+            <label
+              htmlFor="edit-sector-name"
+              className="mb-1 block text-xs font-bold text-foreground uppercase"
+            >
+              Nombre del Sector
+            </label>
+            <input
+              id="edit-sector-name"
+              {...sectorForm.register('name')}
+              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs font-semibold text-foreground"
+            />
+            {sectorForm.formState.errors.name && (
+              <p className="mt-1 text-xs font-semibold text-accent-flash">
+                {sectorForm.formState.errors.name.message}
+              </p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label
+                htmlFor="edit-sector-short-label"
+                className="mb-1 block text-xs font-bold text-foreground uppercase"
+              >
+                Etiqueta Corta
+              </label>
+              <input
+                id="edit-sector-short-label"
+                {...sectorForm.register('short_label')}
+                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs font-semibold text-foreground"
+              />
+              {sectorForm.formState.errors.short_label && (
+                <p className="mt-1 text-xs font-semibold text-accent-flash">
+                  {sectorForm.formState.errors.short_label.message}
+                </p>
+              )}
+            </div>
+            <div>
+              <label
+                htmlFor="edit-sector-slug"
+                className="mb-1 block text-xs font-bold text-foreground uppercase"
+              >
+                Slug URL
+              </label>
+              <input
+                id="edit-sector-slug"
+                {...sectorForm.register('slug')}
+                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 font-mono text-xs text-foreground"
+              />
+              {sectorForm.formState.errors.slug && (
+                <p className="mt-1 text-xs font-semibold text-accent-flash">
+                  {sectorForm.formState.errors.slug.message}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-foreground">
+            <input
+              type="checkbox"
+              {...sectorForm.register('is_active')}
+              className="h-4 w-4 accent-primary"
+            />
+            Sector activo para búsquedas e indexación
+          </label>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="ghost" size="sm" onClick={() => setSectorEditOpen(false)}>
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              disabled={upsertSector.isPending}
+            >
+              {upsertSector.isPending ? 'Guardando...' : 'Guardar cambios'}
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
+      {/* Modal de confirmación con PIN Maestro para eliminar Sector o Cuadra */}
+      <Dialog
+        open={Boolean(pendingDeleteTarget)}
+        onClose={() => {
+          setPendingDeleteTarget(null);
+          setMasterPinInput('');
+          setMasterPinError('');
+        }}
+        maxWidthClass="w-[90vw] sm:w-full sm:max-w-md"
+        title="Confirmar Eliminación"
+        subtitle={
+          pendingDeleteTarget?.kind === 'sector'
+            ? `Sector: ${pendingDeleteTarget.sector.name}`
+            : pendingDeleteTarget?.kind === 'block'
+              ? `Cuadra: ${pendingDeleteTarget.block.code} · ${pendingDeleteTarget.block.label}`
+              : undefined
+        }
+      >
+        <div className="space-y-3.5">
+          <div className="rounded-xl border border-accent-flash/40 bg-accent-flash/10 p-3 text-xs text-foreground">
+            {pendingDeleteTarget?.kind === 'sector'
+              ? 'Eliminar este sector borrará sus cuadras asociadas y desvinculará prospectos/comercios de este sector.'
+              : 'Eliminar esta cuadra desvinculará los prospectos asociados a ella.'}
+          </div>
+
+          <div>
+            <label
+              htmlFor="master-pin-delete-input"
+              className="mb-1 flex items-center gap-1.5 text-xs font-bold text-foreground uppercase"
+            >
+              <Lock className="h-3.5 w-3.5 text-primary" />
+              PIN Maestro (.env)
+            </label>
+            <PasswordInput
+              id="master-pin-delete-input"
+              value={masterPinInput}
+              onChange={(e) => {
+                setMasterPinInput(e.target.value);
+                if (masterPinError) setMasterPinError('');
+              }}
+              placeholder="Ingresa el PIN maestro"
+              autoFocus
+            />
+            {masterPinError && (
+              <p className="mt-1 text-xs font-semibold text-accent-flash">{masterPinError}</p>
+            )}
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setPendingDeleteTarget(null);
+                setMasterPinInput('');
+                setMasterPinError('');
+              }}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              disabled={isDeletingWithPin || !masterPinInput.trim()}
+              onClick={() => void handleConfirmDeleteWithMasterPin()}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {isDeletingWithPin ? 'Eliminando...' : 'Confirmar y eliminar'}
             </Button>
           </div>
         </div>
