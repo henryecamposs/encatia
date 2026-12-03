@@ -51,3 +51,15 @@
   - Validar en *Google Rich Results Test* el grafo `@graph` JSON-LD de `/`, `/explorar`, `/estado/caracas`, `/zona/catia`, `/referencia/estacion-metro-perez-bonalde-catia` y `/comercio/:slug`.
   - Comprobar vista previa Open Graph inyectada por `functions/_middleware.ts` (`HTMLRewriter`) al pegar enlaces en WhatsApp, Telegram, Facebook e Instagram.
   - Dar de alta `esmasbarato.com` en Google Search Console (enviando `/sitemap.xml` y `/sitemap-live.xml`) y completar verificación de propietario de la ficha nacional `esmasbarato.com` en `business.google.com`.
+
+---
+
+### v0.9.10 (2026-12-03 · SEO Dinámico Edge SSR, Categorías, `#Tags`, Sitemaps/`llms.txt` Vivos e IndexNow — Spec 14)
+- **Verificación Ejecutada (`2026-12-03 10:25 -04:00`):**
+  - `npx oxlint src functions`: **0 warnings, 0 errors** en `106` archivos (101 reglas).
+  - `npm test` (`vitest run`): **18 archivos de prueba / 63 pruebas en verde** (incluye validación de `slugifySeoTag`, `extractActiveTagSummaries`, `buildCategorySeo`, `buildTagSeo`, `buildBusinessIndexNowUrls` y `mergeGeoLibraryWithLiveDb` en `seo-and-geo-library.test.ts`).
+  - `npm run build` (`seo:sitemap && tsc --noEmit && vite build`): **0 errores**, `623` URLs base en `public/sitemap-base.xml` y bundle productivo compilado en `9.83s`.
+  - **Linveo PostgreSQL:** Migración `20261203095223_dynamic_seo_entities_categories_tags_rpc.sql` ejecutada en `esmasbarato-postgis` con verificación HTTP en vivo contra `https://api.esmasbarato.com/rest/v1/rpc/get_public_seo_sitemap_entries_rpc` y `get_public_seo_entity_rpc`.
+- **Escenarios QA Posdespliegue:**
+  - Confirmar con Google Search Console (Inspector de URLs) y `curl` que `/comercio/:slug`, `/categoria/talleres`, `/tag/:tagSlug` y `/referencia/:slug` devuelven HTML semántico (`<h1>`, `canonical`, JSON-LD `@graph`) directamente desde Edge y que `/comercio/no-existe-test` retorna `404` + `noindex`.
+  - Crear/aprobar un comercio con `#tags` y un punto de referencia nuevo en `/admin` y validar su aparición inmediata en `/sitemap-live.xml`, `/llms.txt`, `/llms-full.txt` y notificación `/api/indexnow`.

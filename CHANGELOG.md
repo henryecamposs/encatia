@@ -2,6 +2,22 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.10] - 2026-12-03 (`America/Caracas`, `UTC-4`)
+
+### Added & Changed
+- **Sistema Integral de Indexación Dinámica (Comercios, Zonas, Referencias, Categorías y `#Tags`), Edge SSR, Sitemaps & `llms.txt` Vivos e IndexNow ([`specs/14-seo-indexacion-dinamica-categorias-tags-edge.spec.md`](specs/14-seo-indexacion-dinamica-categorias-tags-edge.spec.md)):**
+  - **Pre-renderizado Semántico en Cloudflare Edge ([`functions/_middleware.ts`](functions/_middleware.ts)):** Inyecta con `HTMLRewriter` tanto el `<head>` completo (Meta tags, `canonical`, `hreflang`, Geo-tags VE, Open Graph y JSON-LD `@graph` con `AggregateRating`, `OpeningHoursSpecification`, `knowsAbout`, `makesOffer`, `CollectionPage`/`ItemList` y `BreadcrumbList`) como un resumen HTML semántico dentro de `<div id="root">` (`<h1>`, enlaces a categoría, `#tags` y listado de comercios) para indexación inmediata por Googlebot sin esperar la cola JavaScript. Devuelve `HTTP 404` + `noindex` cuando un comercio, categoría, tag o referencia no existe (protección anti Soft-404).
+  - **Rutas Indexables de Categorías y `#Tags` ([`src/domain/seo.ts`](src/domain/seo.ts), [`src/App.tsx`](src/App.tsx), [`ExploreVenezuelaPage.tsx`](src/features/directory/ExploreVenezuelaPage.tsx)):** Nuevas landings `/categoria/:categorySlug` y `/tag/:tagSlug` con `slugifySeoTag`, `buildCategorySeo`, `buildTagSeo`, resúmenes AI-SEO y enlaces internos rastreables desde [`BusinessDetailPage.tsx`](src/features/directory/BusinessDetailPage.tsx), [`BusinessCard.tsx`](src/features/directory/BusinessCard.tsx) y `/explorar`.
+  - **Fusión Territorial en Vivo (`BD + Biblioteca Base`):** `mergeGeoLibraryWithLiveDb` en [`src/data/venezuela-geo-library/index.ts`](src/data/venezuela-geo-library/index.ts) combina en tiempo real las zonas, sectores y puntos de referencia creados dinámicamente en PostgreSQL con el catálogo base.
+  - **Sitemaps y `llms.txt` 100% Dinámicos en Producción:** Nuevo Sitemap Index vivo [`functions/sitemap.xml.ts`](functions/sitemap.xml.ts) conectando `/sitemap-base.xml` (generado en build) y [`functions/sitemap-live.xml.ts`](functions/sitemap-live.xml.ts) (actualización automática desde PostgreSQL incluyendo comercios activos, categorías, `#tags`, estados, zonas, sectores y referencias dinámicas). Nuevas funciones Edge [`functions/llms.txt.ts`](functions/llms.txt.ts) y [`functions/llms-full.txt.ts`](functions/llms-full.txt.ts) actualizadas en vivo para motores IA.
+  - **Notificación Instantánea IndexNow ([`functions/api/indexnow.ts`](functions/api/indexnow.ts) + [`public/esmasbaratoindexnow2026ve.txt`](public/esmasbaratoindexnow2026ve.txt)):** Disparo automático no bloqueante al crear/actualizar comercios, zonas o puntos de referencia en [`src/data/queries.ts`](src/data/queries.ts) y botón manual **Impulsar Indexación Ahora** + panel de métricas vivas en [`SeoAndGbpPanel.tsx`](src/features/admin/SeoAndGbpPanel.tsx).
+  - **Migración SQL SEO Dinámico en Linveo ([`20261203095223_dynamic_seo_entities_categories_tags_rpc.sql`](supabase/migrations/20261203095223_dynamic_seo_entities_categories_tags_rpc.sql)):** Índices GIN en `businesses.tags`, función `seo_slugify_tag`, ampliación de `get_public_seo_sitemap_entries_rpc()` con `categories` y `tags`, y nuevo RPC `get_public_seo_entity_rpc()` para resolución Edge sub-15ms.
+
+### Recomendaciones y Pruebas de QA
+- **Rastreo Googlebot / Rich Results Test:** Verificar con `curl` o Inspector de URLs de Google Search Console que `/comercio/:slug`, `/categoria/talleres`, `/tag/:tagSlug` y `/referencia/:slug` entregan `<h1>`, JSON-LD `@graph` y `<link rel="canonical">` directamente en el HTML inicial de Cloudflare Edge, y que `/comercio/no-existe-test` retorna `404` + `noindex`.
+- **Actualización Automática de Sitemaps & `llms.txt`:** Confirmar tras publicar un comercio nuevo (con `#tags`) o crear un punto de referencia en `/admin` que aparece inmediatamente en `https://esmasbarato.com/sitemap-live.xml`, `https://esmasbarato.com/llms.txt` y `https://esmasbarato.com/llms-full.txt` sin recompilar.
+- **Suite Automatizada:** `oxlint src functions` (`0` advertencias, `0` errores en `106` archivos), `tsc --noEmit` (`0` errores), `vitest run` (`18` archivos / `63` pruebas en verde) y `npm run build` en verde (`623` URLs base + bundle productivo).
+
 ## [0.9.9] - 2026-12-03 (`America/Caracas`, `UTC-4`)
 
 ### Added & Changed

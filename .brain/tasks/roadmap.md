@@ -63,3 +63,9 @@
 - [x] Especificación SDD `specs/13-barra-superior-notificaciones-y-analiticas-usuario.spec.md` e implementación en `HomePage.tsx`, `AppShell.tsx`, `BusinessDetailPage.tsx` y `src/domain/user-analytics.ts`.
 - [x] Migración `20261203093600_user_analytics_and_notifications.sql` (`user_activity_events`, `notification_subscriptions`, `log_user_activity_batch_rpc`, `upsert_notification_subscription_rpc`, `get_user_analytics_summary_rpc`) aplicada en Linveo (`esmasbarato-postgis`).
 - [x] Suite automatizada en verde (`18` archivos / `62` pruebas `Vitest`, `oxlint` 0 errores/advertencias, `tsc --noEmit` y `npm run build`).
+
+## Fase 2.12 — Indexación Dinámica Integral (Comercios, Zonas, Referencias, Categorías y `#Tags`), Edge SSR & IndexNow (Completada · 2026-12-03)
+- [x] Especificación SDD `specs/14-seo-indexacion-dinamica-categorias-tags-edge.spec.md` aprobada.
+- [x] Migración `20261203095223_dynamic_seo_entities_categories_tags_rpc.sql` ejecutada en Linveo (`esmasbarato-postgis`: índices GIN de `tags`, `seo_slugify_tag`, `get_public_seo_sitemap_entries_rpc` ampliado y `get_public_seo_entity_rpc`).
+- [x] Pre-renderizado semántico Edge (`functions/_middleware.ts` en `<head>` + `<div id="root">` + HTTP `404` anti Soft-404), Sitemap Index vivo (`functions/sitemap.xml.ts` + `sitemap-live.xml.ts`), `llms.txt` & `llms-full.txt` dinámicos y endpoint `/api/indexnow`.
+- [x] Rutas indexables `/categoria/:categorySlug` y `/tag/:tagSlug`, fusión territorial viva (`mergeGeoLibraryWithLiveDb`) y enlaces internos en tarjetas/vitrinas (`18` archivos / `63` pruebas `Vitest`, `oxlint src functions` `0` errores, `tsc --noEmit` y `npm run build` en verde).

@@ -53,6 +53,16 @@ type: changelog
 39. **Cero Fallbacks/Semilla en Producción + Persistencia 5m/24h + Service Worker (Spec 11):** Eliminación completa de `DemoLocalRepository`, `seed-catia.ts` y constantes `DEFAULT_*` como fallback en producción (aislando el repositorio de pruebas solo a `src/test/setup.ts`), configuración de `.env.production`, persistencia React Query (`staleTime: 5 min`, `gcTime/maxAge: 24 h`), `public/sw.js` (Network-First HTML, Cache-First 5m/24h datos API con invalidación en mutaciones, Cache-First ≥24h imágenes) y `public/_headers`.
 40. **Desplegable Móvil de Filtros, Demo AIPOS Express y Aceptación de Términos por Enlace (Spec 12):** En móvil web (`< 640px`) se ocultan los filtros superiores y el botón flotante Buscar despliega el panel completo de búsqueda y filtros. Las plantillas de mensajería usan el dominio corrido de la zona (`{{dominio_zona}}`), incluyen `https://aipossuite.com/aipos-express` (`{{url_demo_aipos}}`) y anexan `?aceptar_terminos=1` para registrar una única vez en `businesses.metadata.terms_acceptance` vía `accept_business_terms_rpc`.
 
+## 2026-12-03 (`America/Caracas`, `UTC-4`) — Indexación Dinámica Edge SSR, Categorías, `#Tags`, Sitemaps & `llms.txt` Vivos (Spec 14)
+
+41. **Pre-renderizado Semántico en Cloudflare Edge + Protección Anti Soft-404:** `functions/_middleware.ts` consulta `get_public_seo_entity_rpc` en PostgreSQL Linveo e inyecta tanto `<head>` completo (Meta tags, `canonical` unificado en `esmasbarato.com`, Open Graph, Geo-tags VE y JSON-LD `@graph`) como contenido HTML semántico dentro de `<div id="root">` (`<h1>`, enlaces internos a categorías y `#tags`, servicios y ofertas) para indexación inmediata por Googlebot sin depender de JS diferido, devolviendo `404` + `noindex` para entidades inexistentes.
+42. **Taxonomía Comercial Indexable (`/categoria/:slug` y `/tag/:tagSlug`) + Fusión Territorial Viva:** Toda categoría oficial y cualquier `#tag` asignado a comercios activos genera automáticamente una landing indexable conectada con `ExploreVenezuelaPage.tsx`, `BusinessDetailPage.tsx` y `BusinessCard.tsx`; `mergeGeoLibraryWithLiveDb` fusiona zonas, sectores y referencias dinámicas de BD con el catálogo base.
+43. **Sitemaps, `llms.txt` e IndexNow en Piloto Automático:** `/sitemap.xml` actúa como Sitemap Index vivo (`/sitemap-base.xml` + `/sitemap-live.xml`), `/llms.txt` y `/llms-full.txt` se generan en vivo desde PostgreSQL en Cloudflare Edge, y `POST /api/indexnow` notifica proactivamente URLs nuevas/actualizadas tras altas/ediciones o desde `/admin`.
+
+## 2026-12-03 (`America/Caracas`, `UTC-4`) — Acciones Superiores, Suscripción a Notificaciones y Analíticas Integrales de Usuario
+
+41. **Acciones Superiores, Opt-In Automático de Notificaciones y Analíticas por Lotes (Spec 13):** El botón *Compartir sitio* se reubica en la barra superior de categorías junto al icono *Me gusta / Favorito del sitio* (`beforeinstallprompt` + estado persistente). El desplegable de notificaciones incorpora *Recibir notificaciones de este sitio* y se abre automáticamente al iniciar si el usuario no está suscrito. Toda operación del usuario (locales vistos, filtros usados, búsquedas, compartidos, favoritos, notificaciones) se estructura localmente (`encatia_user_analytics_v1`) y se sincroniza en lotes asíncronos hacia `public.user_activity_events` (`log_user_activity_batch_rpc`) y `public.notification_subscriptions`.
+
 
 ---
 
@@ -60,6 +70,38 @@ type: changelog
 # Changelog — `enCatia` / Hub `esmasbarato.com`
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
+
+## [0.9.10] - 2026-12-03 (`America/Caracas`, `UTC-4`)
+
+### Added & Changed
+- **Sistema Integral de Indexación Dinámica (Comercios, Zonas, Referencias, Categorías y `#Tags`), Edge SSR, Sitemaps & `llms.txt` Vivos e IndexNow ([`specs/14-seo-indexacion-dinamica-categorias-tags-edge.spec.md`](specs/14-seo-indexacion-dinamica-categorias-tags-edge.spec.md)):**
+  - **Pre-renderizado Semántico en Cloudflare Edge ([`functions/_middleware.ts`](functions/_middleware.ts)):** Inyecta con `HTMLRewriter` tanto el `<head>` completo (Meta tags, `canonical`, `hreflang`, Geo-tags VE, Open Graph y JSON-LD `@graph` con `AggregateRating`, `OpeningHoursSpecification`, `knowsAbout`, `makesOffer`, `CollectionPage`/`ItemList` y `BreadcrumbList`) como un resumen HTML semántico dentro de `<div id="root">` (`<h1>`, enlaces a categoría, `#tags` y listado de comercios) para indexación inmediata por Googlebot sin esperar la cola JavaScript. Devuelve `HTTP 404` + `noindex` cuando un comercio, categoría, tag o referencia no existe (protección anti Soft-404).
+  - **Rutas Indexables de Categorías y `#Tags` ([`src/domain/seo.ts`](src/domain/seo.ts), [`src/App.tsx`](src/App.tsx), [`ExploreVenezuelaPage.tsx`](src/features/directory/ExploreVenezuelaPage.tsx)):** Nuevas landings `/categoria/:categorySlug` y `/tag/:tagSlug` con `slugifySeoTag`, `buildCategorySeo`, `buildTagSeo`, resúmenes AI-SEO y enlaces internos rastreables desde [`BusinessDetailPage.tsx`](src/features/directory/BusinessDetailPage.tsx), [`BusinessCard.tsx`](src/features/directory/BusinessCard.tsx) y `/explorar`.
+  - **Fusión Territorial en Vivo (`BD + Biblioteca Base`):** `mergeGeoLibraryWithLiveDb` en [`src/data/venezuela-geo-library/index.ts`](src/data/venezuela-geo-library/index.ts) combina en tiempo real las zonas, sectores y puntos de referencia creados dinámicamente en PostgreSQL con el catálogo base.
+  - **Sitemaps y `llms.txt` 100% Dinámicos en Producción:** Nuevo Sitemap Index vivo [`functions/sitemap.xml.ts`](functions/sitemap.xml.ts) conectando `/sitemap-base.xml` (generado en build) y [`functions/sitemap-live.xml.ts`](functions/sitemap-live.xml.ts) (actualización automática desde PostgreSQL incluyendo comercios activos, categorías, `#tags`, estados, zonas, sectores y referencias dinámicas). Nuevas funciones Edge [`functions/llms.txt.ts`](functions/llms.txt.ts) y [`functions/llms-full.txt.ts`](functions/llms-full.txt.ts) actualizadas en vivo para motores IA.
+  - **Notificación Instantánea IndexNow ([`functions/api/indexnow.ts`](functions/api/indexnow.ts) + [`public/esmasbaratoindexnow2026ve.txt`](public/esmasbaratoindexnow2026ve.txt)):** Disparo automático no bloqueante al crear/actualizar comercios, zonas o puntos de referencia en [`src/data/queries.ts`](src/data/queries.ts) y botón manual **Impulsar Indexación Ahora** + panel de métricas vivas en [`SeoAndGbpPanel.tsx`](src/features/admin/SeoAndGbpPanel.tsx).
+  - **Migración SQL SEO Dinámico en Linveo ([`20261203095223_dynamic_seo_entities_categories_tags_rpc.sql`](supabase/migrations/20261203095223_dynamic_seo_entities_categories_tags_rpc.sql)):** Índices GIN en `businesses.tags`, función `seo_slugify_tag`, ampliación de `get_public_seo_sitemap_entries_rpc()` con `categories` y `tags`, y nuevo RPC `get_public_seo_entity_rpc()` para resolución Edge sub-15ms.
+
+### Recomendaciones y Pruebas de QA
+- **Rastreo Googlebot / Rich Results Test:** Verificar con `curl` o Inspector de URLs de Google Search Console que `/comercio/:slug`, `/categoria/talleres`, `/tag/:tagSlug` y `/referencia/:slug` entregan `<h1>`, JSON-LD `@graph` y `<link rel="canonical">` directamente en el HTML inicial de Cloudflare Edge, y que `/comercio/no-existe-test` retorna `404` + `noindex`.
+- **Actualización Automática de Sitemaps & `llms.txt`:** Confirmar tras publicar un comercio nuevo (con `#tags`) o crear un punto de referencia en `/admin` que aparece inmediatamente en `https://esmasbarato.com/sitemap-live.xml`, `https://esmasbarato.com/llms.txt` y `https://esmasbarato.com/llms-full.txt` sin recompilar.
+- **Suite Automatizada:** `oxlint src functions` (`0` advertencias, `0` errores en `106` archivos), `tsc --noEmit` (`0` errores), `vitest run` (`18` archivos / `63` pruebas en verde) y `npm run build` en verde (`623` URLs base + bundle productivo).
+
+## [0.9.9] - 2026-12-03 (`America/Caracas`, `UTC-4`)
+
+### Added & Changed
+- **Barra Superior — Compartir Sitio y Me Gusta / Favorito del Sitio (`specs/13-barra-superior-notificaciones-y-analiticas-usuario.spec.md`):**
+  - Movido el botón **Compartir sitio** desde la barra de *Filtros rápidos* hacia la barra superior derecha de categorías en [`HomePage.tsx`](src/features/directory/HomePage.tsx), acompañado de un botón de icono **Me gusta / Agregar sitio web a favoritos** (`Heart`, con persistencia en `encatia_site_favorited_v1` e invocación de `beforeinstallprompt` PWA cuando está disponible).
+- **Menú de Notificaciones y Apertura Automática al Iniciar ([`AppShell.tsx`](src/components/layout/AppShell.tsx)):**
+  - Incorporado el bloque **Recibir notificaciones de este sitio** dentro del desplegable de notificaciones con solicitud de permiso al navegador (`Notification.requestPermission()`), persistencia local y remota (`notification_subscriptions`) y notificación de bienvenida.
+  - Al iniciar el sitio (con el splash de zonas cerrado), si el usuario aún no recibe notificaciones y no ha descartado el aviso en la sesión actual, el menú de notificaciones se despliega automáticamente invitando a activarlas.
+- **Estructura Integral de Analíticas de Operaciones del Usuario ([`user-analytics.ts`](src/domain/user-analytics.ts) + [`20261203093600_user_analytics_and_notifications.sql`](supabase/migrations/20261203093600_user_analytics_and_notifications.sql)):**
+  - Nueva tabla PostgreSQL `public.user_activity_events` (índices por fecha, zona/tipo, comercio, dispositivo e índice GIN sobre `filters_snapshot`), tabla `public.notification_subscriptions` y RPCs `log_user_activity_batch_rpc`, `upsert_notification_subscription_rpc` y `get_user_analytics_summary_rpc` aplicadas en Linveo (`esmasbarato-postgis`).
+  - Registro automático dual (perfil local inmediato `encatia_user_analytics_v1` + sincronización asíncrona por lotes) de locales vistos (`business_viewed`), filtros aplicados/limpiados (`filter_applied`, `filter_cleared`), búsquedas (`search_performed`), compartidos (`site_shared`), favorito del sitio (`site_favorited`), selección de zona, clics a WhatsApp/chat, cupones y notificaciones.
+
+### Recomendaciones y Pruebas de QA
+- **Barra Superior y Notificaciones:** Verificar en escritorio los dos botones cuadrados (*Compartir* y *Me gusta / Favorito del sitio*) a la derecha de la fila de categorías, y abrir una ventana en incógnito para confirmar la apertura automática del menú **Recibir notificaciones de este sitio**.
+- **Suite Automatizada:** `oxlint src` (`0` advertencias, `0` errores en `99` archivos), `tsc --noEmit` (`0` errores), `vitest run` (`18` archivos / `62` pruebas en verde) y `npm run build` en verde (`10.78s`).
 
 ## [0.9.8] - 2026-12-02 (`America/Caracas`, `UTC-4`)
 
