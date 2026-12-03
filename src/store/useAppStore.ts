@@ -34,6 +34,7 @@ export interface DirectoryFilters {
   query: string;
   sector: CatiaSector | 'all';
   category: BusinessCategory | 'all';
+  anchorId: string | 'all';
   paymentMethod: PaymentMethod | 'all';
   onlyOpenNow: boolean;
   onlyVerified: boolean;
@@ -203,6 +204,7 @@ const DEFAULT_FILTERS: DirectoryFilters = {
   query: '',
   sector: 'all',
   category: 'all',
+  anchorId: 'all',
   paymentMethod: 'all',
   onlyOpenNow: false,
   onlyVerified: false,

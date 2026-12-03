@@ -8,6 +8,7 @@ export function countActiveDirectoryFilters(filters: DirectoryFilters): number {
   if (filters.query.trim()) count += 1;
   if (filters.sector !== 'all') count += 1;
   if (filters.category !== 'all') count += 1;
+  if (filters.anchorId !== 'all') count += 1;
   if (filters.paymentMethod !== 'all') count += 1;
   if (filters.onlyOpenNow) count += 1;
   if (filters.onlyVerified) count += 1;
@@ -83,6 +84,7 @@ export function QuickFilterButtons({ showReset = true }: QuickFilterButtonsProps
 
   const hasQuickOrCategory =
     filters.category !== 'all' ||
+    filters.anchorId !== 'all' ||
     filters.paymentMethod !== 'all' ||
     filters.onlyOpenNow ||
     filters.onlyVerified ||

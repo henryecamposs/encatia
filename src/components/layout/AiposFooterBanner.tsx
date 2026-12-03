@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Compass, Headphones, Mail, Receipt } from 'lucide-react';
 import { ENCATIA_SALES_WHATSAPP } from '@/domain/constants';
 import { OFFICIAL_SALES_EMAIL } from '@/domain/message-templates';
+import { useGeoAnchors, useResolvedZone } from '@/data/queries';
 import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -28,6 +29,12 @@ const FEATURED_SEO_ZONES = [
 
 export function AiposFooterBanner() {
   const openAiposModal = useAppStore((s) => s.openAiposModal);
+  const activeZoneSlug = useAppStore((s) => s.activeZoneSlug);
+  const { data: activeZone } = useResolvedZone(activeZoneSlug);
+  const { data: zoneAnchors = [] } = useGeoAnchors(
+    activeZone?.id ? { zoneId: activeZone.id } : undefined,
+  );
+  const popularFooterAnchors = zoneAnchors.filter((a) => a.is_active).slice(0, 4);
   const { previewMessage, dispatchMessage } = useProgrammedMessenger();
   const hubHost =
     typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';
@@ -110,13 +117,16 @@ export function AiposFooterBanner() {
               {z.label}
             </Link>
           ))}
-          <span className="opacity-40">·</span>
-          <Link to="/referencia/estacion-metro-perez-bonalde-catia" className="hover:text-primary hover:underline">
-            Cerca de Metro Pérez Bonalde
-          </Link>
-          <Link to="/referencia/plaza-sucre-de-catia" className="hover:text-primary hover:underline">
-            Cerca de Plaza Sucre
-          </Link>
+          {popularFooterAnchors.length > 0 && <span className="opacity-40">·</span>}
+          {popularFooterAnchors.map((anchor) => (
+            <Link
+              key={anchor.id}
+              to={`/referencia/${anchor.slug || anchor.id}`}
+              className="hover:text-primary hover:underline"
+            >
+              Cerca de {anchor.name}
+            </Link>
+          ))}
         </div>
       </nav>
 
