@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Crosshair,
@@ -63,6 +63,7 @@ export function ZoneWelcomeSplash() {
   const [zoneQuery, setZoneQuery] = useState('');
   const [locating, setLocating] = useState(false);
   const [locateMsg, setLocateMsg] = useState<string | null>(null);
+  const zonesSectionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (tenant?.activeState?.id) {
@@ -292,6 +293,12 @@ export function ZoneWelcomeSplash() {
                       } else {
                         setLocateMsg(null);
                       }
+                      window.requestAnimationFrame(() => {
+                        zonesSectionRef.current?.scrollIntoView({
+                          behavior: 'smooth',
+                          block: 'start',
+                        });
+                      });
                     }}
                     className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-[11px] font-extrabold whitespace-nowrap transition-all ${
                       isSelected
@@ -302,11 +309,7 @@ export function ZoneWelcomeSplash() {
                     }`}
                   >
                     <MapPin className="h-3 w-3" />
-                    <span>
-                      {st.display_city !== st.name
-                        ? `${st.display_city} (${st.name})`
-                        : st.name}
-                    </span>
+                    <span>{st.name}</span>
                     {!isActiveOrPending && <Lock className="ml-0.5 h-2.5 w-2.5" />}
                   </button>
                 );
@@ -315,7 +318,7 @@ export function ZoneWelcomeSplash() {
           </div>
 
           {/* Grid Relacional de Zonas */}
-          <div className="space-y-2">
+          <div ref={zonesSectionRef} className="space-y-2 scroll-mt-2">
             <p className="text-[10px] font-black tracking-wider text-muted-foreground uppercase">
               {zoneQuery.trim()
                 ? `Resultados para "${zoneQuery.trim()}" (${visibleZones.length})`
