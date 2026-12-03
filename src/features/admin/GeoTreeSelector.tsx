@@ -395,6 +395,8 @@ export function GeoTreeSelector({
 
   const [sectorEditOpen, setSectorEditOpen] = useState(false);
   const [editingSector, setEditingSector] = useState<GeoSector | null>(null);
+  const [sectorCenterDraft, setSectorCenterDraft] = useState<LatLngTuple>([10.5125, -66.9462]);
+  const [sectorBoundsDraft, setSectorBoundsDraft] = useState<ZoneBounds | null>(null);
   const [pendingDeleteTarget, setPendingDeleteTarget] = useState<
     { kind: 'sector'; sector: GeoSector } | { kind: 'block'; block: GeoBlock } | null
   >(null);
@@ -614,6 +616,8 @@ export function GeoTreeSelector({
 
   const openEditSector = (sec: GeoSector) => {
     setEditingSector(sec);
+    setSectorCenterDraft([sec.center_lat, sec.center_lng]);
+    setSectorBoundsDraft(sec.bounds ?? null);
     sectorForm.reset({
       name: sec.name,
       short_label: sec.short_label,
@@ -632,6 +636,9 @@ export function GeoTreeSelector({
         short_label: values.short_label.trim(),
         slug: values.slug.trim().toLowerCase(),
         is_active: values.is_active,
+        center_lat: sectorCenterDraft[0],
+        center_lng: sectorCenterDraft[1],
+        bounds: sectorBoundsDraft ?? editingSector.bounds,
       });
       setSectorEditOpen(false);
       onToast?.(`Sector "${saved.name}" actualizado.`);
@@ -987,19 +994,43 @@ export function GeoTreeSelector({
           >
             3. Sector
           </label>
-          <select
-            id="tree-sector-select"
-            aria-label="Seleccionar Sector"
-            value={activeSector?.id ?? ''}
-            onChange={(e) => onSelectSector(e.target.value)}
-            className="h-10 w-full max-w-full min-w-0 truncate rounded-xl border-2 border-border bg-card px-3 pr-7 text-xs font-bold text-foreground focus:border-primary focus:outline-none"
-          >
-            {zoneSectors.map((sec) => (
-              <option key={sec.id} value={sec.id}>
-                {sec.name}
-              </option>
-            ))}
-          </select>
+          <div className="flex w-full max-w-full min-w-0 items-center gap-1.5">
+            <select
+              id="tree-sector-select"
+              aria-label="Seleccionar Sector"
+              value={activeSector?.id ?? ''}
+              onChange={(e) => onSelectSector(e.target.value)}
+              className="h-10 min-w-0 flex-1 truncate rounded-xl border-2 border-border bg-card px-3 pr-7 text-xs font-bold text-foreground focus:border-primary focus:outline-none"
+            >
+              {zoneSectors.map((sec) => (
+                <option key={sec.id} value={sec.id}>
+                  {sec.name}
+                </option>
+              ))}
+            </select>
+            {activeSector && (
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => openEditSector(activeSector)}
+                  title={`Editar sector ${activeSector.name}`}
+                  aria-label="Editar sector seleccionado"
+                  className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border-2 border-border bg-card text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteSector(activeSector)}
+                  title={`Eliminar sector ${activeSector.name} (requiere PIN maestro)`}
+                  aria-label="Eliminar sector seleccionado"
+                  className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border-2 border-border bg-card text-accent-flash transition-colors hover:bg-accent-flash hover:text-white"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="min-w-0">
@@ -1109,53 +1140,6 @@ export function GeoTreeSelector({
               Cuadro {activeBlock.radius_m}m × {activeBlock.radius_m}m ·{' '}
               {activeBlock.center_lat.toFixed(4)}, {activeBlock.center_lng.toFixed(4)}
             </span>
-          )}
-
-          {(activeBlock || activeSector) && (
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() =>
-                  activeBlock
-                    ? openEditBlock(activeBlock)
-                    : activeSector && openEditSector(activeSector)
-                }
-                title={
-                  activeBlock
-                    ? `Editar cuadra ${activeBlock.code}`
-                    : `Editar sector ${activeSector?.name ?? ''}`
-                }
-                aria-label={
-                  activeBlock
-                    ? 'Editar cuadra desde barra resumen'
-                    : 'Editar sector seleccionado'
-                }
-                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-2 border-border bg-card text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  activeBlock
-                    ? handleDeleteBlock(activeBlock)
-                    : activeSector && handleDeleteSector(activeSector)
-                }
-                title={
-                  activeBlock
-                    ? `Eliminar cuadra ${activeBlock.code} (requiere PIN maestro)`
-                    : `Eliminar sector ${activeSector?.name ?? ''} (requiere PIN maestro)`
-                }
-                aria-label={
-                  activeBlock
-                    ? 'Eliminar cuadra desde barra resumen'
-                    : 'Eliminar sector seleccionado'
-                }
-                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-2 border-border bg-card text-accent-flash transition-colors hover:bg-accent-flash hover:text-white"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            </div>
           )}
         </div>
       </div>
@@ -1971,7 +1955,7 @@ export function GeoTreeSelector({
       <Dialog
         open={sectorEditOpen}
         onClose={() => setSectorEditOpen(false)}
-        maxWidthClass="w-[90vw] sm:w-full sm:max-w-lg"
+        maxWidthClass="w-[92vw] sm:w-full sm:max-w-4xl"
         title="Editar Sector"
         subtitle={activeZone ? `${activeZone.short_name} (${activeZone.city})` : undefined}
       >
@@ -2046,6 +2030,46 @@ export function GeoTreeSelector({
             />
             Sector activo para búsquedas e indexación
           </label>
+
+          {editingSector && (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-bold text-foreground uppercase">
+                  Área del sector y sectores vecinos en {activeZone?.short_name ?? 'la zona'}
+                </span>
+                <span className="font-mono text-muted-foreground">
+                  {sectorCenterDraft[0].toFixed(5)}, {sectorCenterDraft[1].toFixed(5)}
+                </span>
+              </div>
+              <ReferenceMap
+                center={sectorCenterDraft}
+                sectorBounds={sectorBoundsDraft}
+                ghostZones={[]}
+                ghostSectors={zoneSectors.filter((s) => s.id !== editingSector.id)}
+                ghostBlocks={[]}
+                pin={sectorCenterDraft}
+                heightClass="h-[300px]"
+                onMapClick={(lat, lng) => {
+                  const dLat = lat - sectorCenterDraft[0];
+                  const dLng = lng - sectorCenterDraft[1];
+                  setSectorCenterDraft([lat, lng]);
+                  setSectorBoundsDraft((prev) =>
+                    prev
+                      ? {
+                          north: Number((prev.north + dLat).toFixed(6)),
+                          south: Number((prev.south + dLat).toFixed(6)),
+                          east: Number((prev.east + dLng).toFixed(6)),
+                          west: Number((prev.west + dLng).toFixed(6)),
+                        }
+                      : prev,
+                  );
+                }}
+              />
+              <p className="text-[11px] text-muted-foreground">
+                Haz clic en el mapa para mover el centro del sector. Los sectores vecinos en celeste evitan solapamientos.
+              </p>
+            </div>
+          )}
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" size="sm" onClick={() => setSectorEditOpen(false)}>
