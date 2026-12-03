@@ -6,7 +6,14 @@ const ROOT_URL = `https://${HOST}`;
 const INDEXNOW_KEY = 'esmasbaratoindexnow2026ve';
 const KEY_LOCATION = `${ROOT_URL}/${INDEXNOW_KEY}.txt`;
 
-export const onRequestPost = async (context: { request: Request }): Promise<Response> => {
+interface Env {
+  VITE_ESMASBARATO_API_URL?: string;
+}
+
+export const onRequestPost = async (context: {
+  request: Request;
+  env: Env;
+}): Promise<Response> => {
   let body: { urls?: unknown } = {};
   try {
     body = (await context.request.json()) as { urls?: unknown };
@@ -42,7 +49,13 @@ export const onRequestPost = async (context: { request: Request }): Promise<Resp
     urlList,
   });
 
+  const apiBase = (context.env.VITE_ESMASBARATO_API_URL || 'https://api.esmasbarato.com').replace(
+    /\/$/,
+    '',
+  );
+
   const endpoints = [
+    `${apiBase}/seo/v1/indexnow`,
     'https://www.bing.com/indexnow',
     'https://api.indexnow.org/indexnow',
   ];
