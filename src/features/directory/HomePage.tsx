@@ -111,6 +111,19 @@ export function HomePage() {
   const [offersPage, setOffersPage] = useState(1);
   const [verifiedPage, setVerifiedPage] = useState(1);
   const [communityPage, setCommunityPage] = useState(1);
+  const [showAnchorsBar, setShowAnchorsBar] = useState(true);
+
+  useEffect(() => {
+    setShowAnchorsBar(true);
+  }, [activeZone.id]);
+
+  const scrollToOffers = () => {
+    window.setTimeout(() => {
+      if (typeof offersSectionRef.current?.scrollIntoView === 'function') {
+        offersSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 40);
+  };
 
   // Al cambiar filtros o zona, resetear a página 1
   useEffect(() => {
@@ -334,7 +347,7 @@ export function HomePage() {
         aria-label="Filtros por categoría y pagos"
         className="hidden w-full max-w-full min-w-0 space-y-3 sm:block"
       >
-        <CategoryFilterPills />
+        <CategoryFilterPills onSelect={scrollToOffers} />
 
         {/* Filtros rápidos locales */}
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border-2 border-border bg-card/85 p-3">
@@ -343,7 +356,18 @@ export function HomePage() {
             Filtros rápidos:
           </span>
 
-          <QuickFilterButtons showReset={hasActiveFilters} />
+          <QuickFilterButtons showReset={hasActiveFilters} onSelect={scrollToOffers} />
+
+          {!showAnchorsBar && zoneAnchors.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowAnchorsBar(true)}
+              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-border-subtle bg-card px-2.5 text-xs font-bold text-foreground hover:bg-muted"
+            >
+              <MapPin className="h-3.5 w-3.5 text-primary" />
+              Puntos de referencia
+            </button>
+          )}
 
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <button
@@ -392,42 +416,64 @@ export function HomePage() {
           </div>
         </div>
 
-        {/* Puntos de referencia populares de la zona (todos) */}
-        {zoneAnchors.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-border-subtle bg-card/80 px-3 py-2.5">
-            <span className="inline-flex items-center gap-1.5 pr-1 text-sm font-extrabold text-foreground">
-              <MapPin className="h-4 w-4 text-primary" />
-              Puntos de referencia en {activeZone.short_name}:
-            </span>
-            <button
-              type="button"
-              onClick={() => setFilter('anchorId', 'all')}
-              className={`inline-flex h-7 cursor-pointer items-center rounded-full border px-2.5 text-xs font-bold transition-colors ${
-                filters.anchorId === 'all'
-                  ? 'border-border bg-asphalt text-asphalt-foreground'
-                  : 'border-border-subtle bg-muted/70 text-foreground hover:bg-muted'
-              }`}
-            >
-              Todos
-            </button>
-            {zoneAnchors.map((anchor) => {
-              const active = filters.anchorId === anchor.id;
-              return (
-                <button
-                  key={anchor.id}
-                  type="button"
-                  onClick={() => setFilter('anchorId', active ? 'all' : anchor.id)}
-                  className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-bold transition-colors ${
-                    active
-                      ? 'border-border bg-primary text-primary-foreground'
-                      : 'border-border-subtle bg-card text-foreground hover:bg-muted'
-                  }`}
-                >
-                  <MapPin className="h-3 w-3 text-accent-flash" />
-                  {anchor.name}
-                </button>
-              );
-            })}
+        {/* Puntos de referencia populares de la zona (alto máx 300px con scroll + botón Cerrar) */}
+        {zoneAnchors.length > 0 && showAnchorsBar && (
+          <div className="relative max-h-[300px] overflow-y-auto rounded-2xl border border-border-subtle bg-card/80 px-3 py-2.5">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-foreground">
+                <MapPin className="h-4 w-4 text-primary" />
+                Puntos de referencia en {activeZone.short_name}:
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  resetFilters();
+                  setShowAnchorsBar(false);
+                }}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-border-subtle bg-card px-2 py-1 text-xs font-bold text-muted-foreground hover:bg-muted hover:text-foreground"
+                aria-label="Cerrar y limpiar filtros"
+              >
+                <X className="h-3.5 w-3.5" />
+                Cerrar
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setFilter('anchorId', 'all');
+                  scrollToOffers();
+                }}
+                className={`inline-flex h-7 cursor-pointer items-center rounded-full border px-2.5 text-xs font-bold transition-colors ${
+                  filters.anchorId === 'all'
+                    ? 'border-border bg-asphalt text-asphalt-foreground'
+                    : 'border-border-subtle bg-muted/70 text-foreground hover:bg-muted'
+                }`}
+              >
+                Todos
+              </button>
+              {zoneAnchors.map((anchor) => {
+                const active = filters.anchorId === anchor.id;
+                return (
+                  <button
+                    key={anchor.id}
+                    type="button"
+                    onClick={() => {
+                      setFilter('anchorId', active ? 'all' : anchor.id);
+                      scrollToOffers();
+                    }}
+                    className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-bold transition-colors ${
+                      active
+                        ? 'border-border bg-primary text-primary-foreground'
+                        : 'border-border-subtle bg-card text-foreground hover:bg-muted'
+                    }`}
+                  >
+                    <MapPin className="h-3 w-3 text-accent-flash" />
+                    {anchor.name}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 

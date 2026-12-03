@@ -6,7 +6,6 @@ import {
   Building2,
   ChevronRight,
   Compass,
-  ExternalLink,
   Grid,
   MapPin,
   Search,
@@ -447,11 +446,7 @@ export function ExploreVenezuelaPage() {
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 <MapPin className="mr-1 inline h-4 w-4 text-primary" />
-                <strong>{resolvedContext.anchor.address_short}</strong> · Coordenadas:{' '}
-                <span className="font-mono text-xs">
-                  {resolvedContext.anchor.latitude.toFixed(4)},{' '}
-                  {resolvedContext.anchor.longitude.toFixed(4)}
-                </span>
+                <strong>{resolvedContext.anchor.address_short}</strong>
               </p>
               {resolvedContext.block && (
                 <p className="mt-1 text-xs font-semibold text-muted-foreground">
@@ -460,15 +455,6 @@ export function ExploreVenezuelaPage() {
                 </p>
               )}
             </div>
-            <a
-              href={`https://www.google.com/maps/search/?api=1&query=${resolvedContext.anchor.latitude},${resolvedContext.anchor.longitude}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="urban-btn inline-flex items-center gap-1.5 rounded-xl bg-card px-3 py-2 text-xs font-extrabold text-foreground"
-            >
-              Ver en Google Maps
-              <ExternalLink className="h-3.5 w-3.5 text-primary" />
-            </a>
           </div>
         </section>
       )}

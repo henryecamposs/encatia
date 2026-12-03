@@ -75,9 +75,10 @@ export function CategoryFilterPills({ wrap = false, onSelect }: CategoryFilterPi
 
 interface QuickFilterButtonsProps {
   showReset?: boolean;
+  onSelect?: () => void;
 }
 
-export function QuickFilterButtons({ showReset = true }: QuickFilterButtonsProps) {
+export function QuickFilterButtons({ showReset = true, onSelect }: QuickFilterButtonsProps) {
   const filters = useAppStore((s) => s.filters);
   const setFilter = useAppStore((s) => s.setFilter);
   const resetFilters = useAppStore((s) => s.resetFilters);
@@ -96,7 +97,10 @@ export function QuickFilterButtons({ showReset = true }: QuickFilterButtonsProps
     <>
       <button
         type="button"
-        onClick={() => setFilter('onlyOpenNow', !filters.onlyOpenNow)}
+        onClick={() => {
+          setFilter('onlyOpenNow', !filters.onlyOpenNow);
+          onSelect?.();
+        }}
         className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition-colors ${
           filters.onlyOpenNow
             ? 'border-border bg-success text-success-foreground'
@@ -109,12 +113,13 @@ export function QuickFilterButtons({ showReset = true }: QuickFilterButtonsProps
 
       <button
         type="button"
-        onClick={() =>
+        onClick={() => {
           setFilter(
             'paymentMethod',
             filters.paymentMethod === 'cashea' ? 'all' : 'cashea',
-          )
-        }
+          );
+          onSelect?.();
+        }}
         className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition-colors ${
           filters.paymentMethod === 'cashea'
             ? 'border-border bg-primary text-primary-foreground'
@@ -126,12 +131,13 @@ export function QuickFilterButtons({ showReset = true }: QuickFilterButtonsProps
 
       <button
         type="button"
-        onClick={() =>
+        onClick={() => {
           setFilter(
             'paymentMethod',
             filters.paymentMethod === 'pago-movil' ? 'all' : 'pago-movil',
-          )
-        }
+          );
+          onSelect?.();
+        }}
         className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition-colors ${
           filters.paymentMethod === 'pago-movil'
             ? 'border-border bg-primary text-primary-foreground'
@@ -143,7 +149,10 @@ export function QuickFilterButtons({ showReset = true }: QuickFilterButtonsProps
 
       <button
         type="button"
-        onClick={() => setFilter('onlyDelivery', !filters.onlyDelivery)}
+        onClick={() => {
+          setFilter('onlyDelivery', !filters.onlyDelivery);
+          onSelect?.();
+        }}
         className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition-colors ${
           filters.onlyDelivery
             ? 'border-border bg-asphalt text-asphalt-foreground'
@@ -156,7 +165,10 @@ export function QuickFilterButtons({ showReset = true }: QuickFilterButtonsProps
 
       <button
         type="button"
-        onClick={() => setFilter('onlyVerified', !filters.onlyVerified)}
+        onClick={() => {
+          setFilter('onlyVerified', !filters.onlyVerified);
+          onSelect?.();
+        }}
         className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition-colors ${
           filters.onlyVerified
             ? 'border-border bg-success text-success-foreground'
