@@ -35,20 +35,32 @@ export const onRequestPost = async (context: { request: Request }): Promise<Resp
   }
 
   let upstreamStatus = 0;
-  try {
-    const res = await fetch('https://api.indexnow.org/indexnow', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json; charset=utf-8' },
-      body: JSON.stringify({
-        host: HOST,
-        key: INDEXNOW_KEY,
-        keyLocation: KEY_LOCATION,
-        urlList,
-      }),
-    });
-    upstreamStatus = res.status;
-  } catch {
-    upstreamStatus = 0;
+  const payloadJson = JSON.stringify({
+    host: HOST,
+    key: INDEXNOW_KEY,
+    keyLocation: KEY_LOCATION,
+    urlList,
+  });
+
+  const endpoints = [
+    'https://www.bing.com/indexnow',
+    'https://api.indexnow.org/indexnow',
+  ];
+
+  for (const endpoint of endpoints) {
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: payloadJson,
+      });
+      upstreamStatus = res.status;
+      if (res.status >= 200 && res.status < 300) {
+        break;
+      }
+    } catch {
+      upstreamStatus = 0;
+    }
   }
 
   console.log(
