@@ -1010,7 +1010,7 @@ export function GeoTreeSelector({
       {/* Mapa interactivo opcional */}
       {showMap && activeSector && (
         <div className="space-y-2">
-          <div className="h-80 min-h-[300px] w-full overflow-hidden rounded-xl border-2 border-border bg-muted">
+          <div className="h-[400px] w-full overflow-hidden rounded-xl border-2 border-border bg-muted">
             <MapContainer
               center={[
                 activeBlock?.center_lat ?? activeSector.center_lat,
