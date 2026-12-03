@@ -36,6 +36,7 @@ import {
   getSectorLabel,
   getSectorShortLabel,
 } from '@/domain/constants';
+import { buildMerchantLinks } from '@/domain/message-templates';
 import { formatCaracasShortDate, isExpiredTimestamp } from '@/domain/time-caracas';
 import type {
   AiposLead,
@@ -53,6 +54,7 @@ import {
   useUpdateAiposLeadStatusMutation,
   useUpdateBusinessMutation,
   useUpdateOfferMutation,
+  useZones,
 } from '@/data/queries';
 import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import { useAppStore } from '@/store/useAppStore';
@@ -105,6 +107,7 @@ export function AdminPage() {
   const { data: leads = [] } = useAiposLeads();
   const { data: rawProspects = [] } = useRawBusinesses();
   const { data: pendingQueueItems = [] } = useMessageQueue('queued');
+  const { data: zones = [] } = useZones();
 
   const { dispatchMessage, enqueueMessage, dispatchOrEnqueueAdminMessage } =
     useProgrammedMessenger();
@@ -114,10 +117,16 @@ export function AdminPage() {
   const updateOffer = useUpdateOfferMutation();
   const updateLeadStatus = useUpdateAiposLeadStatusMutation();
 
-  const originUrl =
-    typeof window !== 'undefined' ? window.location.origin : CANONICAL_ROOT_DOMAIN;
   const hubHost =
     typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';
+
+  const getBizLinks = (b: Business) => {
+    const zone = zones.find((z) => z.id === b.zone_id) ?? zones[0];
+    return {
+      zone,
+      ...buildMerchantLinks({ slug: b.slug, zone, includeAcceptTerms: true }),
+    };
+  };
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -301,6 +310,7 @@ export function AdminPage() {
       onClick: (b) => {
         void rotatePin.mutateAsync(b.id).then(({ pin }) => {
           showToast(`Nuevo PIN para ${b.name}: ${pin}`);
+          const links = getBizLinks(b);
           void dispatchMessage({
             templateKey: 'merchant_pin_recovery_delivery',
             recipientOverride: b.whatsapp_phone,
@@ -308,12 +318,13 @@ export function AdminPage() {
             businessId: b.id,
             sourceContext: 'admin_rotate_pin_direct',
             variables: {
-              nombre_zona: 'enCatia',
+              nombre_zona: links.zone?.name ?? 'enCatia',
+              dominio_zona: links.dominio_zona,
               dominio_hub: hubHost,
               nombre_comercio: b.name,
               pin_acceso: pin,
               telefono_comercio: b.whatsapp_phone,
-              url_mi_negocio: `${originUrl}/mi-negocio`,
+              url_mi_negocio: links.url_mi_negocio,
             },
           });
         });
@@ -324,6 +335,7 @@ export function AdminPage() {
       icon: <Smartphone className="h-3.5 w-3.5 text-warning" />,
       onClick: (b) => {
         void rotatePin.mutateAsync(b.id).then(async ({ pin }) => {
+          const links = getBizLinks(b);
           await enqueueMessage({
             templateKey: 'merchant_pin_recovery_delivery',
             recipientPhone: b.whatsapp_phone,
@@ -332,12 +344,13 @@ export function AdminPage() {
             businessId: b.id,
             sourceContext: 'admin_rotate_pin_queue',
             variables: {
-              nombre_zona: 'enCatia',
+              nombre_zona: links.zone?.name ?? 'enCatia',
+              dominio_zona: links.dominio_zona,
               dominio_hub: hubHost,
               nombre_comercio: b.name,
               pin_acceso: pin,
               telefono_comercio: b.whatsapp_phone,
-              url_mi_negocio: `${originUrl}/mi-negocio`,
+              url_mi_negocio: links.url_mi_negocio,
             },
           });
           showToast(`Nuevo PIN (${pin}) para ${b.name} puesto en Cola de Envíos Móvil.`);
@@ -349,6 +362,7 @@ export function AdminPage() {
       icon: <Send className="h-3.5 w-3.5 text-success" />,
       onClick: (b) => {
         const sectorLabel = getSectorLabel(b.sector, b.custom_sector);
+        const links = getBizLinks(b);
         void dispatchOrEnqueueAdminMessage({
           templateKey: 'scanner_prospect_approved',
           recipientPhone: b.whatsapp_phone,
@@ -359,11 +373,12 @@ export function AdminPage() {
           variables: {
             nombre_comercio: b.name,
             nombre_sector: sectorLabel,
-            nombre_zona: 'enCatia',
+            nombre_zona: links.zone?.name ?? 'enCatia',
+            dominio_zona: links.dominio_zona,
             dominio_hub: hubHost,
             punto_referencia: b.landmark_reference,
-            url_vitrina: `${originUrl}/comercio/${b.slug}`,
-            url_mi_negocio: `${originUrl}/mi-negocio`,
+            url_vitrina: links.url_vitrina,
+            url_mi_negocio: links.url_mi_negocio,
             telefono_comercio: b.whatsapp_phone,
             pin_acceso: b.merchant_pin ?? 'Consultar',
           },
@@ -517,6 +532,7 @@ export function AdminPage() {
       onClick: (o) => {
         const biz = bizMap.get(o.business_id);
         if (!biz) return;
+        const links = getBizLinks(biz);
         void dispatchMessage({
           templateKey: 'offer_approved_notify_merchant',
           recipientOverride: biz.whatsapp_phone,
@@ -528,9 +544,10 @@ export function AdminPage() {
             nombre_comercio: biz.name,
             titulo_oferta: o.title,
             codigo_cupon: o.coupon_code,
-            nombre_zona: 'enCatia',
+            nombre_zona: links.zone?.name ?? 'enCatia',
+            dominio_zona: links.dominio_zona,
             dominio_hub: hubHost,
-            url_vitrina: `${originUrl}/comercio/${biz.slug}`,
+            url_vitrina: links.url_vitrina,
           },
         });
       },
@@ -542,6 +559,7 @@ export function AdminPage() {
       onClick: (o) => {
         const biz = bizMap.get(o.business_id);
         if (!biz) return;
+        const links = getBizLinks(biz);
         void enqueueMessage({
           templateKey: 'offer_approved_notify_merchant',
           recipientPhone: biz.whatsapp_phone,
@@ -554,9 +572,10 @@ export function AdminPage() {
             nombre_comercio: biz.name,
             titulo_oferta: o.title,
             codigo_cupon: o.coupon_code,
-            nombre_zona: 'enCatia',
+            nombre_zona: links.zone?.name ?? 'enCatia',
+            dominio_zona: links.dominio_zona,
             dominio_hub: hubHost,
-            url_vitrina: `${originUrl}/comercio/${biz.slug}`,
+            url_vitrina: links.url_vitrina,
           },
         }).then(() => {
           showToast(`Aviso de "${o.title}" puesto en Cola de Envíos Móvil.`);

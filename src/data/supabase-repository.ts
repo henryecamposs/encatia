@@ -24,6 +24,7 @@ import type {
   Business,
   BusinessMetricsSummary,
   BusinessReview,
+  BusinessTermsAcceptance,
   ChatConversation,
   ChatMessage,
   CreateMessageQueueInput,
@@ -1202,5 +1203,25 @@ export class SupabaseRepository implements EnCatiaRepository {
   async deleteMessageQueueItem(id: string): Promise<void> {
     const { error } = await this.client.from('outbound_message_queue').delete().eq('id', id);
     if (error) throw new Error(error.message);
+  }
+
+  async acceptBusinessTerms(input: {
+    businessId: string;
+    termsVersion: string;
+    termsSnapshot: string[];
+    termsUrl: string;
+    deviceId?: string;
+    userAgent?: string;
+  }): Promise<BusinessTermsAcceptance> {
+    const { data, error } = await this.client.rpc('accept_business_terms_rpc', {
+      p_business_id: input.businessId,
+      p_terms_version: input.termsVersion,
+      p_terms_snapshot: input.termsSnapshot,
+      p_terms_url: input.termsUrl,
+      p_device_id: input.deviceId ?? null,
+      p_user_agent: input.userAgent ?? null,
+    });
+    if (error) throw new Error(error.message);
+    return data as BusinessTermsAcceptance;
   }
 }

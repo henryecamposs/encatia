@@ -10,6 +10,7 @@ import type {
   BusinessServiceItem,
   BusinessSocialProfiles,
   BusinessStatus,
+  BusinessTermsAcceptance,
   ChatConversation,
   ChatMessage,
   CreateMessageQueueInput,
@@ -179,6 +180,14 @@ export interface EnCatiaRepository {
     phone: string,
     pin: string,
   ): Promise<{ business: Business } | null>;
+  acceptBusinessTerms(input: {
+    businessId: string;
+    termsVersion: string;
+    termsSnapshot: string[];
+    termsUrl: string;
+    deviceId?: string;
+    userAgent?: string;
+  }): Promise<BusinessTermsAcceptance>;
 
   // Ofertas
   listAllOffers(): Promise<Offer[]>;

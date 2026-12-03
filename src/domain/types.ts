@@ -249,6 +249,23 @@ export interface GoogleBusinessReview {
   source: 'google_business';
 }
 
+export interface BusinessTermsAcceptance {
+  accepted: true;
+  accepted_at: string;
+  accepted_at_caracas: string;
+  terms_version: string;
+  terms_url: string;
+  terms_snapshot: string[];
+  device_id?: string;
+  user_agent?: string;
+  source: 'whatsapp_link';
+}
+
+export interface BusinessMetadata {
+  terms_acceptance?: BusinessTermsAcceptance;
+  [key: string]: unknown;
+}
+
 export interface Business {
   id: string;
   slug: string;
@@ -294,6 +311,7 @@ export interface Business {
   google_reviews?: GoogleBusinessReview[];
   google_reviews_per_rating?: Record<string, number>;
   google_maps_reviews_url?: string;
+  metadata?: BusinessMetadata;
   created_at: string;
   updated_at: string;
 }

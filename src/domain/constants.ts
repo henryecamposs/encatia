@@ -18,6 +18,17 @@ export const ENCATIA_SALES_WHATSAPP =
     (import.meta.env.VITE_ENCATIA_SALES_WHATSAPP as string | undefined)) ||
   '584143662876';
 
+export const AIPOS_EXPRESS_DEMO_URL = 'https://aipossuite.com/aipos-express';
+
+export const TERMS_VERSION = '2026-11';
+
+export const TERMS_ACCEPTANCE_CLAUSES: string[] = [
+  '1. Naturaleza del Servicio: Directorio hiperlocal y canal de contacto directo entre clientes y comercios sin intermediación de pagos.',
+  '2. Registro, Verificación y Gracia: Plan gratuito o pago con período de observación de 72 h; el sello Verificado se otorga tras validación de campo o documental.',
+  '3. Publicación de Vitrina y Contacto: Autorizas la exhibición pública de tu vitrina, horarios, ubicación y contacto directo WhatsApp dentro de tu zona en esmasbarato.com.',
+  '4. Moderación y Uso Responsable: Las ofertas y datos publicados deben ser reales y verificables; el sistema puede moderar contenido inexacto.',
+];
+
 export const CATIA_SECTORS: Array<{ value: CatiaSector; label: string; shortLabel: string }> = [
   { value: 'bulevar-catia', label: 'Bulevar de Catia', shortLabel: 'Bulevar' },
   { value: 'perez-bonalde', label: 'Pérez Bonalde', shortLabel: 'Pérez Bonalde' },

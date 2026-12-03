@@ -19,8 +19,9 @@ import {
   quickFieldBusinessSchema,
   type QuickFieldBusinessFormValues,
 } from '@/domain/schemas';
+import { buildMerchantLinks } from '@/domain/message-templates';
 import type { Business, PaymentMethod } from '@/domain/types';
-import { useCreateBusinessMutation } from '@/data/queries';
+import { useCreateBusinessMutation, useZones } from '@/data/queries';
 import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import { Button } from '@/components/ui/Button';
 import { ImageUploadField } from '@/components/ui/ImageUploadField';
@@ -31,6 +32,7 @@ interface QuickFieldRegisterFormProps {
 
 export function QuickFieldRegisterForm({ onOpenQr }: QuickFieldRegisterFormProps) {
   const createBusiness = useCreateBusinessMutation();
+  const { data: zones = [] } = useZones();
   const { dispatchMessage, enqueueMessage } = useProgrammedMessenger();
   const [createdBiz, setCreatedBiz] = useState<Business | null>(null);
   const [queuedFeedback, setQueuedFeedback] = useState<string | null>(null);
@@ -90,16 +92,21 @@ export function QuickFieldRegisterForm({ onOpenQr }: QuickFieldRegisterFormProps
   };
 
   if (createdBiz) {
-    const origin =
-      typeof window !== 'undefined' ? window.location.origin : 'https://esmasbarato.com';
     const hubHost =
       typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';
-    const profileUrl = `${origin}/comercio/${createdBiz.slug}`;
-    const merchantUrl = `${origin}/mi-negocio`;
+    const bizZone = zones.find((z) => z.id === createdBiz.zone_id) ?? zones[0];
+    const merchantLinks = buildMerchantLinks({
+      slug: createdBiz.slug,
+      zone: bizZone,
+      includeAcceptTerms: true,
+    });
+    const profileUrl = merchantLinks.url_vitrina;
+    const merchantUrl = merchantLinks.url_mi_negocio;
     const sectorLabel = getSectorLabel(createdBiz.sector, createdBiz.custom_sector);
     const welcomeVars = {
       nombre_comercio: createdBiz.name,
-      nombre_zona: 'enCatia',
+      nombre_zona: bizZone?.name ?? 'enCatia',
+      dominio_zona: merchantLinks.dominio_zona,
       dominio_hub: hubHost,
       nombre_sector: sectorLabel,
       url_vitrina: profileUrl,

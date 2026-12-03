@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "seo:sitemap": "node scripts/20261202_095230_generate_seo_sitemap.mjs",
+    "icons:generate": "node scripts/20261202_193120_generate_app_icons.mjs",
     "build": "npm run seo:sitemap && tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",

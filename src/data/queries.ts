@@ -786,3 +786,21 @@ export function useDeleteMessageQueueMutation() {
     },
   });
 }
+
+export function useAcceptBusinessTermsMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      businessId: string;
+      termsVersion: string;
+      termsSnapshot: string[];
+      termsUrl: string;
+      deviceId?: string;
+      userAgent?: string;
+    }) => getRepository().acceptBusinessTerms(input),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['business'] });
+      void qc.invalidateQueries({ queryKey: ['businesses'] });
+    },
+  });
+}

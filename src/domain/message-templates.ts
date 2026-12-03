@@ -1,11 +1,12 @@
 // Fecha y hora: 2026-12-02 15:44:15-04:00 (America/Caracas)
-import { ENCATIA_SALES_WHATSAPP } from './constants';
+import { AIPOS_EXPRESS_DEMO_URL, ENCATIA_SALES_WHATSAPP } from './constants';
 import { buildWhatsAppUrl, normalizeVenezuelanPhone } from './offer-ranking';
 import type {
   MessageChannel,
   MessageDirection,
   MessageTemplate,
   MessageTemplateKey,
+  ZoneConfig,
 } from './types';
 
 export const OFFICIAL_SALES_EMAIL = 'ventas@esmasbarato.com';
@@ -31,7 +32,9 @@ export const MESSAGE_VARIABLE_DESCRIPTIONS: Record<string, string> = {
   nombre_comercio: 'Nombre oficial del negocio',
   nombre_sector: 'Sector comercial donde está ubicado (ej. Pérez Bonalde)',
   nombre_zona: 'Nombre de la zona o portal (ej. enCatia)',
+  dominio_zona: 'Dominio corrido de la zona del negocio (ej. encatia.esmasbarato.com)',
   dominio_hub: 'Dominio activo (ej. esmasbarato.com)',
+  url_demo_aipos: 'Enlace oficial al demo de AIPOS Express (https://aipossuite.com/aipos-express)',
   punto_referencia: 'Punto de referencia cercano',
   url_vitrina: 'Enlace público a la vitrina del comercio',
   url_mi_negocio: 'Enlace al panel de gestión /mi-negocio',
@@ -62,7 +65,7 @@ export const DEFAULT_MESSAGE_TEMPLATES: MessageTemplate[] = [
     direction: 'system_to_merchant',
     body_template: `🏆🔥 *¡FELICITACIONES, {{nombre_comercio}}!* 🚀✨
 
-Tenemos el *HONOR* de hacerte parte oficial de *{{nombre_zona}} ({{dominio_hub}})*, el *Gran Directorio Comercial Sectorial #1 mejor posicionado* en Google y buscadores IA 📍🔝.
+Tenemos el *HONOR* de hacerte parte oficial de *{{dominio_zona}}*, el *Gran Directorio Comercial Sectorial #1 mejor posicionado* en Google y buscadores IA 📍🔝.
 
 💥 Por pertenecer a un sector tan popular, movido y buscado como *{{nombre_sector}}* ({{punto_referencia}}), queremos que exhibas tu vitrina aquí para que miles de clientes te localicen *MÁS RÁPIDO Y SIN INTERMEDIARIOS* 📲💸.
 
@@ -74,6 +77,7 @@ Tenemos el *HONOR* de hacerte parte oficial de *{{nombre_zona}} ({{dominio_hub}}
 
 ⚡🧾 *¡FACTURA A VELOCIDAD EXTREMA CON AIPOS EXPRESS!*
 Por formar parte de nuestro directorio tienes *tarifa preferencial exclusiva* en *AIPOS Express*: factura en menos de 3 segundos, controla tu caja en Bs y USD al instante y dispara tus ventas sin perder dinero. ¡Respóndenos para activarlo HOY! 🚀💰
+🎬 *Mira el demo aquí:* {{url_demo_aipos}}
 
 🤝🔥 *¡INVITA A TUS AMIGOS COMERCIANTES Y DOMINA {{nombre_sector}}!*
 ¿Tienes colegas o amigos con negocio que quieran vender más y aparecer en los primeros resultados? *¡Envíanos por aquí el número de teléfono y nombre de su negocio (o solo el nombre del negocio)!* y los sumamos gratis a la plataforma. ¡Crezcamos juntos! 🙌🇻🇪`,
@@ -81,12 +85,14 @@ Por formar parte de nuestro directorio tienes *tarifa preferencial exclusiva* en
       'nombre_comercio',
       'nombre_sector',
       'nombre_zona',
+      'dominio_zona',
       'dominio_hub',
       'punto_referencia',
       'url_vitrina',
       'url_mi_negocio',
       'telefono_comercio',
       'pin_acceso',
+      'url_demo_aipos',
     ],
     is_active: true,
     updated_at: SEED_UPDATED_AT,
@@ -98,10 +104,11 @@ Por formar parte de nuestro directorio tienes *tarifa preferencial exclusiva* en
       'Mensaje rápido de WhatsApp para contactar a un comercio prospecto antes de publicarlo.',
     channel: 'whatsapp',
     direction: 'system_to_merchant',
-    body_template: `👋🚀 ¡Hola *{{nombre_comercio}}*! Te saludamos del equipo de *{{nombre_zona}} ({{dominio_hub}})*.\n\n📍 Vimos tu local en el popular sector *{{nombre_sector}}* ({{punto_referencia}}) y preparamos una vitrina digital destacada para que los vecinos y clientes te encuentren rápido.\n\n📲 ¿Nos confirmas si este es el WhatsApp oficial para activar tu ficha y enviarte tu acceso?`,
+    body_template: `👋🚀 ¡Hola *{{nombre_comercio}}*! Te saludamos del equipo de *{{dominio_zona}}*.\n\n📍 Vimos tu local en el popular sector *{{nombre_sector}}* ({{punto_referencia}}) y preparamos una vitrina digital destacada para que los vecinos y clientes te encuentren rápido.\n\n📲 ¿Nos confirmas si este es el WhatsApp oficial para activar tu ficha y enviarte tu acceso?`,
     available_variables: [
       'nombre_comercio',
       'nombre_zona',
+      'dominio_zona',
       'dominio_hub',
       'nombre_sector',
       'punto_referencia',
@@ -116,16 +123,18 @@ Por formar parte de nuestro directorio tienes *tarifa preferencial exclusiva* en
       'Mensaje enviado al dueño cuando un operador lo registra desde Alta Rápida en Calle.',
     channel: 'whatsapp',
     direction: 'system_to_merchant',
-    body_template: `🎉🏪 ¡Hola *{{nombre_comercio}}*! Tu negocio ya está EN VIVO en *{{nombre_zona}} ({{dominio_hub}})* en el sector *{{nombre_sector}}*.\n\n🛍️ *Tu vitrina pública:* {{url_vitrina}}\n🔐 *Panel Mi Negocio (para editar fotos, responder chats o subir ofertas):* {{url_mi_negocio}}\n📞 *Teléfono:* {{telefono_comercio}}\n🔑 *PIN rápido:* *{{pin_acceso}}*\n\n⚡ ¿Quieres facturar rápido y controlar tu caja en Bs/USD? Pregúntanos por *AIPOS Express* con tarifa preferencial de afiliado.`,
+    body_template: `🎉🏪 ¡Hola *{{nombre_comercio}}*! Tu negocio ya está EN VIVO en *{{dominio_zona}}* en el sector *{{nombre_sector}}*.\n\n🛍️ *Tu vitrina pública:* {{url_vitrina}}\n🔐 *Panel Mi Negocio (para editar fotos, responder chats o subir ofertas):* {{url_mi_negocio}}\n📞 *Teléfono:* {{telefono_comercio}}\n🔑 *PIN rápido:* *{{pin_acceso}}*\n\n⚡ ¿Quieres facturar rápido y controlar tu caja en Bs/USD? Pregúntanos por *AIPOS Express* con tarifa preferencial de afiliado.\n🎬 *Mira el demo aquí:* {{url_demo_aipos}}`,
     available_variables: [
       'nombre_comercio',
       'nombre_zona',
+      'dominio_zona',
       'dominio_hub',
       'nombre_sector',
       'url_vitrina',
       'url_mi_negocio',
       'telefono_comercio',
       'pin_acceso',
+      'url_demo_aipos',
     ],
     is_active: true,
     updated_at: SEED_UPDATED_AT,
@@ -137,12 +146,13 @@ Por formar parte de nuestro directorio tienes *tarifa preferencial exclusiva* en
       'Se envía al comerciante cuando el administrador aprueba su oferta o activa un Boost Flash.',
     channel: 'whatsapp',
     direction: 'system_to_merchant',
-    body_template: `🔥✅ ¡Buenas noticias, *{{nombre_comercio}}*!\n\nTu publicación *"{{titulo_oferta}}"* (Cupón: *{{codigo_cupon}}*) acaba de ser *APROBADA* y ya brilla en la portada de *{{nombre_zona}} ({{dominio_hub}})* 🚀.\n\n👉 *Mírala y compártela ahora en tus estados:* {{url_vitrina}}\n📲 ¡Prepárate para recibir clientes!`,
+    body_template: `🔥✅ ¡Buenas noticias, *{{nombre_comercio}}*!\n\nTu publicación *"{{titulo_oferta}}"* (Cupón: *{{codigo_cupon}}*) acaba de ser *APROBADA* y ya brilla en la portada de *{{dominio_zona}}* 🚀.\n\n👉 *Mírala y compártela ahora en tus estados:* {{url_vitrina}}\n📲 ¡Prepárate para recibir clientes!`,
     available_variables: [
       'nombre_comercio',
       'titulo_oferta',
       'codigo_cupon',
       'nombre_zona',
+      'dominio_zona',
       'dominio_hub',
       'url_vitrina',
     ],
@@ -156,8 +166,14 @@ Por formar parte de nuestro directorio tienes *tarifa preferencial exclusiva* en
       'Mensaje de seguimiento desde Consola Admin a un negocio interesado en AIPOS Express.',
     channel: 'whatsapp',
     direction: 'system_to_merchant',
-    body_template: `👋⚡ Hola *{{nombre_contacto}}*, te escribimos del equipo *{{nombre_zona}} / AIPOS Express* por tu solicitud para *{{nombre_comercio}}*.\n\n🧾 Te activamos el sistema de facturación rápida en menos de 3 segundos con tarifa preferencial de aliado. ¿A qué hora podemos hacerte una demo de 5 minutos?`,
-    available_variables: ['nombre_contacto', 'nombre_zona', 'nombre_comercio'],
+    body_template: `👋⚡ Hola *{{nombre_contacto}}*, te escribimos del equipo *{{dominio_zona}} / AIPOS Express* por tu solicitud para *{{nombre_comercio}}*.\n\n🧾 Te activamos el sistema de facturación rápida en menos de 3 segundos con tarifa preferencial de aliado. ¿A qué hora podemos hacerte una demo de 5 minutos?\n🎬 *Mira el demo aquí:* {{url_demo_aipos}}`,
+    available_variables: [
+      'nombre_contacto',
+      'nombre_zona',
+      'dominio_zona',
+      'nombre_comercio',
+      'url_demo_aipos',
+    ],
     is_active: true,
     updated_at: SEED_UPDATED_AT,
   },
@@ -168,9 +184,10 @@ Por formar parte de nuestro directorio tienes *tarifa preferencial exclusiva* en
       'Entrega el nuevo PIN de 4 dígitos al WhatsApp del comercio (desde Admin o recuperación en /mi-negocio).',
     channel: 'whatsapp',
     direction: 'system_to_merchant',
-    body_template: `🔐📲 *Recuperación de Acceso — {{nombre_zona}} ({{dominio_hub}})*\n\nHola *{{nombre_comercio}}*, aquí tienes tu clave PIN rápida actualizada para entrar a *Mi Negocio*:\n\n🔑 *Nuevo PIN:* *{{pin_acceso}}*\n📞 *Teléfono:* {{telefono_comercio}}\n👉 *Ingresa aquí:* {{url_mi_negocio}}\n\n⚠️ Por seguridad, no compartas este PIN con terceros.`,
+    body_template: `🔐📲 *Recuperación de Acceso — {{dominio_zona}}*\n\nHola *{{nombre_comercio}}*, aquí tienes tu clave PIN rápida actualizada para entrar a *Mi Negocio*:\n\n🔑 *Nuevo PIN:* *{{pin_acceso}}*\n📞 *Teléfono:* {{telefono_comercio}}\n👉 *Ingresa aquí:* {{url_mi_negocio}}\n\n⚠️ Por seguridad, no compartas este PIN con terceros.`,
     available_variables: [
       'nombre_zona',
+      'dominio_zona',
       'dominio_hub',
       'nombre_comercio',
       'pin_acceso',
@@ -188,9 +205,10 @@ Por formar parte de nuestro directorio tienes *tarifa preferencial exclusiva* en
     channel: 'whatsapp',
     direction: 'merchant_to_system',
     default_recipient: ENCATIA_SALES_WHATSAPP,
-    body_template: `🔑🆘 Hola Soporte *{{nombre_zona}} ({{dominio_hub}})*, necesito recuperar el acceso / clave PIN de mi comercio.\n\n🏪 *Negocio:* {{nombre_comercio}}\n📞 *WhatsApp registrado:* {{telefono_comercio}}\n\nPor favor ayúdenme a restablecer mi PIN rápido para entrar a Mi Negocio.`,
+    body_template: `🔑🆘 Hola Soporte *{{dominio_zona}}*, necesito recuperar el acceso / clave PIN de mi comercio.\n\n🏪 *Negocio:* {{nombre_comercio}}\n📞 *WhatsApp registrado:* {{telefono_comercio}}\n\nPor favor ayúdenme a restablecer mi PIN rápido para entrar a Mi Negocio.`,
     available_variables: [
       'nombre_zona',
+      'dominio_zona',
       'dominio_hub',
       'nombre_comercio',
       'telefono_comercio',
@@ -206,9 +224,10 @@ Por formar parte de nuestro directorio tienes *tarifa preferencial exclusiva* en
     channel: 'whatsapp',
     direction: 'merchant_to_system',
     default_recipient: ENCATIA_SALES_WHATSAPP,
-    body_template: `🏪🚀 ¡Hola equipo *{{nombre_zona}} ({{dominio_hub}})*! Acabo de publicar mi negocio en la plataforma y quiero confirmar su activación:\n\n🏷️ *Comercio:* {{nombre_comercio}}\n📍 *Sector:* {{nombre_sector}}\n💼 *Plan elegido:* {{plan_comercial}} ({{ciclo_plan}})\n🔗 *Vitrina:* {{url_vitrina}}\n\nAdjunto mi comprobante / datos para verificación rápida. ¡Gracias! 🙌`,
+    body_template: `🏪🚀 ¡Hola equipo *{{dominio_zona}}*! Acabo de publicar mi negocio en la plataforma y quiero confirmar su activación:\n\n🏷️ *Comercio:* {{nombre_comercio}}\n📍 *Sector:* {{nombre_sector}}\n💼 *Plan elegido:* {{plan_comercial}} ({{ciclo_plan}})\n🔗 *Vitrina:* {{url_vitrina}}\n\nAdjunto mi comprobante / datos para verificación rápida. ¡Gracias! 🙌`,
     available_variables: [
       'nombre_zona',
+      'dominio_zona',
       'dominio_hub',
       'nombre_comercio',
       'nombre_sector',
@@ -227,9 +246,10 @@ Por formar parte de nuestro directorio tienes *tarifa preferencial exclusiva* en
     channel: 'whatsapp',
     direction: 'merchant_to_system',
     default_recipient: ENCATIA_SALES_WHATSAPP,
-    body_template: `🔥📣 ¡Hola equipo *{{nombre_zona}} ({{dominio_hub}})*! Acabo de crear una nueva publicación en el sistema:\n\n🏪 *Comercio:* {{nombre_comercio}}\n📍 *Sector:* {{nombre_sector}}\n🎯 *Publicación:* "{{titulo_oferta}}"\n🎟️ *Cupón:* {{codigo_cupon}}\n🔗 *Mi vitrina:* {{url_vitrina}}\n\nPor favor revísenla para aprobarla y publicarla en portada (o indíquenme opciones de Boost Flash). 🚀`,
+    body_template: `🔥📣 ¡Hola equipo *{{dominio_zona}}*! Acabo de crear una nueva publicación en el sistema:\n\n🏪 *Comercio:* {{nombre_comercio}}\n📍 *Sector:* {{nombre_sector}}\n🎯 *Publicación:* "{{titulo_oferta}}"\n🎟️ *Cupón:* {{codigo_cupon}}\n🔗 *Mi vitrina:* {{url_vitrina}}\n\nPor favor revísenla para aprobarla y publicarla en portada (o indíquenme opciones de Boost Flash). 🚀`,
     available_variables: [
       'nombre_zona',
+      'dominio_zona',
       'dominio_hub',
       'nombre_comercio',
       'nombre_sector',
@@ -248,8 +268,8 @@ Por formar parte de nuestro directorio tienes *tarifa preferencial exclusiva* en
     channel: 'whatsapp',
     direction: 'merchant_to_system',
     default_recipient: ENCATIA_SALES_WHATSAPP,
-    body_template: `👑🔥 Hola equipo *{{nombre_zona}} ({{dominio_hub}})*, soy *{{nombre_comercio}}* ({{nombre_sector}}) y quiero activar un *Boost Flash* o subir a *Plan VIP* para aparecer de primero en portada. 🚀`,
-    available_variables: ['nombre_zona', 'dominio_hub', 'nombre_comercio', 'nombre_sector'],
+    body_template: `👑🔥 Hola equipo *{{dominio_zona}}*, soy *{{nombre_comercio}}* ({{nombre_sector}}) y quiero activar un *Boost Flash* o subir a *Plan VIP* para aparecer de primero en portada. 🚀`,
+    available_variables: ['nombre_zona', 'dominio_zona', 'dominio_hub', 'nombre_comercio', 'nombre_sector'],
     is_active: true,
     updated_at: SEED_UPDATED_AT,
   },
@@ -260,8 +280,8 @@ Por formar parte de nuestro directorio tienes *tarifa preferencial exclusiva* en
       'Cuando un comprador pulsa Escribir por WhatsApp desde la ficha pública verificada del negocio.',
     channel: 'whatsapp',
     direction: 'visitor_to_merchant',
-    body_template: `👋 ¡Hola *{{nombre_comercio}}*! Te vi en *{{nombre_zona}} ({{dominio_hub}})* en el sector *{{nombre_sector}}* y quiero consultar por tus productos y servicios. 📲`,
-    available_variables: ['nombre_comercio', 'nombre_zona', 'dominio_hub', 'nombre_sector'],
+    body_template: `👋 ¡Hola *{{nombre_comercio}}*! Te vi en *{{dominio_zona}}* en el sector *{{nombre_sector}}* y quiero consultar por tus productos y servicios. 📲`,
+    available_variables: ['nombre_comercio', 'nombre_zona', 'dominio_zona', 'dominio_hub', 'nombre_sector'],
     is_active: true,
     updated_at: SEED_UPDATED_AT,
   },
@@ -272,10 +292,11 @@ Por formar parte de nuestro directorio tienes *tarifa preferencial exclusiva* en
       'Cuando un comprador salta del Chat Híbrido hacia el WhatsApp del comercio con o sin oferta seleccionada.',
     channel: 'whatsapp',
     direction: 'visitor_to_merchant',
-    body_template: `🔥👋 ¡Hola *{{nombre_comercio}}*! Te vi en *{{nombre_zona}} ({{dominio_hub}})* y me interesa tu publicación *"{{titulo_oferta}}"* (Código: *{{codigo_cupon}}*). ¿Me das más información?`,
+    body_template: `🔥👋 ¡Hola *{{nombre_comercio}}*! Te vi en *{{dominio_zona}}* y me interesa tu publicación *"{{titulo_oferta}}"* (Código: *{{codigo_cupon}}*). ¿Me das más información?`,
     available_variables: [
       'nombre_comercio',
       'nombre_zona',
+      'dominio_zona',
       'dominio_hub',
       'titulo_oferta',
       'codigo_cupon',
@@ -291,8 +312,8 @@ Por formar parte de nuestro directorio tienes *tarifa preferencial exclusiva* en
     channel: 'whatsapp',
     direction: 'merchant_to_system',
     default_recipient: ENCATIA_SALES_WHATSAPP,
-    body_template: `🛡️🏪 Hola Soporte *{{nombre_zona}} ({{dominio_hub}})*, soy el propietario/encargado de *"{{nombre_comercio}}"* ({{url_vitrina}}) y deseo reclamar, verificar y administrar la ficha oficial de mi comercio.`,
-    available_variables: ['nombre_zona', 'dominio_hub', 'nombre_comercio', 'url_vitrina'],
+    body_template: `🛡️🏪 Hola Soporte *{{dominio_zona}}*, soy el propietario/encargado de *"{{nombre_comercio}}"* ({{url_vitrina}}) y deseo reclamar, verificar y administrar la ficha oficial de mi comercio.`,
+    available_variables: ['nombre_zona', 'dominio_zona', 'dominio_hub', 'nombre_comercio', 'url_vitrina'],
     is_active: true,
     updated_at: SEED_UPDATED_AT,
   },
@@ -304,8 +325,15 @@ Por formar parte de nuestro directorio tienes *tarifa preferencial exclusiva* en
     channel: 'whatsapp',
     direction: 'merchant_to_system',
     default_recipient: ENCATIA_SALES_WHATSAPP,
-    body_template: `🧾⚡ ¡Hola equipo dPana / *{{nombre_zona}}*! Soy *{{nombre_contacto}}* de *{{nombre_comercio}}* ({{nombre_sector}}) y quiero activar *AIPOS Express* con la tarifa preferencial de aliado. 🚀`,
-    available_variables: ['nombre_zona', 'nombre_contacto', 'nombre_comercio', 'nombre_sector'],
+    body_template: `🧾⚡ ¡Hola equipo dPana / *{{dominio_zona}}*! Soy *{{nombre_contacto}}* de *{{nombre_comercio}}* ({{nombre_sector}}) y quiero activar *AIPOS Express* con la tarifa preferencial de aliado. 🚀\n🎬 *Demo revisado:* {{url_demo_aipos}}`,
+    available_variables: [
+      'nombre_zona',
+      'dominio_zona',
+      'nombre_contacto',
+      'nombre_comercio',
+      'nombre_sector',
+      'url_demo_aipos',
+    ],
     is_active: true,
     updated_at: SEED_UPDATED_AT,
   },
@@ -317,8 +345,8 @@ Por formar parte de nuestro directorio tienes *tarifa preferencial exclusiva* en
     channel: 'whatsapp',
     direction: 'visitor_to_system',
     default_recipient: ENCATIA_SALES_WHATSAPP,
-    body_template: `👋 Hola Soporte *{{nombre_zona}} ({{dominio_hub}})*, necesito ayuda con el directorio comercial.`,
-    available_variables: ['nombre_zona', 'dominio_hub'],
+    body_template: `👋 Hola Soporte *{{dominio_zona}}*, necesito ayuda con el directorio comercial.`,
+    available_variables: ['nombre_zona', 'dominio_zona', 'dominio_hub'],
     is_active: true,
     updated_at: SEED_UPDATED_AT,
   },
@@ -558,15 +586,84 @@ export interface RenderedProgrammedMessage {
   targetUrl: string;
 }
 
+export function resolveZoneDomain(zone?: Pick<ZoneConfig, 'domain' | 'slug'> | null): string {
+  const domain = zone?.domain?.trim();
+  if (domain) return domain.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+  const slug = zone?.slug?.trim();
+  if (slug) {
+    const clean = slug.replace(/^en/i, '').toLowerCase();
+    return `en${clean}.esmasbarato.com`;
+  }
+  return 'esmasbarato.com';
+}
+
+export function buildZoneBaseUrl(zone?: Pick<ZoneConfig, 'domain' | 'slug'> | null): string {
+  return `https://${resolveZoneDomain(zone)}`;
+}
+
+export function appendAcceptTermsParam(url: string): string {
+  const cleanUrl = url.trim();
+  if (!cleanUrl) return cleanUrl;
+  if (/[?&]aceptar_terminos=/i.test(cleanUrl)) return cleanUrl;
+  const sep = cleanUrl.includes('?') ? '&' : '?';
+  return `${cleanUrl}${sep}aceptar_terminos=1`;
+}
+
+export function buildMerchantLinks(params: {
+  slug: string;
+  zone?: Pick<ZoneConfig, 'domain' | 'slug'> | null;
+  includeAcceptTerms?: boolean;
+}): {
+  dominio_zona: string;
+  url_zona: string;
+  url_vitrina: string;
+  url_mi_negocio: string;
+} {
+  const dominio_zona = resolveZoneDomain(params.zone);
+  const url_zona = `https://${dominio_zona}`;
+  const rawVitrina = `${url_zona}/comercio/${params.slug}`;
+  const rawMiNegocio = `${url_zona}/mi-negocio`;
+  const withTerms = params.includeAcceptTerms ?? true;
+
+  return {
+    dominio_zona,
+    url_zona,
+    url_vitrina: withTerms ? appendAcceptTermsParam(rawVitrina) : rawVitrina,
+    url_mi_negocio: withTerms ? appendAcceptTermsParam(rawMiNegocio) : rawMiNegocio,
+  };
+}
+
+function inferDomainFromUrl(raw?: string | number | null): string {
+  if (!raw) return '';
+  try {
+    return new URL(String(raw)).hostname;
+  } catch {
+    return '';
+  }
+}
+
 export function renderProgrammedMessage(params: {
   template: MessageTemplate;
   variables: Record<string, string | number | undefined | null>;
   recipientOverride?: string | null;
   shareUrl?: string;
 }): RenderedProgrammedMessage {
-  const renderedBody = interpolateTemplateText(params.template.body_template, params.variables);
+  const inferredZoneDomain =
+    String(params.variables.dominio_zona ?? '').trim() ||
+    inferDomainFromUrl(params.variables.url_vitrina) ||
+    inferDomainFromUrl(params.variables.url_sitio) ||
+    String(params.variables.dominio_hub ?? '').trim() ||
+    'esmasbarato.com';
+
+  const resolvedVariables: Record<string, string | number | undefined | null> = {
+    dominio_zona: inferredZoneDomain,
+    url_demo_aipos: AIPOS_EXPRESS_DEMO_URL,
+    ...params.variables,
+  };
+
+  const renderedBody = interpolateTemplateText(params.template.body_template, resolvedVariables);
   const renderedSubject = params.template.subject_template
-    ? interpolateTemplateText(params.template.subject_template, params.variables)
+    ? interpolateTemplateText(params.template.subject_template, resolvedVariables)
     : null;
 
   const rawRecipient =
@@ -606,10 +703,12 @@ export const SAMPLE_TEMPLATE_PREVIEW_VARIABLES: Record<string, string> = {
   nombre_comercio: 'Barbería El Bulevar',
   nombre_sector: 'Pérez Bonalde',
   nombre_zona: 'enCatia',
+  dominio_zona: 'encatia.esmasbarato.com',
   dominio_hub: 'esmasbarato.com',
+  url_demo_aipos: AIPOS_EXPRESS_DEMO_URL,
   punto_referencia: 'A 100m del Metro Pérez Bonalde',
-  url_vitrina: 'https://encatia.esmasbarato.com/comercio/barberia-el-bulevar',
-  url_mi_negocio: 'https://encatia.esmasbarato.com/mi-negocio',
+  url_vitrina: 'https://encatia.esmasbarato.com/comercio/barberia-el-bulevar?aceptar_terminos=1',
+  url_mi_negocio: 'https://encatia.esmasbarato.com/mi-negocio?aceptar_terminos=1',
   pin_acceso: '4829',
   telefono_comercio: '584142101001',
   telefono_soporte: ENCATIA_SALES_WHATSAPP,

@@ -80,6 +80,11 @@ type: notas-personales
 - [x] Eliminación total de `DemoLocalRepository` / datos semilla / fallbacks `DEFAULT_*` en producción + `.env.production` completo.
 - [x] Persistencia React Query `localStorage` (`staleTime: 5 min`, `gcTime: 24 h`, invalidación por `BUILD_ID`), `public/sw.js` (Network-First HTML, Cache-First 5m/24h API, Cache-First ≥24h imágenes), `src/sw-register.ts`, `public/_headers` e icono Compartir en header del menú (`55` pruebas `Vitest` en verde).
 
+## Fase 2.10 — Filtros Móviles, Demo AIPOS Express y Aceptación de Términos por Enlace (Completada · 2026-12-02)
+- [x] Ocultar filtros superiores en móvil web (`hidden sm:block`) y abrir desplegable de búsqueda/filtros desde el botón flotante en `AppShell.tsx` (`DirectoryFiltersControls.tsx`).
+- [x] Especificación SDD `specs/12-aipos-demo-dominio-zona-y-aceptacion-terminos.spec.md` aprobada e implementada (`https://aipossuite.com/aipos-express`, `{{dominio_zona}}`, `?aceptar_terminos=1` + `TermsAcceptanceGate.tsx`).
+- [x] Migración `20261202193525_business_metadata_terms_acceptance.sql` ejecutada en Linveo (`esmasbarato-postgis` / `esmasbarato`) y `59` pruebas `Vitest` + `tsc` + `oxlint` + `npm run build` en verde.
+
 
 ---
 ## 🤖 Análisis de la IA: Plan de Acción Sugerido

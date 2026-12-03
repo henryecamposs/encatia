@@ -15,6 +15,7 @@ import {
   Search,
   Share2,
   ShieldCheck,
+  SlidersHorizontal,
   Store,
   Sun,
   X,
@@ -40,8 +41,14 @@ import { ImageViewerModal } from '@/components/ui/ImageViewerModal';
 import { ChatDrawer } from '@/features/chat/ChatDrawer';
 import { MyMessagesDrawer } from '@/features/chat/MyMessagesDrawer';
 import { CouponRevealModal } from '@/features/directory/CouponRevealModal';
+import {
+  CategoryFilterPills,
+  countActiveDirectoryFilters,
+  QuickFilterButtons,
+} from '@/features/directory/DirectoryFiltersControls';
 import { FavoritesDrawer } from '@/features/directory/FavoritesDrawer';
 import { ReviewModal } from '@/features/directory/ReviewModal';
+import { TermsAcceptanceGate } from '@/features/legal/TermsAcceptanceGate';
 
 interface AppShellProps {
   children: ReactNode;
@@ -50,14 +57,18 @@ interface AppShellProps {
 export function AppShell({ children }: AppShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const menuCardRef = useRef<HTMLDivElement>(null);
   const notifCardRef = useRef<HTMLDivElement>(null);
+  const mobileFiltersCardRef = useRef<HTMLDivElement>(null);
   const menuBtnMobileRef = useRef<HTMLButtonElement>(null);
   const menuBtnDesktopRef = useRef<HTMLButtonElement>(null);
   const notifBtnMobileRef = useRef<HTMLButtonElement>(null);
   const notifBtnDesktopRef = useRef<HTMLButtonElement>(null);
+  const mobileFiltersBtnRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const mobileSearchInputRef = useRef<HTMLInputElement>(null);
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -92,6 +103,7 @@ export function AppShell({ children }: AppShellProps) {
   const { dispatchMessage } = useProgrammedMessenger();
   const isHome = location.pathname === '/';
   const unreadNotifCount = notifications.filter((n) => !n.read).length;
+  const activeFilterCount = countActiveDirectoryFilters(filters);
 
   useEffect(() => {
     if (typeof document !== 'undefined' && activeZone?.name) {
@@ -101,7 +113,7 @@ export function AppShell({ children }: AppShellProps) {
 
   // Cierra los desplegables al hacer click fuera del modal en cualquier resolución o al presionar Escape
   useEffect(() => {
-    if (!menuOpen && !notifOpen) return;
+    if (!menuOpen && !notifOpen && !mobileFiltersOpen) return;
 
     const handlePointerDown = (e: MouseEvent | TouchEvent) => {
       const target = e.target as Node | null;
@@ -126,12 +138,22 @@ export function AppShell({ children }: AppShellProps) {
       ) {
         setNotifOpen(false);
       }
+
+      if (
+        mobileFiltersOpen &&
+        mobileFiltersCardRef.current &&
+        !mobileFiltersCardRef.current.contains(target) &&
+        !mobileFiltersBtnRef.current?.contains(target)
+      ) {
+        setMobileFiltersOpen(false);
+      }
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setMenuOpen(false);
         setNotifOpen(false);
+        setMobileFiltersOpen(false);
       }
     };
 
@@ -142,7 +164,7 @@ export function AppShell({ children }: AppShellProps) {
       document.removeEventListener('pointerdown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [menuOpen, notifOpen]);
+  }, [menuOpen, notifOpen, mobileFiltersOpen]);
 
   // Permite hacer scroll horizontal con la rueda del mouse al colocarse encima de cualquier carrusel en modo web
   useEffect(() => {
@@ -702,7 +724,148 @@ export function AppShell({ children }: AppShellProps) {
 
       <AiposFooterBanner />
 
-      {/* Botón Flotante Buscar: dirige al ancla del buscador y enfoca el input */}
+      {/* Desplegable de filtros en modo móvil al tocar el botón flotante Buscar */}
+      {mobileFiltersOpen && (
+        <>
+          <div
+            onClick={() => setMobileFiltersOpen(false)}
+            className="fixed inset-0 z-30 bg-asphalt/35 backdrop-blur-[1px] sm:hidden"
+            aria-hidden="true"
+          />
+          <div
+            ref={mobileFiltersCardRef}
+            role="dialog"
+            aria-label="Filtros de búsqueda móvil"
+            className="fixed right-4 bottom-20 left-4 z-40 ml-auto max-h-[75vh] w-auto max-w-md space-y-4 overflow-y-auto rounded-2xl border-2 border-border bg-card p-4 shadow-2xl sm:hidden"
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-border-subtle pb-2.5">
+              <div className="flex items-center gap-2">
+                <SlidersHorizontal className="h-4 w-4 text-primary" />
+                <span className="text-xs font-extrabold tracking-wide text-foreground uppercase">
+                  Buscar y filtrar
+                </span>
+                {activeFilterCount > 0 && (
+                  <span className="rounded-full bg-primary px-2 py-0.5 font-mono text-[10px] font-black text-primary-foreground">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                aria-label="Cerrar filtros móviles"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border-subtle bg-muted text-foreground hover:bg-muted/80"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              <div className="relative">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  ref={mobileSearchInputRef}
+                  type="search"
+                  value={filters.query}
+                  onChange={(e) => {
+                    setFilter('query', e.target.value);
+                    if (!isHome) navigate('/');
+                  }}
+                  placeholder={`¿Qué buscas en ${activeZone.short_name}?`}
+                  className="h-10 w-full rounded-xl border-2 border-border bg-background pr-3 pl-9 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+
+              {!isStateHubMode && (
+                <div className="flex items-center gap-2 rounded-xl border border-border-subtle bg-muted/60 px-3 py-2">
+                  <MapPin className="h-4 w-4 shrink-0 text-primary" />
+                  <select
+                    aria-label={`Filtrar por sector móvil de ${activeZone.short_name}`}
+                    value={filters.sector}
+                    onChange={(e) => {
+                      setFilter('sector', e.target.value as CatiaSector | 'all');
+                      if (!isHome) navigate('/');
+                    }}
+                    className="w-full cursor-pointer bg-transparent text-xs font-bold text-foreground focus:outline-none"
+                  >
+                    <option value="all">Todo {activeZone.short_name}</option>
+                    {(activeZone.sectors ?? []).map((s, idx) => (
+                      <option key={`mob-${s.value ?? 'sec'}-${idx}`} value={s.value}>
+                        {s.shortLabel}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-[11px] font-extrabold tracking-wide text-muted-foreground uppercase">
+                Categorías
+              </p>
+              <CategoryFilterPills
+                wrap
+                onSelect={() => {
+                  if (!isHome) navigate('/');
+                }}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-[11px] font-extrabold tracking-wide text-muted-foreground uppercase">
+                Filtros rápidos
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <QuickFilterButtons showReset />
+              </div>
+            </div>
+
+            <Button
+              type="button"
+              variant="primary"
+              className="w-full"
+              onClick={() => {
+                setMobileFiltersOpen(false);
+                if (!isHome) navigate('/');
+              }}
+            >
+              Ver resultados
+            </Button>
+          </div>
+        </>
+      )}
+
+      {/* Botón Flotante Buscar en Móvil: abre/cierra desplegable de filtros */}
+      <button
+        ref={mobileFiltersBtnRef}
+        type="button"
+        onClick={() => {
+          setMenuOpen(false);
+          setNotifOpen(false);
+          setMobileFiltersOpen((prev) => {
+            const next = !prev;
+            if (next) {
+              window.setTimeout(() => {
+                mobileSearchInputRef.current?.focus();
+              }, 120);
+            }
+            return next;
+          });
+        }}
+        aria-label="Buscar y filtrar en móvil"
+        aria-expanded={mobileFiltersOpen}
+        title="Buscar y filtrar"
+        className="urban-btn fixed right-4 bottom-5 z-40 inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl hover:scale-105 sm:hidden"
+      >
+        {mobileFiltersOpen ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
+        {!mobileFiltersOpen && activeFilterCount > 0 && (
+          <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-asphalt px-1 font-mono text-[10px] font-black text-asphalt-foreground">
+            {activeFilterCount}
+          </span>
+        )}
+      </button>
+
+      {/* Botón Flotante Buscar en Escritorio: dirige al ancla del buscador y enfoca el input */}
       <button
         type="button"
         onClick={() => {
@@ -714,7 +877,7 @@ export function AppShell({ children }: AppShellProps) {
         }}
         aria-label="Ir al buscador"
         title="Buscar productos, servicios o locales"
-        className="urban-btn fixed right-4 bottom-5 z-30 inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl hover:scale-105"
+        className="urban-btn fixed right-4 bottom-5 z-30 hidden h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl hover:scale-105 sm:inline-flex"
       >
         <Search className="h-5 w-5" />
       </button>
@@ -727,6 +890,7 @@ export function AppShell({ children }: AppShellProps) {
       <ReviewModal />
       <CouponRevealModal />
       <AiposLeadModal />
+      <TermsAcceptanceGate />
     </div>
   );
 }

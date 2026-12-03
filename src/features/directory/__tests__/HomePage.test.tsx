@@ -115,4 +115,45 @@ describe('HomePage (Portal Público)', () => {
       await screen.findByRole('combobox', { name: /Filtrar por zona de Caracas/i }),
     ).toBeInTheDocument();
   });
+
+  it('hides top filters on mobile web and opens mobile filter dropdown from floating search button', async () => {
+    const user = userEvent.setup();
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <AppShell>
+            <HomePage />
+          </AppShell>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const topFiltersSection = await screen.findByRole('region', {
+      name: /Filtros por categoría y pagos/i,
+    });
+    expect(topFiltersSection.className).toContain('hidden');
+    expect(topFiltersSection.className).toContain('sm:block');
+
+    expect(
+      screen.queryByRole('dialog', { name: /Filtros de búsqueda móvil/i }),
+    ).not.toBeInTheDocument();
+
+    const mobileSearchBtn = screen.getByRole('button', {
+      name: /Buscar y filtrar en móvil/i,
+    });
+    await user.click(mobileSearchBtn);
+
+    const mobileDialog = await screen.findByRole('dialog', {
+      name: /Filtros de búsqueda móvil/i,
+    });
+    expect(mobileDialog).toBeInTheDocument();
+
+    const applyBtn = screen.getByRole('button', { name: /Ver resultados/i });
+    await user.click(applyBtn);
+
+    expect(
+      screen.queryByRole('dialog', { name: /Filtros de búsqueda móvil/i }),
+    ).not.toBeInTheDocument();
+  });
 });

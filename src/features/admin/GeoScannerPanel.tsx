@@ -29,6 +29,7 @@ import {
   getSectorLabel,
 } from '@/domain/constants';
 import { formatHumanAddress, haversineMeters } from '@/domain/geo-scanner';
+import { buildMerchantLinks } from '@/domain/message-templates';
 import { formatFollowersWithPlus } from '@/domain/reputation';
 import {
   migrateProspectPhoneSchema,
@@ -216,10 +217,13 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
     const activeZone = zones.find((z) => z.id === selectedZoneId);
     const sectorLabel =
       activeSector?.name || getSectorLabel(business.sector, business.custom_sector);
-    const originUrl =
-      typeof window !== 'undefined' ? window.location.origin : 'https://esmasbarato.com';
     const hubHost =
       typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';
+    const merchantLinks = buildMerchantLinks({
+      slug: business.slug,
+      zone: activeZone,
+      includeAcceptTerms: true,
+    });
 
     const outcome = await dispatchOrEnqueueAdminMessage({
       templateKey: 'scanner_prospect_approved',
@@ -233,10 +237,11 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
         nombre_comercio: business.name,
         nombre_sector: sectorLabel,
         nombre_zona: activeZone?.name ?? 'enCatia',
+        dominio_zona: merchantLinks.dominio_zona,
         dominio_hub: hubHost,
         punto_referencia: business.landmark_reference || raw.landmark_reference,
-        url_vitrina: `${originUrl}/comercio/${business.slug}`,
-        url_mi_negocio: `${originUrl}/mi-negocio`,
+        url_vitrina: merchantLinks.url_vitrina,
+        url_mi_negocio: merchantLinks.url_mi_negocio,
         telefono_comercio: business.whatsapp_phone,
         pin_acceso: business.merchant_pin ?? '1234',
       },

@@ -35,6 +35,7 @@ import type {
   Business,
   BusinessMetricsSummary,
   BusinessReview,
+  BusinessTermsAcceptance,
   ChatConversation,
   ChatMessage,
   CreateMessageQueueInput,
@@ -1541,6 +1542,49 @@ export class DemoLocalRepository implements EnCatiaRepository {
     const db = this.load();
     db.outboundMessageQueue = (db.outboundMessageQueue ?? []).filter((q) => q.id !== id);
     this.save(db);
+  }
+
+  async acceptBusinessTerms(input: {
+    businessId: string;
+    termsVersion: string;
+    termsSnapshot: string[];
+    termsUrl: string;
+    deviceId?: string;
+    userAgent?: string;
+  }): Promise<BusinessTermsAcceptance> {
+    const db = this.load();
+    const idx = db.businesses.findIndex((b) => b.id === input.businessId);
+    if (idx === -1) throw new Error('Comercio no encontrado.');
+    const biz = db.businesses[idx]!;
+    const existing = biz.metadata?.terms_acceptance;
+    if (existing?.accepted_at) {
+      return existing;
+    }
+
+    const now = getCaracasNow();
+    const utcNow = new Date().toISOString();
+    const acceptance: BusinessTermsAcceptance = {
+      accepted: true,
+      accepted_at: utcNow,
+      accepted_at_caracas: now.isoCaracas,
+      terms_version: input.termsVersion,
+      terms_url: input.termsUrl,
+      terms_snapshot: input.termsSnapshot,
+      device_id: input.deviceId,
+      user_agent: input.userAgent,
+      source: 'whatsapp_link',
+    };
+
+    db.businesses[idx] = {
+      ...biz,
+      metadata: {
+        ...biz.metadata,
+        terms_acceptance: acceptance,
+      },
+      updated_at: utcNow,
+    };
+    this.save(db);
+    return acceptance;
   }
 
   async resetDemoData(): Promise<void> {

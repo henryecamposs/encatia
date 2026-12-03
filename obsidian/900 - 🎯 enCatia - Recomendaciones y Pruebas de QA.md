@@ -15,10 +15,16 @@ type: pruebas
 ---
 ## 📜 Itinerario Histórico de Pruebas y Recomendaciones de QA (Línea de Tiempo)
 
+## 📜 Itinerario Histórico de Pruebas y Recomendaciones de QA (Línea de Tiempo)
+
+---
+
 ### 📜 Itinerario Histórico Acumulativo de Pruebas y Recomendaciones de QA
 # Línea de Tiempo e Itinerario Acumulativo de Pruebas de QA — `enCatia`
 
 > **Regla de Preservación:** Este archivo acumula cronológicamente todas las pruebas y escenarios QA ejecutados o recomendados por versión. Nunca se eliminan pruebas anteriores.
+
+---
 
 ---
 
@@ -30,10 +36,14 @@ type: pruebas
 
 ---
 
+---
+
 ### Recomendaciones y Pruebas de QA
 - **Despliegue en Cloudflare Pages:** Verificar tras publicar que `https://esmasbarato.com/sw.js` responde con `Cache-Control: no-cache, no-store, must-revalidate` y `SW_VERSION` actualizado, y que la pestaña Application → Service Workers en móvil actualiza sin retener `index.html` viejo.
 - **Pruebas en vivo tras migración SQL:** En `/admin` → `Cola & Plantillas`, confirmar que las 21 plantillas programables cargan desde `https://api.esmasbarato.com/rest/v1/message_templates` y validar el flujo `Enviar prueba` con un número de prueba verificando su registro en `outbound_message_logs`.
 - **Suite Automatizada:** `tsc --noEmit`, `oxlint src` (`0` errores), `vitest run` (`16` archivos / `56` pruebas) y `npm run build` en verde.
+
+---
 
 ---
 ## 🤖 Análisis de la IA: Calidad y Pruebas

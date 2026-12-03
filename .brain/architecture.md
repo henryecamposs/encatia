@@ -1,13 +1,13 @@
 # Arquitectura del Proyecto — `enCatia` / Hub `esmasbarato.com`
 
-> **Última actualización:** `2026-12-02` (`America/Caracas`, `UTC-4`) · **Versión:** `0.9.6`
+> **Última actualización:** `2026-12-02` (`America/Caracas`, `UTC-4`) · **Versión:** `0.9.7`
 
 ## 1. Stack Tecnológico Principal
 - **Frontend SPA:** React 19 + TypeScript Strict (`tsc --noEmit`) + Vite 6 (`vite.config.ts`) + Tailwind CSS v4 + React Router DOM v7 + Service Worker (`public/sw.js`, `src/sw-register.ts`, `public/_headers`).
 - **Estado y Datos:** `@tanstack/react-query` v5 (`5 min` frescura / `24 h` retención mediante `src/data/query-persister.ts`) + `zustand` v5 (`src/store/useAppStore.ts` para estado de UI, filtros, sesión comerciante por PIN, identidad persistente por `device_id`, favoritos, likes y tema).
 - **Formularios y Tablas:** `react-hook-form` + `zod` (`@hookform/resolvers`) + `@tanstack/react-table` (`src/components/ui/DataTable.tsx` con búsqueda, paginación y menú de acciones `MoreVertical`).
 - **Mapas Geográficos:** `leaflet` + `react-leaflet` (`ZoneMapPicker.tsx`, cerco manual en `ZonesMasterPanel.tsx`, pin de anclas `LANDMARK` en `GeoTreeSelector.tsx`).
-- **Calidad y Testing:** `oxlint` (`0` errores en `92` archivos `src/`), `vitest` + `@testing-library/react` + `jsdom` (`16` suites / `56` pruebas activas).
+- **Calidad y Testing:** `oxlint` (`0` advertencias, `0` errores en `95` archivos `src/`), `vitest` + `@testing-library/react` + `jsdom` (`17` suites / `59` pruebas activas).
 
 ## 2. Arquitectura Modular (`src/`)
 - `src/domain/`: Reglas puras del negocio sin dependencias UI:
@@ -25,12 +25,12 @@
   - `queries.ts`: Hooks centralizados de React Query (`queryKeys` + `useQuery` / `useMutation`).
 - `src/features/`: Módulos funcionales por rol y vista:
   - `messaging/`: `useProgrammedMessenger.ts` (despacho universal `wa.me` / `mailto:` / `navigator.share` / redes con registro obligatorio en `outbound_message_logs`) y `SocialShareBar.tsx`.
-  - `directory/` (`/` y `/comercio/:slug`): `HomePage`, `ExploreVenezuelaPage`, `BusinessDetailPage`, `OfferCard`, `BusinessCard`, `CompactBusinessCard`, `CouponRevealModal`, `ReviewModal`, `FavoritesDrawer`.
+  - `directory/` (`/` y `/comercio/:slug`): `HomePage`, `ExploreVenezuelaPage`, `BusinessDetailPage`, `DirectoryFiltersControls`, `OfferCard`, `BusinessCard`, `CompactBusinessCard`, `CouponRevealModal`, `ReviewModal`, `FavoritesDrawer`.
   - `chat/`: `ChatDrawer` (Chat Directo Híbrido trazable + buzón interno comunitario) y `MyMessagesDrawer`.
   - `onboarding/` (`/publicar`): `PublishBusinessPage` (registro con planes anuales/mensuales, PIN rápido y gracia de 3 días).
   - `merchant/` (`/mi-negocio`): `MerchantDashboardPage`, `ShowcaseForm` (vitrina, horario semanal, productos con foto, redes `+seguidores`, visibilidad y datos del propietario), `OfferFormModal`.
   - `admin/` (`/admin`): `AdminPage`, `QuickFieldRegisterForm`, `StickerQrPrinter`, `ZonesMasterPanel`, `GeoTreeSelector`, `GeoScannerPanel`, `MessagingTemplatesPanel` (Cola de Envíos Móvil, Plantillas Programables con `Enviar prueba` y Bitácora del Navegador).
-  - `legal/` (`/terminos`): `TermsPage`.
+  - `legal/` (`/terminos` y gate `?aceptar_terminos=1`): `TermsPage`, `TermsAcceptanceGate`.
 - `src/components/`: `brand/` (`EnCatiaLogo`, `LocalNetworkLogo`), `layout/` (`AppShell`, `ZoneWelcomeSplash`, `AiposFooterBanner`, `AiposLeadModal`), `ui/` (`Badge`, `Button`, `DataTable`, `Dialog`, `ImageUploadField`, `ImageViewerModal`, `SectionPagination`, `ZoneMapPicker`).
 
 ## 3. Multi-Tenant por Subdominio (`esmasbarato.com`)

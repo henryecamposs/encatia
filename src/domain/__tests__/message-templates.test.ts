@@ -1,6 +1,7 @@
 // Fecha y hora: 2026-12-02 15:57:10-04:00 (America/Caracas)
 import { describe, expect, it } from 'vitest';
 import {
+  buildMerchantLinks,
   DEFAULT_MESSAGE_TEMPLATES,
   getDefaultMessageTemplate,
   interpolateTemplateText,
@@ -36,11 +37,26 @@ describe('message-templates (Motor de Plantillas Programables)', () => {
     expect(rendered.recipientTarget).toBe('584149876543');
     expect(rendered.targetUrl).toMatch(/^https:\/\/wa\.me\/584149876543\?text=/);
     expect(rendered.renderedBody).toContain('HONOR');
+    expect(rendered.renderedBody).toContain('encatia.esmasbarato.com');
+    expect(rendered.renderedBody).not.toContain('enCatia (esmasbarato.com)');
     expect(rendered.renderedBody).toContain('Pérez Bonalde');
     expect(rendered.renderedBody).toContain('AIPOS Express');
+    expect(rendered.renderedBody).toContain('https://aipossuite.com/aipos-express');
     expect(rendered.renderedBody).toContain('número de teléfono y nombre de su negocio');
     expect(rendered.renderedBody).toContain('7391');
     expect(rendered.renderedBody).not.toContain('{{');
+
+    const petareLinks = buildMerchantLinks({
+      slug: 'taller-petare',
+      zone: { slug: 'petare', domain: 'enpetare.esmasbarato.com' },
+    });
+    expect(petareLinks.dominio_zona).toBe('enpetare.esmasbarato.com');
+    expect(petareLinks.url_vitrina).toBe(
+      'https://enpetare.esmasbarato.com/comercio/taller-petare?aceptar_terminos=1',
+    );
+    expect(petareLinks.url_mi_negocio).toBe(
+      'https://enpetare.esmasbarato.com/mi-negocio?aceptar_terminos=1',
+    );
   });
 
   it('supports {{nombas el sector}} alias cleanly during interpolation', () => {

@@ -51,6 +51,7 @@ type: changelog
 37. **Bloques de Búsqueda Cuadrados 100m × 100m Sin Solapamiento (`/grill-me`):** Reemplazo de círculos solapados por cuadrados exactos de `100m × 100m` (`±50m` desde `center_lat, center_lng`), renderizados con `<Rectangle>` en Leaflet y auto-nombrados a partir de cualquier `geo_anchor` ubicado dentro de sus límites (`bounds`), manteniendo todos los resultados devueltos por el escáner bajo el `block_id` consultado.
 38. **Mensajería Programable Omnicanal, Bitácora del Navegador y Cola de Envíos Móvil (Spec 10):** Centralización de las 21 plantillas (WhatsApp, Email `mailto:`, Instagram, TikTok, Facebook y Compartir Sitio) en `message_templates` y `useProgrammedMessenger`, con auditoría obligatoria de cada intento en `outbound_message_logs` (`log_outbound_message_rpc`) y cola diferida `outbound_message_queue` (*Modo PC* activable para encolar envíos y despacharlos uno a uno posteriormente desde el móvil).
 39. **Cero Fallbacks/Semilla en Producción + Persistencia 5m/24h + Service Worker (Spec 11):** Eliminación completa de `DemoLocalRepository`, `seed-catia.ts` y constantes `DEFAULT_*` como fallback en producción (aislando el repositorio de pruebas solo a `src/test/setup.ts`), configuración de `.env.production`, persistencia React Query (`staleTime: 5 min`, `gcTime/maxAge: 24 h`), `public/sw.js` (Network-First HTML, Cache-First 5m/24h datos API con invalidación en mutaciones, Cache-First ≥24h imágenes) y `public/_headers`.
+40. **Desplegable Móvil de Filtros, Demo AIPOS Express y Aceptación de Términos por Enlace (Spec 12):** En móvil web (`< 640px`) se ocultan los filtros superiores y el botón flotante Buscar despliega el panel completo de búsqueda y filtros. Las plantillas de mensajería usan el dominio corrido de la zona (`{{dominio_zona}}`), incluyen `https://aipossuite.com/aipos-express` (`{{url_demo_aipos}}`) y anexan `?aceptar_terminos=1` para registrar una única vez en `businesses.metadata.terms_acceptance` vía `accept_business_terms_rpc`.
 
 
 ---
@@ -59,6 +60,23 @@ type: changelog
 # Changelog — `enCatia` / Hub `esmasbarato.com`
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
+
+## [0.9.7] - 2026-12-02 (`America/Caracas`, `UTC-4`)
+
+### Changed & Added
+- **Desplegable Móvil de Filtros y Limpieza Superior en Móvil Web:**
+  - Extraídos los controles compartidos [`DirectoryFiltersControls.tsx`](src/features/directory/DirectoryFiltersControls.tsx) (`CategoryFilterPills`, `QuickFilterButtons`, `countActiveDirectoryFilters`).
+  - En [`HomePage.tsx`](src/features/directory/HomePage.tsx), la barra superior de categorías y *Filtros rápidos* usa `hidden sm:block` para mantenerse oculta en móvil web y visible en escritorio.
+  - En [`AppShell.tsx`](src/components/layout/AppShell.tsx), el botón flotante de lupa en móvil (`sm:hidden`) despliega un panel encima del botón con buscador, selector de sector, categorías, filtros rápidos, badge de filtros activos y botón **Ver resultados**.
+- **Demo AIPOS Express, Dominio Corrido de Zona y Aceptación de Términos por Enlace (`specs/12-aipos-demo-dominio-zona-y-aceptacion-terminos.spec.md`):**
+  - **Enlace Demo Oficial AIPOS Express:** Añadida la constante `AIPOS_EXPRESS_DEMO_URL` (`https://aipossuite.com/aipos-express`) e inyectada automáticamente como `{{url_demo_aipos}}` en todas las plantillas que invitan a usar AIPOS Express (`scanner_prospect_approved`, `field_quick_register_welcome`, `aipos_lead_admin_followup`, `aipos_lead_to_sales`).
+  - **Dominio Corrido de Zona (`{{dominio_zona}}`):** Reemplazado `{{nombre_zona}} ({{dominio_hub}})` por `{{dominio_zona}}` (ej. `encatia.esmasbarato.com`) y generados todos los enlaces de vitrina (`/comercio/:slug`) y `/mi-negocio` sobre el dominio propio de la zona del comercio mediante `buildMerchantLinks` en [`message-templates.ts`](src/domain/message-templates.ts) (`GeoScannerPanel.tsx`, `QuickFieldRegisterForm.tsx`, `AdminPage.tsx`, `PublishBusinessPage.tsx`).
+  - **Aceptación de Términos de Una Sola Vez (`?aceptar_terminos=1`):** Nueva migración [`20261202193525_business_metadata_terms_acceptance.sql`](supabase/migrations/20261202193525_business_metadata_terms_acceptance.sql) ejecutada en Linveo (`esmasbarato-postgis`), añadiendo `businesses.metadata` (`JSONB`) + RPC idempotente `accept_business_terms_rpc`, y componente [`TermsAcceptanceGate.tsx`](src/features/legal/TermsAcceptanceGate.tsx) montado en `AppShell.tsx` que registra fecha/hora (`UTC-4`), versión, cláusulas, `device_id` y `user_agent` y no vuelve a mostrarse tras aceptar.
+
+### Recomendaciones y Pruebas de QA
+- **Validación en Móvil Real:** Abrir la portada en viewport móvil (`< 640px`), confirmar que los filtros superiores están ocultos, tocar el botón flotante naranja de búsqueda y validar el desplegable de filtros.
+- **Validación de Términos por Enlace:** Abrir un enlace de comercio con `?aceptar_terminos=1`, aceptar los términos en el modal, verificar en PostgreSQL `businesses.metadata->'terms_acceptance'` y recargar el mismo enlace con `?aceptar_terminos=1` confirmando que el modal ya no aparece.
+- **Suite Automatizada:** `oxlint src` (`0` advertencias, `0` errores en `95` archivos), `tsc --noEmit` (`0` errores), `vitest run` (`17` archivos / `59` pruebas en verde) y `npm run build` en verde (`8.51s`).
 
 ## [0.9.6] - 2026-12-02 (`America/Caracas`, `UTC-4`)
 

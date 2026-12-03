@@ -68,6 +68,7 @@ type: configuración
 ### 📜 Scripts de Ejecución (`package.json`)
 - `npm run dev`: `vite`
 - `npm run seo:sitemap`: `node scripts/20261202_095230_generate_seo_sitemap.mjs`
+- `npm run icons:generate`: `node scripts/20261202_193120_generate_app_icons.mjs`
 - `npm run build`: `npm run seo:sitemap && tsc --noEmit && vite build`
 - `npm run preview`: `vite preview`
 - `npm run test`: `vitest run`

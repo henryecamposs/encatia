@@ -479,12 +479,13 @@ export function PublishBusinessPage() {
                     sourceContext: 'publish_business_created_to_system',
                     variables: {
                       nombre_zona: selectedZone.name,
+                      dominio_zona: selectedZone.domain || hubHost,
                       dominio_hub: hubHost,
                       nombre_comercio: createdBiz.name,
                       nombre_sector: sectorLabel,
                       plan_comercial: BUSINESS_PLANS[createdBiz.plan].label,
                       ciclo_plan: billingCycle === 'annual' ? 'Anual' : 'Mensual',
-                      url_vitrina: `${originUrl}/comercio/${createdBiz.slug}`,
+                      url_vitrina: `${originUrl}/comercio/${createdBiz.slug}?aceptar_terminos=1`,
                     },
                   });
                 }}

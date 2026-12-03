@@ -1,15 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BadgeCheck,
-  Clock,
   Flame,
   RotateCcw,
   Share2,
   SlidersHorizontal,
-  Truck,
 } from 'lucide-react';
 import {
-  BUSINESS_CATEGORIES,
   EMPTY_ZONE_PLACEHOLDER,
   getPaymentLabel,
   getSectorLabel,
@@ -31,6 +27,7 @@ import { Button } from '@/components/ui/Button';
 import { SectionPagination } from '@/components/ui/SectionPagination';
 import { BusinessCard } from './BusinessCard';
 import { CompactBusinessCard } from './CompactBusinessCard';
+import { CategoryFilterPills, QuickFilterButtons } from './DirectoryFiltersControls';
 import { OfferCard } from './OfferCard';
 
 const OFFERS_PAGE_SIZE = 10;
@@ -51,7 +48,6 @@ const VERIFIED_CATEGORY_PHRASES: Record<BusinessCategory | 'all', string> = {
 
 export function HomePage() {
   const filters = useAppStore((s) => s.filters);
-  const setFilter = useAppStore((s) => s.setFilter);
   const resetFilters = useAppStore((s) => s.resetFilters);
   const activeZoneSlug = useAppStore((s) => s.activeZoneSlug);
   const activeStateSlug = useAppStore((s) => s.activeStateSlug);
@@ -290,39 +286,12 @@ export function HomePage() {
         </div>
       )}
 
-      {/* Sección 1: Barra de Categorías en Carrusel Móvil + Filtros Rápidos */}
-      <section aria-label="Filtros por categoría y pagos" className="w-full max-w-full min-w-0 space-y-3">
-        {/* Carrusel horizontal de Categorías en móvil / Flex-wrap en escritorio */}
-        <div className="no-scrollbar flex w-full max-w-full min-w-0 items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap">
-          <button
-            type="button"
-            onClick={() => setFilter('category', 'all')}
-            className={`urban-btn h-10 shrink-0 cursor-pointer rounded-full px-4 text-xs font-extrabold transition-colors ${filters.category === 'all'
-              ? 'bg-asphalt text-asphalt-foreground'
-              : 'bg-card text-foreground hover:bg-muted'
-              }`}
-          >
-            <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-primary" />
-            Todos
-          </button>
-
-          {BUSINESS_CATEGORIES.map((cat) => {
-            const active = filters.category === cat.value;
-            return (
-              <button
-                key={cat.value}
-                type="button"
-                onClick={() => setFilter('category', cat.value)}
-                className={`urban-btn h-10 shrink-0 cursor-pointer rounded-full px-4 text-xs font-bold transition-colors ${active
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-card text-foreground hover:bg-muted'
-                  }`}
-              >
-                {cat.shortLabel}
-              </button>
-            );
-          })}
-        </div>
+      {/* Sección 1: Barra de Categorías y Filtros Rápidos (solo escritorio; en móvil se abre desde el botón Buscar) */}
+      <section
+        aria-label="Filtros por categoría y pagos"
+        className="hidden w-full max-w-full min-w-0 space-y-3 sm:block"
+      >
+        <CategoryFilterPills />
 
         {/* Filtros rápidos locales */}
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border-2 border-border bg-card/85 p-3">
@@ -331,84 +300,7 @@ export function HomePage() {
             Filtros rápidos:
           </span>
 
-          <button
-            type="button"
-            onClick={() => setFilter('onlyOpenNow', !filters.onlyOpenNow)}
-            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition-colors ${filters.onlyOpenNow
-              ? 'border-border bg-success text-success-foreground'
-              : 'border-border-subtle bg-muted text-foreground hover:border-border'
-              }`}
-          >
-            <Clock className="h-3.5 w-3.5" />
-            Abierto ahora (VE)
-          </button>
-
-          <button
-            type="button"
-            onClick={() =>
-              setFilter(
-                'paymentMethod',
-                filters.paymentMethod === 'cashea' ? 'all' : 'cashea',
-              )
-            }
-            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition-colors ${filters.paymentMethod === 'cashea'
-              ? 'border-border bg-primary text-primary-foreground'
-              : 'border-border-subtle bg-muted text-foreground hover:border-border'
-              }`}
-          >
-            Acepta Cashea
-          </button>
-
-          <button
-            type="button"
-            onClick={() =>
-              setFilter(
-                'paymentMethod',
-                filters.paymentMethod === 'pago-movil' ? 'all' : 'pago-movil',
-              )
-            }
-            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition-colors ${filters.paymentMethod === 'pago-movil'
-              ? 'border-border bg-primary text-primary-foreground'
-              : 'border-border-subtle bg-muted text-foreground hover:border-border'
-              }`}
-          >
-            Pago Móvil
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilter('onlyDelivery', !filters.onlyDelivery)}
-            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition-colors ${filters.onlyDelivery
-              ? 'border-border bg-asphalt text-asphalt-foreground'
-              : 'border-border-subtle bg-muted text-foreground hover:border-border'
-              }`}
-          >
-            <Truck className="h-3.5 w-3.5" />
-            Con Delivery
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilter('onlyVerified', !filters.onlyVerified)}
-            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition-colors ${filters.onlyVerified
-              ? 'border-border bg-success text-success-foreground'
-              : 'border-border-subtle bg-muted text-foreground hover:border-border'
-              }`}
-          >
-            <BadgeCheck className="h-3.5 w-3.5" />
-            Solo verificados
-          </button>
-
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg px-2.5 text-xs font-bold text-accent-flash hover:bg-accent-flash/10"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Limpiar filtros
-            </button>
-          )}
+          <QuickFilterButtons showReset={hasActiveFilters} />
 
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <button
