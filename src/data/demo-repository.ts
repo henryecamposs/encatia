@@ -1591,4 +1591,105 @@ export class DemoLocalRepository implements EnCatiaRepository {
     const fresh = createCatiaSeedSnapshot();
     this.save(fresh);
   }
+
+  async recordUserActivityBatch(
+    events: import('@/domain/types').UserActivityEventInput[],
+  ): Promise<{ inserted: number }> {
+    if (events.length === 0) return { inserted: 0 };
+    const db = this.load();
+    const existing = db.userActivityEvents ?? [];
+    const normalized = events.map((ev, idx) => ({
+      ...ev,
+      id: ev.id || `uact-${Date.now().toString(36)}-${idx}`,
+      created_at: ev.created_at || getCaracasNow().isoCaracas,
+    }));
+    db.userActivityEvents = [...normalized, ...existing].slice(0, 500);
+    this.save(db);
+    return { inserted: normalized.length };
+  }
+
+  async upsertNotificationSubscription(
+    input: import('@/domain/types').NotificationSubscriptionInput,
+  ): Promise<void> {
+    const db = this.load();
+    const subs = { ...db.notificationSubscriptions };
+    subs[input.device_id] = input;
+    db.notificationSubscriptions = subs;
+    this.save(db);
+  }
+
+  async getUserAnalyticsSummary(
+    zoneId?: string,
+    days = 30,
+  ): Promise<import('@/domain/types').UserAnalyticsSummary> {
+    const db = this.load();
+    const events = (db.userActivityEvents ?? []).filter(
+      (e) => !zoneId || e.zone_id === zoneId,
+    );
+    const devices = new Set(events.map((e) => e.device_id));
+    const bizCounts = new Map<string, { name: string; count: number }>();
+    const filterCounts = new Map<string, { key: string; value: string; count: number }>();
+    const searchCounts = new Map<string, number>();
+    let siteFavs = 0;
+    let siteShares = 0;
+
+    for (const ev of events) {
+      if (ev.event_type === 'site_favorited' && ev.metadata?.favorited !== false) {
+        siteFavs += 1;
+      }
+      if (ev.event_type === 'site_shared') {
+        siteShares += 1;
+      }
+      if (ev.event_type === 'business_viewed') {
+        const key = ev.business_id || String(ev.metadata?.business_slug || 'biz');
+        const name = String(ev.metadata?.business_name || 'Comercio');
+        const prev = bizCounts.get(key);
+        bizCounts.set(key, { name, count: (prev?.count ?? 0) + 1 });
+      }
+      if (ev.event_type === 'filter_applied') {
+        const fKey = String(ev.metadata?.filter_key || 'general');
+        const fVal = String(ev.metadata?.filter_value || 'all');
+        const mapKey = `${fKey}:${fVal}`;
+        const prev = filterCounts.get(mapKey);
+        filterCounts.set(mapKey, { key: fKey, value: fVal, count: (prev?.count ?? 0) + 1 });
+      }
+      if (ev.event_type === 'search_performed' && ev.search_query?.trim()) {
+        const q = ev.search_query.trim().toLowerCase();
+        searchCounts.set(q, (searchCounts.get(q) ?? 0) + 1);
+      }
+    }
+
+    const subs = Object.values(db.notificationSubscriptions ?? {}).filter(
+      (s) => s.opted_in && (!zoneId || s.preferred_zone_id === zoneId),
+    );
+
+    return {
+      period_days: days,
+      total_events: events.length,
+      unique_devices: devices.size,
+      site_favorites: siteFavs,
+      site_shares: siteShares,
+      notifications_opted_in: subs.length,
+      top_businesses: [...bizCounts.entries()]
+        .map(([business_key, v]) => ({
+          business_key,
+          business_name: v.name,
+          views_count: v.count,
+        }))
+        .sort((a, b) => b.views_count - a.views_count)
+        .slice(0, 10),
+      top_filters: [...filterCounts.values()]
+        .map((v) => ({
+          filter_key: v.key,
+          filter_value: v.value,
+          uses_count: v.count,
+        }))
+        .sort((a, b) => b.uses_count - a.uses_count)
+        .slice(0, 12),
+      top_searches: [...searchCounts.entries()]
+        .map(([query, searches_count]) => ({ query, searches_count }))
+        .sort((a, b) => b.searches_count - a.searches_count)
+        .slice(0, 10),
+    };
+  }
 }

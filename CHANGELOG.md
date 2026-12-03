@@ -2,6 +2,22 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.9] - 2026-12-03 (`America/Caracas`, `UTC-4`)
+
+### Added & Changed
+- **Barra Superior — Compartir Sitio y Me Gusta / Favorito del Sitio (`specs/13-barra-superior-notificaciones-y-analiticas-usuario.spec.md`):**
+  - Movido el botón **Compartir sitio** desde la barra de *Filtros rápidos* hacia la barra superior derecha de categorías en [`HomePage.tsx`](src/features/directory/HomePage.tsx), acompañado de un botón de icono **Me gusta / Agregar sitio web a favoritos** (`Heart`, con persistencia en `encatia_site_favorited_v1` e invocación de `beforeinstallprompt` PWA cuando está disponible).
+- **Menú de Notificaciones y Apertura Automática al Iniciar ([`AppShell.tsx`](src/components/layout/AppShell.tsx)):**
+  - Incorporado el bloque **Recibir notificaciones de este sitio** dentro del desplegable de notificaciones con solicitud de permiso al navegador (`Notification.requestPermission()`), persistencia local y remota (`notification_subscriptions`) y notificación de bienvenida.
+  - Al iniciar el sitio (con el splash de zonas cerrado), si el usuario aún no recibe notificaciones y no ha descartado el aviso en la sesión actual, el menú de notificaciones se despliega automáticamente invitando a activarlas.
+- **Estructura Integral de Analíticas de Operaciones del Usuario ([`user-analytics.ts`](src/domain/user-analytics.ts) + [`20261203093600_user_analytics_and_notifications.sql`](supabase/migrations/20261203093600_user_analytics_and_notifications.sql)):**
+  - Nueva tabla PostgreSQL `public.user_activity_events` (índices por fecha, zona/tipo, comercio, dispositivo e índice GIN sobre `filters_snapshot`), tabla `public.notification_subscriptions` y RPCs `log_user_activity_batch_rpc`, `upsert_notification_subscription_rpc` y `get_user_analytics_summary_rpc` aplicadas en Linveo (`esmasbarato-postgis`).
+  - Registro automático dual (perfil local inmediato `encatia_user_analytics_v1` + sincronización asíncrona por lotes) de locales vistos (`business_viewed`), filtros aplicados/limpiados (`filter_applied`, `filter_cleared`), búsquedas (`search_performed`), compartidos (`site_shared`), favorito del sitio (`site_favorited`), selección de zona, clics a WhatsApp/chat, cupones y notificaciones.
+
+### Recomendaciones y Pruebas de QA
+- **Barra Superior y Notificaciones:** Verificar en escritorio los dos botones cuadrados (*Compartir* y *Me gusta / Favorito del sitio*) a la derecha de la fila de categorías, y abrir una ventana en incógnito para confirmar la apertura automática del menú **Recibir notificaciones de este sitio**.
+- **Suite Automatizada:** `oxlint src` (`0` advertencias, `0` errores en `99` archivos), `tsc --noEmit` (`0` errores), `vitest run` (`18` archivos / `62` pruebas en verde) y `npm run build` en verde (`10.78s`).
+
 ## [0.9.8] - 2026-12-02 (`America/Caracas`, `UTC-4`)
 
 ### Changed & Added

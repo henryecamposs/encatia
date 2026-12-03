@@ -820,3 +820,104 @@ export interface UpdateMessageQueueInput {
   rendered_body?: string;
   sent_at?: string | null;
 }
+
+export type UserActivityEventType =
+  | 'page_view'
+  | 'zone_selected'
+  | 'business_viewed'
+  | 'offer_viewed'
+  | 'coupon_revealed'
+  | 'filter_applied'
+  | 'filter_cleared'
+  | 'search_performed'
+  | 'site_shared'
+  | 'site_favorited'
+  | 'publication_shared'
+  | 'business_liked'
+  | 'business_favorited'
+  | 'offer_favorited'
+  | 'whatsapp_clicked'
+  | 'chat_started'
+  | 'review_submitted'
+  | 'notifications_enabled'
+  | 'notifications_dismissed';
+
+export interface UserActivityEventInput {
+  id?: string;
+  device_id: string;
+  session_id: string;
+  user_role: string;
+  event_type: UserActivityEventType;
+  state_id?: string | null;
+  zone_id?: string | null;
+  sector_slug?: string | null;
+  business_id?: string | null;
+  offer_id?: string | null;
+  anchor_id?: string | null;
+  search_query?: string | null;
+  filters_snapshot?: Record<string, unknown>;
+  metadata?: Record<string, unknown>;
+  created_at?: string;
+}
+
+export type NotificationPermissionState = 'default' | 'granted' | 'denied' | 'unsupported';
+
+export interface NotificationSubscriptionInput {
+  device_id: string;
+  opted_in: boolean;
+  permission_state: NotificationPermissionState;
+  preferred_zone_id?: string | null;
+  device_meta?: Record<string, unknown>;
+}
+
+export interface UserAnalyticsSummary {
+  period_days: number;
+  total_events: number;
+  unique_devices: number;
+  site_favorites: number;
+  site_shares: number;
+  notifications_opted_in: number;
+  top_businesses: Array<{
+    business_key: string;
+    business_name: string;
+    views_count: number;
+  }>;
+  top_filters: Array<{
+    filter_key: string;
+    filter_value: string;
+    uses_count: number;
+  }>;
+  top_searches: Array<{
+    query: string;
+    searches_count: number;
+  }>;
+}
+
+export interface VisitedBusinessEntry {
+  business_id: string;
+  slug: string;
+  name: string;
+  category: string;
+  sector: string;
+  zone_id?: string;
+  views_count: number;
+  last_viewed_at: string;
+}
+
+export interface FilterUsageEntry {
+  key: string;
+  value: string;
+  uses_count: number;
+  last_used_at: string;
+}
+
+export interface LocalUserAnalyticsProfile {
+  device_id: string;
+  updated_at: string;
+  site_favorited: boolean;
+  notifications_opted_in: boolean;
+  visited_businesses: VisitedBusinessEntry[];
+  used_filters: FilterUsageEntry[];
+  recent_searches: string[];
+  recent_operations: UserActivityEventInput[];
+}

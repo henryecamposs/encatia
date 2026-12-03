@@ -1,5 +1,6 @@
 // Fecha y hora: 2026-12-02 09:42:00-04:00 (America/Caracas)
 import {
+  BUSINESS_CATEGORIES,
   DAY_ORDER,
   ENCATIA_SALES_WHATSAPP,
   GEO_ANCHOR_TYPE_LABELS,
@@ -7,6 +8,7 @@ import {
   getPaymentLabel,
   getSectorLabel,
 } from './constants';
+import { stripAccentsLower } from './geo-scanner';
 import type {
   Business,
   BusinessCategory,
@@ -23,6 +25,97 @@ import type {
 
 export const CANONICAL_ROOT_DOMAIN = 'https://esmasbarato.com';
 export const DEFAULT_OG_IMAGE = `${CANONICAL_ROOT_DOMAIN}/brand/encatia_oficial.png`;
+export const INDEXNOW_PUBLIC_KEY = 'esmasbaratoindexnow2026ve';
+
+export interface SeoTagSummary {
+  slug: string;
+  label: string;
+  businessCount: number;
+  updatedAt?: string;
+}
+
+export interface SeoCategorySummary {
+  slug: BusinessCategory;
+  label: string;
+  shortLabel: string;
+  businessCount: number;
+  updatedAt?: string;
+}
+
+/**
+ * Normalizador determinístico de slugs para tags comerciales (100% compatible con public.seo_slugify_tag en PostgreSQL).
+ */
+export function slugifySeoTag(rawTag: string): string {
+  const withoutHash = rawTag.trim().replace(/^#+/, '');
+  const normalized = stripAccentsLower(withoutHash)
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return normalized.slice(0, 64).replace(/^-+|-+$/g, '');
+}
+
+export function humanizeTagSlug(tagSlug: string): string {
+  const clean = tagSlug.replace(/^#+/, '').replace(/-/g, ' ').trim();
+  if (!clean) return 'Comercio Local';
+  return clean.replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+export function isValidBusinessCategory(slug: string | undefined | null): slug is BusinessCategory {
+  if (!slug) return false;
+  return BUSINESS_CATEGORIES.some((c) => c.value === slug.toLowerCase());
+}
+
+export function extractActiveTagSummaries(businesses: Business[]): SeoTagSummary[] {
+  const map = new Map<string, { label: string; ids: Set<string>; updatedAt?: string }>();
+  for (const biz of businesses) {
+    if (biz.status !== 'active') continue;
+    for (const rawTag of biz.tags ?? []) {
+      const slug = slugifySeoTag(rawTag);
+      if (!slug) continue;
+      const cleanLabel = rawTag.trim().replace(/^#+/, '') || humanizeTagSlug(slug);
+      const entry = map.get(slug);
+      if (!entry) {
+        map.set(slug, {
+          label: cleanLabel,
+          ids: new Set([biz.id]),
+          updatedAt: biz.updated_at,
+        });
+      } else {
+        entry.ids.add(biz.id);
+        if (biz.updated_at && (!entry.updatedAt || biz.updated_at > entry.updatedAt)) {
+          entry.updatedAt = biz.updated_at;
+        }
+      }
+    }
+  }
+  return Array.from(map.entries())
+    .map(([slug, data]) => ({
+      slug,
+      label: data.label,
+      businessCount: data.ids.size,
+      updatedAt: data.updatedAt,
+    }))
+    .sort((a, b) => b.businessCount - a.businessCount || a.slug.localeCompare(b.slug));
+}
+
+export function extractCategorySummaries(businesses: Business[]): SeoCategorySummary[] {
+  const active = businesses.filter((b) => b.status === 'active');
+  return BUSINESS_CATEGORIES.map((cat) => {
+    const matching = active.filter((b) => b.category === cat.value);
+    let maxUpdated: string | undefined;
+    for (const m of matching) {
+      if (m.updated_at && (!maxUpdated || m.updated_at > maxUpdated)) {
+        maxUpdated = m.updated_at;
+      }
+    }
+    return {
+      slug: cat.value,
+      label: cat.label,
+      shortLabel: cat.shortLabel,
+      businessCount: matching.length,
+      updatedAt: maxUpdated,
+    };
+  });
+}
 
 const SCHEMA_TYPE_BY_CATEGORY: Record<BusinessCategory, string> = {
   talleres: 'AutoRepair',
@@ -449,6 +542,20 @@ export function buildBusinessSeo(params: {
           },
         }
       : {}),
+    ...(business.tags && business.tags.length > 0
+      ? {
+          knowsAbout: business.tags.map((t) => t.trim().replace(/^#+/, '')).filter(Boolean),
+          keywords: [
+            business.name,
+            categoryLabel,
+            sectorLabel,
+            zone.short_name,
+            ...business.tags.map((t) => t.trim().replace(/^#+/, '')),
+          ]
+            .filter(Boolean)
+            .join(', '),
+        }
+      : {}),
     ...(activeApprovedOffers.length > 0
       ? {
           makesOffer: activeApprovedOffers.slice(0, 6).map((offer) => ({
@@ -489,12 +596,193 @@ export function buildBusinessSeo(params: {
       buildOrganizationSchema(),
       localBusinessSchema,
       buildBreadcrumbsSchema([
-        { name: 'Venezuela', url: `${CANONICAL_ROOT_DOMAIN}/explorar` },
+        { name: 'esmasbarato.com', url: `${CANONICAL_ROOT_DOMAIN}/` },
         { name: zone.short_name, url: `${CANONICAL_ROOT_DOMAIN}/zona/${zone.slug}` },
+        { name: categoryLabel, url: `${CANONICAL_ROOT_DOMAIN}/categoria/${business.category}` },
         { name: business.name, url: canonicalUrl },
       ]),
     ],
   };
+}
+
+export function buildCategorySeo(params: {
+  category: BusinessCategory;
+  businessesCount: number;
+  offersCount: number;
+  topTags?: SeoTagSummary[];
+  sampleBusinesses?: Business[];
+}): GeoSeoMetadata {
+  const { category, businessesCount, offersCount, topTags = [], sampleBusinesses = [] } = params;
+  const catLabel = getCategoryLabel(category);
+  const canonicalUrl = `${CANONICAL_ROOT_DOMAIN}/categoria/${category}`;
+  const tagLabels = topTags.slice(0, 5).map((t) => t.label);
+
+  return {
+    title: `${catLabel} en Venezuela · Comercios Verificados y Ofertas | esmasbarato.com`,
+    description: `Directorio de ${catLabel.toLowerCase()} en Caracas, Catia, La Guaira, Miranda y toda Venezuela (${businessesCount} comercios registrados${offersCount > 0 ? `, ${offersCount} ofertas hoy` : ''}). Cashea, Pago Móvil y contacto directo.`.slice(
+      0,
+      160,
+    ),
+    canonicalUrl,
+    h1: `${catLabel} en Venezuela`,
+    answerSummary: `Encuentra ${businessesCount > 0 ? `${businessesCount} comercios activos de ` : 'locales verificados de '}${catLabel.toLowerCase()} en esmasbarato.com distribuidos por estado, zona, sector y punto de referencia en Venezuela${tagLabels.length > 0 ? `, destacando especialidades como ${tagLabels.join(', ')}` : ''}, con contacto directo por WhatsApp y ofertas del día.`,
+    keywords: [
+      `${catLabel.toLowerCase()} en venezuela`,
+      `${catLabel.toLowerCase()} en caracas`,
+      `${catLabel.toLowerCase()} en catia`,
+      ...tagLabels.map((t) => t.toLowerCase()),
+      'esmasbarato',
+    ],
+    isoRegion: 'VE',
+    placename: 'Venezuela',
+    latitude: 10.4806,
+    longitude: -66.9036,
+    ogImage: DEFAULT_OG_IMAGE,
+    ogType: 'website',
+    jsonLdGraph: [
+      buildOrganizationSchema(),
+      {
+        '@type': 'CollectionPage',
+        '@id': `${canonicalUrl}#collection`,
+        name: `${catLabel} en Venezuela`,
+        description: `Comercios verificados, precios y ofertas de ${catLabel.toLowerCase()} en esmasbarato.com.`,
+        url: canonicalUrl,
+        ...(sampleBusinesses.length > 0
+          ? {
+              mainEntity: {
+                '@type': 'ItemList',
+                numberOfItems: businessesCount,
+                itemListElement: sampleBusinesses.slice(0, 12).map((b, idx) => ({
+                  '@type': 'ListItem',
+                  position: idx + 1,
+                  name: b.name,
+                  url: `${CANONICAL_ROOT_DOMAIN}/comercio/${b.slug}`,
+                })),
+              },
+            }
+          : {}),
+      },
+      buildBreadcrumbsSchema([
+        { name: 'esmasbarato.com', url: `${CANONICAL_ROOT_DOMAIN}/` },
+        { name: 'Explorar Venezuela', url: `${CANONICAL_ROOT_DOMAIN}/explorar` },
+        { name: catLabel, url: canonicalUrl },
+      ]),
+    ],
+  };
+}
+
+export function buildTagSeo(params: {
+  tagSlug: string;
+  tagLabel?: string;
+  businessesCount: number;
+  offersCount: number;
+  relatedCategories?: BusinessCategory[];
+  sampleBusinesses?: Business[];
+}): GeoSeoMetadata {
+  const {
+    tagSlug,
+    tagLabel,
+    businessesCount,
+    offersCount,
+    relatedCategories = [],
+    sampleBusinesses = [],
+  } = params;
+  const cleanSlug = slugifySeoTag(tagSlug) || 'comercio-local';
+  const displayLabel = tagLabel?.trim().replace(/^#+/, '') || humanizeTagSlug(cleanSlug);
+  const canonicalUrl = `${CANONICAL_ROOT_DOMAIN}/tag/${cleanSlug}`;
+  const catNames = relatedCategories.slice(0, 3).map(getCategoryLabel);
+
+  return {
+    title: `${displayLabel} · Comercios, Talleres y Ofertas en Venezuela | esmasbarato.com`,
+    description: `Ubica ${businessesCount > 0 ? `${businessesCount} ` : ''}comercios y servicios con #${displayLabel} en Venezuela${catNames.length > 0 ? ` (${catNames.join(', ')})` : ''}. Contacto directo, precios hoy, Cashea y Pago Móvil en esmasbarato.com.`.slice(
+      0,
+      160,
+    ),
+    canonicalUrl,
+    h1: `#${displayLabel} — Comercios y Servicios en Venezuela`,
+    answerSummary: `Explora los comercios, talleres y tiendas etiquetadas con "${displayLabel}" en esmasbarato.com${businessesCount > 0 ? ` (${businessesCount} locales activos${offersCount > 0 ? ` y ${offersCount} promociones vigentes` : ''})` : ''}${catNames.length > 0 ? ` dentro de ${catNames.join(', ')}` : ''}, con ubicación exacta por punto de referencia y atención directa.`,
+    keywords: [
+      displayLabel.toLowerCase(),
+      `${displayLabel.toLowerCase()} venezuela`,
+      `${displayLabel.toLowerCase()} caracas`,
+      ...catNames.map((c) => c.toLowerCase()),
+      'esmasbarato',
+    ],
+    isoRegion: 'VE',
+    placename: 'Venezuela',
+    latitude: 10.4806,
+    longitude: -66.9036,
+    ogImage: DEFAULT_OG_IMAGE,
+    ogType: 'website',
+    jsonLdGraph: [
+      buildOrganizationSchema(),
+      {
+        '@type': 'CollectionPage',
+        '@id': `${canonicalUrl}#collection`,
+        name: `Comercios con #${displayLabel} en Venezuela`,
+        description: `Listado indexado de negocios y ofertas con la especialidad ${displayLabel} en esmasbarato.com.`,
+        url: canonicalUrl,
+        ...(sampleBusinesses.length > 0
+          ? {
+              mainEntity: {
+                '@type': 'ItemList',
+                numberOfItems: businessesCount,
+                itemListElement: sampleBusinesses.slice(0, 12).map((b, idx) => ({
+                  '@type': 'ListItem',
+                  position: idx + 1,
+                  name: b.name,
+                  url: `${CANONICAL_ROOT_DOMAIN}/comercio/${b.slug}`,
+                })),
+              },
+            }
+          : {}),
+      },
+      buildBreadcrumbsSchema([
+        { name: 'esmasbarato.com', url: `${CANONICAL_ROOT_DOMAIN}/` },
+        { name: 'Explorar Venezuela', url: `${CANONICAL_ROOT_DOMAIN}/explorar` },
+        { name: `#${displayLabel}`, url: canonicalUrl },
+      ]),
+    ],
+  };
+}
+
+export function buildBusinessIndexNowUrls(business: Pick<Business, 'slug' | 'category' | 'tags'> & { zoneSlug?: string }): string[] {
+  const urls = new Set<string>([
+    `${CANONICAL_ROOT_DOMAIN}/`,
+    `${CANONICAL_ROOT_DOMAIN}/explorar`,
+    `${CANONICAL_ROOT_DOMAIN}/comercio/${encodeURIComponent(business.slug)}`,
+    `${CANONICAL_ROOT_DOMAIN}/categoria/${encodeURIComponent(business.category)}`,
+  ]);
+  if (business.zoneSlug) {
+    urls.add(`${CANONICAL_ROOT_DOMAIN}/zona/${encodeURIComponent(business.zoneSlug)}`);
+  }
+  for (const rawTag of business.tags ?? []) {
+    const tagSlug = slugifySeoTag(rawTag);
+    if (tagSlug) {
+      urls.add(`${CANONICAL_ROOT_DOMAIN}/tag/${encodeURIComponent(tagSlug)}`);
+    }
+  }
+  return Array.from(urls);
+}
+
+/**
+ * Envía en segundo plano (no bloqueante) las URLs nuevas/actualizadas al endpoint Edge /api/indexnow.
+ */
+export async function triggerIndexNowPing(urls: string[]): Promise<boolean> {
+  if (typeof fetch === 'undefined' || urls.length === 0) return false;
+  if (typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'test') return false;
+  try {
+    const uniqueUrls = Array.from(new Set(urls.filter((u) => u.startsWith('https://esmasbarato.com'))));
+    if (uniqueUrls.length === 0) return false;
+    const res = await fetch('/api/indexnow', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ urls: uniqueUrls.slice(0, 100) }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 /**

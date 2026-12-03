@@ -79,7 +79,11 @@ for sql_file in \
   "20261202111000_repair_catia_real_coordinates.sql" \
   "20261202112000_repair_all_national_anchors_real_coords.sql" \
   "20261202112100_clear_raw_prospects_rpc.sql" \
-  "20261202124500_square_blocks_100x100_and_auto_names.sql"
+  "20261202124500_square_blocks_100x100_and_auto_names.sql" \
+  "20261202154346_programmable_messaging_templates_and_logs.sql" \
+  "20261202193525_business_metadata_terms_acceptance.sql" \
+  "20261202201100_fix_utf8_message_templates.sql" \
+  "20261203093600_user_analytics_and_notifications.sql"
 do
   if [[ -f "${MIGRATIONS_DIR}/${sql_file}" ]]; then
     echo "    -> Aplicando ${sql_file}"

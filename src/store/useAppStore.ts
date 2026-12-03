@@ -2,6 +2,13 @@ import { create } from 'zustand';
 import type { BusinessCategory, CatiaSector, PaymentMethod, UserRole } from '@/domain/types';
 import { SUGGESTED_BUSINESS_TAGS } from '@/domain/constants';
 import { getOrCreateDeviceId } from '@/domain/reputation';
+import {
+  NOTIF_OPT_IN_STORAGE_KEY,
+  readNotificationsOptInFlag,
+  readSiteFavoritedFlag,
+  SITE_FAVORITED_STORAGE_KEY,
+  trackUserActivity,
+} from '@/domain/user-analytics';
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -142,6 +149,10 @@ interface AppState {
   closeWelcomeSplash: () => void;
   adminQueueMode: boolean;
   setAdminQueueMode: (enabled: boolean) => void;
+  siteFavorited: boolean;
+  toggleSiteFavorite: (zoneId?: string | null, zoneName?: string) => boolean;
+  notificationsOptIn: boolean;
+  setNotificationsOptIn: (optedIn: boolean) => void;
 }
 
 const THEME_STORAGE_KEY = 'encatia_theme_v1';
@@ -514,6 +525,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     const next = exists ? current.filter((id) => id !== businessId) : [businessId, ...current];
     writeStringArray(FAV_BIZ_STORAGE_KEY, next);
     set({ favoriteBusinessIds: next });
+    trackUserActivity({
+      eventType: 'business_favorited',
+      businessId,
+      metadata: { favorited: !exists },
+    });
     return !exists;
   },
 
@@ -523,6 +539,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     const next = exists ? current.filter((id) => id !== offerId) : [offerId, ...current];
     writeStringArray(FAV_OFFERS_STORAGE_KEY, next);
     set({ favoriteOfferIds: next });
+    trackUserActivity({
+      eventType: 'offer_favorited',
+      offerId,
+      metadata: { favorited: !exists },
+    });
     return !exists;
   },
 
@@ -572,15 +593,33 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ globalTags: next });
   },
 
-  setFilter: (key, value) =>
-    set((state) => ({
-      filters: {
-        ...state.filters,
-        [key]: value,
-      },
-    })),
+  setFilter: (key, value) => {
+    const nextFilters = {
+      ...get().filters,
+      [key]: value,
+    };
+    set({ filters: nextFilters });
+    if (key !== 'query') {
+      trackUserActivity({
+        eventType: 'filter_applied',
+        sectorSlug: nextFilters.sector !== 'all' ? nextFilters.sector : null,
+        anchorId: nextFilters.anchorId !== 'all' ? nextFilters.anchorId : null,
+        filtersSnapshot: nextFilters as unknown as Record<string, unknown>,
+        metadata: {
+          filter_key: key,
+          filter_value: String(value),
+        },
+      });
+    }
+  },
 
-  resetFilters: () => set({ filters: { ...DEFAULT_FILTERS } }),
+  resetFilters: () => {
+    set({ filters: { ...DEFAULT_FILTERS } });
+    trackUserActivity({
+      eventType: 'filter_cleared',
+      filtersSnapshot: { ...DEFAULT_FILTERS } as unknown as Record<string, unknown>,
+    });
+  },
 
   setVisitorIdentity: (name, phone) => {
     const updated = {
@@ -633,6 +672,12 @@ export const useAppStore = create<AppState>((set, get) => ({
       lastConsultedZoneSlug: slug ?? state.lastConsultedZoneSlug,
       welcomeSplashOpen: false,
     }));
+    if (slug) {
+      trackUserActivity({
+        eventType: 'zone_selected',
+        metadata: { zone_slug: slug },
+      });
+    }
   },
 
   setActiveStateSlug: (slug) =>
@@ -666,5 +711,28 @@ export const useAppStore = create<AppState>((set, get) => ({
       window.localStorage.setItem(ADMIN_QUEUE_MODE_KEY, enabled ? 'true' : 'false');
     }
     set({ adminQueueMode: enabled });
+  },
+
+  siteFavorited: readSiteFavoritedFlag(),
+  toggleSiteFavorite: (zoneId = null, zoneName = 'esmasbarato.com') => {
+    const next = !get().siteFavorited;
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(SITE_FAVORITED_STORAGE_KEY, next ? 'true' : 'false');
+    }
+    set({ siteFavorited: next });
+    trackUserActivity({
+      eventType: 'site_favorited',
+      zoneId,
+      metadata: { favorited: next, zone_name: zoneName },
+    });
+    return next;
+  },
+
+  notificationsOptIn: readNotificationsOptInFlag(),
+  setNotificationsOptIn: (optedIn) => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(NOTIF_OPT_IN_STORAGE_KEY, optedIn ? 'true' : 'false');
+    }
+    set({ notificationsOptIn: optedIn });
   },
 }));

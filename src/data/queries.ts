@@ -20,6 +20,11 @@ import type {
   UpdateMessageTemplateInput,
   ZoneConfig,
 } from '@/domain/types';
+import {
+  buildBusinessIndexNowUrls,
+  CANONICAL_ROOT_DOMAIN,
+  triggerIndexNowPing,
+} from '@/domain/seo';
 import { loadVenezuelaGeoLibrary } from './venezuela-geo-library';
 import type {
   CreateAiposLeadInput,
@@ -31,8 +36,14 @@ import type {
 } from './repository';
 import { getSupabaseClient } from './supabase-client';
 import { SupabaseRepository } from './supabase-repository';
+import { registerAnalyticsSink, trackUserActivity } from '@/domain/user-analytics';
 
 let activeRepo: EnCatiaRepository | null = null;
+
+registerAnalyticsSink({
+  recordBatch: (events) => getRepository().recordUserActivityBatch(events),
+  upsertNotification: (input) => getRepository().upsertNotificationSubscription(input),
+});
 
 export function purgeLegacyDemoStorage(): void {
   if (typeof window === 'undefined' || !window.localStorage) return;
@@ -168,9 +179,13 @@ export function useUpsertZoneMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (zone: ZoneConfig) => getRepository().upsertZone(zone),
-    onSuccess: () => {
+    onSuccess: (savedZone) => {
       void qc.invalidateQueries({ queryKey: ['zones'] });
       void qc.invalidateQueries({ queryKey: ['tenant'] });
+      void triggerIndexNowPing([
+        `${CANONICAL_ROOT_DOMAIN}/zona/${encodeURIComponent(savedZone.slug)}`,
+        `${CANONICAL_ROOT_DOMAIN}/explorar`,
+      ]);
     },
   });
 }
@@ -275,8 +290,14 @@ export function useUpsertGeoAnchorMutation() {
   return useMutation({
     mutationFn: (anchor: Omit<GeoAnchor, 'id' | 'created_at'> & { id?: string }) =>
       getRepository().upsertGeoAnchor(anchor),
-    onSuccess: () => {
+    onSuccess: (savedAnchor) => {
       void qc.invalidateQueries({ queryKey: ['geo-anchors'] });
+      if (savedAnchor.slug) {
+        void triggerIndexNowPing([
+          `${CANONICAL_ROOT_DOMAIN}/referencia/${encodeURIComponent(savedAnchor.slug)}`,
+          `${CANONICAL_ROOT_DOMAIN}/explorar`,
+        ]);
+      }
     },
   });
 }
@@ -336,10 +357,13 @@ export function useMigrateRawBusinessMutation() {
       rawId: string;
       overrides?: MigrateRawBusinessOverrides;
     }) => getRepository().migrateRawBusiness(rawId, overrides),
-    onSuccess: () => {
+    onSuccess: (migrated) => {
       void qc.invalidateQueries({ queryKey: ['raw-businesses'] });
       void qc.invalidateQueries({ queryKey: ['businesses'] });
       void qc.invalidateQueries({ queryKey: queryKeys.rankedOffers });
+      if (migrated.business.status === 'active') {
+        void triggerIndexNowPing(buildBusinessIndexNowUrls(migrated.business));
+      }
     },
   });
 }
@@ -490,9 +514,12 @@ export function useCreateBusinessMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateBusinessInput) => getRepository().createBusiness(input),
-    onSuccess: () => {
+    onSuccess: (created) => {
       void qc.invalidateQueries({ queryKey: ['businesses'] });
       void qc.invalidateQueries({ queryKey: queryKeys.rankedOffers });
+      if (created.status === 'active') {
+        void triggerIndexNowPing(buildBusinessIndexNowUrls(created));
+      }
     },
   });
 }
@@ -507,6 +534,9 @@ export function useUpdateBusinessMutation() {
       void qc.invalidateQueries({ queryKey: queryKeys.businessById(updated.id) });
       void qc.invalidateQueries({ queryKey: queryKeys.businessBySlug(updated.slug) });
       void qc.invalidateQueries({ queryKey: queryKeys.rankedOffers });
+      if (updated.status === 'active') {
+        void triggerIndexNowPing(buildBusinessIndexNowUrls(updated));
+      }
     },
   });
 }
@@ -604,6 +634,24 @@ export function useRecordMetricMutation() {
       ),
     onSuccess: (_data, vars) => {
       void qc.invalidateQueries({ queryKey: queryKeys.metrics(vars.businessId) });
+      const mappedEventMap: Partial<
+        Record<MetricEventType, import('@/domain/types').UserActivityEventType>
+      > = {
+        offer_view: 'offer_viewed',
+        whatsapp_click: 'whatsapp_clicked',
+        chat_started: 'chat_started',
+        coupon_reveal: 'coupon_revealed',
+        review_submitted: 'review_submitted',
+        business_like: 'business_liked',
+      };
+      const mapped = mappedEventMap[vars.eventType];
+      if (mapped) {
+        trackUserActivity({
+          eventType: mapped,
+          businessId: vars.businessId,
+          offerId: vars.offerId ?? null,
+        });
+      }
     },
   });
 }
@@ -802,5 +850,12 @@ export function useAcceptBusinessTermsMutation() {
       void qc.invalidateQueries({ queryKey: ['business'] });
       void qc.invalidateQueries({ queryKey: ['businesses'] });
     },
+  });
+}
+
+export function useUserAnalyticsSummary(zoneId?: string, days = 30) {
+  return useQuery({
+    queryKey: ['user-analytics-summary', zoneId ?? 'all', days] as const,
+    queryFn: () => getRepository().getUserAnalyticsSummary(zoneId, days),
   });
 }

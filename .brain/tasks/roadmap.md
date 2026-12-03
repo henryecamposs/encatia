@@ -58,3 +58,8 @@
 - [x] Ocultar filtros superiores en móvil web (`hidden sm:block`) y abrir desplegable de búsqueda/filtros desde el botón flotante en `AppShell.tsx` (`DirectoryFiltersControls.tsx`).
 - [x] Especificación SDD `specs/12-aipos-demo-dominio-zona-y-aceptacion-terminos.spec.md` aprobada e implementada (`https://aipossuite.com/aipos-express`, `{{dominio_zona}}`, `?aceptar_terminos=1` + `TermsAcceptanceGate.tsx`).
 - [x] Migración `20261202193525_business_metadata_terms_acceptance.sql` ejecutada en Linveo (`esmasbarato-postgis` / `esmasbarato`) y `59` pruebas `Vitest` + `tsc` + `oxlint` + `npm run build` en verde.
+
+## Fase 2.11 — Barra Superior (Compartir + Favorito del Sitio), Notificaciones Opt-In y Analíticas de Usuario (Completada · 2026-12-03)
+- [x] Especificación SDD `specs/13-barra-superior-notificaciones-y-analiticas-usuario.spec.md` e implementación en `HomePage.tsx`, `AppShell.tsx`, `BusinessDetailPage.tsx` y `src/domain/user-analytics.ts`.
+- [x] Migración `20261203093600_user_analytics_and_notifications.sql` (`user_activity_events`, `notification_subscriptions`, `log_user_activity_batch_rpc`, `upsert_notification_subscription_rpc`, `get_user_analytics_summary_rpc`) aplicada en Linveo (`esmasbarato-postgis`).
+- [x] Suite automatizada en verde (`18` archivos / `62` pruebas `Vitest`, `oxlint` 0 errores/advertencias, `tsc --noEmit` y `npm run build`).

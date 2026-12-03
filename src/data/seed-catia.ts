@@ -54,6 +54,8 @@ export interface DemoStoreSnapshot {
   messageTemplates?: MessageTemplate[];
   outboundMessageLogs?: OutboundMessageLog[];
   outboundMessageQueue?: OutboundMessageQueueItem[];
+  userActivityEvents?: import('@/domain/types').UserActivityEventInput[];
+  notificationSubscriptions?: Record<string, import('@/domain/types').NotificationSubscriptionInput>;
 }
 
 export const DEMO_SCHEMA_VERSION = 1;

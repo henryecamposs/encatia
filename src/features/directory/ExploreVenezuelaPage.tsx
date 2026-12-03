@@ -7,26 +7,48 @@ import {
   ChevronRight,
   Compass,
   Grid,
+  Hash,
+  Layers,
   MapPin,
   Search,
   Share2,
   Sparkles,
 } from 'lucide-react';
-import { GEO_ANCHOR_TYPE_LABELS } from '@/domain/constants';
+import {
+  BUSINESS_CATEGORIES,
+  GEO_ANCHOR_TYPE_LABELS,
+  getCategoryLabel,
+  SUGGESTED_BUSINESS_TAGS,
+} from '@/domain/constants';
 import { haversineMeters, resolveZoneRedirectUrl } from '@/domain/geo-scanner';
 import { appendUtmToUrl } from '@/domain/message-templates';
 import {
   buildAnchorSeo,
+  buildCategorySeo,
   buildExploreVenezuelaSeo,
   buildHomeSeo,
   buildSectorSeo,
+  buildTagSeo,
+  extractActiveTagSummaries,
+  extractCategorySummaries,
+  humanizeTagSlug,
+  isValidBusinessCategory,
+  slugifySeoTag,
 } from '@/domain/seo';
-import type { GeoAnchorType } from '@/domain/types';
-import { filterGeoAnchorsMultilevel } from '@/data/venezuela-geo-library';
+import type { BusinessCategory, GeoAnchorType } from '@/domain/types';
+import {
+  filterGeoAnchorsMultilevel,
+  mergeGeoLibraryWithLiveDb,
+} from '@/data/venezuela-geo-library';
 import {
   useBusinesses,
+  useGeoAnchorBySlug,
+  useGeoAnchors,
+  useGeoSectors,
+  useGeoStates,
   useRankedOffers,
   useVenezuelaGeoLibrary,
+  useZones,
 } from '@/data/queries';
 import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import { useAppStore } from '@/store/useAppStore';
@@ -38,20 +60,44 @@ import { CompactBusinessCard } from './CompactBusinessCard';
 import { OfferCard } from './OfferCard';
 
 export function ExploreVenezuelaPage() {
-  const { stateSlug, zoneSlug, sectorSlug, anchorSlug } = useParams<{
+  const { stateSlug, zoneSlug, sectorSlug, anchorSlug, categorySlug, tagSlug } = useParams<{
     stateSlug?: string;
     zoneSlug?: string;
     sectorSlug?: string;
     anchorSlug?: string;
+    categorySlug?: string;
+    tagSlug?: string;
   }>();
   const navigate = useNavigate();
   const setActiveZoneSlug = useAppStore((s) => s.setActiveZoneSlug);
   const setFilter = useAppStore((s) => s.setFilter);
   const { dispatchMessage } = useProgrammedMessenger();
 
-  const { data: lib, isLoading } = useVenezuelaGeoLibrary(true);
+  const { data: baseLib, isLoading } = useVenezuelaGeoLibrary(true);
+  const { data: liveStates } = useGeoStates();
+  const { data: liveZones } = useZones();
+  const { data: liveSectors } = useGeoSectors();
+  const { data: liveAnchors } = useGeoAnchors();
+  const { data: directAnchor } = useGeoAnchorBySlug(anchorSlug);
   const { data: businesses = [] } = useBusinesses(false);
   const { data: rankedOffers = [] } = useRankedOffers();
+
+  const lib = useMemo(() => {
+    if (!baseLib) return null;
+    const combinedAnchors = [
+      ...(liveAnchors ?? []),
+      ...(directAnchor ? [directAnchor] : []),
+    ];
+    return mergeGeoLibraryWithLiveDb(baseLib, {
+      states: liveStates,
+      zones: liveZones,
+      sectors: liveSectors,
+      anchors: combinedAnchors,
+    });
+  }, [baseLib, liveStates, liveZones, liveSectors, liveAnchors, directAnchor]);
+
+  const categorySummaries = useMemo(() => extractCategorySummaries(businesses), [businesses]);
+  const activeTagSummaries = useMemo(() => extractActiveTagSummaries(businesses), [businesses]);
 
   // Filtros multinivel interactivos de Puntos de Referencia
   const [filterStateId, setFilterStateId] = useState<string>('all');
@@ -65,6 +111,42 @@ export function ExploreVenezuelaPage() {
   const resolvedContext = useMemo(() => {
     if (!lib) return null;
 
+    if (categorySlug && isValidBusinessCategory(categorySlug)) {
+      const cat = categorySlug.toLowerCase() as BusinessCategory;
+      return {
+        view: 'category' as const,
+        category: cat,
+        tagSlug: null,
+        tagLabel: null,
+        state: null,
+        zone: null,
+        sector: null,
+        block: null,
+        anchor: null,
+      };
+    }
+
+    if (tagSlug) {
+      const normalizedSlug = slugifySeoTag(tagSlug) || 'comercio-local';
+      const activeMatch = activeTagSummaries.find((t) => t.slug === normalizedSlug);
+      const suggestedMatch = SUGGESTED_BUSINESS_TAGS.find(
+        (t) => slugifySeoTag(t) === normalizedSlug,
+      );
+      const resolvedLabel =
+        activeMatch?.label ?? suggestedMatch ?? humanizeTagSlug(normalizedSlug);
+      return {
+        view: 'tag' as const,
+        category: null,
+        tagSlug: normalizedSlug,
+        tagLabel: resolvedLabel,
+        state: null,
+        zone: null,
+        sector: null,
+        block: null,
+        anchor: null,
+      };
+    }
+
     if (anchorSlug) {
       const anchor =
         lib.anchors.find((a) => a.slug?.toLowerCase() === anchorSlug.toLowerCase()) ?? null;
@@ -77,7 +159,17 @@ export function ExploreVenezuelaPage() {
         (anchor?.sector_id ? lib.sectors.find((s) => s.id === anchor.sector_id) : null) ?? null;
       const block =
         (anchor?.block_id ? lib.blocks.find((b) => b.id === anchor.block_id) : null) ?? null;
-      return { view: 'anchor' as const, state, zone, sector, block, anchor };
+      return {
+        view: 'anchor' as const,
+        category: null,
+        tagSlug: null,
+        tagLabel: null,
+        state,
+        zone,
+        sector,
+        block,
+        anchor,
+      };
     }
 
     if (zoneSlug && sectorSlug) {
@@ -91,7 +183,17 @@ export function ExploreVenezuelaPage() {
               sec.zone_id === zone.id && sec.slug.toLowerCase() === sectorSlug.toLowerCase(),
           ) ?? null
         : null;
-      return { view: 'sector' as const, state, zone, sector, block: null, anchor: null };
+      return {
+        view: 'sector' as const,
+        category: null,
+        tagSlug: null,
+        tagLabel: null,
+        state,
+        zone,
+        sector,
+        block: null,
+        anchor: null,
+      };
     }
 
     if (zoneSlug) {
@@ -99,21 +201,59 @@ export function ExploreVenezuelaPage() {
       const state = zone?.state_id
         ? lib.states.find((s) => s.id === zone.state_id) ?? null
         : null;
-      return { view: 'zone' as const, state, zone, sector: null, block: null, anchor: null };
+      return {
+        view: 'zone' as const,
+        category: null,
+        tagSlug: null,
+        tagLabel: null,
+        state,
+        zone,
+        sector: null,
+        block: null,
+        anchor: null,
+      };
     }
 
     if (stateSlug) {
       const state =
         lib.states.find((s) => s.slug.toLowerCase() === stateSlug.toLowerCase()) ?? null;
-      return { view: 'state' as const, state, zone: null, sector: null, block: null, anchor: null };
+      return {
+        view: 'state' as const,
+        category: null,
+        tagSlug: null,
+        tagLabel: null,
+        state,
+        zone: null,
+        sector: null,
+        block: null,
+        anchor: null,
+      };
     }
 
-    return { view: 'national' as const, state: null, zone: null, sector: null, block: null, anchor: null };
-  }, [lib, stateSlug, zoneSlug, sectorSlug, anchorSlug]);
+    return {
+      view: 'national' as const,
+      category: null,
+      tagSlug: null,
+      tagLabel: null,
+      state: null,
+      zone: null,
+      sector: null,
+      block: null,
+      anchor: null,
+    };
+  }, [lib, stateSlug, zoneSlug, sectorSlug, anchorSlug, categorySlug, tagSlug, activeTagSummaries]);
 
   const matchingBusinesses = useMemo(() => {
     if (!resolvedContext || !lib) return [];
-    const { view, state, zone, sector, anchor } = resolvedContext;
+    const { view, state, zone, sector, anchor, category, tagSlug: activeTagSlug } = resolvedContext;
+    if (view === 'category' && category) {
+      return businesses.filter((b) => b.category === category);
+    }
+    if (view === 'tag' && activeTagSlug) {
+      return businesses.filter((b) =>
+        (b.tags ?? []).some((t) => slugifySeoTag(t) === activeTagSlug),
+      );
+    }
     if (view === 'anchor' && anchor) {
       return businesses.filter((b) => {
         if (b.latitude && b.longitude) {
@@ -135,7 +275,7 @@ export function ExploreVenezuelaPage() {
       const stateZoneIds = new Set(lib.zones.filter((z) => z.state_id === state.id).map((z) => z.id));
       return businesses.filter((b) => stateZoneIds.has(b.zone_id ?? 'zone-catia'));
     }
-    return businesses.slice(0, 12);
+    return businesses.slice(0, 16);
   }, [resolvedContext, lib, businesses]);
 
   const matchingOffers = useMemo(() => {
@@ -146,6 +286,26 @@ export function ExploreVenezuelaPage() {
   const seo = useMemo(() => {
     if (!lib || !resolvedContext) {
       return buildExploreVenezuelaSeo({ states: 24, zones: 48, sectors: 127, anchors: 399 });
+    }
+    if (resolvedContext.view === 'category' && resolvedContext.category) {
+      return buildCategorySeo({
+        category: resolvedContext.category,
+        businessesCount: matchingBusinesses.length,
+        offersCount: matchingOffers.length,
+        topTags: extractActiveTagSummaries(matchingBusinesses),
+        sampleBusinesses: matchingBusinesses,
+      });
+    }
+    if (resolvedContext.view === 'tag' && resolvedContext.tagSlug) {
+      const relatedCats = Array.from(new Set(matchingBusinesses.map((b) => b.category)));
+      return buildTagSeo({
+        tagSlug: resolvedContext.tagSlug,
+        tagLabel: resolvedContext.tagLabel ?? undefined,
+        businessesCount: matchingBusinesses.length,
+        offersCount: matchingOffers.length,
+        relatedCategories: relatedCats,
+        sampleBusinesses: matchingBusinesses,
+      });
     }
     if (resolvedContext.view === 'anchor' && resolvedContext.anchor) {
       return buildAnchorSeo({
@@ -354,6 +514,18 @@ export function ExploreVenezuelaPage() {
           <>
             <ChevronRight className="h-3.5 w-3.5 opacity-60" />
             <span className="text-foreground">{resolvedContext.anchor.name}</span>
+          </>
+        )}
+        {resolvedContext.category && (
+          <>
+            <ChevronRight className="h-3.5 w-3.5 opacity-60" />
+            <span className="text-foreground">{getCategoryLabel(resolvedContext.category)}</span>
+          </>
+        )}
+        {resolvedContext.tagSlug && (
+          <>
+            <ChevronRight className="h-3.5 w-3.5 opacity-60" />
+            <span className="text-foreground">#{resolvedContext.tagLabel}</span>
           </>
         )}
       </nav>
@@ -709,6 +881,96 @@ export function ExploreVenezuelaPage() {
           )}
         </section>
       )}
+
+      {/* Índice Rastreable de Categorías Comerciales y Especialidades (#Tags Indexables) */}
+      <section
+        aria-labelledby="heading-categorias-tags"
+        className="urban-card space-y-4 rounded-2xl p-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2
+              id="heading-categorias-tags"
+              className="font-display text-xl font-black text-foreground uppercase sm:text-2xl"
+            >
+              <Layers className="mr-1.5 inline h-5 w-5 text-primary" />
+              Categorías de Negocios y Especialidades Indexadas
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Explora comercios verificados por rubro oficial o por especialidad (#tag) en toda Venezuela.
+            </p>
+          </div>
+          <Link to="/publicar" className="text-xs font-extrabold text-primary hover:underline">
+            + Agregar mi negocio y tags →
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          {categorySummaries.map((cat) => {
+            const isSelected = resolvedContext.category === cat.slug;
+            return (
+              <Link
+                key={cat.slug}
+                to={`/categoria/${cat.slug}`}
+                className={`rounded-xl border p-3 transition-colors ${
+                  isSelected
+                    ? 'border-primary bg-primary/10'
+                    : 'border-border-subtle bg-background hover:border-primary'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-foreground">{cat.shortLabel}</span>
+                  <Badge variant={cat.businessCount > 0 ? 'verified' : 'muted'}>
+                    {cat.businessCount}
+                  </Badge>
+                </div>
+                <p className="mt-1 truncate text-[11px] text-muted-foreground">{cat.label}</p>
+              </Link>
+            );
+          })}
+        </div>
+
+        <div className="border-t border-border-subtle pt-3">
+          <p className="mb-2 flex items-center gap-1 text-[11px] font-extrabold tracking-wide text-muted-foreground uppercase">
+            <Hash className="h-3.5 w-3.5 text-primary" />
+            Especialidades y Tags Comerciales Activos (
+            {activeTagSummaries.length > 0
+              ? activeTagSummaries.length
+              : SUGGESTED_BUSINESS_TAGS.length}
+            )
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {(activeTagSummaries.length > 0
+              ? activeTagSummaries.slice(0, 48)
+              : SUGGESTED_BUSINESS_TAGS.map((label) => ({
+                  slug: slugifySeoTag(label),
+                  label,
+                  businessCount: 0,
+                }))
+            ).map((tagItem) => {
+              const isSelected = resolvedContext.tagSlug === tagItem.slug;
+              return (
+                <Link
+                  key={tagItem.slug}
+                  to={`/tag/${tagItem.slug}`}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                    isSelected
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border-subtle bg-background text-foreground hover:border-primary hover:text-primary'
+                  }`}
+                >
+                  <span>#{tagItem.label}</span>
+                  {tagItem.businessCount > 0 && (
+                    <span className="font-mono text-[10px] opacity-80">
+                      ({tagItem.businessCount})
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </section>
 
       {/* NIVEL 5: Buscador Multinivel de Puntos de Referencia (por Estado, Zona, Sector, Cuadra y Tipo) */}
       <section aria-labelledby="heading-referencias" className="urban-card space-y-4 rounded-2xl p-5">

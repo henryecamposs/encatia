@@ -40,9 +40,10 @@ import {
   DEFAULT_PUBLIC_VISIBILITY,
   formatFollowersWithPlus,
 } from '@/domain/reputation';
+import { trackUserActivity } from '@/domain/user-analytics';
 import { ZoneCrosshairLogo } from '@/components/brand/ZoneCrosshairLogo';
 import { SeoHead } from '@/components/seo/SeoHead';
-import { buildBusinessSeo, CANONICAL_ROOT_DOMAIN } from '@/domain/seo';
+import { buildBusinessSeo, CANONICAL_ROOT_DOMAIN, slugifySeoTag } from '@/domain/seo';
 import { SocialShareBar } from '@/features/messaging/SocialShareBar';
 import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import {
@@ -103,8 +104,21 @@ export function BusinessDetailPage() {
         eventType: 'profile_view',
         deviceId: visitorIdentity.deviceId,
       });
+      trackUserActivity({
+        eventType: 'business_viewed',
+        stateId: business.state_id ?? null,
+        zoneId: business.zone_id ?? activeZone.id ?? null,
+        sectorSlug: business.sector,
+        businessId: business.id,
+        metadata: {
+          business_slug: business.slug,
+          business_name: business.name,
+          category: business.category,
+          is_verified: business.is_verified,
+        },
+      });
     }
-  }, [business, recordMetric, visitorIdentity.deviceId]);
+  }, [business, recordMetric, visitorIdentity.deviceId, activeZone.id]);
 
   const ratingSummary = useMemo(() => {
     if (!business) return calculateGlobalBusinessScore([]);
@@ -277,11 +291,33 @@ export function BusinessDetailPage() {
                 </span>
               </div>
               <p className="text-xs font-extrabold text-primary uppercase">
-                {getCategoryLabel(business.category)} · {getSectorLabel(business.sector)}
+                <Link
+                  to={`/categoria/${business.category}`}
+                  className="hover:underline"
+                >
+                  {getCategoryLabel(business.category)}
+                </Link>{' '}
+                · {getSectorLabel(business.sector)}
               </p>
               <h1 className="font-display text-3xl font-black text-foreground uppercase">
                 {business.name}
               </h1>
+              {business.tags && business.tags.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {business.tags.map((tag) => {
+                    const tSlug = slugifySeoTag(tag);
+                    return tSlug ? (
+                      <Link
+                        key={tag}
+                        to={`/tag/${tSlug}`}
+                        className="rounded-lg border border-border-subtle bg-muted/60 px-2 py-0.5 text-[11px] font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+                      >
+                        #{tag.replace(/^#+/, '')}
+                      </Link>
+                    ) : null;
+                  })}
+                </div>
+              )}
             </div>
           </div>
 
@@ -556,7 +592,13 @@ export function BusinessDetailPage() {
           <div className="absolute right-4 bottom-4 left-4 flex flex-col justify-between gap-3 text-asphalt-foreground sm:flex-row sm:items-end">
             <div>
               <p className="text-xs font-bold tracking-wider text-primary uppercase">
-                {getCategoryLabel(business.category)} · {getSectorLabel(business.sector)}
+                <Link
+                  to={`/categoria/${business.category}`}
+                  className="hover:underline"
+                >
+                  {getCategoryLabel(business.category)}
+                </Link>{' '}
+                · {getSectorLabel(business.sector)}
               </p>
               <h1 className="font-display text-3xl font-black uppercase sm:text-5xl">
                 {business.name}
@@ -672,14 +714,28 @@ export function BusinessDetailPage() {
 
               {business.tags && business.tags.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-1.5">
-                  {business.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-lg border border-border-subtle bg-muted/60 px-2 py-0.5 text-[11px] font-semibold text-foreground"
-                    >
-                      #{tag}
-                    </span>
-                  ))}
+                  {business.tags.map((tag) => {
+                    const tSlug = slugifySeoTag(tag);
+                    if (!tSlug) {
+                      return (
+                        <span
+                          key={tag}
+                          className="rounded-lg border border-border-subtle bg-muted/60 px-2 py-0.5 text-[11px] font-semibold text-foreground"
+                        >
+                          #{tag.replace(/^#+/, '')}
+                        </span>
+                      );
+                    }
+                    return (
+                      <Link
+                        key={tag}
+                        to={`/tag/${tSlug}`}
+                        className="rounded-lg border border-border-subtle bg-muted/60 px-2 py-0.5 text-[11px] font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+                      >
+                        #{tag.replace(/^#+/, '')}
+                      </Link>
+                    );
+                  })}
                 </div>
               )}
 

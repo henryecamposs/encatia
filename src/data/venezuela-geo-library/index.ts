@@ -131,3 +131,84 @@ export function selectGeoLibrarySlice(
 
   return { states, zones, sectors, blocks, anchors };
 }
+
+function mergeByIdAndSlug<T extends { id: string; slug?: string }>(
+  baseItems: T[],
+  liveItems?: T[],
+  slugKey?: (item: T) => string | undefined,
+): T[] {
+  if (!liveItems || liveItems.length === 0) return baseItems;
+  const byId = new Map<string, T>();
+  const slugToId = new Map<string, string>();
+  const getKey = slugKey ?? ((it: T) => it.slug?.toLowerCase());
+
+  for (const item of baseItems) {
+    byId.set(item.id, item);
+    const sk = getKey(item);
+    if (sk) slugToId.set(sk, item.id);
+  }
+
+  for (const live of liveItems) {
+    const sk = getKey(live);
+    const existingIdBySlug = sk ? slugToId.get(sk) : undefined;
+    const targetId = byId.has(live.id) ? live.id : (existingIdBySlug ?? live.id);
+    const prev = byId.get(targetId);
+    const merged = prev ? { ...prev, ...live } : live;
+    if (existingIdBySlug && existingIdBySlug !== targetId) {
+      byId.delete(existingIdBySlug);
+    }
+    byId.set(targetId, merged);
+    if (sk) slugToId.set(sk, targetId);
+  }
+
+  return Array.from(byId.values());
+}
+
+/**
+ * Fusiona la Biblioteca Geográfica base (JSON code-splitted) con los registros vivos
+ * creados o editados dinámicamente en PostgreSQL (estados, zonas, sectores, bloques y referencias).
+ */
+export function mergeGeoLibraryWithLiveDb(
+  base: VenezuelaGeoLibraryData,
+  live: {
+    states?: GeoState[];
+    zones?: ZoneConfig[];
+    sectors?: GeoSector[];
+    blocks?: GeoBlock[];
+    anchors?: GeoAnchor[];
+  },
+): VenezuelaGeoLibraryData {
+  const states = mergeByIdAndSlug(base.states, live.states);
+  const zones = mergeByIdAndSlug(base.zones, live.zones);
+  const sectors = mergeByIdAndSlug(
+    base.sectors,
+    live.sectors,
+    (s) => `${s.zone_id}::${s.slug.toLowerCase()}`,
+  );
+  const blocks = mergeByIdAndSlug(
+    base.blocks,
+    live.blocks,
+    (b) => `${b.sector_id}::${b.code.toLowerCase()}`,
+  );
+  const anchors = mergeByIdAndSlug(
+    base.anchors,
+    live.anchors,
+    (a) => (a.slug ? a.slug.toLowerCase() : `${a.zone_id}::${a.name.toLowerCase()}`),
+  );
+
+  return {
+    ...base,
+    states,
+    zones,
+    sectors,
+    blocks,
+    anchors,
+    counts: {
+      states: states.length,
+      zones: zones.length,
+      sectors: sectors.length,
+      blocks: blocks.length,
+      anchors: anchors.length,
+    },
+  };
+}

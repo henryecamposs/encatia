@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Flame,
+  Heart,
   MapPin,
   RotateCcw,
   Share2,
@@ -15,6 +16,7 @@ import {
 } from '@/domain/constants';
 import { haversineMeters } from '@/domain/geo-scanner';
 import { appendUtmToUrl } from '@/domain/message-templates';
+import { promptInstallOrBookmarkSite, trackUserActivity } from '@/domain/user-analytics';
 import type { BusinessCategory } from '@/domain/types';
 import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import { isBusinessOpenNow } from '@/domain/time-caracas';
@@ -86,6 +88,18 @@ export function HomePage() {
   } = useBusinesses(false, isStateHubMode ? undefined : activeZone.id || undefined);
 
   const setFilter = useAppStore((s) => s.setFilter);
+  const siteFavorited = useAppStore((s) => s.siteFavorited);
+  const toggleSiteFavorite = useAppStore((s) => s.toggleSiteFavorite);
+  const [siteFavNotice, setSiteFavNotice] = useState<string | null>(null);
+  const siteFavTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (siteFavTimerRef.current !== null) {
+        clearTimeout(siteFavTimerRef.current);
+      }
+    };
+  }, []);
   const { data: rawZoneAnchors = [] } = useGeoAnchors(
     activeZone.id ? { zoneId: activeZone.id } : undefined,
   );
@@ -302,6 +316,83 @@ export function HomePage() {
 
   const verifiedCategoryPhrase = VERIFIED_CATEGORY_PHRASES[filters.category];
 
+  // Registrar analíticas de búsquedas de texto con debounce
+  useEffect(() => {
+    const q = filters.query.trim();
+    if (q.length < 2) return;
+    const timer = window.setTimeout(() => {
+      trackUserActivity({
+        eventType: 'search_performed',
+        stateId: tenant?.activeState?.id ?? null,
+        zoneId: activeZone.id || null,
+        sectorSlug: filters.sector !== 'all' ? filters.sector : null,
+        searchQuery: q,
+        filtersSnapshot: filters as unknown as Record<string, unknown>,
+        metadata: {
+          businesses_found: filteredBusinesses.length,
+          offers_found: filteredOffers.length,
+        },
+      });
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [
+    filters.query,
+    filters.sector,
+    activeZone.id,
+    tenant?.activeState?.id,
+    filteredBusinesses.length,
+    filteredOffers.length,
+    filters,
+  ]);
+
+  const handleShareSite = () => {
+    const originUrl =
+      typeof window !== 'undefined' ? window.location.origin : 'https://esmasbarato.com';
+    const hubHost =
+      typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';
+    const sectorName =
+      filters.sector !== 'all' ? getSectorLabel(filters.sector) : activeZone.short_name;
+    const shareUrl = appendUtmToUrl(originUrl, 'whatsapp', 'compartir_portada');
+    trackUserActivity({
+      eventType: 'site_shared',
+      stateId: tenant?.activeState?.id ?? null,
+      zoneId: activeZone.id || null,
+      sectorSlug: filters.sector !== 'all' ? filters.sector : null,
+      metadata: { share_url: shareUrl, source: 'top_bar' },
+    });
+    void dispatchMessage({
+      templateKey: 'share_site_with_users',
+      recipientLabel: `Compartir ${activeZone.name}`,
+      shareUrl,
+      useNativeShare: true,
+      sourceContext: 'home_top_bar_share_site',
+      variables: {
+        nombre_zona: activeZone.name,
+        dominio_hub: hubHost,
+        nombre_sector: sectorName,
+        url_sitio: shareUrl,
+      },
+    });
+  };
+
+  const handleToggleSiteFavorite = async () => {
+    const isFav = toggleSiteFavorite(activeZone.id || null, activeZone.name);
+    if (isFav) {
+      const outcome = await promptInstallOrBookmarkSite();
+      setSiteFavNotice(
+        outcome === 'installed'
+          ? `${activeZone.name} instalado en tu dispositivo.`
+          : `${activeZone.name} guardado en tus favoritos (usa Ctrl+D o Agregar a pantalla de inicio para acceso directo).`,
+      );
+    } else {
+      setSiteFavNotice(`${activeZone.name} quitado de tus sitios favoritos.`);
+    }
+    if (siteFavTimerRef.current !== null) {
+      clearTimeout(siteFavTimerRef.current);
+    }
+    siteFavTimerRef.current = setTimeout(() => setSiteFavNotice(null), 4000);
+  };
+
   const homeSeo = useMemo(
     () =>
       buildHomeSeo({
@@ -347,7 +438,62 @@ export function HomePage() {
         aria-label="Filtros por categoría y pagos"
         className="hidden w-full max-w-full min-w-0 space-y-3 sm:block"
       >
-        <CategoryFilterPills onSelect={scrollToOffers} />
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <CategoryFilterPills onSelect={scrollToOffers} />
+          </div>
+
+          {/* Botones superiores: Compartir sitio + Me gusta (agregar sitio web a favoritos) */}
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={handleShareSite}
+              aria-label={`Compartir ${activeZone.name}`}
+              title={`Compartir ${activeZone.name}`}
+              className="urban-btn inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-card text-success transition-colors hover:border-primary hover:bg-muted"
+            >
+              <Share2 className="h-4.5 w-4.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                void handleToggleSiteFavorite();
+              }}
+              aria-label={
+                siteFavorited
+                  ? 'Quitar sitio web de favoritos'
+                  : 'Me gusta · Agregar sitio web a favoritos'
+              }
+              aria-pressed={siteFavorited}
+              title={
+                siteFavorited
+                  ? `${activeZone.name} guardado en favoritos`
+                  : `Me gusta · Agregar ${activeZone.name} a favoritos`
+              }
+              className={`urban-btn inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl transition-colors hover:border-primary ${siteFavorited
+                  ? 'bg-accent-flash/15 text-accent-flash'
+                  : 'bg-card text-foreground hover:bg-muted'
+                }`}
+            >
+              <Heart className={`h-4.5 w-4.5 ${siteFavorited ? 'fill-accent-flash' : ''}`} />
+            </button>
+          </div>
+        </div>
+
+        {siteFavNotice && (
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-accent-flash/40 bg-accent-flash/10 px-3 py-1.5 text-xs font-bold text-foreground">
+            <span>{siteFavNotice}</span>
+            <button
+              type="button"
+              onClick={() => setSiteFavNotice(null)}
+              aria-label="Cerrar aviso"
+              className="cursor-pointer rounded p-0.5 text-muted-foreground hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
 
         {/* Filtros rápidos locales */}
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border-2 border-border bg-card/85 p-3">
@@ -370,42 +516,6 @@ export function HomePage() {
           )}
 
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                const originUrl =
-                  typeof window !== 'undefined'
-                    ? window.location.origin
-                    : 'https://esmasbarato.com';
-                const hubHost =
-                  typeof window !== 'undefined'
-                    ? window.location.hostname
-                    : 'esmasbarato.com';
-                const sectorName =
-                  filters.sector !== 'all'
-                    ? getSectorLabel(filters.sector)
-                    : activeZone.short_name;
-                const shareUrl = appendUtmToUrl(originUrl, 'whatsapp', 'compartir_portada');
-                void dispatchMessage({
-                  templateKey: 'share_site_with_users',
-                  recipientLabel: `Compartir ${activeZone.name}`,
-                  shareUrl,
-                  useNativeShare: true,
-                  sourceContext: 'home_quick_bar_share_site',
-                  variables: {
-                    nombre_zona: activeZone.name,
-                    dominio_hub: hubHost,
-                    nombre_sector: sectorName,
-                    url_sitio: shareUrl,
-                  },
-                });
-              }}
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-success/40 bg-success/10 px-2.5 text-xs font-extrabold text-success transition-colors hover:bg-success hover:text-success-foreground"
-            >
-              <Share2 className="h-3.5 w-3.5" />
-              Compartir sitio
-            </button>
-
             <span className="inline-flex items-center gap-1.5 rounded-lg bg-muted/70 px-2.5 py-1 text-xs font-bold text-muted-foreground">
               <strong className="font-mono text-foreground">{filteredBusinesses.length}</strong>{' '}
               {filteredBusinesses.length === 1 ? 'comercio' : 'comercios'}
@@ -418,7 +528,7 @@ export function HomePage() {
 
         {/* Puntos de referencia populares de la zona (alto máx 300px con scroll + botón Cerrar) */}
         {zoneAnchors.length > 0 && showAnchorsBar && (
-          <div className="relative max-h-[300px] overflow-y-auto rounded-2xl border border-border-subtle bg-card/80 px-3 py-2.5">
+          <div className="relative max-h-[170px] overflow-y-auto rounded-2xl border border-border-subtle bg-card/80 px-3 py-2.5">
             <div className="mb-2 flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-foreground">
                 <MapPin className="h-4 w-4 text-primary" />
@@ -444,11 +554,10 @@ export function HomePage() {
                   setFilter('anchorId', 'all');
                   scrollToOffers();
                 }}
-                className={`inline-flex h-7 cursor-pointer items-center rounded-full border px-2.5 text-xs font-bold transition-colors ${
-                  filters.anchorId === 'all'
+                className={`inline-flex h-7 cursor-pointer items-center rounded-full border px-2.5 text-xs font-bold transition-colors ${filters.anchorId === 'all'
                     ? 'border-border bg-asphalt text-asphalt-foreground'
                     : 'border-border-subtle bg-muted/70 text-foreground hover:bg-muted'
-                }`}
+                  }`}
               >
                 Todos
               </button>
@@ -462,11 +571,10 @@ export function HomePage() {
                       setFilter('anchorId', active ? 'all' : anchor.id);
                       scrollToOffers();
                     }}
-                    className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-bold transition-colors ${
-                      active
+                    className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-bold transition-colors ${active
                         ? 'border-border bg-primary text-primary-foreground'
                         : 'border-border-subtle bg-card text-foreground hover:bg-muted'
-                    }`}
+                      }`}
                   >
                     <MapPin className="h-3 w-3 text-accent-flash" />
                     {anchor.name}

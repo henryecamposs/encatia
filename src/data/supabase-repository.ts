@@ -1224,4 +1224,37 @@ export class SupabaseRepository implements EnCatiaRepository {
     if (error) throw new Error(error.message);
     return data as BusinessTermsAcceptance;
   }
+
+  async recordUserActivityBatch(
+    events: import('@/domain/types').UserActivityEventInput[],
+  ): Promise<{ inserted: number }> {
+    if (events.length === 0) return { inserted: 0 };
+    const { data, error } = await this.client.rpc('log_user_activity_batch_rpc', {
+      p_events: events,
+    });
+    if (error) throw new Error(error.message);
+    const parsed = data as { inserted?: number } | null;
+    return { inserted: Number(parsed?.inserted ?? events.length) };
+  }
+
+  async upsertNotificationSubscription(
+    input: import('@/domain/types').NotificationSubscriptionInput,
+  ): Promise<void> {
+    const { error } = await this.client.rpc('upsert_notification_subscription_rpc', {
+      p_payload: input,
+    });
+    if (error) throw new Error(error.message);
+  }
+
+  async getUserAnalyticsSummary(
+    zoneId?: string,
+    days = 30,
+  ): Promise<import('@/domain/types').UserAnalyticsSummary> {
+    const { data, error } = await this.client.rpc('get_user_analytics_summary_rpc', {
+      p_zone_id: zoneId ?? null,
+      p_days: days,
+    });
+    if (error) throw new Error(error.message);
+    return data as import('@/domain/types').UserAnalyticsSummary;
+  }
 }

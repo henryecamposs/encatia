@@ -270,6 +270,18 @@ export interface EnCatiaRepository {
   ): Promise<OutboundMessageQueueItem>;
   deleteMessageQueueItem(id: string): Promise<void>;
 
+  // Analíticas de operaciones del usuario y suscripción a notificaciones
+  recordUserActivityBatch(
+    events: import('@/domain/types').UserActivityEventInput[],
+  ): Promise<{ inserted: number }>;
+  upsertNotificationSubscription(
+    input: import('@/domain/types').NotificationSubscriptionInput,
+  ): Promise<void>;
+  getUserAnalyticsSummary(
+    zoneId?: string,
+    days?: number,
+  ): Promise<import('@/domain/types').UserAnalyticsSummary>;
+
   // Utilidad demo
   resetDemoData?(): Promise<void>;
 }

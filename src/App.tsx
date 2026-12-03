@@ -96,6 +96,8 @@ export function App() {
                 element={<ExploreVenezuelaPage />}
               />
               <Route path="/referencia/:anchorSlug" element={<ExploreVenezuelaPage />} />
+              <Route path="/categoria/:categorySlug" element={<ExploreVenezuelaPage />} />
+              <Route path="/tag/:tagSlug" element={<ExploreVenezuelaPage />} />
               <Route path="/comercio/:slug" element={<BusinessDetailPage />} />
               <Route path="/publicar" element={<PublishBusinessPage />} />
               <Route path="/mi-negocio" element={<MerchantDashboardPage />} />

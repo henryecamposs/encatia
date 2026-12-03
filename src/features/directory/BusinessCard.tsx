@@ -14,6 +14,7 @@ import {
   getPaymentLabel,
   getSectorShortLabel,
 } from '@/domain/constants';
+import { slugifySeoTag } from '@/domain/seo';
 import {
   calculateGlobalBusinessScore,
   collectPermittedDeviceMetadata,
@@ -151,7 +152,12 @@ export function BusinessCard({ business }: BusinessCardProps) {
       <div className="flex flex-1 flex-col gap-2 p-3">
         <div>
           <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-primary uppercase">
-            <span className="truncate">{getCategoryShortLabel(business.category)}</span>
+            <Link
+              to={`/categoria/${business.category}`}
+              className="truncate hover:underline"
+            >
+              {getCategoryShortLabel(business.category)}
+            </Link>
             <span className="shrink-0 text-muted-foreground">
               {getSectorShortLabel(business.sector)}
             </span>
@@ -172,6 +178,24 @@ export function BusinessCard({ business }: BusinessCardProps) {
             <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-accent-flash" />
             <span className="line-clamp-2">{business.landmark_reference}</span>
           </p>
+
+          {business.tags && business.tags.length > 0 && (
+            <div className="mt-1.5 flex flex-wrap gap-1">
+              {business.tags.slice(0, 3).map((tag) => {
+                const tSlug = slugifySeoTag(tag);
+                if (!tSlug) return null;
+                return (
+                  <Link
+                    key={tag}
+                    to={`/tag/${tSlug}`}
+                    className="rounded-md border border-border-subtle bg-muted/50 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+                  >
+                    #{tag.replace(/^#+/, '')}
+                  </Link>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Métodos de pago venezolanos + Delivery */}

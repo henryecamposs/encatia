@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell,
+  BellRing,
   CheckCheck,
   Compass,
   Globe,
@@ -23,6 +24,12 @@ import {
 import { EMPTY_ZONE_PLACEHOLDER } from '@/domain/constants';
 import { resolveZoneRedirectUrl } from '@/domain/geo-scanner';
 import { appendUtmToUrl } from '@/domain/message-templates';
+import {
+  activateSiteNotifications,
+  getBrowserNotificationPermission,
+  NOTIF_PROMPT_DISMISSED_SESSION_KEY,
+  trackUserActivity,
+} from '@/domain/user-analytics';
 import type { CatiaSector } from '@/domain/types';
 import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import {
@@ -77,8 +84,13 @@ export function AppShell({ children }: AppShellProps) {
   const filters = useAppStore((s) => s.filters);
   const setFilter = useAppStore((s) => s.setFilter);
   const notifications = useAppStore((s) => s.notifications);
+  const addNotification = useAppStore((s) => s.addNotification);
   const markNotificationRead = useAppStore((s) => s.markNotificationRead);
   const markAllNotificationsRead = useAppStore((s) => s.markAllNotificationsRead);
+  const notificationsOptIn = useAppStore((s) => s.notificationsOptIn);
+  const setNotificationsOptIn = useAppStore((s) => s.setNotificationsOptIn);
+  const welcomeSplashOpen = useAppStore((s) => s.welcomeSplashOpen);
+  const [activatingNotifs, setActivatingNotifs] = useState(false);
   const openMyMessages = useAppStore((s) => s.openMyMessages);
   const openFavoritesDrawer = useAppStore((s) => s.openFavoritesDrawer);
   const favoriteBusinessIds = useAppStore((s) => s.favoriteBusinessIds);
@@ -110,6 +122,70 @@ export function AppShell({ children }: AppShellProps) {
       document.title = `${activeZone.name} · Directorio y Ofertas Locales | esmasbarato.com`;
     }
   }, [activeZone?.name]);
+
+  // Al iniciar el sitio, si el usuario no recibe notificaciones, desplegar automáticamente el menú de notificaciones
+  useEffect(() => {
+    if (welcomeSplashOpen || notificationsOptIn) return;
+    if (typeof window === 'undefined') return;
+
+    const forceInTest = Boolean(
+      (window as unknown as { __ENABLE_AUTO_NOTIF_PROMPT__?: boolean })
+        .__ENABLE_AUTO_NOTIF_PROMPT__,
+    );
+    const isJsdom = /jsdom/i.test(window.navigator?.userAgent || '');
+    if (isJsdom && !forceInTest) return;
+
+    const browserPerm = getBrowserNotificationPermission();
+    if (browserPerm === 'granted' || browserPerm === 'denied') return;
+
+    try {
+      if (window.sessionStorage.getItem(NOTIF_PROMPT_DISMISSED_SESSION_KEY) === '1') {
+        return;
+      }
+    } catch {
+      // ignore
+    }
+
+    const timer = window.setTimeout(() => {
+      setNotifOpen(true);
+    }, 450);
+
+    return () => window.clearTimeout(timer);
+  }, [welcomeSplashOpen, notificationsOptIn]);
+
+  const dismissNotifMenu = () => {
+    setNotifOpen(false);
+    if (!notificationsOptIn && typeof window !== 'undefined') {
+      try {
+        window.sessionStorage.setItem(NOTIF_PROMPT_DISMISSED_SESSION_KEY, '1');
+      } catch {
+        // ignore
+      }
+      trackUserActivity({
+        eventType: 'notifications_dismissed',
+        zoneId: activeZone.id || null,
+      });
+    }
+  };
+
+  const handleActivateNotifications = async () => {
+    setActivatingNotifs(true);
+    try {
+      const res = await activateSiteNotifications({
+        preferredZoneId: activeZone.id || null,
+        zoneName: activeZone.name,
+      });
+      setNotificationsOptIn(res.optedIn);
+      if (res.optedIn) {
+        addNotification({
+          title: `Notificaciones activadas en ${activeZone.short_name}`,
+          body: 'Recibirás avisos de ofertas calientes, cupones relámpago y nuevos comercios verificados.',
+        });
+      }
+    } finally {
+      setActivatingNotifs(false);
+    }
+  };
 
   // Cierra los desplegables al hacer click fuera del modal en cualquier resolución o al presionar Escape
   useEffect(() => {
@@ -379,7 +455,7 @@ export function AppShell({ children }: AppShellProps) {
             className="fixed inset-0 z-40 bg-asphalt/40 backdrop-blur-[1px] sm:bg-transparent cursor-pointer"
             onClick={() => {
               setMenuOpen(false);
-              setNotifOpen(false);
+              dismissNotifMenu();
             }}
             aria-hidden="true"
           />
@@ -671,13 +747,59 @@ export function AppShell({ children }: AppShellProps) {
                 )}
                 <button
                   type="button"
-                  onClick={() => setNotifOpen(false)}
+                  onClick={dismissNotifMenu}
                   className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground sm:hidden"
                   aria-label="Cerrar notificaciones"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
+            </div>
+
+            {/* Bloque para activar o gestionar recepción de notificaciones de este sitio */}
+            <div className="mt-2.5 rounded-xl border border-primary/35 bg-primary/8 p-3">
+              {!notificationsOptIn ? (
+                <div className="space-y-2">
+                  <div className="flex items-start gap-2">
+                    <BellRing className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    <div>
+                      <p className="text-xs font-extrabold text-foreground">
+                        Recibir notificaciones de este sitio
+                      </p>
+                      <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                        Activa los avisos para enterarte al instante de ofertas calientes y locales en {activeZone.short_name}.
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    className="w-full"
+                    disabled={activatingNotifs}
+                    onClick={() => {
+                      void handleActivateNotifications();
+                    }}
+                  >
+                    <BellRing className="h-3.5 w-3.5" />
+                    {activatingNotifs ? 'Activando...' : 'Recibir notificaciones'}
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="inline-flex items-center gap-1.5 font-extrabold text-success">
+                    <BellRing className="h-3.5 w-3.5" />
+                    Recibiendo notificaciones de {activeZone.short_name}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setNotificationsOptIn(false)}
+                    className="cursor-pointer rounded-md px-1.5 py-0.5 text-[10px] font-bold text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    Pausar
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="mt-2.5 max-h-80 space-y-2 overflow-y-auto pr-0.5">

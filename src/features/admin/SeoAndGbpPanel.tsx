@@ -15,12 +15,18 @@ import {
   Share2,
   Sparkles,
 } from 'lucide-react';
-import { GEO_ANCHOR_TYPE_LABELS } from '@/domain/constants';
 import {
+  BUSINESS_CATEGORIES,
+  GEO_ANCHOR_TYPE_LABELS,
+} from '@/domain/constants';
+import {
+  buildBusinessIndexNowUrls,
   buildGoogleBusinessBulkCsv,
   buildNationalGbpKit,
   buildSocialShareKit,
   CANONICAL_ROOT_DOMAIN,
+  extractActiveTagSummaries,
+  triggerIndexNowPing,
 } from '@/domain/seo';
 import type {
   Business,
@@ -30,9 +36,13 @@ import type {
 } from '@/domain/types';
 import {
   filterGeoAnchorsMultilevel,
+  mergeGeoLibraryWithLiveDb,
   selectGeoLibrarySlice,
 } from '@/data/venezuela-geo-library';
 import {
+  useGeoAnchors,
+  useGeoSectors,
+  useGeoStates,
   usePreloadGeoLibraryMutation,
   useVenezuelaGeoLibrary,
   useZones,
@@ -46,9 +56,70 @@ interface SeoAndGbpPanelProps {
 }
 
 export function SeoAndGbpPanel({ businesses, onNotify }: SeoAndGbpPanelProps) {
-  const { data: lib, isLoading: loadingLib } = useVenezuelaGeoLibrary(true);
+  const { data: baseLib, isLoading: loadingLib } = useVenezuelaGeoLibrary(true);
+  const { data: liveStates } = useGeoStates();
   const { data: zones = [] } = useZones();
+  const { data: liveSectors } = useGeoSectors();
+  const { data: liveAnchors } = useGeoAnchors();
   const preloadMutation = usePreloadGeoLibraryMutation();
+  const [pushingIndexNow, setPushingIndexNow] = useState(false);
+
+  const lib = useMemo(() => {
+    if (!baseLib) return null;
+    return mergeGeoLibraryWithLiveDb(baseLib, {
+      states: liveStates,
+      zones,
+      sectors: liveSectors,
+      anchors: liveAnchors,
+    });
+  }, [baseLib, liveStates, zones, liveSectors, liveAnchors]);
+
+  const activeBusinesses = useMemo(
+    () => businesses.filter((b) => b.status === 'active'),
+    [businesses],
+  );
+  const activeTags = useMemo(
+    () => extractActiveTagSummaries(activeBusinesses),
+    [activeBusinesses],
+  );
+
+  const handlePushIndexNow = async () => {
+    setPushingIndexNow(true);
+    try {
+      const urls = new Set<string>([
+        `${CANONICAL_ROOT_DOMAIN}/`,
+        `${CANONICAL_ROOT_DOMAIN}/explorar`,
+        `${CANONICAL_ROOT_DOMAIN}/publicar`,
+        `${CANONICAL_ROOT_DOMAIN}/sitemap.xml`,
+        `${CANONICAL_ROOT_DOMAIN}/sitemap-live.xml`,
+        `${CANONICAL_ROOT_DOMAIN}/llms.txt`,
+      ]);
+      for (const cat of BUSINESS_CATEGORIES) {
+        urls.add(`${CANONICAL_ROOT_DOMAIN}/categoria/${cat.value}`);
+      }
+      for (const biz of activeBusinesses.slice(0, 50)) {
+        for (const u of buildBusinessIndexNowUrls(biz)) {
+          urls.add(u);
+        }
+      }
+      for (const z of zones.slice(0, 20)) {
+        urls.add(`${CANONICAL_ROOT_DOMAIN}/zona/${encodeURIComponent(z.slug)}`);
+      }
+      for (const anc of (liveAnchors ?? []).slice(0, 20)) {
+        if (anc.slug) {
+          urls.add(`${CANONICAL_ROOT_DOMAIN}/referencia/${encodeURIComponent(anc.slug)}`);
+        }
+      }
+      const ok = await triggerIndexNowPing(Array.from(urls));
+      onNotify(
+        ok
+          ? `Indexación impulsada: ${Math.min(urls.size, 100)} URLs notificadas en vivo a IndexNow y cachés Edge.`
+          : 'Solicitud de indexación enviada (verifica ejecución sobre el dominio productivo esmasbarato.com).',
+      );
+    } finally {
+      setPushingIndexNow(false);
+    }
+  };
 
   // Estado del Precargador 1-Clic
   const [scope, setScope] = useState<PreloadGeoLibrarySelection['scope']>('all_venezuela');
@@ -189,6 +260,113 @@ export function SeoAndGbpPanel({ businesses, onNotify }: SeoAndGbpPanelProps) {
 
   return (
     <div className="space-y-6">
+      {/* BLOQUE 0: Motor de Indexación Dinámica Automática (Sitemaps, llms.txt, Categorías, Tags e IndexNow) */}
+      <section className="urban-card space-y-4 rounded-2xl p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="verified">
+                <Sparkles className="mr-1 h-3 w-3" />
+                Indexación Automática Activa
+              </Badge>
+              <Badge variant="muted">Google Search Console + IndexNow + AI-SEO</Badge>
+            </div>
+            <h2 className="mt-1 font-display text-2xl font-black text-foreground uppercase">
+              Estado en Vivo de Sitemaps, Categorías, #Tags y llms.txt
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Todo negocio nuevo, zona, punto de referencia, categoría o #tag se publica automáticamente en
+              el Sitemap en vivo, en el pre-renderizado Edge y en llms.txt sin necesidad de recompilar.
+            </p>
+          </div>
+
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={pushingIndexNow}
+            onClick={() => void handlePushIndexNow()}
+          >
+            <Rocket className="h-4 w-4" />
+            {pushingIndexNow ? 'Notificando motores...' : 'Impulsar Indexación Ahora'}
+          </Button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+          <div className="rounded-xl border border-border-subtle bg-background px-3 py-2.5">
+            <p className="font-mono text-lg font-extrabold text-primary">{activeBusinesses.length}</p>
+            <p className="text-[11px] font-semibold text-muted-foreground">Comercios Indexables</p>
+          </div>
+          <div className="rounded-xl border border-border-subtle bg-background px-3 py-2.5">
+            <p className="font-mono text-lg font-extrabold text-foreground">{BUSINESS_CATEGORIES.length}</p>
+            <p className="text-[11px] font-semibold text-muted-foreground">Categorías (/categoria/*)</p>
+          </div>
+          <div className="rounded-xl border border-border-subtle bg-background px-3 py-2.5">
+            <p className="font-mono text-lg font-extrabold text-success">{activeTags.length}</p>
+            <p className="text-[11px] font-semibold text-muted-foreground">#Tags Activos (/tag/*)</p>
+          </div>
+          <div className="rounded-xl border border-border-subtle bg-background px-3 py-2.5">
+            <p className="font-mono text-lg font-extrabold text-foreground">{lib?.counts.zones ?? zones.length}</p>
+            <p className="text-[11px] font-semibold text-muted-foreground">Zonas Vivas (/zona/*)</p>
+          </div>
+          <div className="col-span-2 rounded-xl border border-border-subtle bg-background px-3 py-2.5 sm:col-span-1">
+            <p className="font-mono text-lg font-extrabold text-foreground">{lib?.counts.anchors ?? 0}</p>
+            <p className="text-[11px] font-semibold text-muted-foreground">Referencias (/referencia/*)</p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle pt-3 text-xs font-bold">
+          <a
+            href="/sitemap.xml"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-foreground hover:border-primary hover:text-primary"
+          >
+            <FileText className="h-3.5 w-3.5 text-primary" />
+            /sitemap.xml (Índice)
+            <ExternalLink className="h-3 w-3 opacity-70" />
+          </a>
+          <a
+            href="/sitemap-live.xml"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-foreground hover:border-primary hover:text-primary"
+          >
+            <FileText className="h-3.5 w-3.5 text-success" />
+            /sitemap-live.xml (En vivo BD)
+            <ExternalLink className="h-3 w-3 opacity-70" />
+          </a>
+          <a
+            href="/llms.txt"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-foreground hover:border-primary hover:text-primary"
+          >
+            <Globe className="h-3.5 w-3.5 text-primary" />
+            /llms.txt (Motores IA)
+            <ExternalLink className="h-3 w-3 opacity-70" />
+          </a>
+          <a
+            href="/llms-full.txt"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-foreground hover:border-primary hover:text-primary"
+          >
+            <Globe className="h-3.5 w-3.5 text-accent-flash" />
+            /llms-full.txt (Catálogo IA Completo)
+            <ExternalLink className="h-3 w-3 opacity-70" />
+          </a>
+          <a
+            href="/robots.txt"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-foreground hover:border-primary hover:text-primary"
+          >
+            /robots.txt
+            <ExternalLink className="h-3 w-3 opacity-70" />
+          </a>
+        </div>
+      </section>
+
       {/* BLOQUE 1: Precargador en 1 Clic de la Biblioteca Nacional de Venezuela (24 Estados) */}
       <section className="urban-card space-y-4 rounded-2xl p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
