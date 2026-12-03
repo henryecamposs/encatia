@@ -118,6 +118,7 @@ function ReferenceMap({
   onMapClick,
   onSelectAnchor,
   onSelectLocalPlace,
+  heightClass = 'h-52',
 }: {
   center: LatLngTuple;
   sectorBounds?: ZoneBounds | null;
@@ -132,10 +133,11 @@ function ReferenceMap({
   onMapClick: (lat: number, lng: number) => void;
   onSelectAnchor?: (anchor: GeoAnchor) => void;
   onSelectLocalPlace?: (place: MapLocalPlace) => void;
+  heightClass?: string;
 }) {
   if (typeof window === 'undefined' || import.meta.env.MODE === 'test') return null;
   return (
-    <div className="h-52 w-full overflow-hidden rounded-xl border border-border">
+    <div className={`${heightClass} w-full overflow-hidden rounded-xl border border-border`}>
       <MapContainer center={center} zoom={16} scrollWheelZoom className="h-full w-full">
         <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
         {/* Zonas vecinas en modo fantasma (violeta) */}
@@ -1171,6 +1173,7 @@ export function GeoTreeSelector({
       <Dialog
         open={blockDialogOpen}
         onClose={() => setBlockDialogOpen(false)}
+        maxWidthClass="w-[90vw] sm:w-full sm:max-w-3xl"
         title={editingBlockId ? 'Editar Cuadra o Bloque' : 'Nueva Cuadra de Búsqueda'}
         subtitle={`Sector: ${activeSector?.name ?? 'Catia'}`}
       >
@@ -1358,9 +1361,14 @@ export function GeoTreeSelector({
                   Number.isFinite(modalCenterLng) ? modalCenterLng : activeSector.center_lng,
                 ]}
                 sectorBounds={activeSector.bounds}
-                ghostZones={zones.filter((z) => z.id !== activeZone?.id)}
-                ghostSectors={sectors.filter((s) => s.id !== activeSector.id)}
-                ghostBlocks={editingBlockId ? [] : sectorBlocks}
+                ghostZones={[]}
+                ghostSectors={[]}
+                ghostBlocks={
+                  editingBlockId
+                    ? sectorBlocks.filter((b) => b.id !== editingBlockId)
+                    : sectorBlocks
+                }
+                heightClass="h-[400px]"
                 circle={{ lat: modalCenterLat, lng: modalCenterLng, radius: modalRadiusM }}
                 pin={blockRefPin}
                 existingAnchors={relevantAnchors}
