@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -103,5 +103,39 @@ describe('AdminPage (/admin — Campo, Moderación, Sticker QR y AIPOS Leads)', 
     await waitFor(() => {
       expect(screen.getByText(/Generador de Sticker QR de Calle/i)).toBeInTheDocument();
     });
+  }, 15000);
+
+  it('requests master PIN inside Confirmar Eliminación dialog when deleting a sector without navigating away', async () => {
+    vi.stubEnv('VITE_MASTER_PIN', '4321');
+    try {
+      const user = userEvent.setup({ delay: null });
+      renderAdmin();
+
+      await user.click(screen.getByRole('button', { name: /Entrar directo como Admin Demo/i }));
+      const scannerTab = await screen.findByRole('button', { name: /Búsqueda & Prospectos/i });
+      await user.click(scannerTab);
+
+      const deleteSectorBtn = await screen.findByRole('button', {
+        name: /Eliminar sector seleccionado/i,
+      });
+      await user.click(deleteSectorBtn);
+
+      expect(await screen.findByRole('dialog', { name: /Confirmar Eliminación/i })).toBeInTheDocument();
+      const pinInput = screen.getByLabelText(/PIN Maestro/i);
+      await user.type(pinInput, '0000');
+      await user.click(screen.getByRole('button', { name: /Confirmar y eliminar/i }));
+      expect(await screen.findByText(/PIN maestro incorrecto/i)).toBeInTheDocument();
+
+      await user.clear(pinInput);
+      await user.type(pinInput, '4321');
+      await user.click(screen.getByRole('button', { name: /Confirmar y eliminar/i }));
+
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: /Confirmar Eliminación/i })).not.toBeInTheDocument();
+      });
+      expect(screen.getByText(/Ubicación de búsqueda/i)).toBeInTheDocument();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   }, 15000);
 });

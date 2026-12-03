@@ -53,3 +53,6 @@
 ## 2026-12-03 (`America/Caracas`, `UTC-4`) — Acciones Superiores, Suscripción a Notificaciones y Analíticas Integrales de Usuario
 
 41. **Acciones Superiores, Opt-In Automático de Notificaciones y Analíticas por Lotes (Spec 13):** El botón *Compartir sitio* se reubica en la barra superior de categorías junto al icono *Me gusta / Favorito del sitio* (`beforeinstallprompt` + estado persistente). El desplegable de notificaciones incorpora *Recibir notificaciones de este sitio* y se abre automáticamente al iniciar si el usuario no está suscrito. Toda operación del usuario (locales vistos, filtros usados, búsquedas, compartidos, favoritos, notificaciones) se estructura localmente (`encatia_user_analytics_v1`) y se sincroniza en lotes asíncronos hacia `public.user_activity_events` (`log_user_activity_batch_rpc`) y `public.notification_subscriptions`.
+
+## 2026-12-03 17:05 (-04:00) - Edición de sectores/cuadras con guías y PIN en diálogo
+- Rejillas guía punteadas (500 m zona, 100 m cuadras) solo visuales; autonombrado de sector vía Nominatim; borde ámbar para zona activa; PIN Maestro de eliminación gestionado dentro del diálogo Confirmar Eliminación.

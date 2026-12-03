@@ -2,6 +2,22 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.12] - 2026-12-03 (`America/Caracas`, `UTC-4`)
+
+### Añadido
+- **Edición de sectores en `GeoTreeSelector.tsx`:** nombre/slug/etiqueta automáticos al hacer doble clic en el mapa (Nominatim reverse), vista previa de dominio/URL del sector, límites de la zona como referencia, rejilla guía punteada de 500 m en edición de sectores y de 100 m en edición de cuadras (solo guía visual).
+- **Borde ámbar destacado** para la zona activa del subdominio en el mapa principal y en el mapa de referencia del sector.
+
+### Corregido
+- Eliminar sector/cuadra: el PIN Maestro se solicita dentro del diálogo *Confirmar Eliminación* (formulario controlado con `preventDefault`/`stopPropagation`), sin salir de `/admin`.
+
+### Recomendaciones y Pruebas de QA
+- Doble clic en el mapa de *Nuevo Sector* sin conexión a Nominatim: debe usarse el nombre de respaldo `Sector lat, lng`.
+- Zonas sin `bounds`: no debe romperse el mapa ni mostrarse el borde ámbar.
+- Eliminar sector con PIN inválido (bloquea) vs válido (elimina y permanece en `/admin`); probar con Enter en el campo PIN.
+- Rendimiento de rejillas con zonas muy grandes (límite de 80 líneas por eje).
+- Suite: `tsc --noEmit`, `oxlint src`, `vitest run` (18 archivos / 65 pruebas) y `npm run build` en verde.
+
 ## [0.9.11] - 2026-12-03 (`America/Caracas`, `UTC-4`)
 
 ### Added & Changed

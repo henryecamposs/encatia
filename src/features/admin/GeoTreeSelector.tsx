@@ -7,6 +7,7 @@ import {
   CircleMarker,
   MapContainer,
   Marker,
+  Polyline,
   Rectangle,
   TileLayer,
   Tooltip,
@@ -81,6 +82,45 @@ interface GeoTreeSelectorProps {
   onSelectSector: (sectorId: string) => void;
   onSelectBlock: (blockId: string) => void;
   onToast?: (msg: string) => void;
+}
+
+function toSectorSlug(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+async function resolveSectorNameAtCoords(lat: number, lng: number): Promise<string> {
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=17&accept-language=es`,
+      { headers: { Accept: 'application/json' } },
+    );
+    if (res.ok) {
+      const data = (await res.json()) as {
+        name?: string;
+        address?: Record<string, string | undefined>;
+      };
+      const addr = data.address ?? {};
+      const candidate =
+        addr.neighbourhood ??
+        addr.suburb ??
+        addr.quarter ??
+        addr.residential ??
+        addr.hamlet ??
+        addr.road ??
+        data.name;
+      if (candidate && candidate.trim()) {
+        return candidate.trim();
+      }
+    }
+  } catch {
+    // Fallback to coordinate label when offline or rate-limited
+  }
+  return `Sector ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
 }
 
 function MapCoordinatePicker({
@@ -168,9 +208,82 @@ function SectorFenceEvents({
   return null;
 }
 
+function buildGridGuideLines(
+  bounds: ZoneBounds,
+  stepMeters: number,
+  maxLinesPerAxis = 80,
+): LatLngTuple[][] {
+  if (!bounds || stepMeters <= 0) return [];
+  const midLatRad = (((bounds.north + bounds.south) / 2) * Math.PI) / 180;
+  const latStep = stepMeters / 110_574;
+  const lngStep = stepMeters / (111_320 * Math.max(0.25, Math.cos(midLatRad)));
+  if (latStep <= 0 || lngStep <= 0) return [];
+
+  const lines: LatLngTuple[][] = [];
+  let countLat = 0;
+  for (
+    let lat = bounds.south + latStep;
+    lat < bounds.north && countLat < maxLinesPerAxis;
+    lat += latStep, countLat += 1
+  ) {
+    const roundedLat = Number(lat.toFixed(6));
+    lines.push([
+      [roundedLat, bounds.west],
+      [roundedLat, bounds.east],
+    ]);
+  }
+
+  let countLng = 0;
+  for (
+    let lng = bounds.west + lngStep;
+    lng < bounds.east && countLng < maxLinesPerAxis;
+    lng += lngStep, countLng += 1
+  ) {
+    const roundedLng = Number(lng.toFixed(6));
+    lines.push([
+      [bounds.south, roundedLng],
+      [bounds.north, roundedLng],
+    ]);
+  }
+  return lines;
+}
+
+function ReferenceGridOverlay({
+  bounds,
+  stepMeters,
+  color,
+  keyPrefix,
+}: {
+  bounds: ZoneBounds;
+  stepMeters: number;
+  color: string;
+  keyPrefix: string;
+}) {
+  const lines = useMemo(() => buildGridGuideLines(bounds, stepMeters), [bounds, stepMeters]);
+  return (
+    <>
+      {lines.map((positions, idx) => (
+        <Polyline
+          key={`${keyPrefix}-${idx}`}
+          positions={positions}
+          interactive={false}
+          pathOptions={{
+            color,
+            weight: 1,
+            opacity: 0.65,
+            dashArray: '3 5',
+          }}
+        />
+      ))}
+    </>
+  );
+}
+
 function SectorFenceMap({
   center,
   bounds,
+  zoneBounds,
+  zoneName,
   ghostSectors,
   twoClickMode,
   onBoundsChange,
@@ -178,6 +291,8 @@ function SectorFenceMap({
 }: {
   center: LatLngTuple;
   bounds: ZoneBounds;
+  zoneBounds?: ZoneBounds | null;
+  zoneName?: string;
   ghostSectors: GeoSector[];
   twoClickMode: boolean;
   onBoundsChange: (next: ZoneBounds) => void;
@@ -206,6 +321,33 @@ function SectorFenceMap({
           onCompleteFence={onBoundsChange}
           onDoubleClickCenter={onCenterDoubleClick}
         />
+
+        {/* Límites de la zona activa como referencia + cuadrícula guía 500m x 500m */}
+        {zoneBounds && (
+          <>
+            <Rectangle
+              bounds={[
+                [zoneBounds.south, zoneBounds.west],
+                [zoneBounds.north, zoneBounds.east],
+              ]}
+              pathOptions={{
+                color: '#7C3AED',
+                weight: 2,
+                dashArray: '8 5',
+                fillColor: '#7C3AED',
+                fillOpacity: 0.03,
+              }}
+            >
+              <Tooltip direction="top">Límites de la zona: {zoneName ?? 'Zona'}</Tooltip>
+            </Rectangle>
+            <ReferenceGridOverlay
+              bounds={zoneBounds}
+              stepMeters={500}
+              color="#7C3AED"
+              keyPrefix="zone-grid-500"
+            />
+          </>
+        )}
 
         {/* Resto de sectores de la zona en modo fantasma (celeste) */}
         {ghostSectors.map((sec) =>
@@ -303,7 +445,9 @@ function SectorFenceMap({
  */
 function ReferenceMap({
   center,
+  activeZone,
   sectorBounds,
+  sectorGridMeters,
   ghostZones = [],
   ghostSectors = [],
   ghostBlocks = [],
@@ -318,7 +462,9 @@ function ReferenceMap({
   heightClass = 'h-52',
 }: {
   center: LatLngTuple;
+  activeZone?: ZoneConfig | null;
   sectorBounds?: ZoneBounds | null;
+  sectorGridMeters?: number;
   ghostZones?: ZoneConfig[];
   ghostSectors?: GeoSector[];
   ghostBlocks?: GeoBlock[];
@@ -337,6 +483,26 @@ function ReferenceMap({
     <div className={`${heightClass} w-full overflow-hidden rounded-xl border border-border`}>
       <MapContainer center={center} zoom={16} scrollWheelZoom className="h-full w-full">
         <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+        {/* Zona activa (borde destacado del dominio/subdominio actual) */}
+        {activeZone?.bounds && (
+          <Rectangle
+            bounds={[
+              [activeZone.bounds.south, activeZone.bounds.west],
+              [activeZone.bounds.north, activeZone.bounds.east],
+            ]}
+            interactive={false}
+            pathOptions={{
+              color: '#F59E0B',
+              weight: 3,
+              fillColor: '#F59E0B',
+              fillOpacity: 0.04,
+            }}
+          >
+            <Tooltip direction="top">
+              Zona activa ({activeZone.domain}): {activeZone.short_name}
+            </Tooltip>
+          </Rectangle>
+        )}
         {/* Zonas vecinas en modo fantasma (violeta) */}
         {ghostZones.map((z) =>
           z.bounds ? (
@@ -380,18 +546,28 @@ function ReferenceMap({
           ) : null,
         )}
         {sectorBounds && (
-          <Rectangle
-            bounds={[
-              [sectorBounds.south, sectorBounds.west],
-              [sectorBounds.north, sectorBounds.east],
-            ]}
-            pathOptions={{
-              color: '#10B981',
-              weight: 2,
-              fillColor: '#10B981',
-              fillOpacity: 0.06,
-            }}
-          />
+          <>
+            <Rectangle
+              bounds={[
+                [sectorBounds.south, sectorBounds.west],
+                [sectorBounds.north, sectorBounds.east],
+              ]}
+              pathOptions={{
+                color: '#10B981',
+                weight: 2,
+                fillColor: '#10B981',
+                fillOpacity: 0.06,
+              }}
+            />
+            {sectorGridMeters && sectorGridMeters > 0 && (
+              <ReferenceGridOverlay
+                bounds={sectorBounds}
+                stepMeters={sectorGridMeters}
+                color="#059669"
+                keyPrefix="sector-grid"
+              />
+            )}
+          </>
         )}
         {/* Otras cuadras 100x100 en modo fantasma para evitar solapamientos */}
         {ghostBlocks.map((blk) => {
@@ -696,6 +872,13 @@ export function GeoTreeSelector({
       is_active: true,
     },
   });
+
+  const [resolvingSectorName, setResolvingSectorName] = useState(false);
+  const watchedSectorSlug = sectorForm.watch('slug');
+  const sectorSlugPreview = toSectorSlug(watchedSectorSlug || 'nuevo-sector') || 'nuevo-sector';
+  const sectorDomainPreview = activeZone
+    ? `https://${activeZone.domain}/zona/${activeZone.slug}/sector/${sectorSlugPreview}`
+    : `https://esmasbarato.com/sector/${sectorSlugPreview}`;
 
   const blockLandmarks = useMemo(
     () =>
@@ -1262,7 +1445,11 @@ export function GeoTreeSelector({
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleDeleteSector(activeSector)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handleDeleteSector(activeSector);
+                  }}
                   title={`Eliminar sector ${activeSector.name} (requiere PIN maestro)`}
                   aria-label="Eliminar sector seleccionado"
                   className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border-2 border-border bg-card text-accent-flash transition-colors hover:bg-accent-flash hover:text-white"
@@ -1313,7 +1500,11 @@ export function GeoTreeSelector({
                 </button>
                 <button
                   type="button"
-                  onClick={() => void handleDeleteBlock(activeBlock)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handleDeleteBlock(activeBlock);
+                  }}
                   title="Eliminar bloque seleccionado"
                   aria-label="Eliminar bloque seleccionado"
                   className="inline-flex h-10 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border-2 border-border bg-muted text-accent-flash transition-colors hover:bg-accent-flash hover:text-white"
@@ -1402,6 +1593,26 @@ export function GeoTreeSelector({
                 attribution="&copy; OpenStreetMap"
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
               />
+              {/* Zona activa del dominio/subdominio actual (borde destacado ámbar/naranja) */}
+              {activeZone?.bounds && (
+                <Rectangle
+                  bounds={[
+                    [activeZone.bounds.south, activeZone.bounds.west],
+                    [activeZone.bounds.north, activeZone.bounds.east],
+                  ]}
+                  interactive={false}
+                  pathOptions={{
+                    color: '#F59E0B',
+                    weight: 3,
+                    fillColor: '#F59E0B',
+                    fillOpacity: 0.04,
+                  }}
+                >
+                  <Tooltip direction="top">
+                    Zona activa ({activeZone.domain}): {activeZone.short_name}
+                  </Tooltip>
+                </Rectangle>
+              )}
               {/* Otras zonas (violeta) y sectores (celeste) en modo fantasma para evitar solapamientos (img3) */}
               {zones
                 .filter((z) => z.id !== activeZone?.id && z.bounds)
@@ -1757,6 +1968,7 @@ export function GeoTreeSelector({
                   Number.isFinite(modalCenterLng) ? modalCenterLng : activeSector.center_lng,
                 ]}
                 sectorBounds={activeSector.bounds}
+                sectorGridMeters={100}
                 ghostZones={[]}
                 ghostSectors={[]}
                 ghostBlocks={
@@ -1927,6 +2139,7 @@ export function GeoTreeSelector({
           {activeSector && (
             <ReferenceMap
               center={[activeSector.center_lat, activeSector.center_lng]}
+              activeZone={activeZone}
               sectorBounds={activeSector.bounds}
               ghostZones={zones.filter((z) => z.id !== activeZone?.id)}
               ghostSectors={sectors.filter((s) => s.id !== activeSector.id)}
@@ -2214,7 +2427,17 @@ export function GeoTreeSelector({
             </label>
             <input
               id="edit-sector-name"
-              {...sectorForm.register('name')}
+              {...sectorForm.register('name', {
+                onChange: (e: { target: { value: string } }) => {
+                  if (!editingSector) {
+                    const val = e.target.value;
+                    sectorForm.setValue('slug', toSectorSlug(val), { shouldValidate: true });
+                    if (!sectorForm.getFieldState('short_label').isDirty) {
+                      sectorForm.setValue('short_label', val.trim(), { shouldValidate: true });
+                    }
+                  }
+                },
+              })}
               className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs font-semibold text-foreground"
             />
             {sectorForm.formState.errors.name && (
@@ -2263,6 +2486,22 @@ export function GeoTreeSelector({
             </div>
           </div>
 
+          <div className="rounded-xl border border-border-subtle bg-muted/60 px-3 py-2 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold text-muted-foreground uppercase">
+                Dominio / URL del sector
+              </span>
+              {resolvingSectorName && (
+                <span className="text-[11px] font-semibold text-primary">
+                  Detectando nombre del mapa...
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 truncate font-mono font-semibold text-foreground">
+              {sectorDomainPreview}
+            </p>
+          </div>
+
           <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-foreground">
             <input
               type="checkbox"
@@ -2300,6 +2539,8 @@ export function GeoTreeSelector({
               <SectorFenceMap
                 center={sectorCenterDraft}
                 bounds={sectorBoundsDraft}
+                zoneBounds={activeZone?.bounds}
+                zoneName={activeZone?.short_name}
                 ghostSectors={zoneSectors.filter((s) => s.id !== editingSector?.id)}
                 twoClickMode={twoClickSectorMode}
                 onBoundsChange={(nextBounds) => {
@@ -2324,10 +2565,32 @@ export function GeoTreeSelector({
                         }
                       : prev,
                   );
+                  void (async () => {
+                    setResolvingSectorName(true);
+                    try {
+                      const resolvedName = await resolveSectorNameAtCoords(lat, lng);
+                      const resolvedSlug =
+                        toSectorSlug(resolvedName) || `sector-${lat.toFixed(3).replace('.', '')}`;
+                      sectorForm.setValue('name', resolvedName, {
+                        shouldValidate: true,
+                        shouldDirty: true,
+                      });
+                      sectorForm.setValue('short_label', resolvedName, {
+                        shouldValidate: true,
+                        shouldDirty: true,
+                      });
+                      sectorForm.setValue('slug', resolvedSlug, {
+                        shouldValidate: true,
+                        shouldDirty: true,
+                      });
+                    } finally {
+                      setResolvingSectorName(false);
+                    }
+                  })();
                 }}
               />
               <p className="text-[11px] text-muted-foreground">
-                Usa <strong>Trazar área con 2 clics</strong> o arrastra las esquinas <strong>NO</strong>/<strong>SE</strong> para definir el área. Haz <strong>doble clic</strong> en el mapa para fijar el centro. Los sectores en celeste evitan solapamientos.
+                Usa <strong>Trazar área con 2 clics</strong> o arrastra las esquinas <strong>NO</strong>/<strong>SE</strong> para definir el área. Haz <strong>doble clic</strong> en el mapa para fijar el centro y cargar automáticamente el nombre, slug y dominio del sector. Los sectores en celeste evitan solapamientos.
               </p>
             </div>
           )}
@@ -2352,6 +2615,7 @@ export function GeoTreeSelector({
       <Dialog
         open={Boolean(pendingDeleteTarget)}
         onClose={() => {
+          if (isDeletingWithPin) return;
           setPendingDeleteTarget(null);
           setMasterPinInput('');
           setMasterPinError('');
@@ -2366,7 +2630,14 @@ export function GeoTreeSelector({
               : undefined
         }
       >
-        <div className="space-y-3.5">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleConfirmDeleteWithMasterPin();
+          }}
+          className="space-y-3.5"
+          noValidate
+        >
           <div className="rounded-xl border border-accent-flash/40 bg-accent-flash/10 p-3 text-xs text-foreground">
             {pendingDeleteTarget?.kind === 'sector'
               ? 'Eliminar este sector borrará sus cuadras asociadas y desvinculará prospectos/comercios de este sector.'
@@ -2401,6 +2672,7 @@ export function GeoTreeSelector({
               type="button"
               variant="ghost"
               size="sm"
+              disabled={isDeletingWithPin}
               onClick={() => {
                 setPendingDeleteTarget(null);
                 setMasterPinInput('');
@@ -2410,17 +2682,16 @@ export function GeoTreeSelector({
               Cancelar
             </Button>
             <Button
-              type="button"
+              type="submit"
               variant="primary"
               size="sm"
               disabled={isDeletingWithPin || !masterPinInput.trim()}
-              onClick={() => void handleConfirmDeleteWithMasterPin()}
             >
               <Trash2 className="h-3.5 w-3.5" />
               {isDeletingWithPin ? 'Eliminando...' : 'Confirmar y eliminar'}
             </Button>
           </div>
-        </div>
+        </form>
       </Dialog>
     </div>
   );
