@@ -1360,7 +1360,7 @@ export function GeoTreeSelector({
                 sectorBounds={activeSector.bounds}
                 ghostZones={zones.filter((z) => z.id !== activeZone?.id)}
                 ghostSectors={sectors.filter((s) => s.id !== activeSector.id)}
-                ghostBlocks={sectorBlocks.filter((b) => b.id !== editingBlockId)}
+                ghostBlocks={editingBlockId ? [] : sectorBlocks}
                 circle={{ lat: modalCenterLat, lng: modalCenterLng, radius: modalRadiusM }}
                 pin={blockRefPin}
                 existingAnchors={relevantAnchors}

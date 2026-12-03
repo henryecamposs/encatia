@@ -1,6 +1,6 @@
 # Arquitectura del Proyecto — `enCatia` / Hub `esmasbarato.com`
 
-> **Última actualización:** `2026-12-02` (`America/Caracas`, `UTC-4`) · **Versión:** `0.9.7`
+> **Última actualización:** `2026-12-02` (`America/Caracas`, `UTC-4`) · **Versión:** `0.9.8`
 
 ## 1. Stack Tecnológico Principal
 - **Frontend SPA:** React 19 + TypeScript Strict (`tsc --noEmit`) + Vite 6 (`vite.config.ts`) + Tailwind CSS v4 + React Router DOM v7 + Service Worker (`public/sw.js`, `src/sw-register.ts`, `public/_headers`).

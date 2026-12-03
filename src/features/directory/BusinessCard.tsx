@@ -28,6 +28,7 @@ import {
 import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { CardShareButton } from './CardShareButton';
 
 interface BusinessCardProps {
   business: Business;
@@ -225,6 +226,10 @@ export function BusinessCard({ business }: BusinessCardProps) {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            <CardShareButton
+              business={business}
+              sourceContext="business_card_share"
+            />
             <button
               type="button"
               onClick={() =>

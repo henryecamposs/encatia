@@ -2,6 +2,22 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.8] - 2026-12-02 (`America/Caracas`, `UTC-4`)
+
+### Changed & Added
+- **Compartir en Tarjetas de Ofertas y Comercios Verificados ([`CardShareButton.tsx`](src/features/directory/CardShareButton.tsx)):**
+  - Agregado el botón de compartir (`Share2`) en la barra inferior de [`BusinessCard.tsx`](src/features/directory/BusinessCard.tsx) y [`OfferCard.tsx`](src/features/directory/OfferCard.tsx), conectado a `useProgrammedMessenger` (`share_publication_whatsapp` + `navigator.share` en móvil) con UTM por zona y bitácora del navegador.
+- **Mapa Limpio al Editar Cuadra ([`GeoTreeSelector.tsx`](src/features/admin/GeoTreeSelector.tsx)):**
+  - Al editar una cuadra o bloque existente (`editingBlockId`), se ocultan las cuadras fantasmas vecinas (`ghostBlocks={[]}`) manteniendo visibles el bloque en edición, el sector activo y los contornos fantasmas de sectores/zonas.
+- **Estadísticas en Menú Admin y Vitrina No Comunitaria ([`BusinessStatsCards.tsx`](src/components/ui/BusinessStatsCards.tsx)):**
+  - Agregado el ítem **Ver estadísticas** en el menú desplegable de cada comercio en [`AdminPage.tsx`](src/features/admin/AdminPage.tsx) con modal de métricas de `30` días (*Vistas*, *Códigos descubiertos*, *Clics a WhatsApp*, *Chats iniciados* y *Me gusta*).
+  - Mostrada la sección **Estadísticas de la Vitrina (30 días)** en [`BusinessDetailPage.tsx`](src/features/directory/BusinessDetailPage.tsx) exclusivamente para comercios verificados (vitrina no comunitaria).
+
+### Recomendaciones y Pruebas de QA
+- **Tarjetas y Vitrina:** Verificar el botón compartir en *Comercios Verificados* y *Ofertas Calientes*, y confirmar que las estadísticas aparecen en vitrinas verificadas pero no en fichas comunitarias.
+- **Editor de Cuadra (`/admin` → Escáner):** Editar una cuadra y confirmar que no aparecen cuadras fantasmas alrededor, conservando los contornos de sector/zona.
+- **Suite Automatizada:** `oxlint src` (`0` advertencias, `0` errores en `97` archivos), `tsc --noEmit` (`0` errores), `vitest run` (`17` archivos / `59` pruebas en verde) y `npm run build` en verde (`7.26s`).
+
 ## [0.9.7] - 2026-12-02 (`America/Caracas`, `UTC-4`)
 
 ### Changed & Added

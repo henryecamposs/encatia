@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import {
   BadgeCheck,
+  BarChart3,
   Check,
   Crosshair,
   Crown,
@@ -48,6 +49,7 @@ import {
   useAiposLeads,
   useAllOffers,
   useBusinesses,
+  useBusinessMetrics,
   useMessageQueue,
   useRawBusinesses,
   useRotatePinMutation,
@@ -59,8 +61,10 @@ import {
 import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/ui/Badge';
+import { BusinessStatsCards } from '@/components/ui/BusinessStatsCards';
 import { Button } from '@/components/ui/Button';
 import { DataTable, type RowActionItem } from '@/components/ui/DataTable';
+import { Dialog } from '@/components/ui/Dialog';
 import { OfferFormModal } from '@/features/merchant/OfferFormModal';
 import { SeoHead } from '@/components/seo/SeoHead';
 import { CANONICAL_ROOT_DOMAIN, DEFAULT_OG_IMAGE } from '@/domain/seo';
@@ -95,6 +99,7 @@ export function AdminPage() {
   const [onlyPendingOffers, setOnlyPendingOffers] = useState(false);
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'pending' | 'paused'>('all');
   const [offerCreateBiz, setOfferCreateBiz] = useState<Business | null>(null);
+  const [statsBiz, setStatsBiz] = useState<Business | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const globalTags = useAppStore((s) => s.globalTags);
@@ -103,6 +108,7 @@ export function AdminPage() {
   const [adminNewTagInput, setAdminNewTagInput] = useState('');
 
   const { data: businesses = [] } = useBusinesses(true);
+  const { data: statsBizMetrics, isLoading: statsLoading } = useBusinessMetrics(statsBiz?.id);
   const { data: offers = [] } = useAllOffers();
   const { data: leads = [] } = useAiposLeads();
   const { data: rawProspects = [] } = useRawBusinesses();
@@ -290,6 +296,11 @@ export function AdminPage() {
         updateBusiness.mutate({ id: b.id, input: { plan: 'free' } });
         showToast(`${b.name} cambiado a Plan Gratis.`);
       },
+    },
+    {
+      label: 'Ver estadísticas',
+      icon: <BarChart3 className="h-3.5 w-3.5 text-primary" />,
+      onClick: (b) => setStatsBiz(b),
     },
     {
       label: 'Crear oferta aprobada',
@@ -1085,6 +1096,40 @@ export function AdminPage() {
           autoApprove
         />
       )}
+
+      <Dialog
+        open={Boolean(statsBiz)}
+        onClose={() => setStatsBiz(null)}
+        title={`Estadísticas · ${statsBiz?.name ?? ''}`}
+        subtitle={
+          statsBiz
+            ? `${getSectorLabel(statsBiz.sector, statsBiz.custom_sector)} · Plan ${BUSINESS_PLANS[statsBiz.plan].label}`
+            : undefined
+        }
+        maxWidthClass="max-w-2xl"
+      >
+        {statsBiz && (
+          <div className="space-y-4">
+            <BusinessStatsCards
+              metrics={statsBizMetrics}
+              isLoading={statsLoading}
+              likesCount={statsBiz.likes_count ?? 0}
+              compact
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+              <span>
+                Estado:{' '}
+                <strong className="text-foreground">
+                  {statsBiz.is_verified ? 'Verificado en persona' : 'Directorio Comunitario'}
+                </strong>
+              </span>
+              <span>
+                WhatsApp: <strong className="font-mono text-foreground">{statsBiz.whatsapp_phone}</strong>
+              </span>
+            </div>
+          </div>
+        )}
+      </Dialog>
     </div>
   );
 }

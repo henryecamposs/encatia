@@ -30,6 +30,7 @@ import {
 import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { CardShareButton } from './CardShareButton';
 
 interface OfferCardProps {
   offer: RankedOffer;
@@ -318,6 +319,13 @@ export function OfferCard({ offer }: OfferCardProps) {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            <CardShareButton
+              business={offer.business}
+              offerId={offer.id}
+              offerTitle={offer.title}
+              couponCode={offer.coupon_code}
+              sourceContext="offer_card_share"
+            />
             <button
               type="button"
               onClick={() =>

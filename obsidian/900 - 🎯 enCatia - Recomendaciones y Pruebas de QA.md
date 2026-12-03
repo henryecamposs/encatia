@@ -30,9 +30,13 @@ type: pruebas
 
 ---
 
+---
+
 ## 🤖 Análisis y Recomendaciones de la IA (Tech Lead Assessment)
 - **Prioridad de QA en Producción Linveo:** Antes de abrir tráfico real en `encatia.esmasbarato.com`, ejecutar la prueba integral de **RLS + RPCs por PIN** sobre PostgreSQL 17 real y validar subida/descarga WebP en Garage S3 (`esmasbarato/`, `portadas/`, `productos/`).
 - **Cobertura Futura:** Añadir pruebas automatizadas para `services/media-storage/` (validación MIME/EXIF/tamaño) y una prueba E2E Playwright del flujo completo *Descubrir código → Chat directo → Aprobación en `/admin`*.
+
+---
 
 ---
 
@@ -42,6 +46,8 @@ type: pruebas
 - **Despliegue en Cloudflare Pages:** Verificar tras publicar que `https://esmasbarato.com/sw.js` responde con `Cache-Control: no-cache, no-store, must-revalidate` y `SW_VERSION` actualizado, y que la pestaña Application → Service Workers en móvil actualiza sin retener `index.html` viejo.
 - **Pruebas en vivo tras migración SQL:** En `/admin` → `Cola & Plantillas`, confirmar que las 21 plantillas programables cargan desde `https://api.esmasbarato.com/rest/v1/message_templates` y validar el flujo `Enviar prueba` con un número de prueba verificando su registro en `outbound_message_logs`.
 - **Suite Automatizada:** `tsc --noEmit`, `oxlint src` (`0` errores), `vitest run` (`16` archivos / `56` pruebas) y `npm run build` en verde.
+
+---
 
 ---
 

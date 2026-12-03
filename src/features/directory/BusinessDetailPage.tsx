@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   BadgeCheck,
+  BarChart3,
   Calendar,
   Clock,
   ExternalLink,
@@ -51,6 +52,7 @@ import {
 } from '@/domain/time-caracas';
 import {
   useBusinessBySlug,
+  useBusinessMetrics,
   useBusinessOffers,
   useBusinessReviews,
   useCaptureLeadMutation,
@@ -60,11 +62,15 @@ import {
 } from '@/data/queries';
 import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/ui/Badge';
+import { BusinessStatsCards } from '@/components/ui/BusinessStatsCards';
 import { Button } from '@/components/ui/Button';
 
 export function BusinessDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const { data: business, isLoading } = useBusinessBySlug(slug);
+  const { data: businessMetrics, isLoading: metricsLoading } = useBusinessMetrics(
+    business?.is_verified ? business.id : undefined,
+  );
   const { data: offers = [] } = useBusinessOffers(business?.id);
   const { data: reviews = [] } = useBusinessReviews(business?.id);
 
@@ -686,6 +692,21 @@ export function BusinessDetailPage() {
                   businessId={business.id}
                   sourceContext="business_detail_social_bar"
                   titleLabel="Recomendar o compartir este comercio"
+                />
+              </div>
+
+              <div className="mt-4 space-y-2 rounded-2xl border border-border-subtle bg-background-elevated p-3.5">
+                <div className="flex items-center gap-2">
+                  <BarChart3 className="h-4 w-4 text-primary" />
+                  <h2 className="font-display text-sm font-black text-foreground uppercase">
+                    Estadísticas de la Vitrina (30 días)
+                  </h2>
+                </div>
+                <BusinessStatsCards
+                  metrics={businessMetrics}
+                  isLoading={metricsLoading}
+                  likesCount={business.likes_count ?? 0}
+                  compact
                 />
               </div>
             </div>
