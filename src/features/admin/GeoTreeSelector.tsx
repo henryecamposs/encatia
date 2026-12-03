@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
   CircleMarker,
   MapContainer,
+  Marker,
   Rectangle,
   TileLayer,
   Tooltip,
@@ -108,6 +110,190 @@ interface MapLocalPlace {
   name: string;
   latitude: number;
   longitude: number;
+}
+
+function createSectorCornerIcon(label: string) {
+  return L.divIcon({
+    className: 'encatia-sector-corner-handle',
+    html: `<div style="width:22px;height:22px;border-radius:6px;background:#10B981;color:#FFFFFF;border:2px solid #121417;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.35);cursor:grab;">${label}</div>`,
+    iconSize: [22, 22],
+    iconAnchor: [11, 11],
+  });
+}
+
+function SectorFenceEvents({
+  twoClickMode,
+  onFirstCorner,
+  onCompleteFence,
+  onDoubleClickCenter,
+}: {
+  twoClickMode: boolean;
+  onFirstCorner: (coords: LatLngTuple | null) => void;
+  onCompleteFence: (bounds: ZoneBounds) => void;
+  onDoubleClickCenter: (lat: number, lng: number) => void;
+}) {
+  const [first, setFirst] = useState<LatLngTuple | null>(null);
+
+  useEffect(() => {
+    if (!twoClickMode) setFirst(null);
+  }, [twoClickMode]);
+
+  useMapEvents({
+    click(e) {
+      if (!twoClickMode) return;
+      const lat = Number(e.latlng.lat.toFixed(6));
+      const lng = Number(e.latlng.lng.toFixed(6));
+      if (!first) {
+        setFirst([lat, lng]);
+        onFirstCorner([lat, lng]);
+      } else {
+        onCompleteFence({
+          north: Number(Math.max(first[0], lat).toFixed(6)),
+          south: Number(Math.min(first[0], lat).toFixed(6)),
+          east: Number(Math.max(first[1], lng).toFixed(6)),
+          west: Number(Math.min(first[1], lng).toFixed(6)),
+        });
+        setFirst(null);
+        onFirstCorner(null);
+      }
+    },
+    dblclick(e) {
+      onDoubleClickCenter(
+        Number(e.latlng.lat.toFixed(6)),
+        Number(e.latlng.lng.toFixed(6)),
+      );
+    },
+  });
+
+  return null;
+}
+
+function SectorFenceMap({
+  center,
+  bounds,
+  ghostSectors,
+  twoClickMode,
+  onBoundsChange,
+  onCenterDoubleClick,
+}: {
+  center: LatLngTuple;
+  bounds: ZoneBounds;
+  ghostSectors: GeoSector[];
+  twoClickMode: boolean;
+  onBoundsChange: (next: ZoneBounds) => void;
+  onCenterDoubleClick: (lat: number, lng: number) => void;
+}) {
+  const [firstCorner, setFirstCorner] = useState<LatLngTuple | null>(null);
+  const nwIcon = useMemo(() => createSectorCornerIcon('NO'), []);
+  const seIcon = useMemo(() => createSectorCornerIcon('SE'), []);
+  const firstIcon = useMemo(() => createSectorCornerIcon('1'), []);
+
+  if (typeof window === 'undefined' || import.meta.env.MODE === 'test') return null;
+
+  return (
+    <div className="h-[300px] w-full overflow-hidden rounded-xl border-2 border-border">
+      <MapContainer
+        center={center}
+        zoom={15}
+        scrollWheelZoom
+        doubleClickZoom={false}
+        className="h-full w-full"
+      >
+        <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+        <SectorFenceEvents
+          twoClickMode={twoClickMode}
+          onFirstCorner={setFirstCorner}
+          onCompleteFence={onBoundsChange}
+          onDoubleClickCenter={onCenterDoubleClick}
+        />
+
+        {/* Resto de sectores de la zona en modo fantasma (celeste) */}
+        {ghostSectors.map((sec) =>
+          sec.bounds ? (
+            <Rectangle
+              key={`sector-modal-ghost-${sec.id}`}
+              bounds={[
+                [sec.bounds.south, sec.bounds.west],
+                [sec.bounds.north, sec.bounds.east],
+              ]}
+              pathOptions={{
+                color: '#0284C7',
+                weight: 1.5,
+                dashArray: '5 4',
+                fillColor: '#0284C7',
+                fillOpacity: 0.08,
+              }}
+            >
+              <Tooltip direction="top">Sector existente: {sec.name}</Tooltip>
+            </Rectangle>
+          ) : null,
+        )}
+
+        {/* Área actual del sector */}
+        <Rectangle
+          bounds={[
+            [bounds.south, bounds.west],
+            [bounds.north, bounds.east],
+          ]}
+          pathOptions={{
+            color: '#10B981',
+            weight: 2.5,
+            fillColor: '#10B981',
+            fillOpacity: 0.14,
+          }}
+        />
+
+        {/* Esquina Noroeste arrastrable */}
+        <Marker
+          position={[bounds.north, bounds.west]}
+          icon={nwIcon}
+          draggable
+          eventHandlers={{
+            dragend(e) {
+              const pos = e.target.getLatLng();
+              onBoundsChange({
+                north: Number(Math.max(pos.lat, bounds.south).toFixed(6)),
+                south: Number(Math.min(pos.lat, bounds.south).toFixed(6)),
+                east: Number(Math.max(bounds.east, pos.lng).toFixed(6)),
+                west: Number(Math.min(bounds.east, pos.lng).toFixed(6)),
+              });
+            },
+          }}
+        />
+
+        {/* Esquina Sureste arrastrable */}
+        <Marker
+          position={[bounds.south, bounds.east]}
+          icon={seIcon}
+          draggable
+          eventHandlers={{
+            dragend(e) {
+              const pos = e.target.getLatLng();
+              onBoundsChange({
+                north: Number(Math.max(bounds.north, pos.lat).toFixed(6)),
+                south: Number(Math.min(bounds.north, pos.lat).toFixed(6)),
+                east: Number(Math.max(pos.lng, bounds.west).toFixed(6)),
+                west: Number(Math.min(pos.lng, bounds.west).toFixed(6)),
+              });
+            },
+          }}
+        />
+
+        {/* Pin central (doble clic) */}
+        <CircleMarker
+          center={center}
+          radius={7}
+          pathOptions={{ color: '#121417', weight: 2, fillColor: '#FF5C33', fillOpacity: 1 }}
+        >
+          <Tooltip direction="top">Centro del sector (doble clic para mover)</Tooltip>
+        </CircleMarker>
+
+        {twoClickMode && firstCorner && (
+          <Marker position={firstCorner} icon={firstIcon} />
+        )}
+      </MapContainer>
+    </div>
+  );
 }
 
 /**
@@ -397,6 +583,7 @@ export function GeoTreeSelector({
   const [editingSector, setEditingSector] = useState<GeoSector | null>(null);
   const [sectorCenterDraft, setSectorCenterDraft] = useState<LatLngTuple>([10.5125, -66.9462]);
   const [sectorBoundsDraft, setSectorBoundsDraft] = useState<ZoneBounds | null>(null);
+  const [twoClickSectorMode, setTwoClickSectorMode] = useState(false);
   const [pendingDeleteTarget, setPendingDeleteTarget] = useState<
     { kind: 'sector'; sector: GeoSector } | { kind: 'block'; block: GeoBlock } | null
   >(null);
@@ -614,10 +801,40 @@ export function GeoTreeSelector({
     setPendingDeleteTarget({ kind: 'block', block: blk });
   };
 
+  const openNewSector = () => {
+    if (!activeZone) return;
+    const lat = activeZone.center_lat;
+    const lng = activeZone.center_lng;
+    setEditingSector(null);
+    setSectorCenterDraft([lat, lng]);
+    setSectorBoundsDraft({
+      north: Number((lat + 0.0025).toFixed(6)),
+      south: Number((lat - 0.0025).toFixed(6)),
+      east: Number((lng + 0.0025).toFixed(6)),
+      west: Number((lng - 0.0025).toFixed(6)),
+    });
+    setTwoClickSectorMode(false);
+    sectorForm.reset({
+      name: '',
+      short_label: '',
+      slug: '',
+      is_active: true,
+    });
+    setSectorEditOpen(true);
+  };
+
   const openEditSector = (sec: GeoSector) => {
     setEditingSector(sec);
     setSectorCenterDraft([sec.center_lat, sec.center_lng]);
-    setSectorBoundsDraft(sec.bounds ?? null);
+    setSectorBoundsDraft(
+      sec.bounds ?? {
+        north: Number((sec.center_lat + 0.0025).toFixed(6)),
+        south: Number((sec.center_lat - 0.0025).toFixed(6)),
+        east: Number((sec.center_lng + 0.0025).toFixed(6)),
+        west: Number((sec.center_lng - 0.0025).toFixed(6)),
+      },
+    );
+    setTwoClickSectorMode(false);
     sectorForm.reset({
       name: sec.name,
       short_label: sec.short_label,
@@ -628,22 +845,36 @@ export function GeoTreeSelector({
   };
 
   const onSaveSector = async (values: GeoSectorFormValues) => {
-    if (!editingSector) return;
+    if (!activeZone) return;
+    const cleanSlug = values.slug.trim().toLowerCase();
+    const resolvedBounds = sectorBoundsDraft ?? {
+      north: Number((sectorCenterDraft[0] + 0.0025).toFixed(6)),
+      south: Number((sectorCenterDraft[0] - 0.0025).toFixed(6)),
+      east: Number((sectorCenterDraft[1] + 0.0025).toFixed(6)),
+      west: Number((sectorCenterDraft[1] - 0.0025).toFixed(6)),
+    };
     try {
       const saved = await upsertSector.mutateAsync({
         ...editingSector,
+        id: editingSector?.id ?? `sec-${activeZone.slug}-${cleanSlug}`,
+        zone_id: editingSector?.zone_id ?? activeZone.id,
         name: values.name.trim(),
         short_label: values.short_label.trim(),
-        slug: values.slug.trim().toLowerCase(),
+        slug: cleanSlug,
         is_active: values.is_active,
         center_lat: sectorCenterDraft[0],
         center_lng: sectorCenterDraft[1],
-        bounds: sectorBoundsDraft ?? editingSector.bounds,
+        bounds: resolvedBounds,
       });
       setSectorEditOpen(false);
-      onToast?.(`Sector "${saved.name}" actualizado.`);
+      onSelectSector(saved.id);
+      onToast?.(
+        editingSector
+          ? `Sector "${saved.name}" actualizado.`
+          : `Sector "${saved.name}" creado en ${activeZone.short_name}.`,
+      );
     } catch (err) {
-      onToast?.(err instanceof Error ? err.message : 'No se pudo actualizar el sector.');
+      onToast?.(err instanceof Error ? err.message : 'No se pudo guardar el sector.');
     }
   };
 
@@ -908,6 +1139,16 @@ export function GeoTreeSelector({
           >
             <Grid className="h-3.5 w-3.5" />
             {generateBlocks.isPending ? 'Generando...' : 'Dividir en cuadras'}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={openNewSector}
+            disabled={!activeZone}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Nuevo sector
           </Button>
           <Button
             type="button"
@@ -1956,7 +2197,7 @@ export function GeoTreeSelector({
         open={sectorEditOpen}
         onClose={() => setSectorEditOpen(false)}
         maxWidthClass="w-[92vw] sm:w-full sm:max-w-4xl"
-        title="Editar Sector"
+        title={editingSector ? 'Editar Sector' : 'Nuevo Sector'}
         subtitle={activeZone ? `${activeZone.short_name} (${activeZone.city})` : undefined}
       >
         <form
@@ -2031,25 +2272,45 @@ export function GeoTreeSelector({
             Sector activo para búsquedas e indexación
           </label>
 
-          {editingSector && (
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px]">
+          {sectorBoundsDraft && (
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <span className="font-bold text-foreground uppercase">
                   Área del sector y sectores vecinos en {activeZone?.short_name ?? 'la zona'}
                 </span>
-                <span className="font-mono text-muted-foreground">
-                  {sectorCenterDraft[0].toFixed(5)}, {sectorCenterDraft[1].toFixed(5)}
-                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setTwoClickSectorMode((v) => !v)}
+                    className={`cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-extrabold ${
+                      twoClickSectorMode
+                        ? 'border-border bg-primary text-primary-foreground'
+                        : 'border-border-subtle bg-card text-foreground hover:bg-muted'
+                    }`}
+                  >
+                    {twoClickSectorMode
+                      ? 'Haz 2 clics en el mapa...'
+                      : 'Trazar área con 2 clics'}
+                  </button>
+                  <span className="font-mono text-muted-foreground">
+                    {sectorCenterDraft[0].toFixed(5)}, {sectorCenterDraft[1].toFixed(5)}
+                  </span>
+                </div>
               </div>
-              <ReferenceMap
+              <SectorFenceMap
                 center={sectorCenterDraft}
-                sectorBounds={sectorBoundsDraft}
-                ghostZones={[]}
-                ghostSectors={zoneSectors.filter((s) => s.id !== editingSector.id)}
-                ghostBlocks={[]}
-                pin={sectorCenterDraft}
-                heightClass="h-[300px]"
-                onMapClick={(lat, lng) => {
+                bounds={sectorBoundsDraft}
+                ghostSectors={zoneSectors.filter((s) => s.id !== editingSector?.id)}
+                twoClickMode={twoClickSectorMode}
+                onBoundsChange={(nextBounds) => {
+                  setSectorBoundsDraft(nextBounds);
+                  setSectorCenterDraft([
+                    Number(((nextBounds.north + nextBounds.south) / 2).toFixed(6)),
+                    Number(((nextBounds.east + nextBounds.west) / 2).toFixed(6)),
+                  ]);
+                  setTwoClickSectorMode(false);
+                }}
+                onCenterDoubleClick={(lat, lng) => {
                   const dLat = lat - sectorCenterDraft[0];
                   const dLng = lng - sectorCenterDraft[1];
                   setSectorCenterDraft([lat, lng]);
@@ -2066,7 +2327,7 @@ export function GeoTreeSelector({
                 }}
               />
               <p className="text-[11px] text-muted-foreground">
-                Haz clic en el mapa para mover el centro del sector. Los sectores vecinos en celeste evitan solapamientos.
+                Usa <strong>Trazar área con 2 clics</strong> o arrastra las esquinas <strong>NO</strong>/<strong>SE</strong> para definir el área. Haz <strong>doble clic</strong> en el mapa para fijar el centro. Los sectores en celeste evitan solapamientos.
               </p>
             </div>
           )}
