@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "lint": "oxlint src",
     "typecheck": "tsc --noEmit",
-    "seed:geo": "npx tsx --tsconfig tsconfig.json scripts/20261201_234100_generate_venezuela_geo_seed.mts"
+    "seed:geo": "npx tsx --tsconfig tsconfig.json scripts/20261201_234100_generate_venezuela_geo_seed.mts",
+    "backup": "node scripts/20261204_133700_backup_project.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.0.1",
