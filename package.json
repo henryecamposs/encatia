@@ -14,7 +14,7 @@
     "lint": "oxlint src",
     "typecheck": "tsc --noEmit",
     "seed:geo": "npx tsx --tsconfig tsconfig.json scripts/20261201_234100_generate_venezuela_geo_seed.mts",
-    "backup": "node scripts/20261204_133700_backup_project.mjs"
+    "backup:db": "node scripts/20261206_013911_backup_db.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.0.1",
