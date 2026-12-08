@@ -64,6 +64,38 @@ type: changelog
 
 41. **Acciones Superiores, Opt-In Automático de Notificaciones y Analíticas por Lotes (Spec 13):** El botón *Compartir sitio* se reubica en la barra superior de categorías junto al icono *Me gusta / Favorito del sitio* (`beforeinstallprompt` + estado persistente). El desplegable de notificaciones incorpora *Recibir notificaciones de este sitio* y se abre automáticamente al iniciar si el usuario no está suscrito. Toda operación del usuario (locales vistos, filtros usados, búsquedas, compartidos, favoritos, notificaciones) se estructura localmente (`encatia_user_analytics_v1`) y se sincroniza en lotes asíncronos hacia `public.user_activity_events` (`log_user_activity_batch_rpc`) y `public.notification_subscriptions`.
 
+## 2026-12-03 17:05 (-04:00) - Edición de sectores/cuadras con guías y PIN en diálogo
+- Rejillas guía punteadas (500 m zona, 100 m cuadras) solo visuales; autonombrado de sector vía Nominatim; borde ámbar para zona activa; PIN Maestro de eliminación gestionado dentro del diálogo Confirmar Eliminación.
+
+## 2026-12-06 10:20 (-04:00) — Búsqueda Centrada en Coordenada (+50m), Modo Híbrido 2 Fases en GOSOM y Mapa (Spec 16)
+- **Eliminación de contaminación por Sector/Zona y rubros cerrados en GOSOM:** Se suprime la concatenación de `sectorSlug` y `zoneLabel` en queries (`orchestrator/src/index.ts`) y se reemplazan los rubros combinados por términos genéricos amplios de descubrimiento (`GENERIC_DISCOVERY_KEYWORDS`) centrados en `(center_lat, center_lng)` con `effectiveRadiusMeters = requestedRadiusMeters + 50m`.
+- **Estrategia Híbrida en 2 Fases (`gosom-client.ts`):** Fase 1 (`fast_mode: true`, `zoom` calibrado `15–19`, `depth: 5–6`, `radius = requested + 50m`) + corte Haversine estricto (rechazando `0`/`NaN` y puntos fuera de rango); Fase 2 (`fast_mode: false`) sobre las URLs directas validadas dentro del radio para obtener `is_gbp_claimed`, fotos y reseñas con degradación segura.
+- **Unificación de alcances (`block`, `sector`, `zone`) + Mapa + PostGIS:** `computeBoundsRadiusMeters(bounds) + 50m` cuando no hay cuadra seleccionada; deduplicación Redis por alcance/cuadra; mapa `GeoTreeSelector` con círculo límite `+50m` y deduplicación por `id` real; migración `20261206102006_raw_businesses_block_reassignment_and_radius_guard.sql` para reasignar/sanear `block_id` fuera de rango.
+
+## 2026-12-06 11:25 (-04:00) — Optimización VPS Linveo, Redis Multi-DB (`dpana-redis`) y Micro-Caching Nginx (Spec 17)
+- **Aislamiento de Recursos sin Interrumpir `AIPOS`:** Se añaden límites estrictos (`cpus`, `mem_limit`, `shm_size`, `pids_limit` y rotación de logs `10m × 3`) en `infra/esmasbarato-vps/docker-compose.override.yml`, dejando `aipos-*` 100% operativo durante horario comercial y documentando el ajuste futuro de `aipos-postgres` (`shared_buffers=4GB → 2GB`) + consolidación de caché para ventana nocturna de mantenimiento.
+- **Redis Multi-DB Compartido (`dpana-shared-cache` / `dpana-redis`):** Se mantiene `noeviction` en `esmasbarato-redis` para proteger BullMQ (`DB 0`), se separa la caché de 30 días de `esmasbarato-enricher` hacia `DB 1`, y se expone el alias `dpana-redis` en la red privada `dpana-shared-cache` (`DB 2+` para nuevos proyectos).
+- **Nginx Micro-Caching Selectivo en `tmpfs` (`96m`):** Compresión `gzip` y caché de `60s` exclusivamente para `GET/HEAD` en `/rest/v1/rpc/get_public_seo_*` (`X-Cache-Status: MISS → HIT`), garantizando `BYPASS` inmediato para lecturas/mutaciones administrativas.
+- **Nota técnica observada en prueba en vivo Fase 2 GOSOM:** En algunos locales sin `google_maps_url` de Fase 1, Google Maps redirigió `?api=1&query=<nombre>&query_place_id=...` hacia homónimos externos, pero el filtro Haversine de Spec 16 descartó esos homónimos (`outOfBoundsRemaining: 0`) preservando los `81` locales válidos de la cuadra; queda anotado como mejora opcional priorizar `?cid=` antes del query textual.
+- **Registro en Dokploy Projects:** Se vincula `EsMasBarato (enCatia)` (`esmasbarato_project_01` → `compose` `esmasbarato-stack`, `sourceType: raw`, volúmenes `external: true` sobre `esmasbarato-stack_*` y rutas absolutas `/opt/esmasbarato/...`) dentro de la organización `dPana Soft` para visibilidad y gestión lado a lado con `AIPOS`.
+
+## 2026-12-06 13:31 (-04:00) — Categorías Dinámicas, `metadata` Rica, Reseñas/Aspectos y Multimedia Externa HD (Spec 18)
+- **Catálogo Dinámico `business_categories` sin `CHECK` Cerrado:** Se reemplaza `businesses_category_check` por `businesses_category_nonempty_check` y se crea `public.business_categories` con auto-registro desde GOSOM/Google Places (`upsert_business_category_rpc`) y fusión en UI (`getMergedBusinessCategories` + `useBusinessCategories`).
+- **Multimedia por Referencia Externa (0 bytes en Linveo):** Todas las fotos y videos extraídos desde GOSOM (`images`, `thumbnail`, `street_view_url`, `Images` de reseñas), parser `!6s...` en URLs de Google Maps, Instagram (`instaloader` sin descarga) y webs (`og:video`/`og:image`) se guardan como referencias CDN externas (escalando sufijos Google a `=w1280-h960-no`) en `photos_urls`/`gallery_urls` y `metadata.media`.
+- **Preservación Integral en `businesses`:** `buildBusinessInputFromRaw` y `createBusiness` pueblan `gbp_place_id`, `gbp_review_url`, `google_maps_reviews_url`, `landmark_reference`, horarios parseados en español (`9 a.m.–5:30 p.m.`), reseñas con categorías/aspectos (`review_categories`) y `metadata` completa (`location`, `google_profile`, `attributes`, `reviews_summary`, `media`) con merge seguro en `updateBusiness`.
+
+## 2026-12-06 17:08 (-04:00) — Verificación Comunitaria con `CI-VE` + CAPTCHA por Consulta, WhatsApp `+58 4147462136` y Popups Flotantes (Spec 19)
+- **Pre-carga de Ficha Existente en `/publicar?verificar=<slug>`:** Al reclamar/verificar un comercio comunitario, `/publicar` carga la ficha previa y actualiza el registro existente (`verify_business_id`) preservando reseñas, historial y slug.
+- **Validación de Cédula `aipos-api` `CI-VE` con Turnstile por Consulta:** `POST /scanner/v1/public/ci-ve` valida el token de Cloudflare Turnstile en cada petición y `TurnstileWidget` ejecuta un reset automático (`resetSignal`) tras cada consulta para impedir reutilización por bots.
+- **WhatsApp Oficial `+58 4147462136`:** Consolidado en código, variables de entorno y migración SQL `20261206135444` para todas las verificaciones, plantillas de mensajería y Pago Móvil de zonas.
+- **Popups Verdaderamente Flotantes y Barra Fija de Referencias:** `RowActionsMenu` de `DataTable` migrado a React Portal (`document.body`, `fixed z-[9999]`) para escapar contenedores `overflow-hidden`/`overflow-x-auto`, y barra de *Puntos de referencia* fijada con `sticky top-0` ocultando códigos finales como `(LS-C02)`.
+
+
+## 2026-12-07 21:05 (-04:00) — Subproyecto `brag-marketing/` y Campaña 1 9:16 (Sin Tarjetas Digitales)
+- **Posicionamiento de Marca Dual (`esmasbarato.com` + `enCatia`):** Se consolida toda la estrategia publicitaria en `brag-marketing/` enfocada en Dark Mode dominante (`#121417`), logo protagonista (`>= 108px` en cabeceras, `>= 260px` en cierres) y **cero menciones a Tarjetas Digitales**.
+- **Pauta Vertical 9:16 sin Espacios Vacíos (`flex: 1`):** Se estandariza el diseño de tarjetas PNG (`1080×1920`) y Reels Hyperframes (`v4`–`v7` y `c1`) con `flex: 1` en tarjetas informativas, tipografía ampliada (`31px–98px`), barra de progreso y subtítulos cinéticos sincronizados con locución neural venezolana (`edge-tts`: `es-VE-SebastianNeural` y `es-VE-PaolaNeural`).
+- **Campaña 1 (`c1-campana1-publicar-zonas-qr` + 5 cards PNG):** Cubre publicación paso a paso en `esmasbarato.com/publicar`, sistema Zonas → Sectores → Cuadras (`enCatia`), búsqueda al instante (medicamentos, exámenes médicos, servicios, productos), notificaciones Push por cercanía/cuadra y escaneo QR en vitrina para lista de precios y ofertas sin hacer colas.
+
 
 ---
 
@@ -71,6 +103,125 @@ type: changelog
 # Changelog — `enCatia` / Hub `esmasbarato.com`
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
+
+## [0.9.18] - 2026-12-07 (`America/Caracas`, `UTC-4`)
+
+### Añadido
+- **Subproyecto Publicitario `brag-marketing/` (Dark Mode Dominante, sin Tarjetas Digitales):**
+  - **Análisis Estratégico y Planes ([`brag-marketing/README.md`](brag-marketing/README.md)):** Documentación maestra `00`–`04`, kit multicanal ([`01-kit-campanas-meta-tiktok-whatsapp.md`](brag-marketing/campaigns/01-kit-campanas-meta-tiktok-whatsapp.md)), plan publicitario 9:16 ([`02-plan-publicitario-efectivo-9x16.md`](brag-marketing/campaigns/02-plan-publicitario-efectivo-9x16.md)) y **Campaña 1** ([`campana-01-publicar-zonas-ofertas-qr.md`](brag-marketing/campaigns/campana-01-publicar-zonas-ofertas-qr.md)).
+  - **3 Brochures HTML y PDF (`A4` Dark):** Comerciantes B2B + AIPOS (`6` págs.), Flyer Usuarios por Zonas/Cuadras/Push/QR (`2` págs.) y Dossier Aliados Zonales 60/40 (`2` págs.) en `brag-marketing/brochures/`.
+  - **7 Videos `/brag` Renderizados (`Hyperframes` + locución neural `edge-tts` `es-VE`):** `v1` (`16:9`), `v2` (`9:16` Comerciantes), `v3` (`9:16` Clientes), `v4` (`9:16` Informativo), `v5` (`9:16` Comerciantes Info), `v6` (`9:16` Zonas/Cuadras/QR), `v7` (`9:16` Dinámico con subtítulos `flex: 1`) y **`c1-campana1-publicar-zonas-qr`** (`9:16` `33.5s` cubriendo publicación paso a paso, zonas/sectores/cuadras, medicamentos/exámenes, notificaciones por cercanía y QR sin colas).
+  - **Piezas Gráficas 9:16 (`1080×1920`):** `4` tarjetas generales (`brag-marketing/images/social-9x16/`) y `5` tarjetas específicas de Campaña 1 (`brag-marketing/campaigns/campana-01/cards/`).
+- **Higiene de Repositorio:** Ignorado `.hyperframes/` en [`.gitignore`](.gitignore) para evitar subir cachés temporales de renderizado.
+
+### Recomendaciones y Pruebas de QA
+- **Compuerta Técnica Pre-Despliegue:** `tsc --noEmit` (`0` errores), `oxlint src functions` (`0` advertencias, `0` errores en `116` archivos), `vitest run` (`21` archivos / `84` pruebas en verde) y `npm run build` (`10.12s`, `623` URLs base en `public/sitemap-base.xml`).
+- **Validación Audiovisual (`Hyperframes check`):** Todas las composiciones renderizadas (`v1`–`v7` y `c1`) pasaron `npx hyperframes check --json` con `ok=True` y `0` errores de layout, contraste AA, audio y primer frame; verificación visual de fotogramas y tarjetas `9:16` confirmando cero espacios vacíos y tipografía legible en móvil.
+- **Pruebas Recomendadas Post-Despliegue:** Verificar en producción (`esmasbarato.com` / `encatia.esmasbarato.com`) la descarga/visualización de assets públicos, la suscripción VAPID sin fricción y la trazabilidad de clics UTM desde los enlaces de Campaña 1 hacia `/publicar` y `/mi-billetera`.
+
+## [0.9.17] - 2026-12-06 (`America/Caracas`, `UTC-4`)
+
+### Añadido y Optimizado
+- **Cola de Mensajería Push por Afinidad Geográfica, Monitoreo y Optimización UI Cliente/Comercio/Admin ([`specs/18-cola-mensajeria-push-geo-historial-y-activacion-sin-friccion.spec.md`](specs/18-cola-mensajeria-push-geo-historial-y-activacion-sin-friccion.spec.md)):**
+  - **Migración SQL ([`20261206172000_push_geo_history_and_campaigns.sql`](supabase/migrations/20261206172000_push_geo_history_and_campaigns.sql)):** Tablas `device_visited_places` (con índice GIST PostGIS) y `push_campaigns`, más los RPCs `record_device_visited_place_rpc`, `match_push_audience_rpc` (emparejamiento estricto por cuadra/cercanía `<= 500m`, sector, comercio o favoritos) y `get_push_monitoring_summary_rpc`.
+  - **Worker BullMQ Anti-Spam ([`push-worker.ts`](services/geo-scanner/orchestrator/src/push-worker.ts)):** Endpoints `/push/preview-audience`, `/push/campaign`, `/push/test-device` y `/push/trigger` con cooldown de `6h` por comercio, tope `2/día` por dispositivo, horario silencioso `21:00–07:30 UTC-4` y disparo automático al aprobar ofertas en [`queries.ts`](src/data/queries.ts).
+  - **Optimización Frontend Cliente, Comercio y Admin:** Auto-reconexión silenciosa VAPID en [`AppShell.tsx`](src/components/layout/AppShell.tsx), registro automático de lugares/cuadras visitadas en [`BusinessDetailPage.tsx`](src/features/directory/BusinessDetailPage.tsx) y [`RadarBanner.tsx`](src/features/radar/RadarBanner.tsx), activador de alertas push para el negocio en [`MerchantDashboardPage.tsx`](src/features/merchant/MerchantDashboardPage.tsx), y nueva pestaña **`Monitoreo & Push`** ([`PushCampaignsPanel.tsx`](src/features/admin/PushCampaignsPanel.tsx)) en `/admin`.
+
+### Recomendaciones y Pruebas de QA
+- **Suite Automatizada:** `tsc --noEmit` (orquestador + frontend, `0` errores), `oxlint src functions` (`0` advertencias, `0` errores en `116` archivos), `vitest run` (`21` archivos / `84` pruebas en verde) y `npm run build` (`9.19s`).
+
+## [0.9.16] - 2026-12-06 (`America/Caracas`, `UTC-4`)
+
+### Añadido y Refactorizado
+- **Verificación Comunitaria en `/publicar`, Validación de Cédula `CI-VE` (`aipos-api`) con CAPTCHA por Consulta y WhatsApp Oficial `+58 4147462136` ([`specs/19-verificacion-comercio-ci-ve-captcha-y-whatsapp.spec.md`](specs/19-verificacion-comercio-ci-ve-captcha-y-whatsapp.spec.md)):**
+  - **Pre-carga de Ficha Existente ([`CompactBusinessCard.tsx`](src/features/directory/CompactBusinessCard.tsx), [`BusinessDetailPage.tsx`](src/features/directory/BusinessDetailPage.tsx), [`PublishBusinessPage.tsx`](src/features/onboarding/PublishBusinessPage.tsx), [`public-routes.ts`](services/geo-scanner/orchestrator/src/public-routes.ts)):** Al hacer clic en *Verificar comercio*, navega a `/publicar?verificar=<slug>`, precarga todos los datos del local existente, exige teléfono directo + correo real + validación de cédula, y actualiza la ficha existente (`verify_business_id`) sin duplicar slugs ni borrar historial.
+  - **Validación `CI-VE` + CAPTCHA Obligatorio por Consulta ([`ci-ve.ts`](src/domain/ci-ve.ts), [`TurnstileWidget.tsx`](src/components/ui/TurnstileWidget.tsx), [`public-routes.ts`](services/geo-scanner/orchestrator/src/public-routes.ts)):** Proxy `POST /scanner/v1/public/ci-ve` protegido con `verifyTurnstileToken` hacia `https://aipos-api.vercel.app/api/endpoints/ci-ve`, autocompletado de `nombres`, `apellidos`, `rif`, `cedula` y `estado` en `owner_info` + `metadata.identity_verification`, y reseteo automático del widget Turnstile (`resetSignal`) tras cada consulta.
+  - **WhatsApp Oficial `+58 4147462136` ([`constants.ts`](src/domain/constants.ts), [`20261206135444_update_official_whatsapp_584147462136.sql`](supabase/migrations/20261206135444_update_official_whatsapp_584147462136.sql)):** Actualizado `ENCATIA_SALES_WHATSAPP`, `DEFAULT_HUB_PAYMENT_INFO`, variables `.env*`, plantillas `message_templates` (`7` filas) y `zones.payment_info` (`49` zonas) en Linveo PostgreSQL.
+- **Pulido UI: Cabecera Fija de Referencias y Popups Flotantes en Tablas ([`HomePage.tsx`](src/features/directory/HomePage.tsx), [`DataTable.tsx`](src/components/ui/DataTable.tsx), [`GeoScannerPanel.tsx`](src/features/admin/GeoScannerPanel.tsx)):**
+  - Barra superior *Puntos de referencia en {zona}* + *Cerrar* fijada con `sticky top-0 z-20` dentro del contenedor scrollable, y limpieza visual de códigos finales en chips de referencia (ej. `(LS-C02)`).
+  - Menú de acciones de `DataTable` (`RowActionsMenu`) renderizado con `createPortal(..., document.body)` + posicionamiento `fixed` y `z-[9999]` para evitar recortes por `overflow-hidden`/`overflow-x-auto`, junto con `z-[9990]` en el selector de *Columnas*.
+- **Encolado Obligatorio de Mensajería al Agregar/Verificar Comercios y Sync Cloudflare Env ([`QuickFieldRegisterForm.tsx`](src/features/admin/QuickFieldRegisterForm.tsx), [`GeoScannerPanel.tsx`](src/features/admin/GeoScannerPanel.tsx), [`PublishBusinessPage.tsx`](src/features/onboarding/PublishBusinessPage.tsx), [`public-routes.ts`](services/geo-scanner/orchestrator/src/public-routes.ts)):**
+  - Registro rápido en campo (`/admin`), migración desde Geo-Scanner (`forceMode: 'queue'`) y altas/verificaciones desde `/publicar` (`POST /public/merchants/register` con `enqueueWelcomeQueueItem` y modo demo) encolan automáticamente el mensaje de bienvenida/acceso en `outbound_message_queue`.
+  - Sincronizadas todas las variables `VITE_*` (`.env.production` + `VITE_MASTER_PIN`) en los entornos `production` y `preview` del proyecto `encatia` en Cloudflare Pages.
+
+### Verificación en Vivo y Compuerta QA
+- **Linveo VPS:** Aplicada migración `20261206135444_update_official_whatsapp_584147462136.sql` en `esmasbarato-postgis`, reconstruido `esmasbarato-orchestrator` y recargado `esmasbarato-gateway` (`AIPOS` intacto `200`, `esmasbarato` `200`, `POST /scanner/v1/public/ci-ve` sin CAPTCHA rechazado con `403`, y `POST https://aipos-api.vercel.app/api/endpoints/ci-ve` con cédula `12764716` confirmado `200 OK` → `HENRY EULICES CAMPOS SUNIAGA`, `V127647166`, `DTTO. CAPITAL`).
+- **Suite Automatizada:** Nueva suite [`ci-ve.test.tsx`](src/domain/__tests__/ci-ve.test.tsx) (`7` pruebas), compuerta completa `oxlint`, `tsc --noEmit` (raíz y orquestador), `vitest run` y `npm run build` ejecutada al cierre.
+
+## [0.9.15] - 2026-12-06 (`America/Caracas`, `UTC-4`)
+
+### Añadido
+- **Web Push VAPID, Radar GPS de Cuadra, Modo QR de Fachada, Billetera Offline de Cupones y Panel Comerciante Pro ([`specs/16-web-push-radar-billetera-panel-comerciante.spec.md`](specs/16-web-push-radar-billetera-panel-comerciante.spec.md)):**
+  - **Web Push VAPID Real ([`public/sw.js`](public/sw.js), [`user-analytics.ts`](src/domain/user-analytics.ts), [`push-worker.ts`](services/geo-scanner/orchestrator/src/push-worker.ts)):** Suscripción `PushManager` con `VITE_VAPID_PUBLIC_KEY`, listeners `push` / `notificationclick` en el Service Worker, y worker BullMQ/Redis con horario silencioso (`21:00–07:30 UTC-4`), límite de `2` envíos promocionales diarios por dispositivo y limpieza automática de endpoints expirados (`404/410`).
+  - **Radar GPS de Cuadra y Modo QR de Fachada ([`RadarBanner.tsx`](src/features/radar/RadarBanner.tsx), [`radar.ts`](src/domain/radar.ts), [`StickerQrPrinter.tsx`](src/features/admin/StickerQrPrinter.tsx), [`BusinessDetailPage.tsx`](src/features/directory/BusinessDetailPage.tsx)):** Seguimiento GPS en PWA con `get_nearby_block_offers_rpc` (`ST_Contains`/`ST_DWithin` a `250m`), cooldown de `4h` por cuadra, atribución `?src=qr_fachada` en stickers impresos y cintillo presencial en la ficha pública.
+  - **Billetera Offline de Cupones (`/mi-billetera`) y Manifest PWA Dinámico ([`CouponWalletPage.tsx`](src/features/wallet/CouponWalletPage.tsx), [`coupon-wallet.ts`](src/domain/coupon-wallet.ts), [`functions/manifest.webmanifest.ts`](functions/manifest.webmanifest.ts)):** Guardado automático al descubrir cupones en [`CouponRevealModal.tsx`](src/features/directory/CouponRevealModal.tsx), QR de canje offline, descarga en imagen `PNG` y manifest dinámico por subdominio de zona.
+  - **Panel Comerciante Pro ([`MerchantInsightsSection.tsx`](src/features/merchant/MerchantInsightsSection.tsx), [`MerchantDashboardPage.tsx`](src/features/merchant/MerchantDashboardPage.tsx)):** Desglose de origen de visitas (`qr_fachada`, `google_seo`, `radar_gps`, `internal_search`, `social_share`), leads identificados con salto a WhatsApp, respuesta pública del propietario a reseñas (`reply_business_review_by_pin_rpc`), semáforo de vigencia + renovación `+7 días` en 1 clic (`extend_merchant_offer_by_pin_rpc`) y recomendaciones basadas en `user_activity_events` (`get_merchant_recommendations_rpc`).
+  - **Migración SQL ([`20261206121200_push_radar_wallet_merchant_pro.sql`](supabase/migrations/20261206121200_push_radar_wallet_merchant_pro.sql)):** Ampliación de `notification_subscriptions`, `push_dispatch_logs`, `business_reviews`, `business_metric_events`, `user_activity_events` y 5 nuevos RPCs `SECURITY DEFINER`.
+
+### Recomendaciones y Pruebas de QA
+- **Suite Automatizada:** `tsc --noEmit` (`0` errores), `oxlint src functions` (`0` advertencias, `0` errores en `113` archivos), `vitest run` (`20` archivos / `74` pruebas en verde, incluyendo [`radar-wallet.test.ts`](src/domain/radar-wallet.test.ts)) y `npm run build` en verde (`15.91s`).
+- **Pendiente Operativo en Linveo / Cloudflare:** Aplicar la migración `20261206121200_push_radar_wallet_merchant_pro.sql` en `esmasbarato-postgis` y configurar `VITE_VAPID_PUBLIC_KEY` / `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` para activar el despacho push en vivo.
+
+## [0.9.15] - 2026-12-06 (`America/Caracas`, `UTC-4`)
+
+### Añadido y Refactorizado
+- **Categorías Dinámicas Automáticas, Landmark Estructurado, `metadata` Completa, Reseñas/Categorías y Multimedia Externa HD ([`specs/18-categorias-dinamicas-landmark-metadata-y-resenas-completas.spec.md`](specs/18-categorias-dinamicas-landmark-metadata-y-resenas-completas.spec.md)):**
+  - **Catálogo Dinámico `business_categories` ([`20261206130849_dynamic_categories_metadata_and_review_taxonomies.sql`](supabase/migrations/20261206130849_dynamic_categories_metadata_and_review_taxonomies.sql), [`constants.ts`](src/domain/constants.ts), [`seo.ts`](src/domain/seo.ts), [`queries.ts`](src/data/queries.ts)):** Eliminado el `CHECK` cerrado a 8 categorías en `public.businesses`, creada la tabla `public.business_categories` con RPC `upsert_business_category_rpc`, auto-registro automático desde `upsert_raw_business_rpc` (`category` + `secondary_categories`) y `useBusinessCategories()` en filtros, formularios y SEO dinámico (`/categoria/:slug`). Backfill verificó `Centro Comercial Catia` (`Centro comercial` → `centro-comercial`).
+  - **Extracción Completa GOSOM + Prioridad de Reseñas + Cero Descargas en VPS ([`gosom-client.ts`](services/geo-scanner/orchestrator/src/providers/gosom-client.ts), [`public-routes.ts`](services/geo-scanner/orchestrator/src/public-routes.ts), [`index.ts`](services/geo-scanner/orchestrator/src/index.ts), [`enricher`](services/geo-scanner/enricher/app/main.py)):**
+    - Persistencia de `raw_businesses.raw_payload` con `secondary_categories`, `data_id`, `owner`, `complete_address`, `timezone`, `business_status`, `popular_times`, `credit_cards_accepted`, `menu`, `reservations`, `order_online`, `street_view_url` y `media` (`photos`, `videos`).
+    - Reseñas Google extendidas con `review_id`, `author_url`, `language`, `images`, `owner_reply` y `review_categories` (`ReviewQuestions`/aspectos), además de ordenamiento de Fase 2 por `reviews_count DESC` en lotes de `8` con URLs ancladas por coordenada (sin `?cid=` ni redirecciones homónimas).
+    - Referencias externas HD de fotos y videos sin ocupar disco en Linveo: escalado Google CDN `=w1280-h960-no`, decodificador `!6s...` + `data_id` en [`google-link.ts`](src/domain/google-link.ts) y `/public/resolve-google-link`, y captura externa de fotos/videos desde sitios web e Instagram en `enricher`.
+  - **Migración Completa a `businesses.metadata`, Horarios Españoles y Vitrina ([`geo-scanner.ts`](src/domain/geo-scanner.ts), [`supabase-repository.ts`](src/data/supabase-repository.ts), [`BusinessDetailPage.tsx`](src/features/directory/BusinessDetailPage.tsx), [`ProspectEditDialog.tsx`](src/features/admin/ProspectEditDialog.tsx), [`PublishBusinessPage.tsx`](src/features/onboarding/PublishBusinessPage.tsx)):** `parseGbpScheduleToWeeklySchedule` soporta el formato real español de GOSOM (`{"lunes": ["9 a.m.–5:30 p.m."]}`), `createBusiness`/`buildBusinessInputFromRaw` guardan `gbp_place_id`, `gbp_review_url`, `google_maps_reviews_url`, `landmark_reference` y `metadata` (`location`, `google_profile`, `attributes`, `reviews_summary`, `media`) sin sobrescribir `terms_acceptance`, y la vitrina muestra atributos, anclas cercanas, videos externos y categorías/aspectos de reseñas.
+
+### Verificación en Vivo y Compuerta QA
+- **VPS Linveo:** Migración `20261206130849` ejecutada en `esmasbarato-postgis`, `GET /rest/v1/business_categories` validado con categorías `core` + `gosom`, `esmasbarato-orchestrator` y `esmasbarato-enricher` reconstruidos, `/public/resolve-google-link` verificado con enlace real `!6s...` (`data_id` y foto HD `=w1280-h960-no`), y `AIPOS` estable (`HTTP 200`).
+- **Compuerta QA Local:** `oxlint` (`0` errores y `0` advertencias en `122` archivos), `tsc --noEmit` (`0` errores en app y orquestador), `vitest run` (`20` archivos / `77` pruebas aprobadas) y `npm run build` (`11.58s`).
+
+## [0.9.14] - 2026-12-06 (`America/Caracas`, `UTC-4`)
+
+### Añadido y Optimizado
+- **Optimización del VPS Linveo, Redis Multi-DB Compartido, Nginx Micro-Caching y Despliegue Spec 16 ([`specs/17-optimizacion-vps-linveo-redis-y-despliegue-gosom.spec.md`](specs/17-optimizacion-vps-linveo-redis-y-despliegue-gosom.spec.md)):**
+  - **Guardrails de Recursos en Compose ([`docker-compose.override.yml`](infra/esmasbarato-vps/docker-compose.override.yml)):** Límites explícitos de `cpus`, `mem_limit`, `shm_size` (`512m` para Chromium en `esmasbarato-gosom`), `pids_limit` y rotación de logs (`10m` × `3`) para todos los contenedores de `esmasbarato-stack` (`~210.6 MiB` activos en reposo), protegiendo la operación en vivo de `AIPOS`.
+  - **Redis Multi-DB Compartido (`dpana-redis`) ([`docker-compose.yml`](infra/esmasbarato-vps/docker-compose.yml)):** `esmasbarato-redis` expone el alias `dpana-redis` en la red privada `dpana-shared-cache` con aislamiento lógico (`DB 0` para colas BullMQ y deduplicación, `DB 1` para caché 30 días de `esmasbarato-enricher`, `DB 2+` disponible para futuros proyectos).
+  - **Nginx Micro-Caching & Gzip ([`00-cache.conf`](infra/esmasbarato-vps/nginx/00-cache.conf), [`default.conf`](infra/esmasbarato-vps/nginx/default.conf)):** Compresión `gzip` y micro-caché en `tmpfs` (`60s`) únicamente para `GET/HEAD` hacia `/rest/v1/rpc/get_public_seo_*` (`X-Cache-Status: MISS` → `HIT`), manteniendo `BYPASS` estricto en tablas y mutaciones de Admin/App.
+  - **Despliegue y Limpieza Segura en VPS Linveo:** Aplicada la migración [`20261206102006_raw_businesses_block_reassignment_and_radius_guard.sql`](supabase/migrations/20261206102006_raw_businesses_block_reassignment_and_radius_guard.sql) en `esmasbarato-postgis` (`38` registros reasignados a sus cuadras exactas), reconstruido `esmasbarato-orchestrator`, eliminados `4` contenedores huérfanos en estado `Created` (`dokploy.1.*`) sin reiniciar `AIPOS`, y registrado el proyecto **`EsMasBarato (enCatia)`** (`esmasbarato-stack`) en Dokploy vinculado a los volúmenes y servicios vivos.
+
+### Verificación en Vivo y Compuerta QA
+- **Prueba en Vivo GOSOM (`10.5166, -66.9445`, `150m` → `200m` efectivos):** `81` comercios aceptados dentro del radio, `0` puntos fuera de rango (`outOfBoundsRemaining: 0`) y `7/7` locales esperados de la cuadra detectados.
+- **Salud y Rendimiento VPS:** `https://api.esmasbarato.com/health` (`200 OK`), `https://api-aipos.dpana.com.ve/health` (`200 OK`, 0 reinicios), `esmasbarato-enricher` operando en Redis `DB 1`, y Nginx micro-cache validado (`MISS` → `HIT` en `get_public_seo_sitemap_entries_rpc`, `BYPASS` en `/rest/v1/zones`).
+- **Compuerta QA Local:** `oxlint` (`0` errores en `114` archivos), `tsc --noEmit` (`0` errores), `vitest run` (`19` archivos / `70` pruebas en verde) y `npm run build` (`11.00s`).
+
+## [0.9.13] - 2026-12-06 (`America/Caracas`, `UTC-4`)
+
+### Corregido y Refactorizado
+- **Búsqueda Centrada en Coordenada (`+50m`), Modo Híbrido 2 Fases en GOSOM y Mapa Admin ([`specs/16-gosom-limites-cuadra-y-busqueda-precisa.spec.md`](specs/16-gosom-limites-cuadra-y-busqueda-precisa.spec.md)):**
+  - **Cero contaminación de Sector/Zona y cero rubros cerrados ([`index.ts`](services/geo-scanner/orchestrator/src/index.ts), [`config.ts`](services/geo-scanner/orchestrator/src/config.ts), [`gosom-limits.ts`](services/geo-scanner/orchestrator/src/providers/gosom-limits.ts)):** Eliminada la concatenación `${sectorSlug} ${zoneLabel}` en los queries enviados a GOSOM y sustituidos los rubros cerrados por términos genéricos amplios de descubrimiento comercial (`GENERIC_DISCOVERY_KEYWORDS`) centrados en `(center_lat, center_lng)`.
+  - **Modo Híbrido en 2 Fases + Filtro Haversine Estricto ([`gosom-client.ts`](services/geo-scanner/orchestrator/src/providers/gosom-client.ts), [`google-places.ts`](services/geo-scanner/orchestrator/src/providers/google-places.ts)):**
+    - *Fase 1 (`fast_mode: true`):* Usa `radius = requestedRadius + 50m`, `zoom` dinámico (`19` para cuadras `≤ 250m`, hasta `15` para zonas amplias) y `depth` calibrado (`5–6`), descartando coordenadas `0`/`NaN` y todo punto fuera de `effectiveRadiusMeters`.
+    - *Fase 2 (`fast_mode: false` selectivo):* Enriquecimiento completo GBP (`owner` → `is_gbp_claimed`, fotos, reseñas, horarios) únicamente sobre las URLs directas validadas dentro del radio, con degradación segura a Fase 1 ante timeout.
+  - **Soporte Unificado de Alcances (`block`, `sector`, `zone`) ([`geo-scanner.ts`](src/domain/geo-scanner.ts), [`supabase-repository.ts`](src/data/supabase-repository.ts), [`GeoScannerPanel.tsx`](src/features/admin/GeoScannerPanel.tsx)):** `computeEffectiveSearchRadius` (`+50m`), `computeBoundsRadiusMeters` (`bounds + 50m`) y selector de alcance (*Cuadra* / *Sector* / *Toda la zona*) sin requerir bloques previos.
+  - **Mapa Admin y Re-asociación en BD ([`GeoTreeSelector.tsx`](src/features/admin/GeoTreeSelector.tsx), [`20261206102006_raw_businesses_block_reassignment_and_radius_guard.sql`](supabase/migrations/20261206102006_raw_businesses_block_reassignment_and_radius_guard.sql)):** Círculo punteado del radio efectivo (`+50m`), marcadores deduplicados por ID real dentro del área efectiva, clave Redis por alcance/cuadra, guardia espacial en `compute_raw_business_spatial_fields()` y saneamiento de prospectos fuera de rango en `raw_businesses`.
+
+### Verificación y Pruebas de QA
+- **Suite Automatizada (`gosom-limits.test.ts` + `geo-scanner.test.ts`):** Validado contra el caso real `10.5166, -66.9445` (`150m` → `200m` máx.): los `7` locales omitidos (`10m–47m`) y los `3` locales cercanos (`65m`, `113m`, `137m`) pasan el corte; los `11` puntos remotos (`218m–916m`) y coordenadas `(0, 0)` quedan rechazados.
+- **Script de Verificación GOSOM:** [`20261206_102037_verify_gosom_coords.ts`](services/geo-scanner/orchestrator/scripts/20261206_102037_verify_gosom_coords.ts) (soporta ejecución offline y `--live` contra `GOSOM_API_URL`).
+- **Compuerta QA:** `oxlint`, `tsc --noEmit`, `vitest run` (`19` archivos / `70` pruebas) y `npm run build` en verde.
+
+## [0.9.12] - 2026-12-03 (`America/Caracas`, `UTC-4`)
+
+### Añadido
+- **Edición de sectores en `GeoTreeSelector.tsx`:** nombre/slug/etiqueta automáticos al hacer doble clic en el mapa (Nominatim reverse), vista previa de dominio/URL del sector, límites de la zona como referencia, rejilla guía punteada de 500 m en edición de sectores y de 100 m en edición de cuadras (solo guía visual).
+- **Borde ámbar destacado** para la zona activa del subdominio en el mapa principal y en el mapa de referencia del sector.
+
+### Corregido
+- Eliminar sector/cuadra: el PIN Maestro se solicita dentro del diálogo *Confirmar Eliminación* (formulario controlado con `preventDefault`/`stopPropagation`), sin salir de `/admin`.
+
+### Recomendaciones y Pruebas de QA
+- Doble clic en el mapa de *Nuevo Sector* sin conexión a Nominatim: debe usarse el nombre de respaldo `Sector lat, lng`.
+- Zonas sin `bounds`: no debe romperse el mapa ni mostrarse el borde ámbar.
+- Eliminar sector con PIN inválido (bloquea) vs válido (elimina y permanece en `/admin`); probar con Enter en el campo PIN.
+- Rendimiento de rejillas con zonas muy grandes (límite de 80 líneas por eje).
+- Suite: `tsc --noEmit`, `oxlint src`, `vitest run` (18 archivos / 65 pruebas) y `npm run build` en verde.
 
 ## [0.9.11] - 2026-12-03 (`America/Caracas`, `UTC-4`)
 

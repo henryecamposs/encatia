@@ -100,6 +100,37 @@ type: notas-personales
 - [x] Especificación SDD `specs/15-edicion-area-cuadras-y-sector-pin-maestro.spec.md` aprobada.
 - [x] `buildSquareBounds` configurable (`50`–`1000` m), `upsertGeoSector` / `deleteGeoSector`, `GeoTreeSelector.tsx` con botones Editar/Eliminar en barra inferior y modal de confirmación con `VITE_MASTER_PIN` en `.env` (`18` archivos / `64` pruebas `Vitest` + `oxlint` + `tsc` + `vite build` en verde).
 
+## Fase 2.14 — Web Push VAPID, Radar GPS de Cuadra, Billetera Offline y Panel Comerciante Pro (Completada en Código · 2026-12-06)
+- [x] Especificación SDD `specs/16-web-push-radar-billetera-panel-comerciante.spec.md` aprobada vía `/grill-me` (Tarjetas Digitales omitidas).
+- [x] Migración SQL `20261206121200_push_radar_wallet_merchant_pro.sql` + `public/sw.js` VAPID + `services/geo-scanner/orchestrator/src/push-worker.ts` + `functions/manifest.webmanifest.ts`.
+- [x] Radar GPS de Cuadra (`RadarBanner.tsx`), Modo QR de Fachada (`?src=qr_fachada`), Billetera Offline (`/mi-billetera` con descarga `PNG`) y Panel Comerciante Pro (`MerchantInsightsSection.tsx` + renovación `+7 días`).
+- [x] Suite QA en verde: `tsc --noEmit`, `oxlint src functions` (`0` errores en `113` archivos), `vitest run` (`20` archivos / `74` pruebas) y `npm run build` (`15.91s`).
+- [x] Fase 2 `brag-marketing/`: Imágenes de referencia y capturas Dark organizadas, 3 brochures HTML/PDF exportados, 3 videos `/brag` con locución neural venezolana renderizados (`brag.mp4` + `brag.jpg`) y kit de campañas Meta/TikTok/Google/WhatsApp listo.
+
+## Fase 2.14 — Búsqueda Centrada (`+50m`), Modo Híbrido 2 Fases en GOSOM y Mapa Admin (Completada en Código · 2026-12-06)
+- [x] Especificación SDD `specs/16-gosom-limites-cuadra-y-busqueda-precisa.spec.md` aprobada.
+- [x] Eliminación de rubros y nombres de sector/zona en queries GOSOM (`gosom-limits.ts`, `gosom-client.ts`, `index.ts`), modo híbrido en 2 fases (`fast_mode: true` con `zoom`/`depth`/`radius + 50m` + filtro Haversine estricto; `fast_mode: false` selectivo por URL directa), paridad en `google-places.ts` y soporte unificado `block`/`sector`/`zone` (`bounds + 50m`).
+- [x] Mapa en `GeoTreeSelector.tsx` con círculo límite `+50m` y deduplicación por ID real, distancia por fila en `GeoScannerPanel.tsx`, migración `20261206102006_raw_businesses_block_reassignment_and_radius_guard.sql` y suite de verificación (`19` archivos / `70` pruebas `Vitest`, `oxlint`, `tsc`, script verificador y `npm run build` en verde).
+- [x] Desplegar `esmasbarato-orchestrator` y aplicar migración `20261206102006` en VPS Linveo, validar en vivo sobre `10.5166, -66.9445` (`81` locales `<= 200m`, `7/7` esperados, `0` fuera de rango).
+
+## Fase 2.15 — Optimización VPS Linveo, Redis Multi-DB Compartido y Micro-Caching Nginx (Completada · 2026-12-06)
+- [x] Especificación SDD `specs/17-optimizacion-vps-linveo-redis-y-despliegue-gosom.spec.md`.
+- [x] Guardrails `cpus`/`mem_limit`/`shm_size`/`pids_limit` y rotación de logs en `infra/esmasbarato-vps/docker-compose.override.yml`.
+- [x] Separación lógica Redis Multi-DB (`DB 0` BullMQ, `DB 1` Enricher, alias compartido `dpana-redis` en red privada `dpana-shared-cache`) y micro-caché Nginx `tmpfs` para RPCs públicos SEO (`00-cache.conf`, `default.conf`).
+- [ ] En ventana nocturna sin POS activo: reducir `aipos-postgres` `shared_buffers` (`4GB → 2GB`), migrar `aipos-cache-proxy` a `dpana-redis` (`DB 2`) y cerrar puertos DB/Redis en `ufw`.
+
+## Fase 2.16 — Categorías Dinámicas, Metadata Rica, Reseñas/Aspectos y Multimedia Externa HD (Completada · 2026-12-06)
+- [x] Especificación SDD `specs/18-categorias-dinamicas-landmark-metadata-y-resenas-completas.spec.md` aprobada.
+- [x] Migración `20261206130849_dynamic_categories_metadata_and_review_taxonomies.sql` aplicada en Linveo (`business_categories` sin `CHECK` cerrado, auto-registro en `upsert_raw_business_rpc`, `raw_payload` persistido y SEO dinámico `/categoria/:slug`).
+- [x] `gosom-client.ts`, `enricher` y `public-routes.ts` actualizados para extraer categorías de reseñas (`review_categories`), horarios españoles, `raw_payload` completo y referencias CDN externas HD de fotos y videos (`=w1280-h960-no`, `!6s...`, Instagram/web) sin descargas al VPS.
+- [x] Dominio, repositorios (`metadata`, `gbp_place_id`, `landmark_reference`, `reviews_link`), UI admin/vitrina y suite QA (`20` archivos / `77` pruebas `Vitest`, `oxlint`, `tsc`, `vite build`) en verde.
+
+## Fase 2.17 — Verificación Comunitaria `CI-VE` + CAPTCHA, WhatsApp `+58 4147462136` y Pulido UI (Completada · 2026-12-06)
+- [x] Especificación SDD `specs/19-verificacion-comercio-ci-ve-captcha-y-whatsapp.spec.md` aprobada.
+- [x] Flujo `/publicar?verificar=<slug>` con pre-carga integral, actualización sin duplicados (`verify_business_id`), proxy `POST /scanner/v1/public/ci-ve` (`aipos-api`) y CAPTCHA Turnstile reiniciado por cada consulta.
+- [x] Migración `20261206135444_update_official_whatsapp_584147462136.sql` aplicada en Linveo + actualización global a `+58 4147462136`.
+- [x] Cabecera `sticky` en *Puntos de referencia*, limpieza de códigos `(LS-C02)` y menús flotantes `DataTable` con `createPortal` (`z-[9999]`).
+
 
 ---
 ## 🤖 Análisis de la IA: Plan de Acción Sugerido

@@ -1,0 +1,76 @@
+# Fecha y hora: 2026-12-06 11:13:00-04:00 (America/Caracas)
+# Guardrails de CPU, RAM, SHM, PIDs y rotación de logs para proteger AIPOS y mantener el VPS fresco.
+
+x-default-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  esmasbarato-postgis:
+    cpus: "2.0"
+    mem_limit: "1536m"
+    shm_size: "256m"
+    pids_limit: 256
+    logging: *default-logging
+
+  esmasbarato-redis:
+    cpus: "0.5"
+    mem_limit: "640m"
+    pids_limit: 128
+    logging: *default-logging
+
+  esmasbarato-postgrest:
+    cpus: "1.0"
+    mem_limit: "256m"
+    pids_limit: 128
+    logging: *default-logging
+
+  esmasbarato-auth:
+    cpus: "0.5"
+    mem_limit: "192m"
+    pids_limit: 128
+    logging: *default-logging
+
+  esmasbarato-gosom:
+    cpus: "2.0"
+    mem_limit: "1536m"
+    shm_size: "512m"
+    pids_limit: 512
+    logging: *default-logging
+
+  esmasbarato-enricher:
+    cpus: "1.5"
+    mem_limit: "1024m"
+    shm_size: "256m"
+    pids_limit: 256
+    logging: *default-logging
+
+  esmasbarato-orchestrator:
+    cpus: "1.0"
+    mem_limit: "512m"
+    pids_limit: 256
+    logging: *default-logging
+
+  esmasbarato-garage:
+    cpus: "0.5"
+    mem_limit: "256m"
+    pids_limit: 128
+    logging: *default-logging
+
+  esmasbarato-media:
+    cpus: "1.0"
+    mem_limit: "512m"
+    pids_limit: 128
+    logging: *default-logging
+
+  esmasbarato-gateway:
+    cpus: "0.5"
+    mem_limit: "256m"
+    pids_limit: 128
+    logging: *default-logging
+    volumes:
+      - ./nginx/00-cache.conf:/etc/nginx/conf.d/00-cache.conf:ro
+    tmpfs:
+      - /var/cache/nginx:size=96m

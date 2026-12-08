@@ -5,6 +5,7 @@ import {
   ENCATIA_SALES_WHATSAPP,
   GEO_ANCHOR_TYPE_LABELS,
   getCategoryLabel,
+  getMergedBusinessCategories,
   getPaymentLabel,
   getSectorLabel,
 } from './constants';
@@ -61,7 +62,7 @@ export function humanizeTagSlug(tagSlug: string): string {
 
 export function isValidBusinessCategory(slug: string | undefined | null): slug is BusinessCategory {
   if (!slug) return false;
-  return BUSINESS_CATEGORIES.some((c) => c.value === slug.toLowerCase());
+  return getMergedBusinessCategories().some((c) => c.value === slug.toLowerCase());
 }
 
 export function extractActiveTagSummaries(businesses: Business[]): SeoTagSummary[] {
@@ -99,7 +100,22 @@ export function extractActiveTagSummaries(businesses: Business[]): SeoTagSummary
 
 export function extractCategorySummaries(businesses: Business[]): SeoCategorySummary[] {
   const active = businesses.filter((b) => b.status === 'active');
-  return BUSINESS_CATEGORIES.map((cat) => {
+  const merged = getMergedBusinessCategories();
+  const knownSlugs = new Set(merged.map((c) => c.value));
+  const extraSlugs = active
+    .map((b) => b.category)
+    .filter((cat) => cat && !knownSlugs.has(cat));
+  const allCats = [
+    ...merged,
+    ...Array.from(new Set(extraSlugs)).map((slug) => ({
+      value: slug,
+      label: getCategoryLabel(slug),
+      shortLabel: getCategoryLabel(slug),
+      fallbackImage: BUSINESS_CATEGORIES[7]!.fallbackImage,
+    })),
+  ];
+
+  return allCats.map((cat) => {
     const matching = active.filter((b) => b.category === cat.value);
     let maxUpdated: string | undefined;
     for (const m of matching) {
@@ -117,7 +133,7 @@ export function extractCategorySummaries(businesses: Business[]): SeoCategorySum
   });
 }
 
-const SCHEMA_TYPE_BY_CATEGORY: Record<BusinessCategory, string> = {
+const SCHEMA_TYPE_BY_CATEGORY: Record<string, string> = {
   talleres: 'AutoRepair',
   'barberias-estetica': 'HairSalon',
   comida: 'FoodEstablishment',
@@ -126,6 +142,9 @@ const SCHEMA_TYPE_BY_CATEGORY: Record<BusinessCategory, string> = {
   'hogar-servicios': 'HomeAndConstructionBusiness',
   'salud-farmacia': 'Pharmacy',
   'comercio-general': 'Store',
+  'centro-comercial': 'ShoppingCenter',
+  carniceria: 'Store',
+  supermercado: 'GroceryStore',
 };
 
 const SCHEMA_DAY_MAP: Record<DayKey, string> = {
@@ -690,7 +709,7 @@ export function buildTagSeo(params: {
   const cleanSlug = slugifySeoTag(tagSlug) || 'comercio-local';
   const displayLabel = tagLabel?.trim().replace(/^#+/, '') || humanizeTagSlug(cleanSlug);
   const canonicalUrl = `${CANONICAL_ROOT_DOMAIN}/tag/${cleanSlug}`;
-  const catNames = relatedCategories.slice(0, 3).map(getCategoryLabel);
+  const catNames = relatedCategories.slice(0, 3).map((cat) => getCategoryLabel(cat));
 
   return {
     title: `${displayLabel} · Comercios, Talleres y Ofertas en Venezuela | esmasbarato.com`,

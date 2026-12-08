@@ -48,12 +48,16 @@ async def enrich_business(req: EnrichRequest) -> dict[str, Any]:
     email: str | None = None
     keywords: list[str] = []
     promos: list[dict[str, str]] = []
+    media_photos: list[dict[str, Any]] = []
+    media_videos: list[dict[str, Any]] = []
 
     if req.website:
         web_data = await crawl_business_website(req.website, cache)
         ig_handle = ig_handle or web_data.get("instagram_handle")
         tiktok_url = web_data.get("tiktok_url")
         email = web_data.get("email")
+        media_photos.extend(web_data.get("media_photos") or [])
+        media_videos.extend(web_data.get("media_videos") or [])
         if web_data.get("whatsapp_from_web"):
             wa_web = normalize_venezuelan_phone(web_data["whatsapp_from_web"])
             if is_whatsapp_mobile_ve(wa_web):
@@ -70,6 +74,8 @@ async def enrich_business(req: EnrichRequest) -> dict[str, Any]:
     if ig_handle and not req.skip_live_ig:
         ig_data = await fetch_instagram_profile_and_posts(ig_handle, cache)
         ig_followers = ig_data.get("followers")
+        media_photos.extend(ig_data.get("media_photos") or [])
+        media_videos.extend(ig_data.get("media_videos") or [])
         bio_signals = extract_commercial_signals(ig_data.get("biography", ""), source="bio")
         keywords.extend(k for k in bio_signals["keywords"] if k not in keywords)
         promos.extend(bio_signals["promos"])
@@ -77,6 +83,9 @@ async def enrich_business(req: EnrichRequest) -> dict[str, Any]:
             post_signals = extract_commercial_signals(caption, source="post")
             keywords.extend(k for k in post_signals["keywords"] if k not in keywords)
             promos.extend(post_signals["promos"])
+
+    if tiktok_url:
+        media_videos.append({"url": tiktok_url, "title": "Perfil TikTok", "source": "tiktok"})
 
     scoring = calculate_lead_tier(
         instagram_followers=ig_followers,
@@ -97,6 +106,8 @@ async def enrich_business(req: EnrichRequest) -> dict[str, Any]:
         "tiktok_url": tiktok_url,
         "detected_keywords": keywords,
         "detected_promos": promos[:8],
+        "media_photos": media_photos[:15],
+        "media_videos": media_videos[:6],
         "lead_tier": scoring["lead_tier"],
         "lead_score": scoring["lead_score"],
     }

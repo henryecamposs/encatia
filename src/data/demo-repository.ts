@@ -4,16 +4,21 @@ import {
   mergeWithDefaultTemplates,
 } from '@/domain/message-templates';
 import {
+  BUSINESS_CATEGORIES,
   DEFAULT_GEO_SECTORS,
   DEFAULT_GEO_STATES,
   DEFAULT_WEEKLY_SCHEDULE,
   DEFAULT_ZONES,
   getCategoryFallbackImage,
+  setDynamicCategoriesRegistry,
+  slugifyBusinessCategory,
 } from '@/domain/constants';
 import {
   areRawBusinessesDuplicate,
   buildBusinessInputFromRaw,
+  computeEffectiveSearchRadius,
   generateSectorGridBlocks,
+  isCoordinateWithinRadius,
   resolveTenantContext,
 } from '@/domain/geo-scanner';
 import {
@@ -40,6 +45,7 @@ import type {
   ChatMessage,
   CreateMessageQueueInput,
   CreateOutboundLogInput,
+  DynamicBusinessCategory,
   GeoAnchor,
   GeoAnchorFilters,
   GeoBlock,
@@ -554,9 +560,12 @@ export class DemoLocalRepository implements EnCatiaRepository {
         ? input.block_ids.includes(b.id)
         : b.sector_id === input.sector_id,
     );
-    const centerLat = blocks[0]?.center_lat ?? sector?.center_lat ?? 10.5119;
-    const centerLng = blocks[0]?.center_lng ?? sector?.center_lng ?? -66.9445;
-    const targetBlockId = blocks[0]?.id;
+    const centerLat = input.center_lat ?? blocks[0]?.center_lat ?? sector?.center_lat ?? 10.5119;
+    const centerLng = input.center_lng ?? blocks[0]?.center_lng ?? sector?.center_lng ?? -66.9445;
+    const requestedRadiusM = input.radius_m ?? blocks[0]?.radius_m ?? 100;
+    const effectiveRadiusM = computeEffectiveSearchRadius(requestedRadiusM);
+    const targetBlockId =
+      input.block_ids && input.block_ids.length > 0 ? blocks[0]?.id : undefined;
     const anchors = (db.geoAnchors ?? []).filter((a) => a.zone_id === input.zone_id);
 
     const incoming = buildSimulatedPilotBatch(
@@ -568,6 +577,15 @@ export class DemoLocalRepository implements EnCatiaRepository {
       anchors,
       centerLat,
       centerLng,
+    ).filter(
+      (candidate) =>
+        isCoordinateWithinRadius(
+          centerLat,
+          centerLng,
+          candidate.latitude,
+          candidate.longitude,
+          effectiveRadiusM,
+        ).valid,
     );
 
     const rawList = [...(db.rawBusinesses ?? [])];
@@ -609,7 +627,7 @@ export class DemoLocalRepository implements EnCatiaRepository {
         dedup_skipped: deduplicated,
         center_lat: centerLat,
         center_lng: centerLng,
-        radius_m: input.radius_m ?? blocks[0]?.radius_m ?? 100,
+        radius_m: effectiveRadiusM,
         force_rescan: Boolean(input.force_rescan),
         started_at: nowIso,
         finished_at: nowIso,
@@ -863,6 +881,8 @@ export class DemoLocalRepository implements EnCatiaRepository {
       tags: input.tags ?? [],
       landmark_reference: input.landmark_reference.trim(),
       maps_url: input.maps_url?.trim() || undefined,
+      gbp_place_id: input.gbp_place_id?.trim() || input.metadata?.google_profile?.place_id || undefined,
+      gbp_review_url: input.gbp_review_url?.trim() || input.google_maps_reviews_url?.trim() || undefined,
       latitude: input.latitude,
       longitude: input.longitude,
       whatsapp_phone: normalizedPhone,
@@ -893,13 +913,78 @@ export class DemoLocalRepository implements EnCatiaRepository {
       google_reviews: input.google_reviews ?? [],
       google_reviews_per_rating: input.google_reviews_per_rating ?? {},
       google_maps_reviews_url: input.google_maps_reviews_url,
+      metadata: input.metadata ?? {},
       created_at: nowIso,
       updated_at: nowIso,
     };
 
+    await this.ensureBusinessCategory(input.category, 'manual', coverImage);
     db.businesses.unshift(business);
     this.save(db);
     return business;
+  }
+
+  async listBusinessCategories(): Promise<DynamicBusinessCategory[]> {
+    const db = this.load();
+    const base: DynamicBusinessCategory[] = BUSINESS_CATEGORIES.map((c, idx) => ({
+      slug: c.value,
+      label: c.label,
+      short_label: c.shortLabel,
+      fallback_image: c.fallbackImage,
+      source: 'core',
+      sort_order: idx + 1,
+    }));
+    const seen = new Set(base.map((c) => c.slug));
+    for (const biz of db.businesses) {
+      if (biz.category && !seen.has(biz.category)) {
+        seen.add(biz.category);
+        base.push({
+          slug: biz.category,
+          label: biz.metadata?.google_profile?.category_raw || biz.category,
+          short_label: biz.category.slice(0, 18),
+          fallback_image: getCategoryFallbackImage(biz.category),
+          source: 'manual',
+          sort_order: 100,
+        });
+      }
+    }
+    for (const raw of db.rawBusinesses ?? []) {
+      const slug = raw.suggested_category || slugifyBusinessCategory(raw.category);
+      if (slug && !seen.has(slug)) {
+        seen.add(slug);
+        base.push({
+          slug,
+          label: raw.category,
+          short_label: raw.category.slice(0, 18),
+          fallback_image: getCategoryFallbackImage(slug),
+          source: 'gosom',
+          sort_order: 100,
+        });
+      }
+    }
+    setDynamicCategoriesRegistry(base);
+    return base;
+  }
+
+  async ensureBusinessCategory(
+    name: string,
+    source: 'core' | 'gosom' | 'google_places' | 'manual' = 'manual',
+    fallbackImage?: string,
+  ): Promise<DynamicBusinessCategory> {
+    const slug = slugifyBusinessCategory(name);
+    const label = name.trim() || 'Comercio y Variedades';
+    const item: DynamicBusinessCategory = {
+      slug,
+      label,
+      short_label: label.slice(0, 18),
+      fallback_image: fallbackImage ?? getCategoryFallbackImage(slug),
+      source,
+    };
+    const existing = await this.listBusinessCategories();
+    if (!existing.some((c) => c.slug === slug)) {
+      setDynamicCategoriesRegistry([...existing, item]);
+    }
+    return item;
   }
 
   async updateBusiness(id: string, input: UpdateBusinessInput): Promise<Business> {
@@ -916,6 +1001,9 @@ export class DemoLocalRepository implements EnCatiaRepository {
     const updated: Business = {
       ...current,
       ...input,
+      metadata: input.metadata
+        ? { ...current.metadata, ...input.metadata }
+        : current.metadata,
       whatsapp_phone: normalizedPhone,
       cover_image_url:
         input.cover_image_url !== undefined
@@ -1210,6 +1298,7 @@ export class DemoLocalRepository implements EnCatiaRepository {
     eventType: MetricEventType,
     offerId: string | null = null,
     deviceId?: string,
+    trafficSource: import('@/domain/types').TrafficSource = 'direct',
   ): Promise<void> {
     const db = this.load();
     db.metrics.push({
@@ -1218,6 +1307,7 @@ export class DemoLocalRepository implements EnCatiaRepository {
       offer_id: offerId,
       event_type: eventType,
       device_id: deviceId,
+      traffic_source: trafficSource,
       created_at: getCaracasNow().isoCaracas,
     });
     this.save(db);
@@ -1648,6 +1738,35 @@ export class DemoLocalRepository implements EnCatiaRepository {
     this.save(db);
   }
 
+  async recordDeviceVisitedPlace(
+    _input: import('@/domain/types').DeviceVisitedPlaceInput,
+  ): Promise<void> {
+    // En modo demo/test no requiere persistencia PostGIS
+  }
+
+  async getPushMonitoringSummary(
+    days = 30,
+  ): Promise<import('@/domain/types').PushMonitoringSummary> {
+    const db = this.load();
+    const subs = Object.values(db.notificationSubscriptions ?? {});
+    const activeVapid = subs.filter((s) => s.opted_in && Boolean(s.push_endpoint)).length;
+    const merchantVapid = subs.filter(
+      (s) => s.opted_in && Boolean(s.push_endpoint) && s.subscriber_role === 'merchant',
+    ).length;
+    return {
+      period_days: days,
+      active_vapid_subscribers: activeVapid,
+      merchant_vapid_subscribers: merchantVapid,
+      visited_places_records: 0,
+      unique_visited_devices: 0,
+      sent_count: 0,
+      failed_count: 0,
+      expired_count: 0,
+      campaigns: [],
+      recent_logs: [],
+    };
+  }
+
   async getUserAnalyticsSummary(
     zoneId?: string,
     days = 30,
@@ -1720,6 +1839,213 @@ export class DemoLocalRepository implements EnCatiaRepository {
         .map(([query, searches_count]) => ({ query, searches_count }))
         .sort((a, b) => b.searches_count - a.searches_count)
         .slice(0, 10),
+    };
+  }
+
+  async replyBusinessReviewByPin(params: {
+    businessId: string;
+    phone: string;
+    pin: string;
+    reviewId: string;
+    reply: string;
+  }): Promise<BusinessReview> {
+    const db = this.load();
+    const normalized = normalizeVenezuelanPhone(params.phone);
+    const biz = db.businesses.find(
+      (b) => b.id === params.businessId && b.whatsapp_phone === normalized && b.merchant_pin === params.pin.trim(),
+    );
+    if (!biz) throw new Error('Credenciales de comerciante inválidas');
+    const reviews = db.reviews ?? [];
+    const idx = reviews.findIndex(
+      (r) => r.id === params.reviewId && r.business_id === params.businessId,
+    );
+    if (idx === -1) throw new Error('Reseña no encontrada para este comercio');
+    const updated: BusinessReview = {
+      ...reviews[idx]!,
+      merchant_reply: params.reply.trim().slice(0, 400),
+      merchant_replied_at: getCaracasNow().isoCaracas,
+    };
+    reviews[idx] = updated;
+    db.reviews = reviews;
+    this.save(db);
+    return updated;
+  }
+
+  async extendMerchantOfferByPin(params: {
+    businessId: string;
+    phone: string;
+    pin: string;
+    offerId: string;
+    days?: number;
+  }): Promise<Offer> {
+    const db = this.load();
+    const normalized = normalizeVenezuelanPhone(params.phone);
+    const biz = db.businesses.find(
+      (b) => b.id === params.businessId && b.whatsapp_phone === normalized && b.merchant_pin === params.pin.trim(),
+    );
+    if (!biz) throw new Error('Credenciales de comerciante inválidas');
+    const idx = db.offers.findIndex(
+      (o) => o.id === params.offerId && o.business_id === params.businessId,
+    );
+    if (idx === -1) throw new Error('Oferta no encontrada para este comercio');
+    const current = db.offers[idx]!;
+    const days = Math.max(1, Math.min(params.days ?? 7, 30));
+    const baseMs = Math.max(Date.parse(current.expires_at) || Date.now(), Date.now());
+    const nextIso = new Date(baseMs + days * 24 * 60 * 60 * 1000).toISOString();
+    const updated: Offer = {
+      ...current,
+      expires_at: nextIso,
+      is_active: true,
+    };
+    db.offers[idx] = updated;
+    this.save(db);
+    return updated;
+  }
+
+  async getMerchantTrafficBreakdown(
+    businessId: string,
+    days = 30,
+  ): Promise<import('@/domain/types').MerchantTrafficBreakdown[]> {
+    const db = this.load();
+    const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+    const counts = new Map<import('@/domain/types').TrafficSource, number>();
+    for (const m of db.metrics) {
+      if (m.business_id !== businessId || m.event_type !== 'profile_view') continue;
+      if (Date.parse(m.created_at) < cutoff) continue;
+      const src = m.traffic_source ?? 'direct';
+      counts.set(src, (counts.get(src) ?? 0) + 1);
+    }
+    const { getTrafficSourceLabel } = await import('@/domain/radar');
+    return [...counts.entries()]
+      .map(([source, count]) => ({
+        source,
+        label: getTrafficSourceLabel(source),
+        count,
+      }))
+      .sort((a, b) => b.count - a.count);
+  }
+
+  async getMerchantRecommendations(
+    businessId: string,
+  ): Promise<import('@/domain/types').MerchantRecommendation[]> {
+    const db = this.load();
+    const biz = db.businesses.find((b) => b.id === businessId);
+    if (!biz) return [];
+    const recs: import('@/domain/types').MerchantRecommendation[] = [];
+    const nowMs = Date.now();
+    const activeOffers = db.offers.filter(
+      (o) => o.business_id === businessId && o.is_active && Date.parse(o.expires_at) > nowMs,
+    );
+    const expiring = activeOffers.find(
+      (o) => Date.parse(o.expires_at) - nowMs <= 24 * 60 * 60 * 1000,
+    );
+    if (expiring) {
+      recs.push({
+        id: `rec-expiring-${expiring.id}`,
+        kind: 'offer_expiring',
+        title: 'Tu oferta está por vencer',
+        description: `La promoción "${expiring.title}" vence en menos de 24 horas. Renuévala en 1 clic.`,
+        metric_badge: 'Vence < 24h',
+        suggested_offer_title: expiring.title,
+      });
+    } else if (activeOffers.length === 0) {
+      recs.push({
+        id: 'rec-no-active-offer',
+        kind: 'inactivity_nudge',
+        title: 'Activa una oferta caliente hoy',
+        description:
+          'No tienes ofertas activas en este momento. Publica una promoción para aparecer en portada y Radar.',
+        metric_badge: '0 ofertas activas',
+        suggested_offer_title: `Promo Especial Hoy en ${biz.name}`,
+      });
+    }
+
+    const searchMap = new Map<string, number>();
+    for (const ev of db.userActivityEvents ?? []) {
+      if (ev.event_type === 'search_performed' && ev.search_query?.trim()) {
+        const q = ev.search_query.trim().toLowerCase();
+        searchMap.set(q, (searchMap.get(q) ?? 0) + 1);
+      }
+    }
+    const topSearch = [...searchMap.entries()].sort((a, b) => b[1] - a[1])[0];
+    if (topSearch) {
+      recs.push({
+        id: 'rec-demand-query',
+        kind: 'demand_gap',
+        title: 'Tendencia de búsqueda en tu zona',
+        description: `Vecinos buscaron "${topSearch[0]}" ${topSearch[1]} veces recientemente.`,
+        metric_badge: `${topSearch[1]} búsquedas`,
+        suggested_offer_title: `Especial ${topSearch[0]}`,
+        suggested_tag: topSearch[0],
+      });
+    }
+
+    return recs;
+  }
+
+  async getNearbyBlockOffers(
+    lat: number,
+    lng: number,
+    radiusMeters = 250,
+  ): Promise<import('@/domain/types').NearbyRadarResult> {
+    const db = this.load();
+    const { haversineMeters } = await import('@/domain/geo-scanner');
+    const block =
+      (db.geoBlocks ?? []).find(
+        (b) =>
+          b.bounds &&
+          lat >= b.bounds.south &&
+          lat <= b.bounds.north &&
+          lng >= b.bounds.west &&
+          lng <= b.bounds.east,
+      ) ?? null;
+
+    const nearestAnchor =
+      (db.geoAnchors ?? [])
+        .map((a) => ({
+          name: a.name,
+          distance_m: Math.round(haversineMeters(lat, lng, a.latitude, a.longitude)),
+        }))
+        .filter((a) => a.distance_m <= 500)
+        .sort((a, b) => a.distance_m - b.distance_m)[0] ?? null;
+
+    const nowMs = Date.now();
+    const offers: import('@/domain/types').NearbyRadarOffer[] = [];
+    for (const o of db.offers) {
+      if (!o.is_active || o.moderation_status !== 'approved' || Date.parse(o.expires_at) <= nowMs) {
+        continue;
+      }
+      const biz = db.businesses.find((b) => b.id === o.business_id);
+      if (!biz || biz.status !== 'active' || biz.latitude == null || biz.longitude == null) {
+        continue;
+      }
+      const dist = Math.round(haversineMeters(lat, lng, biz.latitude, biz.longitude));
+      if (dist <= radiusMeters) {
+        offers.push({
+          offer_id: o.id,
+          business_id: biz.id,
+          business_name: biz.name,
+          business_slug: biz.slug,
+          category: biz.category,
+          sector_label: biz.sector,
+          offer_title: o.title,
+          discount_label: o.badge_label,
+          valid_until: o.expires_at,
+          distance_m: dist,
+          block_id: biz.block_id ?? block?.id ?? null,
+          block_label: block?.label ?? biz.landmark_reference,
+          accepts_cashea: biz.payment_methods.includes('cashea'),
+        });
+      }
+    }
+
+    offers.sort((a, b) => a.distance_m - b.distance_m);
+
+    return {
+      block: block ? { id: block.id, code: block.code, label: block.label } : null,
+      nearest_anchor: nearestAnchor,
+      offers: offers.slice(0, 15),
+      checked_at: getCaracasNow().isoCaracas,
     };
   }
 }

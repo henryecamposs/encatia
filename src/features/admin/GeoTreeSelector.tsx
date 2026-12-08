@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
+  Circle,
   CircleMarker,
   MapContainer,
   Marker,
@@ -31,9 +32,12 @@ import { verifyMasterPin } from '@/domain/constants';
 import {
   buildSquare100x100Bounds,
   buildSquareBounds,
+  computeBoundsRadiusMeters,
+  computeEffectiveSearchRadius,
   findAnchorInsideBounds,
   generateSectorGridBlocks,
   haversineMeters,
+  isCoordinateWithinRadius,
 } from '@/domain/geo-scanner';
 import {
   geoBlockFormSchema,
@@ -780,27 +784,69 @@ export function GeoTreeSelector({
       ? null
       : sectorBlocks.find((b) => b.id === selectedBlockId) ?? null;
 
-  // Locales comerciales / prospectos con coordenadas válidas en la zona/sector activo
+  // Locales comerciales / prospectos con coordenadas válidas dentro del área activa (cuadra o sector + 50m)
+  const activeSearchArea = useMemo(() => {
+    if (activeBlock) {
+      return {
+        lat: activeBlock.center_lat,
+        lng: activeBlock.center_lng,
+        requestedRadius: activeBlock.radius_m || 100,
+        effectiveRadius: computeEffectiveSearchRadius(activeBlock.radius_m || 100),
+      };
+    }
+    if (activeSector) {
+      const baseRadius = computeBoundsRadiusMeters(
+        activeSector.bounds,
+        activeSector.center_lat,
+        activeSector.center_lng,
+        400,
+      );
+      return {
+        lat: activeSector.center_lat,
+        lng: activeSector.center_lng,
+        requestedRadius: baseRadius,
+        effectiveRadius: computeEffectiveSearchRadius(baseRadius),
+      };
+    }
+    return null;
+  }, [activeBlock, activeSector]);
+
   const mapLocalPlaces = useMemo<MapLocalPlace[]>(() => {
     const items: MapLocalPlace[] = [];
-    const seen = new Set<string>();
+    const seenIds = new Set<string>();
     const activeZoneId = activeZone?.id ?? selectedZoneId;
-    for (const r of rawBusinesses) {
-      if (r.zone_id !== activeZoneId || !r.latitude || !r.longitude) continue;
-      const key = `${r.name.toLowerCase()}-${r.latitude.toFixed(4)}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      items.push({ id: r.id, name: r.name, latitude: r.latitude, longitude: r.longitude });
-    }
+
+    const pushIfInArea = (id: string, name: string, lat?: number | null, lng?: number | null) => {
+      if (typeof lat !== 'number' || typeof lng !== 'number') return;
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return;
+      if (seenIds.has(id)) return;
+      if (
+        activeSearchArea &&
+        !isCoordinateWithinRadius(
+          activeSearchArea.lat,
+          activeSearchArea.lng,
+          lat,
+          lng,
+          activeSearchArea.effectiveRadius,
+        ).valid
+      ) {
+        return;
+      }
+      seenIds.add(id);
+      items.push({ id, name, latitude: lat, longitude: lng });
+    };
+
     for (const b of businesses) {
-      if ((b.zone_id ?? 'zone-catia') !== activeZoneId || !b.latitude || !b.longitude) continue;
-      const key = `${b.name.toLowerCase()}-${b.latitude.toFixed(4)}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      items.push({ id: b.id, name: b.name, latitude: b.latitude, longitude: b.longitude });
+      if ((b.zone_id ?? 'zone-catia') !== activeZoneId) continue;
+      pushIfInArea(`biz:${b.id}`, b.name, b.latitude, b.longitude);
+    }
+    for (const r of rawBusinesses) {
+      if (r.zone_id !== activeZoneId) continue;
+      if (r.migrated_business_id && seenIds.has(`biz:${r.migrated_business_id}`)) continue;
+      pushIfInArea(`raw:${r.id}`, r.name, r.latitude, r.longitude);
     }
     return items;
-  }, [rawBusinesses, businesses, activeZone?.id, selectedZoneId]);
+  }, [rawBusinesses, businesses, activeZone?.id, selectedZoneId, activeSearchArea]);
 
   // Anclas filtradas estrictamente al bloque seleccionado (o al sector si es "Todo el sector")
   const relevantAnchors = useMemo(() => {
@@ -1566,12 +1612,22 @@ export function GeoTreeSelector({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {activeBlock && (
+          {activeBlock ? (
             <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-primary">
               <MapPin className="h-3.5 w-3.5" />
-              Cuadro {activeBlock.radius_m}m × {activeBlock.radius_m}m ·{' '}
+              Cuadro {activeBlock.radius_m}m × {activeBlock.radius_m}m · Búsqueda máx.{' '}
+              {computeEffectiveSearchRadius(activeBlock.radius_m)}m ·{' '}
               {activeBlock.center_lat.toFixed(4)}, {activeBlock.center_lng.toFixed(4)}
             </span>
+          ) : (
+            activeSearchArea && (
+              <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-primary">
+                <MapPin className="h-3.5 w-3.5" />
+                Sector radio {activeSearchArea.requestedRadius}m (+50m ={' '}
+                {activeSearchArea.effectiveRadius}m máx.) ·{' '}
+                {activeSearchArea.lat.toFixed(4)}, {activeSearchArea.lng.toFixed(4)}
+              </span>
+            )
           )}
         </div>
       </div>
@@ -1720,6 +1776,27 @@ export function GeoTreeSelector({
                 );
               })}
 
+              {/* Límite circular exacto de búsqueda (radio solicitado + 50m) */}
+              {activeSearchArea && (
+                <Circle
+                  center={[activeSearchArea.lat, activeSearchArea.lng]}
+                  radius={activeSearchArea.effectiveRadius}
+                  interactive={false}
+                  pathOptions={{
+                    color: '#FF5C33',
+                    weight: 1.75,
+                    dashArray: '6 5',
+                    fillColor: '#FF5C33',
+                    fillOpacity: 0.04,
+                  }}
+                >
+                  <Tooltip direction="top">
+                    Límite de búsqueda GOSOM: {activeSearchArea.requestedRadius}m + 50m ={' '}
+                    {activeSearchArea.effectiveRadius}m a la redonda
+                  </Tooltip>
+                </Circle>
+              )}
+
               {mapLocalPlaces.map((place) => (
                 <CircleMarker
                   key={`main-local-${place.id}`}
@@ -1753,7 +1830,7 @@ export function GeoTreeSelector({
             </MapContainer>
           </div>
           <p className="text-[11px] text-muted-foreground">
-            Haz clic sobre cualquier círculo para seleccionar esa cuadra y ver únicamente sus puntos de referencia cercanos.
+            Haz clic sobre cualquier cuadra para seleccionarla, ver el radio máximo de búsqueda (+50m) y los locales registrados dentro de su área.
           </p>
         </div>
       )}

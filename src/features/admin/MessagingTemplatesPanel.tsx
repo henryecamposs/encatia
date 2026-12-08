@@ -1015,7 +1015,7 @@ export function MessagingTemplatesPanel({
                   placeholder={
                     editTarget.channel === 'email'
                       ? 'ventas@esmasbarato.com'
-                      : 'Ej. 584143662876 (vacío = teléfono dinámico)'
+                      : 'Ej. 584147462136 (vacío = teléfono dinámico)'
                   }
                   className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
                 />

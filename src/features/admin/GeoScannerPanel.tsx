@@ -23,12 +23,19 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
-  BUSINESS_CATEGORIES,
   BUSINESS_PLANS,
   getCategoryShortLabel,
+  getMergedBusinessCategories,
   getSectorLabel,
 } from '@/domain/constants';
-import { formatHumanAddress, haversineMeters } from '@/domain/geo-scanner';
+import {
+  computeBoundsRadiusMeters,
+  computeEffectiveSearchRadius,
+  formatHumanAddress,
+  haversineMeters,
+  isCoordinateWithinRadius,
+  resolveSmartBusinessCategory,
+} from '@/domain/geo-scanner';
 import { buildMerchantLinks } from '@/domain/message-templates';
 import { formatFollowersWithPlus } from '@/domain/reputation';
 import {
@@ -43,8 +50,10 @@ import type {
   RawBusinessStatus,
   ScanEngine,
   ScanJobRecord,
+  ScanScope,
 } from '@/domain/types';
 import {
+  useBusinessCategories,
   useBusinesses,
   useClearRawProspectsMutation,
   useGeoAnchors,
@@ -91,6 +100,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
   const [selectedBlockId, setSelectedBlockId] = useState<string>('all');
 
   const [engine, setEngine] = useState<ScanEngine>('gosom_maps');
+  const [areaScope, setAreaScope] = useState<'sector' | 'zone'>('sector');
   const [tierFilter, setTierFilter] = useState<LeadTier | 'all'>('all');
   const [statusFilter, setStatusFilter] = useState<RawBusinessStatus | 'all'>('all');
   const [keywordFilter, setKeywordFilter] = useState<string>('all');
@@ -156,16 +166,27 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
     }
   }, [selectedZoneId, allSectors, selectedSectorId]);
 
-  const { data: prospects = [] } = useRawBusinesses({
+  const { data: sectorProspects = [] } = useRawBusinesses({
     stateId: selectedStateId,
     zoneId: selectedZoneId,
     sectorId: selectedSectorId,
-    blockId: selectedBlockId,
     leadTier: tierFilter,
     status: statusFilter,
     keyword: keywordFilter,
     onlyUnclaimedGbp,
   });
+
+  const { data: zoneProspects = [] } = useRawBusinesses({
+    stateId: selectedStateId,
+    zoneId: selectedZoneId,
+    leadTier: tierFilter,
+    status: statusFilter,
+    keyword: keywordFilter,
+    onlyUnclaimedGbp,
+  });
+
+  const { data: dynamicCategories } = useBusinessCategories();
+  const mergedCategories = getMergedBusinessCategories(dynamicCategories);
 
   const runScan = useRunGridScanMutation();
   const migrateProspect = useMigrateRawBusinessMutation();
@@ -194,7 +215,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
     reset({
       whatsapp_phone: raw.phone_raw || raw.whatsapp_e164 || '',
       landmark_reference: raw.landmark_reference || raw.address_raw,
-      category: raw.suggested_category,
+      category: resolveSmartBusinessCategory(raw.category, raw.suggested_category),
       plan: 'free',
       is_verified: false,
     });
@@ -233,6 +254,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
       businessId: business.id,
       rawBusinessId: raw.id,
       sourceContext: 'admin_scanner_approve_migrate',
+      forceMode: 'queue',
       variables: {
         nombre_comercio: business.name,
         nombre_sector: sectorLabel,
@@ -301,17 +323,79 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
     }
   };
 
+  const activeZone = useMemo(
+    () => zones.find((z) => z.id === selectedZoneId),
+    [zones, selectedZoneId],
+  );
+
   const activeBlock = useMemo(
     () => (selectedBlockId !== 'all' ? blocks.find((b) => b.id === selectedBlockId) : undefined),
     [blocks, selectedBlockId],
   );
 
   const targetCoords = useMemo(() => {
-    const lat = activeBlock?.center_lat ?? activeSector?.center_lat ?? null;
-    const lng = activeBlock?.center_lng ?? activeSector?.center_lng ?? null;
-    const radius_m = activeBlock?.radius_m ?? 100;
-    return { lat, lng, radius_m };
-  }, [activeBlock, activeSector]);
+    const scope: ScanScope = activeBlock ? 'block' : areaScope;
+    if (scope === 'block' && activeBlock) {
+      const radius_m = activeBlock.radius_m || 100;
+      return {
+        scope,
+        lat: activeBlock.center_lat,
+        lng: activeBlock.center_lng,
+        radius_m,
+        effective_m: computeEffectiveSearchRadius(radius_m),
+      };
+    }
+    if (scope === 'zone' && activeZone) {
+      const radius_m = computeBoundsRadiusMeters(
+        activeZone.bounds,
+        activeZone.center_lat,
+        activeZone.center_lng,
+        1200,
+      );
+      return {
+        scope,
+        lat: activeZone.center_lat,
+        lng: activeZone.center_lng,
+        radius_m,
+        effective_m: computeEffectiveSearchRadius(radius_m),
+      };
+    }
+    const radius_m = activeSector
+      ? computeBoundsRadiusMeters(
+          activeSector.bounds,
+          activeSector.center_lat,
+          activeSector.center_lng,
+          400,
+        )
+      : 400;
+    return {
+      scope: 'sector' as ScanScope,
+      lat: activeSector?.center_lat ?? null,
+      lng: activeSector?.center_lng ?? null,
+      radius_m,
+      effective_m: computeEffectiveSearchRadius(radius_m),
+    };
+  }, [activeBlock, activeSector, activeZone, areaScope]);
+
+  const prospects = useMemo(() => {
+    if (activeBlock) {
+      const maxRadius = computeEffectiveSearchRadius(activeBlock.radius_m || 100);
+      return zoneProspects.filter((r) => {
+        const check = isCoordinateWithinRadius(
+          activeBlock.center_lat,
+          activeBlock.center_lng,
+          r.latitude,
+          r.longitude,
+          maxRadius,
+        );
+        return check.valid;
+      });
+    }
+    if (areaScope === 'zone') {
+      return zoneProspects;
+    }
+    return sectorProspects;
+  }, [activeBlock, areaScope, zoneProspects, sectorProspects]);
 
   // Polling en vivo cuando hay una búsqueda asíncrona en curso
   useEffect(() => {
@@ -361,7 +445,8 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
           job.center_lat,
           job.center_lng,
         );
-        return dist <= 50;
+        const sameRadius = Math.abs((job.radius_m ?? 150) - targetCoords.effective_m) <= 25;
+        return dist <= 50 && sameRadius;
       }
       return false;
     });
@@ -385,7 +470,11 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
         zone_id: selectedZoneId,
         sector_id: activeSector.id,
         sector_slug: activeSector.slug,
-        block_ids: selectedBlockId === 'all' ? undefined : [selectedBlockId],
+        scope: targetCoords.scope,
+        block_ids:
+          targetCoords.scope === 'block' && selectedBlockId !== 'all'
+            ? [selectedBlockId]
+            : undefined,
         engine,
         center_lat: targetCoords.lat ?? undefined,
         center_lng: targetCoords.lng ?? undefined,
@@ -393,10 +482,17 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
         force_rescan: forceRescan,
       });
 
+      const scopeTitle =
+        targetCoords.scope === 'block' && activeBlock
+          ? activeBlock.code
+          : targetCoords.scope === 'zone'
+            ? (activeZone?.short_name ?? 'Zona')
+            : activeSector.name;
+
       if (res.async_pending) {
         setPollingJobId(res.job_id);
         onToast(
-          `Búsqueda iniciada en ${activeBlock ? activeBlock.code : activeSector.name} (100m). Cargando comercios en tiempo real...`,
+          `Búsqueda iniciada en ${scopeTitle} (${targetCoords.radius_m}m + 50m = ${targetCoords.effective_m}m máx.). Cargando comercios en tiempo real...`,
         );
       } else {
         onToast(
@@ -435,10 +531,22 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
       header: 'Comercio y Referencias Cercanas',
       cell: ({ row }) => {
         const r = row.original;
+        const distFromTarget =
+          targetCoords.lat !== null &&
+          targetCoords.lng !== null &&
+          Number.isFinite(r.latitude) &&
+          Number.isFinite(r.longitude)
+            ? Math.round(haversineMeters(targetCoords.lat, targetCoords.lng, r.latitude, r.longitude))
+            : null;
         return (
           <div className="max-w-xs space-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="font-extrabold text-foreground">{r.name}</span>
+              {distFromTarget !== null && (
+                <Badge variant="muted" className="font-mono text-[10px]">
+                  {distFromTarget}m
+                </Badge>
+              )}
               {r.is_gbp_claimed === false && (
                 <Badge variant="warning" className="text-[10px]">
                   Sin reclamar
@@ -696,7 +804,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
         blocks={blocks}
         anchors={anchors}
         businesses={businesses}
-        rawBusinesses={prospects}
+        rawBusinesses={zoneProspects}
         selectedStateId={selectedStateId}
         selectedZoneId={selectedZoneId}
         selectedSectorId={selectedSectorId}
@@ -724,6 +832,17 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2 lg:flex-nowrap">
+            {selectedBlockId === 'all' && (
+              <select
+                aria-label="Alcance de búsqueda"
+                value={areaScope}
+                onChange={(e) => setAreaScope(e.target.value as 'sector' | 'zone')}
+                className="h-10 rounded-xl border-2 border-border bg-card px-2.5 text-xs font-extrabold text-foreground"
+              >
+                <option value="sector">Sector ({targetCoords.effective_m}m máx.)</option>
+                <option value="zone">Toda la zona</option>
+              </select>
+            )}
             <select
               aria-label="Seleccionar modo de búsqueda"
               value={engine}
@@ -838,7 +957,13 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
           <div className="flex items-center gap-2 rounded-xl border border-primary/40 bg-primary/15 px-3 py-2 text-xs font-bold text-asphalt-foreground">
             <RefreshCw className="h-3.5 w-3.5 animate-spin text-primary" />
             <span>
-              Extrayendo comercios en vivo para {activeBlock ? activeBlock.code : activeSector?.name} (radio 100m)... Los locales aparecerán automáticamente aquí abajo.
+              Extrayendo comercios en vivo para{' '}
+              {activeBlock
+                ? activeBlock.code
+                : targetCoords.scope === 'zone'
+                  ? (activeZone?.short_name ?? 'la zona')
+                  : activeSector?.name}{' '}
+              ({targetCoords.radius_m}m + 50m = {targetCoords.effective_m}m máx.)... Los locales aparecerán automáticamente aquí abajo.
             </span>
           </div>
         )}
@@ -1065,7 +1190,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
                 Columnas
               </button>
               {columnsMenuOpen && (
-                <div className="absolute right-0 z-30 mt-1.5 w-56 rounded-xl border-2 border-border bg-card p-2 shadow-lg">
+                <div className="absolute right-0 z-[9990] mt-1.5 w-56 rounded-xl border-2 border-border bg-card p-2 shadow-xl">
                   <p className="mb-1.5 px-1.5 text-[10px] font-black text-muted-foreground uppercase">
                     Columnas visibles
                   </p>
@@ -1258,7 +1383,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
                 {...register('category')}
                 className="h-10 w-full rounded-xl border-2 border-border bg-card px-2.5 text-xs text-foreground"
               >
-                {BUSINESS_CATEGORIES.map((c) => (
+                {mergedCategories.map((c) => (
                   <option key={c.value} value={c.value}>
                     {c.shortLabel}
                   </option>

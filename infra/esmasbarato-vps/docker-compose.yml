@@ -50,7 +50,10 @@ services:
       timeout: 3s
       retries: 5
     networks:
-      - esmasbarato-internal
+      esmasbarato-internal: {}
+      dpana-shared-cache:
+        aliases:
+          - dpana-redis
 
   esmasbarato-postgrest:
     image: postgrest/postgrest:v12.2.3
@@ -112,7 +115,7 @@ services:
         condition: service_healthy
     environment:
       TZ: America/Caracas
-      REDIS_URL: redis://esmasbarato-redis:6379/0
+      REDIS_URL: redis://esmasbarato-redis:6379/1
       CACHE_TTL_SECONDS: 2592000
       SEARCH_API_KEY: ${SEARCH_API_KEY:-}
       IG_USERNAME: ${IG_USERNAME:-}
@@ -136,7 +139,7 @@ services:
     environment:
       TZ: America/Caracas
       PORT: 3040
-      REDIS_URL: redis://esmasbarato-redis:6379/0
+      REDIS_URL: redis://esmasbarato-redis:6379/1
       SUPABASE_URL: http://esmasbarato-gateway:8080
       SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_JWT}
       JWT_SECRET: ${JWT_SECRET}
@@ -146,6 +149,9 @@ services:
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       GOOGLE_PLACES_API_KEY: ${GOOGLE_PLACES_API_KEY:-}
       PLACES_DAILY_QUOTA_MAX: ${PLACES_DAILY_QUOTA_MAX:-250}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:ventas@esmasbarato.com}
     networks:
       - esmasbarato-internal
 
@@ -210,6 +216,9 @@ volumes:
 
 networks:
   esmasbarato-internal:
+    driver: bridge
+  dpana-shared-cache:
+    name: dpana-shared-cache
     driver: bridge
   dokploy-network:
     external: true

@@ -70,7 +70,7 @@ describe('Reputación Global (1-5 ★), Device ID y Formato de Seguidores', () =
       { name: 'Barbería El Bulevar', slug: 'barberia-el-bulevar', sector: 'bulevar-catia' },
       'enCatia',
     );
-    expect(claimUrl).toContain('https://wa.me/584143662876');
+    expect(claimUrl).toContain('https://wa.me/584147462136');
     expect(decodeURIComponent(claimUrl)).toContain('Barbería El Bulevar');
     expect(decodeURIComponent(claimUrl)).toContain('reclamar');
   });

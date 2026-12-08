@@ -1,11 +1,15 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { mergeWithDefaultTemplates } from '@/domain/message-templates';
 import {
+  BUSINESS_CATEGORIES,
   DEFAULT_WEEKLY_SCHEDULE,
   getCategoryFallbackImage,
+  setDynamicCategoriesRegistry,
 } from '@/domain/constants';
 import {
   buildBusinessInputFromRaw,
+  computeBoundsRadiusMeters,
+  computeEffectiveSearchRadius,
   generateSectorGridBlocks,
   resolveTenantContext,
 } from '@/domain/geo-scanner';
@@ -29,6 +33,7 @@ import type {
   ChatMessage,
   CreateMessageQueueInput,
   CreateOutboundLogInput,
+  DynamicBusinessCategory,
   GeoAnchor,
   GeoAnchorFilters,
   GeoBlock,
@@ -389,16 +394,45 @@ export class SupabaseRepository implements EnCatiaRepository {
   }
 
   async runGridScanJob(input: RunScanJobInput): Promise<ScanJobResult> {
-    const blocks = await this.listGeoBlocks(input.sector_id, input.zone_id);
+    const scope =
+      input.scope ?? (input.block_ids && input.block_ids.length > 0 ? 'block' : 'sector');
+    const blocks =
+      scope === 'block' ? await this.listGeoBlocks(input.sector_id, input.zone_id) : [];
     const selectedBlocks =
-      input.block_ids && input.block_ids.length > 0
+      scope === 'block' && input.block_ids && input.block_ids.length > 0
         ? blocks.filter((b) => input.block_ids!.includes(b.id))
-        : blocks;
+        : [];
 
     const firstBlock = selectedBlocks[0];
-    const centerLat = input.center_lat ?? firstBlock?.center_lat ?? null;
-    const centerLng = input.center_lng ?? firstBlock?.center_lng ?? null;
-    const radiusM = input.radius_m ?? firstBlock?.radius_m ?? 100;
+    let centerLat = input.center_lat ?? firstBlock?.center_lat ?? null;
+    let centerLng = input.center_lng ?? firstBlock?.center_lng ?? null;
+    let radiusM = input.radius_m ?? firstBlock?.radius_m ?? null;
+
+    const zones = await this.listZones();
+    const activeZone = zones.find((z) => z.id === input.zone_id);
+    const zoneLabel = activeZone?.short_name ?? 'Catia';
+
+    if (centerLat === null || centerLng === null || radiusM === null) {
+      if (scope === 'zone' && activeZone) {
+        centerLat = centerLat ?? activeZone.center_lat;
+        centerLng = centerLng ?? activeZone.center_lng;
+        radiusM =
+          radiusM ?? computeBoundsRadiusMeters(activeZone.bounds, centerLat, centerLng, 1200);
+      } else {
+        const sectors = await this.listGeoSectors(input.zone_id);
+        const activeSector = sectors.find((s) => s.id === input.sector_id);
+        if (activeSector) {
+          centerLat = centerLat ?? activeSector.center_lat;
+          centerLng = centerLng ?? activeSector.center_lng;
+          radiusM =
+            radiusM ?? computeBoundsRadiusMeters(activeSector.bounds, centerLat, centerLng, 400);
+        }
+      }
+    }
+
+    const resolvedRadiusM = radiusM ?? 100;
+    const effectiveRadiusM = computeEffectiveSearchRadius(resolvedRadiusM);
+    const totalUnits = selectedBlocks.length > 0 ? selectedBlocks.length : 1;
 
     const { data: jobRow, error } = await this.client
       .from('scan_jobs')
@@ -409,10 +443,10 @@ export class SupabaseRepository implements EnCatiaRepository {
         block_ids: selectedBlocks.map((b) => b.id),
         engine: input.engine,
         status: 'RUNNING',
-        total_blocks: selectedBlocks.length,
+        total_blocks: totalUnits,
         center_lat: centerLat,
         center_lng: centerLng,
-        radius_m: radiusM,
+        radius_m: effectiveRadiusM,
         force_rescan: Boolean(input.force_rescan),
         started_at: new Date().toISOString(),
       })
@@ -422,9 +456,13 @@ export class SupabaseRepository implements EnCatiaRepository {
 
     const scannerApi =
       (import.meta.env.VITE_SCANNER_API_URL as string | undefined)?.trim() || '';
-    if (scannerApi && selectedBlocks.length > 0) {
-      const zones = await this.listZones();
-      const zoneLabel = zones.find((z) => z.id === input.zone_id)?.short_name ?? 'Catia';
+    const hasCoords =
+      typeof centerLat === 'number' &&
+      typeof centerLng === 'number' &&
+      Number.isFinite(centerLat) &&
+      Number.isFinite(centerLng);
+
+    if (scannerApi && (selectedBlocks.length > 0 || hasCoords)) {
       const scanRes = await fetch(`${scannerApi.replace(/\/$/, '')}/jobs/scan`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -435,9 +473,15 @@ export class SupabaseRepository implements EnCatiaRepository {
           zoneLabel,
           sectorId: input.sector_id,
           sectorSlug: input.sector_slug,
+          scope,
+          centerLat,
+          centerLng,
+          radiusMeters: resolvedRadiusM,
           blocks: selectedBlocks.map((b) => ({
             ...b,
-            radius_m: b.radius_m || 100,
+            center_lat: input.center_lat ?? b.center_lat,
+            center_lng: input.center_lng ?? b.center_lng,
+            radius_m: input.radius_m ?? b.radius_m ?? 100,
           })),
           engine: input.engine === 'google_places' ? 'google_places' : 'gosom_maps',
           forceRescan: Boolean(input.force_rescan),
@@ -452,11 +496,11 @@ export class SupabaseRepository implements EnCatiaRepository {
     return {
       job_id: (jobRow as { id: string }).id,
       engine: input.engine,
-      scanned_blocks: selectedBlocks.length,
+      scanned_blocks: totalUnits,
       added_count: 0,
       deduplicated_count: 0,
       anchored_under_300m_count: 0,
-      async_pending: Boolean(scannerApi && selectedBlocks.length > 0),
+      async_pending: Boolean(scannerApi && (selectedBlocks.length > 0 || hasCoords)),
     };
   }
 
@@ -557,6 +601,50 @@ export class SupabaseRepository implements EnCatiaRepository {
     };
   }
 
+  async listBusinessCategories(): Promise<DynamicBusinessCategory[]> {
+    const { data, error } = await this.client
+      .from('business_categories')
+      .select('*')
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true })
+      .order('usage_count', { ascending: false });
+    if (error || !data || data.length === 0) {
+      return BUSINESS_CATEGORIES.map((c, idx) => ({
+        slug: c.value,
+        label: c.label,
+        short_label: c.shortLabel,
+        fallback_image: c.fallbackImage,
+        source: 'core' as const,
+        sort_order: idx + 1,
+      }));
+    }
+    const list = data as DynamicBusinessCategory[];
+    setDynamicCategoriesRegistry(list);
+    return list;
+  }
+
+  async ensureBusinessCategory(
+    name: string,
+    source: 'core' | 'gosom' | 'google_places' | 'manual' = 'manual',
+    fallbackImage?: string,
+  ): Promise<DynamicBusinessCategory> {
+    const { data, error } = await this.client.rpc('upsert_business_category_rpc', {
+      p_raw_name: name,
+      p_source: source,
+      p_fallback_image: fallbackImage ?? null,
+    });
+    if (error || !data) {
+      return {
+        slug: name,
+        label: name,
+        short_label: name.slice(0, 18),
+        fallback_image: fallbackImage ?? getCategoryFallbackImage(name),
+        source,
+      };
+    }
+    return data as DynamicBusinessCategory;
+  }
+
   async listBusinesses(includeAll = false, zoneId?: string): Promise<Business[]> {
     let query = this.client
       .from('businesses')
@@ -601,6 +689,24 @@ export class SupabaseRepository implements EnCatiaRepository {
     const slug = createUniqueSlug(input.name, existingSlugs);
     const pin = input.merchant_pin?.trim() || generateMerchantPin();
 
+    let resolvedCategory = input.category;
+    try {
+      const catRow = await this.ensureBusinessCategory(
+        input.metadata?.google_profile?.category_raw || input.category,
+        input.metadata?.google_profile?.source_engine === 'google_places'
+          ? 'google_places'
+          : input.metadata?.google_profile
+            ? 'gosom'
+            : 'manual',
+        input.cover_image_url,
+      );
+      if (catRow?.slug && (!input.category || input.category === 'comercio-general')) {
+        resolvedCategory = catRow.slug;
+      }
+    } catch {
+      // No bloquear creación si el RPC aún no está disponible
+    }
+
     const { data, error } = await this.client
       .from('businesses')
       .insert({
@@ -612,18 +718,26 @@ export class SupabaseRepository implements EnCatiaRepository {
         name: input.name.trim(),
         tagline: input.tagline.trim(),
         description: input.description?.trim() || input.tagline.trim(),
-        category: input.category,
+        category: resolvedCategory,
         sector: input.sector,
         custom_sector: input.custom_sector?.trim() || null,
         tags: input.tags ?? [],
         landmark_reference: input.landmark_reference.trim(),
         maps_url: input.maps_url?.trim() || null,
+        gbp_place_id:
+          input.gbp_place_id?.trim() ||
+          input.metadata?.google_profile?.place_id?.trim() ||
+          null,
+        gbp_review_url:
+          input.gbp_review_url?.trim() ||
+          input.google_maps_reviews_url?.trim() ||
+          null,
         latitude: input.latitude ?? null,
         longitude: input.longitude ?? null,
         whatsapp_phone: normalizeVenezuelanPhone(input.whatsapp_phone),
         merchant_pin: pin,
         cover_image_url:
-          input.cover_image_url?.trim() || getCategoryFallbackImage(input.category),
+          input.cover_image_url?.trim() || getCategoryFallbackImage(resolvedCategory),
         gallery_urls: input.gallery_urls ?? [],
         payment_methods: input.payment_methods,
         has_delivery: input.has_delivery,
@@ -641,6 +755,7 @@ export class SupabaseRepository implements EnCatiaRepository {
         google_reviews: input.google_reviews ?? [],
         google_reviews_per_rating: input.google_reviews_per_rating ?? {},
         google_maps_reviews_url: input.google_maps_reviews_url?.trim() || null,
+        metadata: input.metadata ?? {},
       })
       .select('*, services:business_services(*)')
       .single();
@@ -654,6 +769,13 @@ export class SupabaseRepository implements EnCatiaRepository {
     delete payload.services;
     if (input.whatsapp_phone) {
       payload.whatsapp_phone = normalizeVenezuelanPhone(input.whatsapp_phone);
+    }
+    if (input.metadata) {
+      const existing = await this.getBusinessById(id);
+      payload.metadata = {
+        ...existing?.metadata,
+        ...input.metadata,
+      };
     }
 
     const { error } = await this.client.from('businesses').update(payload).eq('id', id);
@@ -922,12 +1044,14 @@ export class SupabaseRepository implements EnCatiaRepository {
     eventType: MetricEventType,
     offerId: string | null = null,
     deviceId?: string,
+    trafficSource: import('@/domain/types').TrafficSource = 'direct',
   ): Promise<void> {
     await this.client.rpc('record_business_metric_rpc', {
       p_business_id: businessId,
       p_event_type: eventType,
       p_offer_id: offerId,
       p_device_id: deviceId ?? null,
+      p_traffic_source: trafficSource,
     });
   }
 
@@ -1271,6 +1395,89 @@ export class SupabaseRepository implements EnCatiaRepository {
     return { inserted: Number(parsed?.inserted ?? events.length) };
   }
 
+  async replyBusinessReviewByPin(params: {
+    businessId: string;
+    phone: string;
+    pin: string;
+    reviewId: string;
+    reply: string;
+  }): Promise<BusinessReview> {
+    const { data, error } = await this.client.rpc('reply_business_review_by_pin_rpc', {
+      p_business_id: params.businessId,
+      p_phone: normalizeVenezuelanPhone(params.phone),
+      p_pin: params.pin.trim(),
+      p_review_id: params.reviewId,
+      p_reply: params.reply.trim(),
+    });
+    if (error) throw new Error(error.message);
+    return data as BusinessReview;
+  }
+
+  async extendMerchantOfferByPin(params: {
+    businessId: string;
+    phone: string;
+    pin: string;
+    offerId: string;
+    days?: number;
+  }): Promise<Offer> {
+    const { data, error } = await this.client.rpc('extend_merchant_offer_by_pin_rpc', {
+      p_business_id: params.businessId,
+      p_phone: normalizeVenezuelanPhone(params.phone),
+      p_pin: params.pin.trim(),
+      p_offer_id: params.offerId,
+      p_days: params.days ?? 7,
+    });
+    if (error) throw new Error(error.message);
+    return data as Offer;
+  }
+
+  async getMerchantTrafficBreakdown(
+    businessId: string,
+    days = 30,
+  ): Promise<import('@/domain/types').MerchantTrafficBreakdown[]> {
+    const { data, error } = await this.client.rpc('get_merchant_traffic_breakdown_rpc', {
+      p_business_id: businessId,
+      p_days: days,
+    });
+    if (error) throw new Error(error.message);
+    const { getTrafficSourceLabel } = await import('@/domain/radar');
+    const rows = Array.isArray(data) ? (data as Array<{ source: string; count: number }>) : [];
+    return rows.map((row) => {
+      const source = row.source as import('@/domain/types').TrafficSource;
+      return {
+        source,
+        label: getTrafficSourceLabel(source),
+        count: Number(row.count ?? 0),
+      };
+    });
+  }
+
+  async getMerchantRecommendations(
+    businessId: string,
+  ): Promise<import('@/domain/types').MerchantRecommendation[]> {
+    const { data, error } = await this.client.rpc('get_merchant_recommendations_rpc', {
+      p_business_id: businessId,
+    });
+    if (error) throw new Error(error.message);
+    return Array.isArray(data)
+      ? (data as import('@/domain/types').MerchantRecommendation[])
+      : [];
+  }
+
+  async getNearbyBlockOffers(
+    lat: number,
+    lng: number,
+    radiusMeters = 250,
+  ): Promise<import('@/domain/types').NearbyRadarResult> {
+    const { data, error } = await this.client.rpc('get_nearby_block_offers_rpc', {
+      p_lat: lat,
+      p_lng: lng,
+      p_radius_m: radiusMeters,
+    });
+    if (error) throw new Error(error.message);
+    return data as import('@/domain/types').NearbyRadarResult;
+  }
+
   async upsertNotificationSubscription(
     input: import('@/domain/types').NotificationSubscriptionInput,
   ): Promise<void> {
@@ -1278,6 +1485,25 @@ export class SupabaseRepository implements EnCatiaRepository {
       p_payload: input,
     });
     if (error) throw new Error(error.message);
+  }
+
+  async recordDeviceVisitedPlace(
+    input: import('@/domain/types').DeviceVisitedPlaceInput,
+  ): Promise<void> {
+    const { error } = await this.client.rpc('record_device_visited_place_rpc', {
+      p_payload: input,
+    });
+    if (error) throw new Error(error.message);
+  }
+
+  async getPushMonitoringSummary(
+    days = 30,
+  ): Promise<import('@/domain/types').PushMonitoringSummary> {
+    const { data, error } = await this.client.rpc('get_push_monitoring_summary_rpc', {
+      p_days: days,
+    });
+    if (error) throw new Error(error.message);
+    return data as import('@/domain/types').PushMonitoringSummary;
   }
 
   async getUserAnalyticsSummary(

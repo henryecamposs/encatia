@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="es-VE">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>esmasbarato.com · Video Clientes Radar y Cupones</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #121417;
+        --card: #1c2026;
+        --text: #f4f5f7;
+        --primary: #ff5c33;
+        --flash: #e61938;
+        --success: #10b981;
+        --warning: #ffb800;
+        --border: #2a303a;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Plus Jakarta Sans', sans-serif;
+      }
+      #root {
+        width: 1080px;
+        height: 1920px;
+        position: relative;
+        overflow: hidden;
+        background: radial-gradient(circle at 20% 20%, rgba(230, 25, 56, 0.16), transparent 45%), var(--bg);
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        width: 1080px;
+        height: 1920px;
+        padding: 130px 72px 180px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 34px;
+      }
+      .h-display {
+        font-family: 'Barlow Condensed', sans-serif;
+        font-weight: 900;
+        text-transform: uppercase;
+        line-height: 0.94;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 10px 22px;
+        border-radius: 999px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 28px;
+        font-weight: 700;
+        text-transform: uppercase;
+        background: rgba(255, 92, 51, 0.14);
+        border: 1.5px solid rgba(255, 92, 51, 0.45);
+        color: var(--primary);
+      }
+      .media-card {
+        border-radius: 28px;
+        overflow: hidden;
+        border: 2px solid var(--border);
+        background: var(--card);
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+      }
+      .media-card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="v3-clientes-radar-cupones"
+      data-duration="19.0"
+      data-width="1080"
+      data-height="1920"
+      data-fps="30"
+    >
+      <audio id="voiceover" src="assets/audio/voice.mp3" data-start="0.3" volume="1.0"></audio>
+      <audio id="bgm" src="assets/audio/music.mp3" data-start="0" volume="0.22"></audio>
+      <audio id="sfx-1" src="assets/audio/switch1.ogg" data-start="4.0" volume="0.5"></audio>
+      <audio id="sfx-2" src="assets/audio/switch2.ogg" data-start="9.5" volume="0.5"></audio>
+      <audio id="sfx-3" src="assets/audio/click1.ogg" data-start="14.5" volume="0.55"></audio>
+
+      <!-- ESCENA 1 (0 - 4.0s): Hook Personaje Bulevar -->
+      <section id="s1" class="scene clip" data-start="0" data-duration="4.0" style="z-index: 10">
+        <div><span class="pill">100% Gratis para Compradores</span></div>
+        <h1 class="h-display s1-title" style="font-size: 92px">
+          ANTES DE PAGAR DE MÁS, <span style="color: var(--primary)">HAZ ESTO</span>
+        </h1>
+        <div class="media-card" style="width: 100%; height: 1050px">
+          <img class="s1-img" src="assets/images/ref-05-personaje-camina-ofertas.jpg" alt="Personaje bulevar" />
+        </div>
+      </section>
+
+      <!-- ESCENA 2 (4.0 - 9.5s): Radar GPS de Cuadra -->
+      <section id="s2" class="scene clip" data-start="4.0" data-duration="5.5" style="z-index: 20">
+        <div><span class="pill">Radar GPS · Cuadras 100m×100m</span></div>
+        <h2 class="h-display s2-title" style="font-size: 84px">
+          ACTIVA EL RADAR Y MIRA <span style="color: var(--warning)">OFERTAS A 250M</span>
+        </h2>
+        <div class="media-card s2-radar" style="width: 100%; height: 680px; border-color: var(--primary)">
+          <img class="s2-img" src="assets/images/ref-03-radar-cuadra-100m.jpg" alt="Radar de cuadra" />
+        </div>
+        <div class="media-card s2-home" style="width: 100%; height: 340px">
+          <img src="assets/images/captura_movil_dark_home.png" alt="Portada real" />
+        </div>
+      </section>
+
+      <!-- ESCENA 3 (9.5 - 14.5s): Escanea QR y Guarda Cupón Offline -->
+      <section id="s3" class="scene clip" data-start="9.5" data-duration="5.0" style="z-index: 30">
+        <div><span class="pill">Mi Billetera /mi-billetera</span></div>
+        <h2 class="h-display s3-title" style="font-size: 82px">
+          ESCANEA EL QR Y <span style="color: var(--success)">GUARDA SIN INTERNET</span>
+        </h2>
+        <div style="display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; height: 980px">
+          <div class="media-card s3-left">
+            <img class="s3-img" src="assets/images/ref-10-personaje-escanea-qr.jpg" alt="Escanea QR" />
+          </div>
+          <div class="media-card s3-right">
+            <img src="assets/images/captura_movil_dark_oferta.png" alt="Cupón en oferta" />
+          </div>
+        </div>
+      </section>
+
+      <!-- ESCENA 4 (14.5 - 19.0s): Personaje Sonríe + WhatsApp Directo -->
+      <section id="s4" class="scene clip" data-start="14.5" data-duration="4.5" style="z-index: 40">
+        <div class="media-card s4-card" style="width: 100%; height: 980px">
+          <img class="s4-img" src="assets/images/ref-06-personaje-sonrie-whatsapp.jpg" alt="Pedido listo WhatsApp" />
+        </div>
+        <h2 class="h-display s4-title" style="font-size: 78px; text-align: center">
+          GUARDA TU ZONA EN <span style="color: var(--primary)">ESMASBARATO.COM</span>
+        </h2>
+        <div style="display: flex; justify-content: center">
+          <img src="assets/images/esmasbarato-dark.svg" alt="esmasbarato.com" style="height: 68px" />
+        </div>
+      </section>
+    </div>
+
+    <script>
+      document.addEventListener('DOMContentLoaded', () => {
+        const tl = gsap.timeline({ paused: true });
+
+        tl.from('#s1 .s1-title', { y: -20, duration: 0.5, ease: 'power3.out' }, 0)
+          .to('#s1 .s1-img', { scale: 1.07, duration: 3.8, ease: 'none' }, 0);
+
+        tl.from('#s2 .s2-title', { y: 30, opacity: 0, duration: 0.6, ease: 'power3.out' }, 4.1)
+          .from('#s2 .s2-radar', { scale: 0.94, opacity: 0, duration: 0.7, ease: 'power2.out' }, 4.2)
+          .from('#s2 .s2-home', { y: 35, opacity: 0, duration: 0.6, ease: 'power2.out' }, 4.5)
+          .to('#s2 .s2-img', { scale: 1.06, duration: 4.8, ease: 'none' }, 4.3);
+
+        tl.from('#s3 .s3-title', { y: 30, opacity: 0, duration: 0.6, ease: 'power3.out' }, 9.6)
+          .from('#s3 .s3-left', { x: -40, opacity: 0, duration: 0.6, ease: 'power2.out' }, 9.7)
+          .from('#s3 .s3-right', { x: 40, opacity: 0, duration: 0.6, ease: 'power2.out' }, 9.8)
+          .to('#s3 .s3-img', { scale: 1.06, duration: 4.5, ease: 'none' }, 9.9);
+
+        tl.from('#s4 .s4-card', { scale: 0.94, opacity: 0, duration: 0.7, ease: 'power2.out' }, 14.6)
+          .from('#s4 .s4-title', { y: 25, opacity: 0, duration: 0.6, ease: 'power3.out' }, 14.9)
+          .to('#s4 .s4-img', { scale: 1.06, duration: 4.0, ease: 'none' }, 14.7);
+
+        window.__timelines = window.__timelines || {};
+        window.__timelines['v3-clientes-radar-cupones'] = tl;
+        window.__hyperframesTimeline = tl;
+        window.renderFrame = (t) => tl.seek(t);
+      });
+    </script>
+  </body>
+</html>

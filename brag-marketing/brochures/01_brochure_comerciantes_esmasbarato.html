@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="es-VE">
+  <head>
+    <meta charset="UTF-8" />
+    <title>esmasbarato.com · Brochure Comercial para Comerciantes (Piloto enCatia)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Caveat:wght@700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      @page {
+        size: A4;
+        margin: 0;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      :root {
+        --bg: #121417;
+        --card: #1c2026;
+        --text: #f4f5f7;
+        --muted: #9ca3af;
+        --primary: #ff5c33;
+        --flash: #e61938;
+        --success: #10b981;
+        --warning: #ffb800;
+        --border: #2a303a;
+      }
+      body {
+        background: #0b0d10;
+        color: var(--text);
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        line-height: 1.45;
+      }
+      .page {
+        width: 210mm;
+        height: 297mm;
+        padding: 16mm 16mm 14mm;
+        background: radial-gradient(circle at 88% 10%, rgba(255, 92, 51, 0.14), transparent 42%),
+          radial-gradient(circle at 12% 88%, rgba(230, 25, 56, 0.1), transparent 38%), var(--bg);
+        position: relative;
+        overflow: hidden;
+        page-break-after: always;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .page:last-child {
+        page-break-after: auto;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 10px;
+      }
+      .brand-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--primary);
+        background: rgba(255, 92, 51, 0.12);
+        border: 1px solid rgba(255, 92, 51, 0.4);
+        padding: 4px 10px;
+        border-radius: 999px;
+        text-transform: uppercase;
+      }
+      .h-display {
+        font-family: 'Barlow Condensed', sans-serif;
+        font-weight: 900;
+        text-transform: uppercase;
+        line-height: 0.96;
+        letter-spacing: -0.01em;
+      }
+      .accent {
+        color: var(--primary);
+      }
+      .flash {
+        color: var(--flash);
+      }
+      .success {
+        color: var(--success);
+      }
+      .warning {
+        color: var(--warning);
+      }
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      .card {
+        background: var(--card);
+        border: 1.5px solid var(--border);
+        border-radius: 16px;
+        padding: 14px;
+      }
+      .card-highlight {
+        background: linear-gradient(155deg, #1f242c 0%, #16191f 100%);
+        border: 2px solid var(--primary);
+        border-radius: 16px;
+        padding: 14px;
+        box-shadow: 0 10px 30px rgba(255, 92, 51, 0.15);
+      }
+      /* Toque puntual Light Mode para contraste estratégico */
+      .card-light-contrast {
+        background: #f4f5f7;
+        color: #121417;
+        border: 2px solid #d1d5db;
+        border-radius: 16px;
+        padding: 14px;
+      }
+      .card-light-contrast .muted-dark {
+        color: #4b5563;
+      }
+      .img-frame {
+        border-radius: 14px;
+        overflow: hidden;
+        border: 1.5px solid var(--border);
+        background: #0b0d10;
+      }
+      .img-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .kpi-num {
+        font-family: 'Barlow Condensed', sans-serif;
+        font-size: 30px;
+        font-weight: 900;
+        line-height: 1;
+      }
+      .tag {
+        display: inline-block;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid var(--border);
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 1px solid var(--border);
+        padding-top: 8px;
+        font-size: 10px;
+        color: var(--muted);
+        font-family: 'JetBrains Mono', monospace;
+      }
+      ul.clean {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 11.5px;
+      }
+      ul.clean li::before {
+        content: '▸ ';
+        color: var(--primary);
+        font-weight: 800;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- PÁGINA 1: PORTADA -->
+    <section class="page">
+      <div class="topbar">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <img src="../images/esmasbarato-dark.svg" alt="esmasbarato.com" style="height: 60px" />
+          <span style="font-family: 'Barlow Condensed', sans-serif; font-size: 26px; font-weight: 900; letter-spacing: -0.02em">esmas<span class="accent">barato</span>.com</span>
+        </div>
+        <span class="brand-pill">Red Comercial por Zonas · Piloto enCatia</span>
+      </div>
+
+      <div style="margin-top: 10px">
+        <span class="tag" style="color: var(--warning); border-color: rgba(255, 184, 0, 0.4)">
+          0% COMISIONES · LOCALES POR ZONA Y CUADRA · QR CON LISTA DE PRECIOS
+        </span>
+        <h1 class="h-display" style="font-size: 48px; margin-top: 8px">
+          PON TU COMERCIO FRENTE A CADA COMPRADOR DE <span class="accent">TU ZONA Y CUADRA</span>
+        </h1>
+        <p style="font-size: 13.5px; color: #d1d5db; margin-top: 8px">
+          <strong>esmasbarato.com</strong> organiza los comercios <strong>por zonas para comodidad de las personas</strong> (iniciando con <strong>enCatia</strong>), permite <strong>ubicar locales por su cuadra</strong>, envía <strong>notificaciones al cliente cuando se ubica cerca de tu negocio</strong> y al <strong>escanear tu QR</strong> muestra tu <strong>lista de precios y promociones</strong> al instante.
+        </p>
+      </div>
+
+      <div class="grid-2" style="margin-top: 12px; align-items: stretch">
+        <div class="img-frame" style="height: 120mm">
+          <img src="../images/refs/ref-11-logo-eb-calle.jpg" style="object-position: center 45%" alt="esmasbarato.com en calle" />
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px; justify-content: space-between">
+          <div class="img-frame" style="height: 58mm">
+            <img src="../images/refs/ref-07-personaje-catalogo-vidriera.jpg" style="object-position: center 25%" alt="Escaneo QR con lista de precios y promociones" />
+          </div>
+          <div class="card-highlight">
+            <p class="h-display accent" style="font-size: 19px">¿POR QUÉ ESTAR EN ESMASBARATO.COM?</p>
+            <ul class="clean" style="margin-top: 6px">
+              <li><strong>Locales por zona y cuadra:</strong> te encuentran rápido en su propio sector.</li>
+              <li><strong>Notificaciones por cercanía:</strong> avisamos cuando el cliente pasa cerca.</li>
+              <li><strong>QR en vidrio:</strong> lista de precios y promociones 2x1 en 1 escaneo.</li>
+              <li><strong>0% comisiones:</strong> directo a tu WhatsApp desde <strong>$2.50/mes</strong> (tasa BCV).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-top: 12px">
+        <div class="card" style="text-align: center">
+          <div class="kpi-num accent">24</div>
+          <div style="font-size: 11px; color: var(--muted)">Estados estructurados</div>
+        </div>
+        <div class="card" style="text-align: center">
+          <div class="kpi-num warning">48 / 127</div>
+          <div style="font-size: 11px; color: var(--muted)">Zonas y Sectores</div>
+        </div>
+        <div class="card" style="text-align: center">
+          <div class="kpi-num success">399+</div>
+          <div style="font-size: 11px; color: var(--muted)">Puntos de referencia reales</div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <span>esmasbarato.com · encatia.esmasbarato.com</span>
+        <span>Pág. 1 / 6 · WhatsApp +58 414-3662876</span>
+      </div>
+    </section>
+
+    <!-- PÁGINA 2: PROBLEMA Y SOLUCIÓN HIPERLOCAL -->
+    <section class="page">
+      <div class="topbar">
+        <span class="h-display" style="font-size: 18px">EL PROBLEMA VS. LA SOLUCIÓN</span>
+        <span class="brand-pill">Visibilidad Permanente en Google e IA</span>
+      </div>
+
+      <div style="margin-top: 10px">
+        <h2 class="h-display" style="font-size: 38px">
+          LAS HISTORIAS DE INSTAGRAM DURAN 24 HORAS. <span class="accent">TU CUADRA COMPRA TODOS LOS DÍAS.</span>
+        </h2>
+      </div>
+
+      <div class="grid-2" style="margin-top: 12px">
+        <div class="card">
+          <span class="tag flash" style="margin-bottom: 8px">SIN ESMASBARATO.COM</span>
+          <h3 class="h-display" style="font-size: 22px">Invisibilidad y desgaste</h3>
+          <ul class="clean" style="margin-top: 8px; color: #d1d5db">
+            <li>El vecino busca <em>"repuestos con Cashea cerca del Metro"</em> y no apareces.</li>
+            <li>Tus estados de WhatsApp solo los ven quienes ya tienen tu número.</li>
+            <li>No sabes cuántas personas miran tus promos ni cuándo conviene publicar.</li>
+            <li>Las apps de delivery te cobran 15% a 30% de comisión por cada venta.</li>
+          </ul>
+        </div>
+
+        <div class="card-light-contrast">
+          <span
+            class="tag"
+            style="background: #121417; color: #ff5c33; border-color: #121417; margin-bottom: 8px"
+          >
+            CON ESMASBARATO.COM (TOQUE LIGHT)
+          </span>
+          <h3 class="h-display" style="font-size: 22px">Tráfico real a $0 comisión</h3>
+          <ul class="clean" style="margin-top: 8px">
+            <li>Vitrina optimizada para <strong>Google y ChatGPT/Gemini</strong> desde el día 1.</li>
+            <li>Filtros nativos venezolanos: <strong>Cashea, Pago Móvil, Delivery y Horario</strong>.</li>
+            <li><strong>Sticker QR en tu vidriera</strong> conectado directo a tus ofertas de hoy.</li>
+            <li><strong>Push por afinidad</strong>: avisa solo a quien ya visitó tu cuadra o local.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top: 14px; align-items: center">
+        <div class="img-frame" style="height: 112mm">
+          <img src="../images/refs/ref-07-personaje-catalogo-vidriera.jpg" alt="Catálogo en vidriera" />
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <div class="img-frame" style="height: 54mm">
+            <img src="../images/captures/captura_movil_dark_cashea.png" alt="Filtro Cashea" />
+          </div>
+          <div class="card">
+            <p class="h-display warning" style="font-size: 20px">INDEXACIÓN AUTOMÁTICA</p>
+            <p style="font-size: 11.5px; color: #d1d5db; margin-top: 4px">
+              Cada comercio nuevo genera su propia página SEO, enlaces por categoría y etiquetas
+              <span style="font-family: 'JetBrains Mono', monospace; color: var(--primary)">#tags</span>,
+              entrando al instante en Google y motores de búsqueda IA vía <strong>IndexNow</strong>.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <span>esmasbarato.com · Tecnología dPana Soft</span>
+        <span>Pág. 2 / 6</span>
+      </div>
+    </section>
+
+    <!-- PÁGINA 3: CÓMO FUNCIONA EN 4 PASOS -->
+    <section class="page">
+      <div class="topbar">
+        <span class="h-display" style="font-size: 18px">CÓMO FUNCIONA EN 4 PASOS</span>
+        <span class="brand-pill">Sin complicaciones ni inventarios pesados</span>
+      </div>
+
+      <h2 class="h-display" style="font-size: 38px; margin-top: 10px">
+        DE LA VIDRIERA AL <span class="success">WHATSAPP DEL DUEÑO</span> EN SEGUNDOS
+      </h2>
+
+      <div class="grid-2" style="margin-top: 12px">
+        <div class="card">
+          <span class="tag accent">PASO 1 · EN 3 MINUTOS</span>
+          <h3 class="h-display" style="font-size: 22px; margin-top: 6px">Activa tu vitrina con PIN rápido</h3>
+          <p style="font-size: 11.5px; color: #d1d5db; margin-top: 4px">
+            Entra a <strong>esmasbarato.com/publicar</strong>, sube fotos desde tu celular, marca tus
+            métodos de pago y horario en vivo (hora VE).
+          </p>
+          <div class="img-frame" style="height: 46mm; margin-top: 8px">
+            <img src="../images/captures/captura_movil_dark_publicar.png" alt="Publicar negocio" />
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="tag warning">PASO 2 · PRESENCIA FÍSICA</span>
+          <h3 class="h-display" style="font-size: 22px; margin-top: 6px">Pega tu Sticker QR en la puerta</h3>
+          <p style="font-size: 11.5px; color: #d1d5db; margin-top: 4px">
+            Cada transeúnte que pasa frente a tu local escanea el QR, ve tus precios y ofertas de hoy y
+            te escribe aunque estés cerrado.
+          </p>
+          <div class="img-frame" style="height: 46mm; margin-top: 8px">
+            <img src="../images/refs/ref-02-sticker-qr-vidrio.jpg" alt="Sticker QR en vidrio" />
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="tag flash">PASO 3 · OFERTAS CALIENTES</span>
+          <h3 class="h-display" style="font-size: 22px; margin-top: 6px">Publica promos y cupones</h3>
+          <p style="font-size: 11.5px; color: #d1d5db; margin-top: 4px">
+            Lanza ofertas <strong>2x1</strong> o combos de quincena. Los vecinos guardan tu cupón con
+            QR en <strong>Mi Billetera</strong> para canjearlo en caja sin señal.
+          </p>
+          <div class="img-frame" style="height: 46mm; margin-top: 8px">
+            <img src="../images/captures/captura_movil_dark_oferta.png" alt="Ofertas calientes" />
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="tag success">PASO 4 · CIERRE DIRECTO</span>
+          <h3 class="h-display" style="font-size: 22px; margin-top: 6px">Recibe clientes sin comisiones</h3>
+          <p style="font-size: 11.5px; color: #d1d5db; margin-top: 4px">
+            Cada cliente te escribe directo al WhatsApp o al Chat en plataforma. Cero intermediarios,
+            100% del margen es tuyo.
+          </p>
+          <div class="img-frame" style="height: 46mm; margin-top: 8px">
+            <img src="../images/refs/ref-06-personaje-sonrie-whatsapp.jpg" alt="Cierre por WhatsApp" />
+          </div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <span>esmasbarato.com/publicar</span>
+        <span>Pág. 3 / 6</span>
+      </div>
+    </section>
+
+    <!-- PÁGINA 4: CENTRO DE MANDO (/MI-NEGOCIO) Y PUSH -->
+    <section class="page">
+      <div class="topbar">
+        <span class="h-display" style="font-size: 18px">CENTRO DE MANDO (/MI-NEGOCIO)</span>
+        <span class="brand-pill">Datos Reales · Web Push Anti-Spam</span>
+      </div>
+
+      <h2 class="h-display" style="font-size: 36px; margin-top: 10px">
+        DEJA DE ADIVINAR: <span class="accent">MIDE VISITAS, RESEÑAS Y DEMANDA DE TU SECTOR</span>
+      </h2>
+
+      <div class="grid-2" style="margin-top: 12px; align-items: stretch">
+        <div class="img-frame" style="height: 92mm">
+          <img src="../images/captures/captura_movil_dark_dashboard.png" alt="Dashboard Comerciante" />
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <div class="card">
+            <h3 class="h-display accent" style="font-size: 20px">1. ¿De dónde llegan tus visitas?</h3>
+            <p style="font-size: 11.5px; color: #d1d5db; margin-top: 4px">
+              Desglose claro de los últimos 30 días: <strong>QR en Fachada</strong>,
+              <strong>Google / IA</strong>, <strong>Radar GPS</strong>, Buscador interno y WhatsApp.
+            </p>
+          </div>
+          <div class="card">
+            <h3 class="h-display warning" style="font-size: 20px">2. Responde opiniones (1.0–5.0 ★)</h3>
+            <p style="font-size: 11.5px; color: #d1d5db; margin-top: 4px">
+              Recibe alerta cuando un cliente opina y responde públicamente como propietario.
+            </p>
+          </div>
+          <div class="card">
+            <h3 class="h-display success" style="font-size: 20px">3. Vencimiento y Recomendaciones</h3>
+            <p style="font-size: 11.5px; color: #d1d5db; margin-top: 4px">
+              Semáforo de ofertas por vencer con botón <strong>Renovar +7 días en 1 clic</strong> y
+              recomendaciones basadas en lo que más buscan tus vecinos.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-highlight" style="margin-top: 14px">
+        <div class="grid-2" style="align-items: center">
+          <div>
+            <span class="tag accent">MENSAJERÍA PUSH POR AFINIDAD GEOGRÁFICA</span>
+            <h3 class="h-display" style="font-size: 24px; margin-top: 6px">
+              AVISA SOLO A QUIEN YA CAMINA POR TU CUADRA
+            </h3>
+            <p style="font-size: 11.5px; color: #d1d5db; margin-top: 4px">
+              Al aprobarse tu oferta, nuestro motor PostGIS notifica únicamente a dispositivos que
+              <strong>ya visitaron tu cuadra (&le; 500 m), tu sector o tu vitrina</strong> (máx. 2/día y
+              horario 07:30–21:00 VET para cero molestia).
+            </p>
+          </div>
+          <div class="img-frame" style="height: 48mm">
+            <img src="../images/refs/ref-03-radar-cuadra-100m.jpg" alt="Radar de cuadra 100m" />
+          </div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <span>esmasbarato.com/mi-negocio</span>
+        <span>Pág. 4 / 6</span>
+      </div>
+    </section>
+
+    <!-- PÁGINA 5: PUENTE DE CRECIMIENTO HACIA AIPOS SUITE -->
+    <section class="page">
+      <div class="topbar">
+        <span class="h-display" style="font-size: 18px">ECOSISTEMA DPANA SOFT · PUENTE AIPOS</span>
+        <span class="brand-pill">Cuando creces, escalas sin cambiar de familia</span>
+      </div>
+
+      <div style="margin-top: 10px">
+        <span class="tag warning">BENEFICIO EXCLUSIVO PARA COMERCIOS VERIFICADOS Y VIP</span>
+        <h2 class="h-display" style="font-size: 38px; margin-top: 8px">
+          ATRAE CLIENTES EN <span class="accent">ESMASBARATO.COM</span> Y FACTURA EN 3 SEGUNDOS CON
+          <span class="warning">AIPOS SUITE</span>
+        </h2>
+        <p style="font-size: 12.5px; color: #d1d5db; margin-top: 6px">
+          Empieza sin software complejo con tu vitrina y ofertas. Cuando necesites caja rápida, control
+          de inventario, tasa BCV automática y facturación SENIAT, das el salto a cualquier versión de
+          <strong>AIPOS</strong> con tarifa preferencial.
+        </p>
+      </div>
+
+      <div class="grid-2" style="margin-top: 14px">
+        <div class="card">
+          <h3 class="h-display accent" style="font-size: 24px">AIPOS RETAIL (Tiendas · Bodegones)</h3>
+          <ul class="clean" style="margin-top: 8px; color: #d1d5db">
+            <li><strong>AIPOS Express:</strong> Arranque ultrarrápido en mostrador.</li>
+            <li><strong>Starter Retail ($30/mes · 3 estaciones):</strong> Caja + Consulta + Admin.</li>
+            <li><strong>Pro Retail ($45/mes · 7 estaciones):</strong> Pantallas de ofertas + tallas/colores + contabilidad automática.</li>
+            <li><strong>Enterprise Retail ($59/mes · 15 terminales):</strong> Balanzas, lotes/vencimientos y nómina LOTTT.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3 class="h-display warning" style="font-size: 24px">AIPOS FOOD (Comida · Restaurantes)</h3>
+          <ul class="clean" style="margin-top: 8px; color: #d1d5db">
+            <li><strong>Starter Food ($35/mes · 3 estaciones):</strong> Caja rápida + despacho + vuelto exacto Bs/USD.</li>
+            <li><strong>Pro Food ($55/mes · 5 estaciones):</strong> Plano de mesas, comandero móvil y pantalla cocina KDS.</li>
+            <li><strong>Enterprise Food ($69/mes · 12 terminales):</strong> Kioskos auto-pedido y control multi-sucursal.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card-highlight" style="margin-top: 14px">
+        <h3 class="h-display" style="font-size: 24px">
+          MODELO ÚNICO DE AMORTIZACIÓN: <span class="success">AL 4TO AÑO EL SOFTWARE ES 100% TUYO ($0)</span>
+        </h3>
+        <div class="grid-4" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px">
+          <div class="card" style="text-align: center; padding: 10px">
+            <div class="kpi-num">100%</div>
+            <div style="font-size: 10.5px; color: var(--muted)">1er Año</div>
+          </div>
+          <div class="card" style="text-align: center; padding: 10px">
+            <div class="kpi-num accent">-50%</div>
+            <div style="font-size: 10.5px; color: var(--muted)">2do Año</div>
+          </div>
+          <div class="card" style="text-align: center; padding: 10px">
+            <div class="kpi-num warning">-65%</div>
+            <div style="font-size: 10.5px; color: var(--muted)">3er Año</div>
+          </div>
+          <div class="card" style="text-align: center; padding: 10px; border-color: var(--success)">
+            <div class="kpi-num success">$0</div>
+            <div style="font-size: 10.5px; color: var(--success); font-weight: 700">4to Año GRATIS</div>
+          </div>
+        </div>
+        <p style="font-size: 11px; color: #d1d5db; margin-top: 8px">
+          Incluye <strong>1 Mes Demo Gratis</strong> en 5 minutos en <strong>aipossuite.com/aipos-express</strong> · Sigue facturando incluso sin internet.
+        </p>
+      </div>
+
+      <div class="footer">
+        <span>aipossuite.com · Respaldo dPana Soft</span>
+        <span>Pág. 5 / 6</span>
+      </div>
+    </section>
+
+    <!-- PÁGINA 6: PLANES OFICIALES Y CIERRE -->
+    <section class="page">
+      <div class="topbar">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <img src="../images/esmasbarato-dark.svg" alt="esmasbarato.com" style="height: 58px" />
+          <span style="font-family: 'Barlow Condensed', sans-serif; font-size: 24px; font-weight: 900">esmas<span class="accent">barato</span>.com</span>
+        </div>
+        <span class="brand-pill">Planes de Lanzamiento Venezuela</span>
+      </div>
+
+      <div style="text-align: center; margin-top: 10px">
+        <h2 class="h-display" style="font-size: 44px">
+          ELIGE TU PLAN Y <span class="accent">DOMINA TU CUADRA HOY</span>
+        </h2>
+        <p style="font-size: 12px; color: #d1d5db; margin-top: 4px">
+          0% Comisiones por venta · Pagadero en Bolívares a tasa BCV, Pago Móvil, Zelle, Binance o Efectivo.
+        </p>
+      </div>
+
+      <div class="grid-3" style="margin-top: 14px; align-items: stretch">
+        <div class="card" style="display: flex; flex-direction: column; justify-content: space-between">
+          <div>
+            <span class="tag">INICIAL</span>
+            <h3 class="h-display" style="font-size: 26px; margin-top: 6px">PLAN GRATIS</h3>
+            <div class="kpi-num" style="font-size: 38px; margin-top: 8px">$0 <span style="font-size: 14px; color: var(--muted)">/ mes</span></div>
+            <p style="font-size: 11px; color: var(--muted); margin-top: 4px">Directorio Comunitario</p>
+            <ul class="clean" style="margin-top: 12px; color: #d1d5db">
+              <li>Ficha pública en tu sector y referencia.</li>
+              <li>Horario en vivo (UTC-4).</li>
+              <li>1 oferta activa (moderada).</li>
+              <li>Buzón interno de plataforma.</li>
+            </ul>
+          </div>
+          <div class="tag" style="text-align: center; margin-top: 14px">Ideal para empezar</div>
+        </div>
+
+        <div class="card-highlight" style="display: flex; flex-direction: column; justify-content: space-between">
+          <div>
+            <span class="tag" style="background: var(--primary); color: #121417; border-color: var(--primary)">
+              PROMO 3 MESES · RECOMENDADO
+            </span>
+            <h3 class="h-display accent" style="font-size: 26px; margin-top: 6px">PLAN COMERCIO</h3>
+            <div class="kpi-num accent" style="font-size: 38px; margin-top: 8px">
+              $2.50 <span style="font-size: 14px; color: #d1d5db">/ mes</span>
+            </div>
+            <p style="font-size: 11px; color: #d1d5db; margin-top: 4px">
+              Luego $5/mes · <strong>Anual $49</strong> (antes $60)
+            </p>
+            <ul class="clean" style="margin-top: 12px">
+              <li>Sello de <strong>Comercio Verificado</strong>.</li>
+              <li>Vitrina completa con fotos WebP.</li>
+              <li>Hasta <strong>4 ofertas activas</strong> simultáneas.</li>
+              <li>Botón directo a tu <strong>WhatsApp</strong>.</li>
+              <li>Métricas 30d, origen QR y respuesta a reseñas.</li>
+              <li>Tarifa preferencial AIPOS Express.</li>
+            </ul>
+          </div>
+          <div class="tag" style="text-align: center; margin-top: 14px; color: var(--primary)">
+            Menos de $0.09 al día
+          </div>
+        </div>
+
+        <div class="card" style="border-color: var(--warning); display: flex; flex-direction: column; justify-content: space-between">
+          <div>
+            <span class="tag warning">MÁXIMA VISIBILIDAD</span>
+            <h3 class="h-display warning" style="font-size: 26px; margin-top: 6px">PLAN VIP</h3>
+            <div class="kpi-num warning" style="font-size: 38px; margin-top: 8px">
+              $5 <span style="font-size: 14px; color: #d1d5db">/ mes</span>
+            </div>
+            <p style="font-size: 11px; color: #d1d5db; margin-top: 4px">
+              Promo 3 meses (luego $15) · <strong>Anual $149</strong>
+            </p>
+            <ul class="clean" style="margin-top: 12px; color: #d1d5db">
+              <li>Todo lo del Plan Comercio Verificado.</li>
+              <li>Hasta <strong>25 ofertas activas</strong> simultáneas.</li>
+              <li>Prioridad en portada y tope de categoría.</li>
+              <li>Sello destacado <strong>Comercio VIP</strong>.</li>
+              <li>Difusión prioritaria y onboarding asistido.</li>
+            </ul>
+          </div>
+          <div class="tag warning" style="text-align: center; margin-top: 14px">Domina toda tu zona</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 14px; background: linear-gradient(90deg, #ff5c33 0%, #d90429 100%); border: none; text-align: center; padding: 18px">
+        <h3 class="h-display" style="font-size: 30px; color: #ffffff">
+          PUBLICA TU NEGOCIO HOY EN ESMASBARATO.COM/PUBLICAR
+        </h3>
+        <p style="font-size: 12.5px; color: #ffffff; margin-top: 4px; font-weight: 700">
+          Asesoría y Activación Directa: WhatsApp +58 414-3662876 · ventas@esmasbarato.com
+        </p>
+      </div>
+
+      <div class="footer">
+        <span>esmasbarato.com · Red en[Zona] (Piloto enCatia)</span>
+        <span>Pág. 6 / 6 · dPana Soft Venezuela</span>
+      </div>
+    </section>
+  </body>
+</html>

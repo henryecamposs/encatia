@@ -5,7 +5,7 @@ import type { FastifyInstance } from 'fastify';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import crypto from 'node:crypto';
 import { SCANNER_CONFIG } from './config.js';
-import { fetchBlockViaGosom } from './providers/gosom-client.js';
+import { fetchBlockViaGosom, upgradeGoogleMediaUrl } from './providers/gosom-client.js';
 
 const ALLOWED_HOSTNAMES = new Set([
   'esmasbarato.com',
@@ -95,6 +95,79 @@ function slugifyName(name: string, existingSlugs: Set<string>): string {
   return `${base}-${counter}`;
 }
 
+async function enqueueWelcomeQueueItem(
+  supabase: SupabaseClient,
+  params: {
+    businessId: string;
+    businessName: string;
+    slug: string;
+    whatsappPhone: string;
+    zoneId: string;
+    sectorLabel: string;
+    pin: string;
+    sourceContext: string;
+  },
+): Promise<void> {
+  try {
+    const [{ data: zoneRow }, { data: tplRow }] = await Promise.all([
+      supabase.from('zones').select('name, domain').eq('id', params.zoneId).maybeSingle(),
+      supabase
+        .from('message_templates')
+        .select('body_template')
+        .eq('key', 'field_quick_register_welcome')
+        .maybeSingle(),
+    ]);
+
+    const zoneName = String((zoneRow as { name?: string } | null)?.name ?? 'enCatia');
+    const zoneDomain = String(
+      (zoneRow as { domain?: string } | null)?.domain || 'esmasbarato.com',
+    );
+    const originUrl = `https://${zoneDomain}`;
+    const urlVitrina = `${originUrl}/comercio/${params.slug}?aceptar_terminos=1`;
+    const urlMiNegocio = `${originUrl}/mi-negocio`;
+
+    const defaultBody =
+      `¡Hola {{nombre_comercio}}! Ya estás activo en *{{nombre_zona}}* ({{nombre_sector}}).\n` +
+      `🔗 Tu vitrina pública: {{url_vitrina}}\n` +
+      `🔑 Panel Mi Negocio: {{url_mi_negocio}}\n` +
+      `📱 Teléfono: {{telefono_comercio}} · PIN: *{{pin_acceso}}*`;
+
+    const templateText = String(
+      (tplRow as { body_template?: string } | null)?.body_template ?? defaultBody,
+    );
+
+    const vars: Record<string, string> = {
+      nombre_comercio: params.businessName,
+      nombre_zona: zoneName,
+      dominio_zona: zoneDomain,
+      dominio_hub: 'esmasbarato.com',
+      nombre_sector: params.sectorLabel,
+      url_vitrina: urlVitrina,
+      url_mi_negocio: urlMiNegocio,
+      telefono_comercio: params.whatsappPhone,
+      pin_acceso: params.pin,
+    };
+
+    const renderedBody = templateText.replace(/\{\{(\w+)\}\}/g, (_m, key: string) => vars[key] ?? '');
+
+    await supabase.from('outbound_message_queue').insert({
+      template_key: 'field_quick_register_welcome',
+      channel: 'whatsapp',
+      recipient_phone: normalizeVenezuelanPhone(params.whatsappPhone),
+      recipient_name: params.businessName.trim(),
+      sector_label: params.sectorLabel || null,
+      business_id: params.businessId,
+      rendered_body: renderedBody,
+      status: 'queued',
+      source_context: params.sourceContext,
+      queued_by_role: 'super_admin',
+      queued_by_email: 'sistema@esmasbarato.com',
+    });
+  } catch {
+    // No interrumpir el registro público si falla el encolamiento
+  }
+}
+
 export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: SupabaseClient) {
   // 1. Registro directo de comerciante por zona (sin auth.users) + Turnstile
   app.post('/public/merchants/register', async (req, reply) => {
@@ -154,10 +227,138 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
     const existingSlugs = new Set((slugRows ?? []).map((r: { slug: string }) => r.slug));
     const slug = slugifyName(name, existingSlugs);
 
+    try {
+      await supabase.rpc('upsert_business_category_rpc', {
+        p_raw_name: category,
+        p_source: 'manual',
+      });
+    } catch {
+      // No bloquear registro público si el RPC aún no está disponible
+    }
+
     const plan = body.plan === 'vip' || body.plan === 'comercio' ? body.plan : 'free';
     const billingCycle = body.billing_cycle === 'annual' ? 'annual' : 'monthly';
     const trialExpiresAt =
       plan === 'free' ? null : new Date(Date.now() + 72 * 3600_000).toISOString();
+    const verifyBusinessId =
+      typeof body.verify_business_id === 'string' && body.verify_business_id.trim()
+        ? body.verify_business_id.trim()
+        : null;
+    const ownerPhone =
+      normalizeVenezuelanPhone(String(body.owner_phone ?? whatsapp)) || whatsapp;
+    const ownerDocId = body.owner_document_id ? String(body.owner_document_id).trim() : undefined;
+    const ownerEmail = body.owner_email ? String(body.owner_email).trim() : undefined;
+    const ownerRole = body.owner_role_title ? String(body.owner_role_title).trim() : undefined;
+    const identityVerification =
+      body.identity_verification && typeof body.identity_verification === 'object'
+        ? (body.identity_verification as Record<string, unknown>)
+        : undefined;
+
+    const ownerInfoPayload = {
+      full_name: ownerName || name,
+      ...(ownerDocId ? { document_id: ownerDocId } : {}),
+      owner_phone: ownerPhone,
+      phone: whatsapp,
+      ...(ownerEmail ? { owner_email: ownerEmail, email: ownerEmail } : {}),
+      ...(ownerRole ? { role_title: ownerRole } : {}),
+    };
+
+    if (verifyBusinessId) {
+      const { data: existingBiz } = await supabase
+        .from('businesses')
+        .select('*')
+        .eq('id', verifyBusinessId)
+        .maybeSingle();
+
+      if (existingBiz) {
+        const existingMeta =
+          existingBiz.metadata && typeof existingBiz.metadata === 'object'
+            ? (existingBiz.metadata as Record<string, unknown>)
+            : {};
+        const incomingMeta =
+          body.metadata && typeof body.metadata === 'object'
+            ? (body.metadata as Record<string, unknown>)
+            : {};
+        const mergedMeta = {
+          ...existingMeta,
+          ...incomingMeta,
+          ...(identityVerification ? { identity_verification: identityVerification } : {}),
+          verification_claim: {
+            requested_at: new Date().toISOString(),
+            source: 'publicar_verificar',
+            identity_verified: Boolean(identityVerification?.verified),
+          },
+        };
+
+        const { data: updatedRow, error: updErr } = await supabase
+          .from('businesses')
+          .update({
+            merchant_id: (merchantRow as { id: string }).id,
+            state_id: stateId,
+            zone_id: zoneId,
+            sector_id: body.sector_id ? String(body.sector_id) : existingBiz.sector_id ?? null,
+            name,
+            tagline,
+            description: description || tagline,
+            category,
+            sector,
+            custom_sector: customSector,
+            tags: Array.isArray(body.tags) ? body.tags.slice(0, 10) : existingBiz.tags ?? [],
+            landmark_reference: landmark,
+            maps_url: body.maps_url ? String(body.maps_url).trim() : existingBiz.maps_url ?? null,
+            latitude: typeof body.latitude === 'number' ? body.latitude : existingBiz.latitude ?? null,
+            longitude: typeof body.longitude === 'number' ? body.longitude : existingBiz.longitude ?? null,
+            whatsapp_phone: whatsapp,
+            merchant_pin: pin,
+            cover_image_url:
+              String(body.cover_image_url ?? '').trim() || existingBiz.cover_image_url,
+            gallery_urls:
+              Array.isArray(body.gallery_urls) && body.gallery_urls.length > 0
+                ? body.gallery_urls.slice(0, 15)
+                : existingBiz.gallery_urls ?? [],
+            payment_methods:
+              Array.isArray(body.payment_methods) && body.payment_methods.length > 0
+                ? body.payment_methods
+                : existingBiz.payment_methods ?? ['pago-movil'],
+            has_delivery: Boolean(body.has_delivery),
+            welcome_message:
+              String(body.welcome_message ?? '').trim() || existingBiz.welcome_message,
+            plan,
+            billing_cycle: billingCycle,
+            trial_expires_at: trialExpiresAt,
+            has_aipos_express: Boolean(body.has_aipos_express),
+            status: plan === 'free' ? 'active' : 'pending',
+            owner_info: ownerInfoPayload,
+            metadata: mergedMeta,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', verifyBusinessId)
+          .select('*, services:business_services(*)')
+          .single();
+
+        if (updErr || !updatedRow) {
+          return reply.status(500).send({ error: updErr?.message || 'No se pudo actualizar el comercio.' });
+        }
+
+        await enqueueWelcomeQueueItem(supabase, {
+          businessId: String((updatedRow as { id: string }).id),
+          businessName: name,
+          slug: String((updatedRow as { slug?: string }).slug || existingBiz.slug),
+          whatsappPhone: whatsapp,
+          zoneId,
+          sectorLabel: customSector || sector,
+          pin,
+          sourceContext: 'public_verify_business_auto_queue',
+        });
+
+        return reply.status(200).send({
+          merchant: merchantRow,
+          business: updatedRow,
+          pin,
+          updated_existing: true,
+        });
+      }
+    }
 
     const { data: bizRow, error: bizErr } = await supabase
       .from('businesses')
@@ -176,6 +377,8 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
         tags: Array.isArray(body.tags) ? body.tags.slice(0, 10) : [],
         landmark_reference: landmark,
         maps_url: body.maps_url ? String(body.maps_url).trim() : null,
+        gbp_place_id: body.gbp_place_id ? String(body.gbp_place_id).trim() : null,
+        gbp_review_url: body.gbp_review_url ? String(body.gbp_review_url).trim() : null,
         latitude: typeof body.latitude === 'number' ? body.latitude : null,
         longitude: typeof body.longitude === 'number' ? body.longitude : null,
         whatsapp_phone: whatsapp,
@@ -183,11 +386,12 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
         cover_image_url:
           String(body.cover_image_url ?? '').trim() ||
           'https://images.unsplash.com/photo-1556740738-b6a63e27c4df?auto=format&fit=crop&w=900&q=80',
-        gallery_urls: [],
+        gallery_urls: Array.isArray(body.gallery_urls) ? body.gallery_urls.slice(0, 15) : [],
         payment_methods: Array.isArray(body.payment_methods) && body.payment_methods.length > 0
           ? body.payment_methods
           : ['pago-movil'],
         has_delivery: Boolean(body.has_delivery),
+        ...(body.schedule && typeof body.schedule === 'object' ? { schedule: body.schedule } : {}),
         welcome_message:
           String(body.welcome_message ?? '').trim() ||
           '¡Hola! Escríbenos por aquí y te atendemos enseguida.',
@@ -197,11 +401,24 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
         is_verified: false,
         has_aipos_express: Boolean(body.has_aipos_express),
         status: plan === 'free' ? 'active' : 'pending',
-        owner_info: {
-          full_name: ownerName || name,
-          phone: whatsapp,
-          email: body.owner_email ? String(body.owner_email).trim() : undefined,
+        baseline_rating: typeof body.baseline_rating === 'number' ? body.baseline_rating : null,
+        baseline_reviews_count:
+          typeof body.baseline_reviews_count === 'number' ? body.baseline_reviews_count : 0,
+        google_reviews: Array.isArray(body.google_reviews) ? body.google_reviews : [],
+        google_reviews_per_rating:
+          body.google_reviews_per_rating && typeof body.google_reviews_per_rating === 'object'
+            ? body.google_reviews_per_rating
+            : {},
+        google_maps_reviews_url: body.google_maps_reviews_url
+          ? String(body.google_maps_reviews_url).trim()
+          : null,
+        metadata: {
+          ...(body.metadata && typeof body.metadata === 'object'
+            ? (body.metadata as Record<string, unknown>)
+            : {}),
+          ...(identityVerification ? { identity_verification: identityVerification } : {}),
         },
+        owner_info: ownerInfoPayload,
       })
       .select('*, services:business_services(*)')
       .single();
@@ -209,6 +426,17 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
     if (bizErr || !bizRow) {
       return reply.status(500).send({ error: bizErr?.message || 'No se pudo crear la vitrina del comercio.' });
     }
+
+    await enqueueWelcomeQueueItem(supabase, {
+      businessId: String((bizRow as { id: string }).id),
+      businessName: name,
+      slug,
+      whatsappPhone: whatsapp,
+      zoneId,
+      sectorLabel: customSector || sector,
+      pin,
+      sourceContext: 'public_publish_business_auto_queue',
+    });
 
     return reply.status(201).send({
       merchant: merchantRow,
@@ -371,7 +599,10 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
 
     const ogUrl = extractMeta('og:url');
     const ogTitle = extractMeta('og:title');
-    const ogDesc = extractMeta('og:description');
+    const rawOgDesc = extractMeta('og:description');
+    const ogDesc = /find local businesses|view maps and get driving directions/i.test(rawOgDesc)
+      ? ''
+      : rawOgDesc;
     const titleTagMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
     const titleTag = titleTagMatch?.[1]?.trim() ?? '';
 
@@ -380,7 +611,9 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
     let longitude: number | undefined;
     let cid: string | undefined;
     let placeId: string | undefined;
+    let dataId: string | undefined;
     let nameFromUrl = '';
+    const extractedPhotoRefs: string[] = [];
 
     for (const u of candidateUrls) {
       if (latitude === undefined || longitude === undefined) {
@@ -397,9 +630,25 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
         const cidMatch = u.match(/[?&](?:cid|ludocid)=(\d+)/);
         if (cidMatch?.[1]) cid = cidMatch[1];
       }
+      if (!dataId) {
+        const didMatch = u.match(/(0x[0-9a-f]+:0x[0-9a-f]+)/i);
+        if (didMatch?.[1]) dataId = didMatch[1];
+      }
       if (!placeId) {
         const pidMatch = u.match(/(ChIJ[A-Za-z0-9_-]{10,})/);
         if (pidMatch?.[1]) placeId = pidMatch[1];
+      }
+      // Extraer imagen HD referenciada en !6shttps%3A%2F%2Flh3.googleusercontent.com%2F...
+      const s6Match = u.match(/!6s(https?(?::|%3A)[^!]+)/i);
+      if (s6Match?.[1]) {
+        try {
+          const decodedImg = decodeURIComponent(s6Match[1]);
+          if (/^https?:\/\//i.test(decodedImg)) {
+            extractedPhotoRefs.push(upgradeGoogleMediaUrl(decodedImg));
+          }
+        } catch {
+          // ignore malformed uri component
+        }
       }
       if (!nameFromUrl) {
         const placeMatch = u.match(/\/maps\/place\/([^/?#]+)/i);
@@ -446,10 +695,13 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
       const { data: cached } = await query;
       const hit = Array.isArray(cached) ? cached[0] : null;
       if (hit) {
+        const rawPhotos = Array.isArray(hit.photos_urls) ? (hit.photos_urls as string[]) : [];
+        const mergedPhotos = Array.from(new Set([...extractedPhotoRefs, ...rawPhotos])).slice(0, 15);
         return reply.send({
           resolved_url: finalUrl,
           source: 'cache',
           name: String(hit.name ?? resolvedName),
+          category: hit.category ?? undefined,
           suggested_category: hit.suggested_category ?? undefined,
           address_short: hit.address_raw ?? undefined,
           landmark_reference: hit.landmark_reference ?? undefined,
@@ -460,8 +712,17 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
           website: hit.website ?? undefined,
           cid: hit.cid ?? cid,
           place_id: hit.place_id ?? placeId,
+          data_id: dataId,
           rating: hit.rating ?? undefined,
           reviews_count: hit.reviews_count ?? undefined,
+          reviews_link: hit.reviews_link ?? undefined,
+          plus_code: hit.plus_code ?? undefined,
+          price_range: hit.price_range ?? undefined,
+          photos_urls: mergedPhotos,
+          google_reviews: Array.isArray(hit.google_reviews) ? hit.google_reviews : undefined,
+          reviews_per_rating: hit.reviews_per_rating ?? undefined,
+          about_raw: hit.about_raw ?? undefined,
+          raw_payload: hit.raw_payload ?? undefined,
         });
       }
     }
@@ -483,6 +744,7 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
             radiusMeters: 150,
             categories: [resolvedName],
             jobLabel: `resolve-link-${Date.now()}`,
+            enrichFullGbp: false,
           }),
           new Promise<never>((_, reject) =>
             setTimeout(() => reject(new Error('gosom_timeout')), 22_000),
@@ -503,10 +765,15 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
           else if (digits.startsWith('04') && digits.length === 11) veWhatsapp = digits;
           else if (digits.startsWith('4') && digits.length === 10) veWhatsapp = `0${digits}`;
 
+          const bestPhotos = Array.from(
+            new Set([...extractedPhotoRefs, ...(best.photos_urls ?? [])]),
+          ).slice(0, 15);
           return reply.send({
             resolved_url: best.google_maps_url || finalUrl,
             source: 'gosom',
             name: best.name || resolvedName,
+            category: best.category,
+            suggested_category: best.suggested_category,
             address_short: best.address_raw || ogDesc || undefined,
             landmark_reference: best.address_raw || undefined,
             latitude: Number.isFinite(best.latitude) ? best.latitude : latitude,
@@ -515,8 +782,17 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
             website: best.website || undefined,
             cid: best.cid || cid,
             place_id: best.place_id || placeId,
+            data_id: dataId,
             rating: best.rating,
             reviews_count: best.reviews_count,
+            reviews_link: best.reviews_link,
+            plus_code: best.plus_code,
+            price_range: best.price_range,
+            photos_urls: bestPhotos,
+            google_reviews: best.google_reviews,
+            reviews_per_rating: best.reviews_per_rating,
+            about_raw: best.about_raw,
+            raw_payload: best.raw_payload,
           });
         }
       } catch {
@@ -534,6 +810,73 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
       longitude,
       cid,
       place_id: placeId,
+      data_id: dataId,
+      photos_urls: Array.from(new Set(extractedPhotoRefs)),
     });
+  });
+
+  // 5. Consulta segura de identidad venezolana (aipos-api CI-VE) exigiendo CAPTCHA Turnstile por cada consulta
+  app.post('/public/ci-ve', async (req, reply) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const turnstile = await verifyTurnstileToken(body.turnstileToken, req.ip);
+    if (!turnstile.ok) {
+      return reply.status(403).send({
+        status: 403,
+        error: turnstile.error || 'Completa el CAPTCHA antes de validar la cédula.',
+      });
+    }
+
+    const cleanCedula = String(body.cedula ?? '').replace(/\D/g, '');
+    if (cleanCedula.length < 6 || cleanCedula.length > 10) {
+      return reply.status(400).send({
+        status: 400,
+        error: 'Ingresa un número de cédula venezolana válido (solo dígitos, 6 a 10 caracteres).',
+      });
+    }
+
+    try {
+      const apiRes = await fetch('https://aipos-api.vercel.app/api/endpoints/ci-ve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cedula: cleanCedula }),
+        signal: AbortSignal.timeout(12_000),
+      });
+      const json = (await apiRes.json().catch(() => ({}))) as {
+        status?: number;
+        nombres?: string;
+        apellidos?: string;
+        rif?: string;
+        cedula?: string;
+        estado?: string;
+        error?: string;
+      };
+
+      if (!apiRes.ok) {
+        return reply.status(apiRes.status).send({
+          status: json.status ?? apiRes.status,
+          error:
+            json.error ||
+            (apiRes.status === 404
+              ? 'Cédula no encontrada en el registro civil.'
+              : apiRes.status === 429
+                ? 'Límite de consultas alcanzado. Intente en 10 segundos.'
+                : `Error consultando cédula (HTTP ${apiRes.status}).`),
+        });
+      }
+
+      return reply.status(200).send({
+        status: 200,
+        nombres: String(json.nombres ?? '').trim(),
+        apellidos: String(json.apellidos ?? '').trim(),
+        rif: String(json.rif ?? '').trim(),
+        cedula: String(json.cedula ?? cleanCedula).trim(),
+        estado: String(json.estado ?? '').trim(),
+      });
+    } catch {
+      return reply.status(502).send({
+        status: 502,
+        error: 'No se pudo conectar con el servicio de validación de cédula CI-VE.',
+      });
+    }
   });
 }

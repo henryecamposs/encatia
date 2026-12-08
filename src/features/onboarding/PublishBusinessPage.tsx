@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -7,19 +7,22 @@ import {
   CheckCircle2,
   CreditCard,
   KeyRound,
+  Loader2,
   Plus,
   Receipt,
+  ShieldCheck,
   Sparkles,
   Store,
   Tag,
+  UserCheck,
 } from 'lucide-react';
 import {
-  BUSINESS_CATEGORIES,
   BUSINESS_PLANS,
   CATIA_SECTORS,
   EMPTY_ZONE_PLACEHOLDER,
   ENCATIA_SALES_WHATSAPP,
   PAYMENT_METHODS,
+  getMergedBusinessCategories,
   getSectorLabel,
 } from '@/domain/constants';
 import { SocialShareBar } from '@/features/messaging/SocialShareBar';
@@ -36,10 +39,18 @@ import type {
   ResolvedGoogleBusinessData,
 } from '@/domain/types';
 import {
+  lookupVenezuelanCedula,
+  normalizeCedulaDigits,
+  type CedulaVeRecord,
+} from '@/domain/ci-ve';
+import { normalizeVenezuelanPhone } from '@/domain/offer-ranking';
+import {
   getRepository,
+  useBusinessCategories,
   useCreateBusinessMutation,
   useGeoSectors,
   useResolvedZone,
+  useUpdateBusinessMutation,
   useZones,
 } from '@/data/queries';
 import { useAppStore } from '@/store/useAppStore';
@@ -82,20 +93,40 @@ const PUBLISH_SEO = {
 
 export function PublishBusinessPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const verifyTargetSlug = searchParams.get('verificar')?.trim() ?? '';
   const repo = getRepository();
   const createBusiness = useCreateBusinessMutation();
-  const { dispatchMessage } = useProgrammedMessenger();
+  const updateBusiness = useUpdateBusinessMutation();
+  const { dispatchMessage, enqueueMessage } = useProgrammedMessenger();
   const openAiposModal = useAppStore((s) => s.openAiposModal);
   const setMerchantSession = useAppStore((s) => s.setMerchantSession);
   const activeZoneSlug = useAppStore((s) => s.activeZoneSlug);
   const { data: activeZone = EMPTY_ZONE_PLACEHOLDER } = useResolvedZone(activeZoneSlug);
   const { data: allZones = [] } = useZones();
+  const { data: dynamicCategories } = useBusinessCategories();
+  const availableCategories = getMergedBusinessCategories(dynamicCategories);
+  const [importedGoogleData, setImportedGoogleData] = useState<ResolvedGoogleBusinessData | null>(
+    null,
+  );
+  const [verifyingBusiness, setVerifyingBusiness] = useState<Business | null>(null);
+  const [loadingVerifyTarget, setLoadingVerifyTarget] = useState(false);
 
   const [selectedZoneId, setSelectedZoneId] = useState<string>(activeZone.id);
   const { data: zoneSectors = [] } = useGeoSectors(selectedZoneId);
   const selectedZone = allZones.find((z) => z.id === selectedZoneId) ?? activeZone;
 
   const [ownerName, setOwnerName] = useState('');
+  const [ownerPhone, setOwnerPhone] = useState('');
+  const [ownerEmail, setOwnerEmail] = useState('');
+  const [ownerRoleTitle, setOwnerRoleTitle] = useState('');
+  const [cedulaInput, setCedulaInput] = useState('');
+  const [ciTurnstileToken, setCiTurnstileToken] = useState('');
+  const [ciCaptchaReset, setCiCaptchaReset] = useState(0);
+  const [ciLookupLoading, setCiLookupLoading] = useState(false);
+  const [ciLookupError, setCiLookupError] = useState<string | null>(null);
+  const [verifiedIdentity, setVerifiedIdentity] = useState<CedulaVeRecord | null>(null);
+
   const [turnstileToken, setTurnstileToken] = useState('');
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
   const [createdBiz, setCreatedBiz] = useState<Business | null>(null);
@@ -171,11 +202,14 @@ export function PublishBusinessPage() {
   };
 
   const handleGoogleImport = (data: ResolvedGoogleBusinessData) => {
+    setImportedGoogleData(data);
     if (data.name && data.name !== 'Comercio desde Google') {
       setValue('name', data.name, { shouldValidate: true });
     }
     if (data.suggested_category) {
       setValue('category', data.suggested_category, { shouldValidate: true });
+    } else if (data.category) {
+      setValue('category', data.category, { shouldValidate: true });
     }
     const refText = data.landmark_reference || data.address_short;
     if (refText) {
@@ -186,6 +220,9 @@ export function PublishBusinessPage() {
     }
     if (data.whatsapp_phone) {
       setValue('whatsapp_phone', data.whatsapp_phone, { shouldValidate: true });
+    }
+    if (data.photos_urls?.[0]) {
+      setValue('cover_image_url', data.photos_urls[0], { shouldValidate: false });
     }
     if (
       typeof data.latitude === 'number' &&
@@ -209,10 +246,99 @@ export function PublishBusinessPage() {
     }
   };
 
+  useEffect(() => {
+    if (!verifyTargetSlug) {
+      setVerifyingBusiness(null);
+      return;
+    }
+    let cancelled = false;
+    setLoadingVerifyTarget(true);
+    void (async () => {
+      try {
+        const found =
+          (await repo.getBusinessBySlug(verifyTargetSlug)) ??
+          (await repo.getBusinessById(verifyTargetSlug));
+        if (!found || cancelled) return;
+
+        setVerifyingBusiness(found);
+        if (found.zone_id) setSelectedZoneId(found.zone_id);
+        setValue('name', found.name, { shouldValidate: false });
+        setValue('tagline', found.tagline, { shouldValidate: false });
+        setValue('description', found.description || '', { shouldValidate: false });
+        setValue('category', found.category, { shouldValidate: false });
+        setValue('sector', found.sector || 'otro', { shouldValidate: false });
+        setValue('custom_sector', found.custom_sector ?? '', { shouldValidate: false });
+        setValue('tags', found.tags ?? [], { shouldValidate: false });
+        setValue('landmark_reference', found.landmark_reference, { shouldValidate: false });
+        setValue('maps_url', found.maps_url ?? '', { shouldValidate: false });
+        if (typeof found.latitude === 'number') setValue('latitude', found.latitude);
+        if (typeof found.longitude === 'number') setValue('longitude', found.longitude);
+        setValue('whatsapp_phone', found.whatsapp_phone || '', { shouldValidate: false });
+        setValue('cover_image_url', found.cover_image_url || '', { shouldValidate: false });
+        setValue(
+          'payment_methods',
+          found.payment_methods.length > 0 ? found.payment_methods : ['pago-movil'],
+          { shouldValidate: false },
+        );
+        setValue('has_delivery', Boolean(found.has_delivery), { shouldValidate: false });
+        setValue('welcome_message', found.welcome_message || '¡Hola! Escríbenos por aquí.', {
+          shouldValidate: false,
+        });
+        setValue('plan', found.plan || 'comercio', { shouldValidate: false });
+        if (found.owner_info?.full_name) setOwnerName(found.owner_info.full_name);
+        if (found.owner_info?.owner_phone) setOwnerPhone(found.owner_info.owner_phone);
+        if (found.owner_info?.owner_email) setOwnerEmail(found.owner_info.owner_email);
+        if (found.owner_info?.role_title) setOwnerRoleTitle(found.owner_info.role_title);
+        if (found.owner_info?.document_id) {
+          setCedulaInput(normalizeCedulaDigits(found.owner_info.document_id));
+        }
+        setTimeout(() => {
+          if (typeof formSectionRef.current?.scrollIntoView === 'function') {
+            formSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }, 120);
+      } finally {
+        if (!cancelled) setLoadingVerifyTarget(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [verifyTargetSlug, repo, setValue]);
+
+  const handleValidateCedula = async () => {
+    setCiLookupError(null);
+    if (!ciTurnstileToken) {
+      setCiLookupError('Completa el CAPTCHA antes de validar tu número de cédula.');
+      return;
+    }
+    setCiLookupLoading(true);
+    try {
+      const result = await lookupVenezuelanCedula({
+        cedula: cedulaInput,
+        turnstileToken: ciTurnstileToken,
+      });
+      setVerifiedIdentity(result);
+      const fullName = `${result.nombres} ${result.apellidos}`.replace(/\s+/g, ' ').trim();
+      if (fullName) setOwnerName(fullName);
+    } catch (err) {
+      setVerifiedIdentity(null);
+      setCiLookupError(
+        err instanceof Error ? err.message : 'No se pudo validar el número de cédula.',
+      );
+    } finally {
+      setCiLookupLoading(false);
+      setCiTurnstileToken('');
+      setCiCaptchaReset((prev) => prev + 1);
+    }
+  };
+
   const handleSelectPlanDirect = (planKey: BusinessPlan) => {
     setValue('plan', planKey);
     setValue('billing_cycle', billingCycle);
-    formSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (typeof formSectionRef.current?.scrollIntoView === 'function') {
+      formSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   const onSubmit = async (values: QuickFieldBusinessFormValues) => {
@@ -225,9 +351,47 @@ export function PublishBusinessPage() {
       return;
     }
 
+    if (verifyingBusiness) {
+      if (!verifiedIdentity) {
+        setError('root', {
+          message:
+            'Para verificar este comercio debes consultar y validar la cédula de la persona contacto con CAPTCHA.',
+        });
+        return;
+      }
+      const normOwnerPhone = normalizeVenezuelanPhone(ownerPhone || values.whatsapp_phone);
+      if (!normOwnerPhone.startsWith('58') || normOwnerPhone.length !== 12) {
+        setError('root', {
+          message: 'Ingresa un teléfono directo venezolano válido del titular o encargado.',
+        });
+        return;
+      }
+      if (!ownerEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail.trim())) {
+        setError('root', {
+          message: 'Ingresa un correo electrónico real de la persona de contacto para verificar.',
+        });
+        return;
+      }
+    }
+
+    const identityPayload = verifiedIdentity
+      ? {
+          verified: true,
+          source: 'aipos-api-ci-ve',
+          cedula: verifiedIdentity.cedula,
+          rif: verifiedIdentity.rif,
+          nombres: verifiedIdentity.nombres,
+          apellidos: verifiedIdentity.apellidos,
+          estado: verifiedIdentity.estado,
+          verified_at: new Date().toISOString(),
+        }
+      : undefined;
+
     const scannerApi =
-      (import.meta.env.VITE_SCANNER_API_URL as string | undefined)?.trim() ||
-      (repo.mode === 'supabase' ? 'https://api.esmasbarato.com/scanner/v1' : '');
+      repo.mode === 'supabase'
+        ? (import.meta.env.VITE_SCANNER_API_URL as string | undefined)?.trim() ||
+          'https://api.esmasbarato.com/scanner/v1'
+        : '';
 
     if (scannerApi && !turnstileToken) {
       setError('root', { message: 'Completa la verificación anti-bot de Cloudflare para continuar.' });
@@ -239,13 +403,72 @@ export function PublishBusinessPage() {
       const matchedSectorObj = zoneSectors.find((s) => s.slug === values.sector);
       let created: Business;
 
+      const importedExtra = importedGoogleData
+        ? {
+            gbp_place_id: importedGoogleData.place_id,
+            gbp_review_url: importedGoogleData.reviews_link,
+            google_maps_reviews_url: importedGoogleData.reviews_link,
+            gallery_urls: importedGoogleData.photos_urls?.slice(1) ?? [],
+            baseline_rating: importedGoogleData.rating,
+            baseline_reviews_count: importedGoogleData.reviews_count ?? 0,
+            google_reviews: importedGoogleData.google_reviews ?? [],
+            google_reviews_per_rating: importedGoogleData.reviews_per_rating ?? {},
+            schedule: importedGoogleData.weekly_schedule,
+            metadata: {
+              location: {
+                landmark_reference: values.landmark_reference,
+                address_raw: importedGoogleData.address_short,
+                plus_code: importedGoogleData.plus_code,
+                latitude: values.latitude ?? importedGoogleData.latitude,
+                longitude: values.longitude ?? importedGoogleData.longitude,
+              },
+              google_profile: {
+                place_id: importedGoogleData.place_id,
+                cid: importedGoogleData.cid,
+                data_id: importedGoogleData.data_id,
+                google_maps_url: importedGoogleData.resolved_url,
+                reviews_link: importedGoogleData.reviews_link,
+                category_raw: importedGoogleData.category,
+                price_range: importedGoogleData.price_range,
+                source_engine: importedGoogleData.source,
+              },
+              attributes: importedGoogleData.about_raw
+                ? { about_raw: importedGoogleData.about_raw }
+                : undefined,
+              media: importedGoogleData.photos_urls?.length
+                ? {
+                    cover_url: importedGoogleData.photos_urls[0],
+                    google_photos_url: importedGoogleData.resolved_url,
+                    photos: importedGoogleData.photos_urls.map((u) => ({
+                      url: u,
+                      high_res_url: u,
+                      source: 'google_link',
+                    })),
+                    videos: [],
+                  }
+                : undefined,
+            },
+          }
+        : {};
+
       if (scannerApi) {
         const res = await fetch(`${scannerApi.replace(/\/$/, '')}/public/merchants/register`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             ...values,
+            ...importedExtra,
+            ...(verifyingBusiness ? { verify_business_id: verifyingBusiness.id } : {}),
+            ...(identityPayload ? { identity_verification: identityPayload } : {}),
             owner_name: ownerName.trim() || values.name,
+            owner_document_id: verifiedIdentity
+              ? `V-${verifiedIdentity.cedula}`
+              : cedulaInput
+                ? `V-${normalizeCedulaDigits(cedulaInput)}`
+                : undefined,
+            owner_phone: ownerPhone.trim() || values.whatsapp_phone,
+            owner_email: ownerEmail.trim() || undefined,
+            owner_role_title: ownerRoleTitle.trim() || undefined,
             state_id: selectedZone.state_id ?? 'state-distrito-capital',
             zone_id: selectedZone.id,
             sector_id: matchedSectorObj?.id ?? null,
@@ -261,9 +484,39 @@ export function PublishBusinessPage() {
           throw new Error(json.error || 'No se pudo registrar el comercio.');
         }
         created = json.business;
+      } else if (verifyingBusiness) {
+        created = await updateBusiness.mutateAsync({
+          id: verifyingBusiness.id,
+          input: {
+            ...values,
+            ...importedExtra,
+            state_id: selectedZone.state_id ?? 'state-distrito-capital',
+            zone_id: selectedZone.id,
+            sector_id: matchedSectorObj?.id,
+            billing_cycle: billingCycle,
+            status: values.plan === 'free' ? 'active' : 'pending',
+            owner_info: {
+              full_name: ownerName.trim() || values.name,
+              document_id: verifiedIdentity ? `V-${verifiedIdentity.cedula}` : undefined,
+              owner_phone: ownerPhone.trim() || values.whatsapp_phone,
+              owner_email: ownerEmail.trim() || undefined,
+              role_title: ownerRoleTitle.trim() || undefined,
+            },
+            metadata: {
+              ...verifyingBusiness.metadata,
+              ...(identityPayload ? { identity_verification: identityPayload } : {}),
+              verification_claim: {
+                requested_at: new Date().toISOString(),
+                source: 'publicar_verificar',
+                identity_verified: Boolean(identityPayload?.verified),
+              },
+            },
+          },
+        });
       } else {
         created = await createBusiness.mutateAsync({
           ...values,
+          ...importedExtra,
           state_id: selectedZone.state_id ?? 'state-distrito-capital',
           zone_id: selectedZone.id,
           sector_id: matchedSectorObj?.id,
@@ -271,7 +524,61 @@ export function PublishBusinessPage() {
           status: 'pending',
           trial_expires_at: trialExpiresAt,
           is_verified: false,
+          owner_info: ownerName.trim()
+            ? {
+                full_name: ownerName.trim(),
+                document_id: verifiedIdentity ? `V-${verifiedIdentity.cedula}` : undefined,
+                owner_phone: ownerPhone.trim() || values.whatsapp_phone,
+                owner_email: ownerEmail.trim() || undefined,
+                role_title: ownerRoleTitle.trim() || undefined,
+              }
+            : undefined,
+          ...(identityPayload
+            ? {
+                metadata: {
+                  ...('metadata' in importedExtra && importedExtra.metadata
+                    ? importedExtra.metadata
+                    : {}),
+                  identity_verification: identityPayload,
+                },
+              }
+            : {}),
         });
+      }
+
+      // En modo demo (sin orchestrator), encolar obligatoriamente el mensaje de bienvenida/verificación
+      if (!scannerApi) {
+        const originUrl =
+          typeof window !== 'undefined' ? window.location.origin : CANONICAL_ROOT_DOMAIN;
+        const hubHost =
+          typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';
+        const sectorLabel = getSectorLabel(created.sector, created.custom_sector);
+        const zoneDomain = selectedZone.domain || hubHost;
+        try {
+          await enqueueMessage({
+            templateKey: 'field_quick_register_welcome',
+            recipientPhone: created.whatsapp_phone,
+            recipientName: created.name,
+            sectorLabel,
+            businessId: created.id,
+            sourceContext: verifyingBusiness
+              ? 'public_verify_business_auto_queue'
+              : 'public_publish_business_auto_queue',
+            variables: {
+              nombre_comercio: created.name,
+              nombre_zona: selectedZone.name,
+              dominio_zona: zoneDomain,
+              dominio_hub: hubHost,
+              nombre_sector: sectorLabel,
+              url_vitrina: `${originUrl}/comercio/${created.slug}?aceptar_terminos=1`,
+              url_mi_negocio: `${originUrl}/mi-negocio`,
+              telefono_comercio: created.whatsapp_phone,
+              pin_acceso: created.merchant_pin ?? 'Consultar',
+            },
+          });
+        } catch {
+          // No bloquear el alta si la cola falla en entorno local
+        }
       }
 
       // Iniciar sesión automática en Mi Negocio para que pueda publicar durante sus 3 días
@@ -513,10 +820,14 @@ export function PublishBusinessPage() {
                 <Store className="h-5 w-5 text-primary" />
                 <div>
                   <h2 className="font-display text-2xl font-black uppercase text-foreground">
-                    Activa tu cuenta · Plan {BUSINESS_PLANS[selectedPlan].label}
+                    {verifyingBusiness
+                      ? `Verificar Comercio: ${verifyingBusiness.name}`
+                      : `Activa tu cuenta · Plan ${BUSINESS_PLANS[selectedPlan].label}`}
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    Crea tu usuario, define tu PIN de 4 dígitos y publica de inmediato por 3 días mientras aprobamos tu registro.
+                    {verifyingBusiness
+                      ? 'Cargamos los datos actuales del local. Valida la cédula de contacto con CAPTCHA y confirma tu teléfono y correo reales.'
+                      : 'Crea tu usuario, define tu PIN de 4 dígitos y publica de inmediato por 3 días mientras aprobamos tu registro.'}
                   </p>
                 </div>
               </div>
@@ -526,6 +837,24 @@ export function PublishBusinessPage() {
                   : BUSINESS_PLANS[selectedPlan].priceLabel}
               </Badge>
             </div>
+
+            {loadingVerifyTarget && (
+              <div className="flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2 text-xs font-bold text-primary">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Cargando datos del comercio comunitario...
+              </div>
+            )}
+
+            {verifyingBusiness && (
+              <div className="rounded-xl border-2 border-warning/40 bg-warning/10 px-4 py-3 text-xs text-foreground">
+                <p className="font-extrabold uppercase">
+                  Modo Verificación de Ficha Existente ({verifyingBusiness.slug})
+                </p>
+                <p className="mt-0.5 text-muted-foreground">
+                  Al completar el formulario se actualizará esta ficha conservando su historial y reseñas, y podrás enviar la confirmación al WhatsApp oficial de verificaciones (+58 414-7462136).
+                </p>
+              </div>
+            )}
 
             {/* Datos de Pago del Hub (si elige Comercio o VIP) */}
             {selectedPlan !== 'free' && (
@@ -615,7 +944,7 @@ export function PublishBusinessPage() {
                   {...register('category')}
                   className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
                 >
-                  {BUSINESS_CATEGORIES.map((c) => (
+                  {availableCategories.map((c) => (
                     <option key={c.value} value={c.value}>
                       {c.label}
                     </option>
@@ -625,13 +954,52 @@ export function PublishBusinessPage() {
 
               <div>
                 <label className="mb-1 block text-xs font-bold uppercase text-foreground">
-                  Tu nombre (propietario / encargado)
+                  Tu nombre (propietario / encargado) {verifyingBusiness ? '*' : ''}
                 </label>
                 <input
                   type="text"
                   value={ownerName}
                   onChange={(e) => setOwnerName(e.target.value)}
-                  placeholder="Ej. Carlos Pérez (opcional)"
+                  placeholder="Ej. Carlos Pérez (autocompletado al validar cédula)"
+                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+                  Teléfono directo de contacto {verifyingBusiness ? '*' : '(opcional)'}
+                </label>
+                <input
+                  type="text"
+                  value={ownerPhone}
+                  onChange={(e) => setOwnerPhone(e.target.value)}
+                  placeholder="0414-1234567"
+                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+                  Correo electrónico de contacto {verifyingBusiness ? '*' : '(opcional)'}
+                </label>
+                <input
+                  type="email"
+                  value={ownerEmail}
+                  onChange={(e) => setOwnerEmail(e.target.value)}
+                  placeholder="contacto@negocio.com"
+                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+                  Cargo en el comercio (opcional)
+                </label>
+                <input
+                  type="text"
+                  value={ownerRoleTitle}
+                  onChange={(e) => setOwnerRoleTitle(e.target.value)}
+                  placeholder="Ej. Propietario / Gerente"
                   className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
                 />
               </div>
@@ -693,6 +1061,88 @@ export function PublishBusinessPage() {
                     </p>
                   )}
                 </div>
+              )}
+            </div>
+
+            {/* Validación de Identidad por Cédula (aipos-api CI-VE + CAPTCHA obligatorio por consulta) */}
+            <div className="space-y-3 rounded-2xl border-2 border-primary/35 bg-background-elevated p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <UserCheck className="h-4 w-4 text-primary" />
+                  <h3 className="text-xs font-black uppercase text-foreground">
+                    Validación de Persona de Contacto por Cédula {verifyingBusiness ? '*' : '(Recomendado)'}
+                  </h3>
+                </div>
+                {verifiedIdentity && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2.5 py-0.5 text-[11px] font-extrabold text-success">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    Identidad verificada ({verifiedIdentity.rif})
+                  </span>
+                )}
+              </div>
+
+              <p className="text-[11px] text-muted-foreground">
+                Para evitar bots, cada consulta de número de cédula exige completar un CAPTCHA antes de validar los datos reales del titular.
+              </p>
+
+              <div className="grid gap-3 sm:grid-cols-12 sm:items-end">
+                <div className="sm:col-span-5">
+                  <label className="mb-1 block text-[11px] font-bold uppercase text-foreground">
+                    Número de Cédula (V- / solo dígitos)
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={cedulaInput}
+                    onChange={(e) => {
+                      setCedulaInput(e.target.value);
+                      setVerifiedIdentity(null);
+                    }}
+                    placeholder="Ej. 12764716"
+                    className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 font-mono text-sm text-foreground focus:border-primary focus:outline-none"
+                  />
+                </div>
+                <div className="sm:col-span-7">
+                  <TurnstileWidget
+                    action="verify_ci_ve"
+                    resetSignal={ciCaptchaReset}
+                    onVerify={setCiTurnstileToken}
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={ciLookupLoading || !ciTurnstileToken || normalizeCedulaDigits(cedulaInput).length < 6}
+                  onClick={() => void handleValidateCedula()}
+                >
+                  {ciLookupLoading ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      Validando cédula...
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                      Validar Cédula con CAPTCHA
+                    </>
+                  )}
+                </Button>
+
+                {verifiedIdentity && (
+                  <div className="rounded-xl border border-success/40 bg-success/10 px-3 py-1.5 text-xs font-bold text-foreground">
+                    {verifiedIdentity.nombres} {verifiedIdentity.apellidos} ·{' '}
+                    <span className="font-mono text-success">{verifiedIdentity.rif}</span> ·{' '}
+                    {verifiedIdentity.estado}
+                  </div>
+                )}
+              </div>
+
+              {ciLookupError && (
+                <p className="text-xs font-bold text-accent-flash">{ciLookupError}</p>
               )}
             </div>
 

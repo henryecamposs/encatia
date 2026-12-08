@@ -73,3 +73,59 @@
   - `npm run build`: **0 errores**, `623` URLs base y bundle productivo en verde (`8.08s`).
 - **Escenarios QA Posdespliegue:**
   - En Cloudflare Pages → Settings → Environment variables, asegurar que `VITE_MASTER_PIN` esté configurado antes del build productivo si se usa eliminación en producción.
+
+---
+
+### v0.9.13 (2026-12-06 · Búsqueda Centrada +50m, Modo Híbrido 2 Fases en GOSOM y Mapa Admin — Spec 16)
+- **Verificación Ejecutada (`2026-12-06 10:22 -04:00`):**
+  - `npx oxlint src functions services/geo-scanner/orchestrator/src services/geo-scanner/orchestrator/tests`: **0 warnings, 0 errors** en `114` archivos.
+  - `npx tsc --noEmit`: **0 errores**.
+  - `npx vitest run`: **19 archivos de prueba / 70 pruebas en verde** (incluye `services/geo-scanner/orchestrator/tests/gosom-limits.test.ts` y pruebas con coordenadas reales `10.5166, -66.9445` en `src/domain/__tests__/geo-scanner.test.ts`).
+  - `npx tsx services/geo-scanner/orchestrator/scripts/20261206_102037_verify_gosom_coords.ts`: `10/21` aceptados (`<= 200m`), `11` remotos (`218m–916m`) rechazados.
+  - `npm run build`: **0 errores**, `623` URLs base en `public/sitemap-base.xml` y bundle productivo compilado en verde.
+- **Escenarios QA Posdespliegue en VPS Linveo:**
+  - Aplicar migración `supabase/migrations/20261206102006_raw_businesses_block_reassignment_and_radius_guard.sql` en `esmasbarato-postgis` y reconstruir `esmasbarato-orchestrator` (`docker compose up -d --build esmasbarato-orchestrator`).
+  - Ejecutar `GOSOM_API_URL=http://esmasbarato-gosom:8080 npx tsx services/geo-scanner/orchestrator/scripts/20261206_102037_verify_gosom_coords.ts --live` (o escaneo desde `/admin` en `10.5166, -66.9445` · `150m`) confirmando que ningún local excede `200m` y aparecen los locales cercanos de la cuadra.
+
+---
+
+### v0.9.14 (2026-12-06 · Optimización VPS Linveo, Redis Multi-DB, Nginx Micro-Caching y Despliegue Spec 16 — Spec 17)
+- **Verificación Ejecutada en Producción VPS (`2026-12-06 11:24 -04:00`):**
+  - Migración `20261206102006` aplicada en `esmasbarato-postgis`: `UPDATE 38` (`MIGRATION_OK`).
+  - `esmasbarato-stack` recreado con `docker-compose.override.yml`: los `10` contenedores en verde (`~210.6 MiB` en reposo con topes `mem_limit`/`cpus`), `4` contenedores `Created` residuales (`dokploy.1.*`) eliminados, y `AIPOS` intacto (`0` reinicios, `https://api-aipos.dpana.com.ve/health` HTTP `200`).
+  - Salud y caché HTTP: `https://api.esmasbarato.com/health` HTTP `200`, `nginx -t` OK, `GET /rest/v1/rpc/get_public_seo_sitemap_entries_rpc` (`X-Cache-Status: MISS` → `HIT`) y `GET /rest/v1/zones` (`BYPASS`) con CORS intacto.
+  - Redis Multi-DB: `esmasbarato-enricher` conectado a `redis://esmasbarato-redis:6379/1` (`db0`: `289` keys, `db1`: `4` keys).
+  - **Prueba en Vivo GOSOM (`10.5166, -66.9445` · `150m` → `200m`):** `81` comercios aceptados dentro de `200m`, `0` fuera de rango (`outOfBoundsRemaining: 0`), `7/7` locales esperados de la cuadra detectados en `153.2s`.
+- **Compuerta QA Local Posdespliegue (`2026-12-06 11:22 -04:00`):**
+  - `npx oxlint src functions services/geo-scanner/orchestrator/src services/geo-scanner/orchestrator/tests`: `0 warnings, 0 errors` (`114` archivos).
+  - `npx tsc --noEmit`: `0` errores.
+  - `npx vitest run`: `19` archivos de prueba / `70` pruebas aprobadas.
+  - `npm run build`: compilado en `11.00s` (`623` URLs en `public/sitemap-base.xml`).
+- **Pendiente para Ventana de Mantenimiento Nocturna:**
+  - Ajustar `shared_buffers=2GB` en `/opt/aipos-stack/docker-compose.yml` para `aipos-postgres`, conectar `aipos-cache-proxy` a `dpana-redis` (`DB 2`) si se desea retirar `aipos-redis`, y restringir en `ufw` el acceso público a `5432/6432/6379/5433` tras confirmar que no existan clientes externos directos.
+
+---
+
+### v0.9.15 (2026-12-06 · Categorías Dinámicas, Landmark/Metadata Rica, Reseñas y Multimedia Externa HD — Spec 18)
+- **Verificación en Vivo VPS (`2026-12-06 13:31 -04:00`):**
+  - Migración `20261206130849_dynamic_categories_metadata_and_review_taxonomies.sql` aplicada en `esmasbarato-postgis`: creada tabla `business_categories`, backfilled `Centro Comercial Catia` (`centro-comercial`) y categorías reales (`carniceria`, `tienda-de-repuestos-para-automoviles`, etc.), verificada vía `GET /rest/v1/business_categories`.
+  - `esmasbarato-orchestrator` y `esmasbarato-enricher` reconstruidos; `POST /scanner/v1/public/resolve-google-link` verificado con el enlace real `!6s...` (`data_id` + `photos_urls` escalada a `=w1280-h960-no`, sin duplicados). `AIPOS` intacto (`HTTP 200`).
+- **Compuerta QA Local Posdespliegue (`2026-12-06 13:30 -04:00`):**
+  - `npx oxlint src functions services/geo-scanner/orchestrator/src services/geo-scanner/orchestrator/tests`: `0 warnings, 0 errors` (`122` archivos).
+  - `npx tsc -p services/geo-scanner/orchestrator/tsconfig.json --noEmit` & `npx tsc --noEmit`: `0` errores.
+  - `npx vitest run`: `20` archivos de prueba / `77` pruebas aprobadas (incluye pruebas de horarios españoles GOSOM, `metadata`, categorías dinámicas, `review_categories` y parser `!6s...`).
+  - `npm run build`: `11.58s` (`623` URLs base en `public/sitemap-base.xml`).
+
+
+---
+
+### v0.9.16 – v0.9.18 (2026-12-06 / 2026-12-07 · Verificación `CI-VE`, Push Geo-Historial, `brag-marketing/` y Campaña 1)
+- **Compuerta QA Pre-Despliegue (`2026-12-07 21:06 -04:00`):**
+  - `npx tsc --noEmit`: `0` errores.
+  - `npx oxlint src functions`: `0 warnings, 0 errors` (`116` archivos, `101` reglas).
+  - `npx vitest run`: `21` archivos de prueba / `84` pruebas aprobadas (incluye `ci-ve.test.tsx`, `radar-wallet.test.ts` y `user-analytics.test.tsx`).
+  - `npm run build`: compilado en `10.12s` (`623` URLs en `public/sitemap-base.xml`).
+- **Validación Audiovisual (`Hyperframes check`):**
+  - `v1`–`v7` y `c1-campana1-publicar-zonas-qr` validados con `npx hyperframes check --json` (`ok=True`, `0` errores de layout, contraste AA, audio y primer frame), más verificación visual de fotogramas y tarjetas PNG `1080×1920` sin espacios vacíos.
+- **Pruebas Recomendadas Post-Despliegue:**
+  - Confirmar en `esmasbarato.com` / `encatia.esmasbarato.com` la suscripción VAPID sin fricción, la trazabilidad de clics UTM desde Campaña 1 hacia `/publicar` y el correcto canje offline en `/mi-billetera`.

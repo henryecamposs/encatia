@@ -119,9 +119,9 @@ export function CompactBusinessCard({
             </a>
 
             <Link
-              to="/publicar"
+              to={`/publicar?verificar=${encodeURIComponent(business.slug)}`}
               className="inline-flex items-center gap-1 text-[10px] font-black text-warning underline-offset-2 transition-colors hover:text-primary hover:underline"
-              title="Activa plan verificado para chat directo y catálogo completo."
+              title="Carga los datos del local en /publicar para verificar titularidad y contacto real."
             >
               <Sparkles className="h-3 w-3 shrink-0" />
               <span>Verificar comercio</span>

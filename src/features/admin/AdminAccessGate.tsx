@@ -263,7 +263,7 @@ export function RegisterAdminForm({ requireSetupKey, onSuccess }: RegisterAdminF
                 {...register('phone')}
                 type="tel"
                 autoComplete="tel"
-                placeholder="0414-3662876"
+                placeholder="0414-7462136"
                 className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
               />
             </div>

@@ -122,6 +122,11 @@ export function OfferCard({ offer }: OfferCardProps) {
       businessName: offer.business.name,
       offerTitle: offer.title,
       couponCode: offer.coupon_code,
+      businessSlug: offer.business.slug,
+      businessWhatsapp: offer.business.whatsapp_phone,
+      sectorLabel: getSectorShortLabel(offer.business.sector),
+      discountLabel: offer.badge_label,
+      validUntil: offer.expires_at,
     });
   };
 

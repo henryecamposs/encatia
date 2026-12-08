@@ -28,11 +28,18 @@ interface TurnstileWidgetProps {
   action: string;
   onVerify: (token: string) => void;
   onExpire?: () => void;
+  resetSignal?: number;
 }
 
-export function TurnstileWidget({ action, onVerify, onExpire }: TurnstileWidgetProps) {
+export function TurnstileWidget({
+  action,
+  onVerify,
+  onExpire,
+  resetSignal = 0,
+}: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
+  const prevResetRef = useRef<number>(resetSignal);
   const id = useId().replace(/:/g, '');
   const [verifiedDemo, setVerifiedDemo] = useState(false);
 
@@ -42,6 +49,20 @@ export function TurnstileWidget({ action, onVerify, onExpire }: TurnstileWidgetP
   const isLocalTest =
     import.meta.env.MODE === 'test' ||
     (typeof navigator !== 'undefined' && navigator.userAgent.includes('jsdom'));
+
+  useEffect(() => {
+    if (prevResetRef.current === resetSignal) return;
+    prevResetRef.current = resetSignal;
+    setVerifiedDemo(false);
+    onVerify('');
+    if (!isLocalTest && widgetIdRef.current && window.turnstile) {
+      try {
+        window.turnstile.reset(widgetIdRef.current);
+      } catch {
+        // ignore reset error
+      }
+    }
+  }, [isLocalTest, onVerify, resetSignal]);
 
   useEffect(() => {
     if (isLocalTest) return;

@@ -40,6 +40,7 @@ import { BusinessCard } from './BusinessCard';
 import { CompactBusinessCard } from './CompactBusinessCard';
 import { CategoryFilterPills, QuickFilterButtons } from './DirectoryFiltersControls';
 import { OfferCard } from './OfferCard';
+import { RadarBanner } from '@/features/radar/RadarBanner';
 
 const OFFERS_PAGE_SIZE = 10;
 const VERIFIED_PAGE_SIZE = 20;
@@ -306,10 +307,13 @@ export function HomePage() {
     filters.onlyVerified ||
     filters.onlyDelivery;
 
+  const stripAnchorCode = (name: string) =>
+    name.replace(/\s*\([A-Z]{2,5}-[A-Z0-9]+\)\s*$/i, '').trim();
+
   const activeFilterDetails = useMemo(() => {
     const parts: string[] = [];
     if (filters.sector !== 'all') parts.push(`en ${getSectorLabel(filters.sector)}`);
-    if (selectedAnchor) parts.push(`cerca de ${selectedAnchor.name}`);
+    if (selectedAnchor) parts.push(`cerca de ${stripAnchorCode(selectedAnchor.name)}`);
     if (filters.paymentMethod !== 'all') parts.push(`con ${getPaymentLabel(filters.paymentMethod)}`);
     if (filters.onlyOpenNow) parts.push('abiertos ahora');
     if (filters.onlyDelivery) parts.push('con delivery');
@@ -576,10 +580,10 @@ export function HomePage() {
           </div>
         </div>
 
-        {/* Puntos de referencia populares de la zona (alto máx 300px con scroll + botón Cerrar) */}
+        {/* Puntos de referencia populares de la zona (cabecera fija + scroll) */}
         {zoneAnchors.length > 0 && showAnchorsBar && (
-          <div className="relative max-h-[170px] overflow-y-auto rounded-2xl border border-border-subtle bg-card/80 px-3 py-2.5">
-            <div className="mb-2 flex items-center justify-between gap-2">
+          <div className="relative max-h-[170px] overflow-y-auto rounded-2xl border border-border-subtle bg-card/80 px-3 pb-2.5">
+            <div className="sticky top-0 z-20 -mx-3 mb-2 flex items-center justify-between gap-2 border-b border-border-subtle/70 bg-card/95 px-3 py-2 backdrop-blur-md">
               <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-foreground">
                 <MapPin className="h-4 w-4 text-primary" />
                 Puntos de referencia en {activeZone.short_name}:
@@ -627,13 +631,16 @@ export function HomePage() {
                       }`}
                   >
                     <MapPin className="h-3 w-3 text-accent-flash" />
-                    {anchor.name}
+                    {stripAnchorCode(anchor.name)}
                   </button>
                 );
               })}
             </div>
           </div>
         )}
+
+        {/* Radar GPS de Cuadra */}
+        <RadarBanner />
 
         {/* Fila de filtros activos como badges con icono eliminar */}
         {hasActiveFilters && (
@@ -681,11 +688,11 @@ export function HomePage() {
             {selectedAnchor && (
               <span className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/15 px-2.5 py-0.5 text-xs font-bold text-foreground">
                 <MapPin className="h-3 w-3 text-primary" />
-                {selectedAnchor.name}
+                {stripAnchorCode(selectedAnchor.name)}
                 <button
                   type="button"
                   onClick={() => setFilter('anchorId', 'all')}
-                  aria-label={`Eliminar filtro ${selectedAnchor.name}`}
+                  aria-label={`Eliminar filtro ${stripAnchorCode(selectedAnchor.name)}`}
                   className="cursor-pointer rounded-full p-0.5 hover:bg-muted"
                 >
                   <X className="h-3 w-3" />

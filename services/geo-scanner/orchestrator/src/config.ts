@@ -1,4 +1,6 @@
-// Fecha y hora: 2026-12-01 10:02:45-04:00 (America/Caracas)
+// Fecha y hora: 2026-12-06 10:17:40-04:00 (America/Caracas)
+import { GENERIC_DISCOVERY_KEYWORDS } from './providers/gosom-limits.js';
+
 export const SCANNER_CONFIG = {
   port: Number(process.env.PORT || 3040),
   redisUrl: process.env.REDIS_URL || 'redis://127.0.0.1:6379/0',
@@ -10,9 +12,5 @@ export const SCANNER_CONFIG = {
   placesDailyQuotaMax: Number(process.env.PLACES_DAILY_QUOTA_MAX || 250),
   cacheTtlSeconds: 30 * 24 * 60 * 60, // 30 días
   defaultGridStepMeters: 100,
-  defaultCategories: [
-    'comercio tienda',
-    'taller mecanico repuestos',
-    'restaurante farmacia barberia',
-  ],
+  defaultCategories: [...GENERIC_DISCOVERY_KEYWORDS],
 } as const;

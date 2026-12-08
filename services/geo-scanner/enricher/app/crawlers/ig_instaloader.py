@@ -90,11 +90,30 @@ async def fetch_instagram_profile_and_posts(
 
         profile = instaloader.Profile.from_username(loader.context, clean_handle)
         captions: list[str] = []
+        media_photos: list[dict[str, Any]] = []
+        media_videos: list[dict[str, Any]] = []
         for idx, post in enumerate(profile.get_posts()):
             if idx >= max_posts:
                 break
             if post.caption:
                 captions.append(post.caption[:500])
+            post_url = f"https://www.instagram.com/p/{post.shortcode}/"
+            thumb = getattr(post, "url", None)
+            if isinstance(thumb, str) and thumb.startswith("http"):
+                media_photos.append({
+                    "url": thumb,
+                    "category": "Instagram",
+                    "source": "instagram",
+                    "post_url": post_url,
+                })
+            if getattr(post, "is_video", False):
+                video_src = getattr(post, "video_url", None)
+                media_videos.append({
+                    "url": video_src if isinstance(video_src, str) and video_src.startswith("http") else post_url,
+                    "thumbnail_url": thumb if isinstance(thumb, str) and thumb.startswith("http") else None,
+                    "title": (post.caption or "Video Instagram")[:80],
+                    "source": "instagram",
+                })
 
         return {
             "handle": clean_handle,
@@ -102,6 +121,8 @@ async def fetch_instagram_profile_and_posts(
             "biography": profile.biography or "",
             "external_url": profile.external_url or "",
             "captions": captions,
+            "media_photos": media_photos[:10],
+            "media_videos": media_videos[:5],
         }
 
     try:
@@ -115,5 +136,7 @@ async def fetch_instagram_profile_and_posts(
             "biography": "",
             "external_url": "",
             "captions": [],
+            "media_photos": [],
+            "media_videos": [],
             "ig_error": str(exc),
         }

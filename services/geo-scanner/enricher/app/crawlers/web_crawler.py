@@ -65,6 +65,25 @@ async def crawl_business_website(url: str, cache: EnricherCache) -> dict[str, An
             resp = await client.get(url)
             html = resp.text or ""
             soup = BeautifulSoup(html, "html.parser")
+            media_photos: list[dict[str, str]] = []
+            media_videos: list[dict[str, str]] = []
+            for meta in soup.find_all("meta"):
+                prop = (meta.get("property") or meta.get("name") or "").lower()
+                content_val = (meta.get("content") or "").strip()
+                if not content_val.startswith("http"):
+                    continue
+                if prop in ("og:image", "twitter:image"):
+                    media_photos.append({"url": content_val, "category": "Sitio web", "source": "website"})
+                elif prop in ("og:video", "og:video:url", "og:video:secure_url"):
+                    media_videos.append({"url": content_val, "title": "Video web", "source": "website"})
+            for video_tag in soup.find_all("video"):
+                src = (video_tag.get("src") or "").strip()
+                if not src:
+                    source_el = video_tag.find("source")
+                    src = (source_el.get("src") or "").strip() if source_el else ""
+                if src.startswith("http"):
+                    media_videos.append({"url": src, "title": "Video HTML5", "source": "website"})
+
             for tag in soup(["script", "style", "noscript"]):
                 tag.decompose()
             visible_text = " ".join(soup.get_text(" ").split())
@@ -72,6 +91,8 @@ async def crawl_business_website(url: str, cache: EnricherCache) -> dict[str, An
             parsed = parse_social_links_from_text(combined)
             result_data.update(parsed)
             result_data["markdown_excerpt"] = visible_text[:2500]
+            result_data["media_photos"] = media_photos[:8]
+            result_data["media_videos"] = media_videos[:4]
     except Exception as exc:
         result_data["crawl_error"] = str(exc)
 

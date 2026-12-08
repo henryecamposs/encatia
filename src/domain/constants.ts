@@ -4,6 +4,7 @@ import type {
   BusinessPlan,
   CatiaSector,
   DayKey,
+  DynamicBusinessCategory,
   GeoAnchorType,
   GeoSector,
   GeoState,
@@ -16,7 +17,7 @@ export const ENCATIA_SALES_WHATSAPP =
   (typeof import.meta !== 'undefined' &&
     import.meta.env &&
     (import.meta.env.VITE_ENCATIA_SALES_WHATSAPP as string | undefined)) ||
-  '584143662876';
+  '584147462136';
 
 export function getConfiguredMasterPin(): string {
   const raw =
@@ -258,17 +259,92 @@ export function getSectorShortLabel(sector: CatiaSector, customSector?: string):
   return CATIA_SECTORS.find((s) => s.value === sector)?.shortLabel ?? sector;
 }
 
-export function getCategoryLabel(category: BusinessCategory): string {
-  return BUSINESS_CATEGORIES.find((c) => c.value === category)?.label ?? category;
+let dynamicCategoriesRegistry: DynamicBusinessCategory[] = [];
+
+export function setDynamicCategoriesRegistry(categories: DynamicBusinessCategory[]): void {
+  dynamicCategoriesRegistry = categories;
 }
 
-export function getCategoryShortLabel(category: BusinessCategory): string {
-  return BUSINESS_CATEGORIES.find((c) => c.value === category)?.shortLabel ?? category;
+export function getMergedBusinessCategories(
+  dynamicList?: DynamicBusinessCategory[],
+): Array<{
+  value: BusinessCategory;
+  label: string;
+  shortLabel: string;
+  fallbackImage: string;
+  usageCount?: number;
+}> {
+  const sourceList = dynamicList ?? dynamicCategoriesRegistry;
+  const bySlug = new Map<
+    string,
+    {
+      value: BusinessCategory;
+      label: string;
+      shortLabel: string;
+      fallbackImage: string;
+      usageCount?: number;
+    }
+  >();
+
+  for (const base of BUSINESS_CATEGORIES) {
+    bySlug.set(base.value, { ...base });
+  }
+  for (const dyn of sourceList) {
+    if (!dyn?.slug || dyn.is_active === false) continue;
+    const prev = bySlug.get(dyn.slug);
+    bySlug.set(dyn.slug, {
+      value: dyn.slug,
+      label: dyn.label || prev?.label || humanizeCategorySlug(dyn.slug),
+      shortLabel: dyn.short_label || prev?.shortLabel || humanizeCategorySlug(dyn.slug),
+      fallbackImage: dyn.fallback_image || prev?.fallbackImage || BUSINESS_CATEGORIES[7]!.fallbackImage,
+      usageCount: dyn.usage_count ?? prev?.usageCount,
+    });
+  }
+  return Array.from(bySlug.values());
 }
 
-export function getCategoryFallbackImage(category: BusinessCategory): string {
+export function slugifyBusinessCategory(rawName: string): string {
+  const clean = rawName
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64)
+    .replace(/^-+|-+$/g, '');
+  return clean || 'comercio-general';
+}
+
+export function humanizeCategorySlug(slug: string): string {
+  const clean = slug.replace(/-/g, ' ').trim();
+  if (!clean) return 'Comercio Local';
+  return clean.replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+export function getCategoryLabel(
+  category: BusinessCategory,
+  dynamicList?: DynamicBusinessCategory[],
+): string {
+  const merged = getMergedBusinessCategories(dynamicList);
+  return merged.find((c) => c.value === category)?.label ?? humanizeCategorySlug(category);
+}
+
+export function getCategoryShortLabel(
+  category: BusinessCategory,
+  dynamicList?: DynamicBusinessCategory[],
+): string {
+  const merged = getMergedBusinessCategories(dynamicList);
+  return merged.find((c) => c.value === category)?.shortLabel ?? humanizeCategorySlug(category);
+}
+
+export function getCategoryFallbackImage(
+  category: BusinessCategory,
+  dynamicList?: DynamicBusinessCategory[],
+): string {
+  const merged = getMergedBusinessCategories(dynamicList);
   return (
-    BUSINESS_CATEGORIES.find((c) => c.value === category)?.fallbackImage ??
+    merged.find((c) => c.value === category)?.fallbackImage ??
     BUSINESS_CATEGORIES[0]!.fallbackImage
   );
 }
@@ -281,7 +357,7 @@ export const DEFAULT_HUB_PAYMENT_INFO = {
   holder_name: 'dPana Soft / enCatia Hub',
   holder_id: 'J-50123456-0',
   pago_movil_bank: 'Banesco (0134)',
-  pago_movil_phone: '0414-3662876',
+  pago_movil_phone: '0414-7462136',
   zelle_email: 'pagos@dpana.com.ve',
   binance_id: 'dPanaPay-VE',
 };

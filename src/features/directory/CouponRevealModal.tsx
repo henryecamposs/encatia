@@ -16,6 +16,7 @@ export function CouponRevealModal() {
   const visitorIdentity = useAppStore((s) => s.visitorIdentity);
   const setVisitorIdentity = useAppStore((s) => s.setVisitorIdentity);
   const markOfferRevealed = useAppStore((s) => s.markOfferRevealed);
+  const saveWalletCoupon = useAppStore((s) => s.saveWalletCoupon);
   const addNotification = useAppStore((s) => s.addNotification);
   const captureLead = useCaptureLeadMutation();
 
@@ -61,6 +62,19 @@ export function CouponRevealModal() {
     });
 
     markOfferRevealed(target.offerId);
+    saveWalletCoupon({
+      offer_id: target.offerId,
+      business_id: target.businessId,
+      business_name: target.businessName,
+      business_slug: target.businessSlug ?? target.businessId,
+      business_whatsapp: target.businessWhatsapp ?? '',
+      sector_label: target.sectorLabel ?? 'Tu zona',
+      offer_title: target.offerTitle,
+      discount_label: target.discountLabel ?? 'OFERTA',
+      coupon_code: target.couponCode,
+      valid_until:
+        target.validUntil ?? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+    });
     try {
       await navigator.clipboard.writeText(target.couponCode);
     } catch {
@@ -68,9 +82,9 @@ export function CouponRevealModal() {
     }
 
     addNotification({
-      title: `Código desbloqueado: ${target.couponCode}`,
+      title: `Código guardado en Mi Billetera: ${target.couponCode}`,
       body: `Preséntalo en ${target.businessName} para "${target.offerTitle}".`,
-      chatTarget: { businessId: target.businessId, offerId: target.offerId },
+      linkTo: '/mi-billetera',
     });
 
     closeModal();

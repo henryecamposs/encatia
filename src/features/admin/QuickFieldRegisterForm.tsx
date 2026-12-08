@@ -10,9 +10,9 @@ import {
   Zap,
 } from 'lucide-react';
 import {
-  BUSINESS_CATEGORIES,
   CATIA_SECTORS,
   PAYMENT_METHODS,
+  getMergedBusinessCategories,
   getSectorLabel,
 } from '@/domain/constants';
 import {
@@ -21,7 +21,7 @@ import {
 } from '@/domain/schemas';
 import { buildMerchantLinks } from '@/domain/message-templates';
 import type { Business, PaymentMethod } from '@/domain/types';
-import { useCreateBusinessMutation, useZones } from '@/data/queries';
+import { useBusinessCategories, useCreateBusinessMutation, useZones } from '@/data/queries';
 import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import { Button } from '@/components/ui/Button';
 import { ImageUploadField } from '@/components/ui/ImageUploadField';
@@ -33,6 +33,8 @@ interface QuickFieldRegisterFormProps {
 export function QuickFieldRegisterForm({ onOpenQr }: QuickFieldRegisterFormProps) {
   const createBusiness = useCreateBusinessMutation();
   const { data: zones = [] } = useZones();
+  const { data: dynamicCategories } = useBusinessCategories();
+  const categories = getMergedBusinessCategories(dynamicCategories);
   const { dispatchMessage, enqueueMessage } = useProgrammedMessenger();
   const [createdBiz, setCreatedBiz] = useState<Business | null>(null);
   const [queuedFeedback, setQueuedFeedback] = useState<string | null>(null);
@@ -82,6 +84,44 @@ export function QuickFieldRegisterForm({ onOpenQr }: QuickFieldRegisterFormProps
         ...values,
         status: 'active',
       });
+
+      const hubHost =
+        typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';
+      const bizZone = zones.find((z) => z.id === created.zone_id) ?? zones[0];
+      const merchantLinks = buildMerchantLinks({
+        slug: created.slug,
+        zone: bizZone,
+        includeAcceptTerms: true,
+      });
+      const sectorLabel = getSectorLabel(created.sector, created.custom_sector);
+
+      try {
+        await enqueueMessage({
+          templateKey: 'field_quick_register_welcome',
+          recipientPhone: created.whatsapp_phone,
+          recipientName: created.name,
+          sectorLabel,
+          businessId: created.id,
+          sourceContext: 'admin_quick_field_register_auto_queue',
+          variables: {
+            nombre_comercio: created.name,
+            nombre_zona: bizZone?.name ?? 'enCatia',
+            dominio_zona: merchantLinks.dominio_zona,
+            dominio_hub: hubHost,
+            nombre_sector: sectorLabel,
+            url_vitrina: merchantLinks.url_vitrina,
+            url_mi_negocio: merchantLinks.url_mi_negocio,
+            telefono_comercio: created.whatsapp_phone,
+            pin_acceso: created.merchant_pin ?? '1234',
+          },
+        });
+        setQueuedFeedback(
+          'Comercio registrado y mensaje de bienvenida + PIN encolado automáticamente en Cola de Envíos Móvil.',
+        );
+      } catch {
+        setQueuedFeedback(null);
+      }
+
       setCreatedBiz(created);
       reset();
     } catch (err) {
@@ -258,7 +298,7 @@ export function QuickFieldRegisterForm({ onOpenQr }: QuickFieldRegisterFormProps
             {...register('category')}
             className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
           >
-            {BUSINESS_CATEGORIES.map((c) => (
+            {categories.map((c) => (
               <option key={c.value} value={c.value}>
                 {c.label}
               </option>

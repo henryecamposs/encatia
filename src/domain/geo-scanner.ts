@@ -1,5 +1,9 @@
 // Fecha y hora: 2026-12-01 10:04:40-04:00 (America/Caracas)
-import { CATIA_SECTORS, DEFAULT_WEEKLY_SCHEDULE } from './constants';
+import {
+  CATIA_SECTORS,
+  DEFAULT_WEEKLY_SCHEDULE,
+  slugifyBusinessCategory,
+} from './constants';
 import { normalizeVenezuelanPhone } from './offer-ranking';
 import type { CreateBusinessInput } from '@/data/repository';
 import type {
@@ -164,6 +168,8 @@ export function calculateLeadTier(params: {
   return { lead_tier: tier, lead_score: Math.min(100, score) };
 }
 
+export const SCAN_EXTRA_RADIUS_METERS = 50;
+
 export function haversineMeters(
   lat1: number,
   lng1: number,
@@ -178,6 +184,79 @@ export function haversineMeters(
     Math.sin(dLat / 2) ** 2 +
     Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+/**
+ * Calcula el radio efectivo máximo de búsqueda sumando un margen fijo (+50m por defecto)
+ * al radio solicitado, garantizando límites consistentes para cuadra, sector o zona.
+ */
+export function computeEffectiveSearchRadius(
+  requestedMeters?: number | null,
+  extraMeters = SCAN_EXTRA_RADIUS_METERS,
+): number {
+  const base =
+    typeof requestedMeters === 'number' && Number.isFinite(requestedMeters) && requestedMeters > 0
+      ? requestedMeters
+      : 100;
+  const extra = Number.isFinite(extraMeters) && extraMeters > 0 ? extraMeters : 0;
+  return Math.round(base + extra);
+}
+
+/**
+ * Calcula el radio base (en metros) desde un punto central hasta el vértice más lejano de bounds.
+ */
+export function computeBoundsRadiusMeters(
+  bounds: ZoneBounds | undefined | null,
+  centerLat: number,
+  centerLng: number,
+  fallbackMeters = 400,
+): number {
+  if (
+    !bounds ||
+    !Number.isFinite(bounds.north) ||
+    !Number.isFinite(bounds.south) ||
+    !Number.isFinite(bounds.east) ||
+    !Number.isFinite(bounds.west)
+  ) {
+    return fallbackMeters;
+  }
+  const corners: Array<[number, number]> = [
+    [bounds.north, bounds.west],
+    [bounds.north, bounds.east],
+    [bounds.south, bounds.west],
+    [bounds.south, bounds.east],
+  ];
+  const maxDist = Math.max(
+    ...corners.map(([lat, lng]) => haversineMeters(centerLat, centerLng, lat, lng)),
+  );
+  return Math.max(50, Math.ceil(maxDist));
+}
+
+export function isCoordinateWithinRadius(
+  centerLat: number,
+  centerLng: number,
+  targetLat?: number | null,
+  targetLng?: number | null,
+  maxRadiusMeters = 150,
+): { valid: boolean; distanceMeters: number } {
+  if (
+    typeof targetLat !== 'number' ||
+    typeof targetLng !== 'number' ||
+    !Number.isFinite(targetLat) ||
+    !Number.isFinite(targetLng) ||
+    (targetLat === 0 && targetLng === 0) ||
+    targetLat < -90 ||
+    targetLat > 90 ||
+    targetLng < -180 ||
+    targetLng > 180
+  ) {
+    return { valid: false, distanceMeters: Number.POSITIVE_INFINITY };
+  }
+  const distanceMeters = haversineMeters(centerLat, centerLng, targetLat, targetLng);
+  return {
+    valid: distanceMeters <= maxRadiusMeters,
+    distanceMeters: Math.round(distanceMeters),
+  };
 }
 
 export function computeNearestAnchorsLocal(
@@ -414,27 +493,108 @@ export function mapRawCategoryToBusinessCategory(rawCategory: string): BusinessC
   return 'comercio-general';
 }
 
+export function resolveSmartBusinessCategory(
+  rawCategory: string,
+  suggestedCategory?: string,
+): BusinessCategory {
+  const sug = suggestedCategory?.trim();
+  if (sug && sug !== 'comercio-general') return sug;
+  const rawClean = rawCategory?.trim();
+  if (!rawClean || rawClean.toLowerCase() === 'comercio-general') {
+    return 'comercio-general';
+  }
+  const coreMapped = mapRawCategoryToBusinessCategory(rawClean);
+  if (coreMapped !== 'comercio-general') return coreMapped;
+  return slugifyBusinessCategory(rawClean);
+}
+
+const SPANISH_OR_ENGLISH_DAY_MAP: Record<string, DayKey> = {
+  mon: 'mon',
+  monday: 'mon',
+  lunes: 'mon',
+  tue: 'tue',
+  tuesday: 'tue',
+  martes: 'tue',
+  wed: 'wed',
+  wednesday: 'wed',
+  miercoles: 'wed',
+  thu: 'thu',
+  thursday: 'thu',
+  jueves: 'thu',
+  fri: 'fri',
+  friday: 'fri',
+  viernes: 'fri',
+  sat: 'sat',
+  saturday: 'sat',
+  sabado: 'sat',
+  sun: 'sun',
+  sunday: 'sun',
+  domingo: 'sun',
+};
+
+function parse12hOr24hTimeTo24h(rawToken: string): string | null {
+  const clean = rawToken
+    .replace(/\u202f|\u00a0/g, ' ')
+    .replace(/\./g, '')
+    .trim()
+    .toLowerCase();
+  const match = /^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i.exec(clean);
+  if (!match) return null;
+  let hour = Number(match[1]);
+  const minute = Number(match[2] ?? '0');
+  const meridiem = match[3]?.toLowerCase();
+  if (Number.isNaN(hour) || Number.isNaN(minute)) return null;
+  if (meridiem === 'pm' && hour < 12) hour += 12;
+  if (meridiem === 'am' && hour === 12) hour = 0;
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
+
 export function parseGbpScheduleToWeeklySchedule(
-  rawHours?: Record<string, string>,
+  rawHours?: Record<string, string | string[]>,
 ): WeeklySchedule {
   if (!rawHours || Object.keys(rawHours).length === 0) {
     return { ...DEFAULT_WEEKLY_SCHEDULE };
   }
   const schedule: WeeklySchedule = structuredClone(DEFAULT_WEEKLY_SCHEDULE);
-  const keys: DayKey[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
-  for (const key of keys) {
-    const val = rawHours[key];
-    if (!val) continue;
-    if (/cerrado|closed/i.test(val)) {
-      schedule[key] = { open: '08:00', close: '18:00', closed: true };
+  for (const [rawKey, rawVal] of Object.entries(rawHours)) {
+    const normKey = stripAccentsLower(rawKey);
+    const dayKey = SPANISH_OR_ENGLISH_DAY_MAP[normKey];
+    if (!dayKey) continue;
+
+    const textVal = Array.isArray(rawVal)
+      ? rawVal.find((item) => typeof item === 'string' && item.trim().length > 0) ?? ''
+      : typeof rawVal === 'string'
+        ? rawVal
+        : '';
+    const cleaned = textVal.replace(/\u202f|\u00a0/g, ' ').trim();
+    if (!cleaned) continue;
+
+    if (/cerrado|closed/i.test(cleaned)) {
+      schedule[dayKey] = { open: '08:00', close: '18:00', closed: true };
       continue;
     }
-    const match = /(\d{1,2}:\d{2})\s*[-–a]\s*(\d{1,2}:\d{2})/.exec(val);
-    if (match) {
-      schedule[key] = {
-        open: match[1]!.padStart(5, '0'),
-        close: match[2]!.padStart(5, '0'),
+    if (/24\s*horas|open 24 hours/i.test(cleaned)) {
+      schedule[dayKey] = { open: '00:00', close: '23:59', closed: false };
+      continue;
+    }
+
+    const parts = cleaned.split(/\s*[–—-]\s*|\s+a\s+/i);
+    if (parts.length >= 2) {
+      const openParsed = parse12hOr24hTimeTo24h(parts[0]!);
+      const closeParsed = parse12hOr24hTimeTo24h(parts[1]!);
+      if (openParsed && closeParsed) {
+        schedule[dayKey] = { open: openParsed, close: closeParsed, closed: false };
+        continue;
+      }
+    }
+
+    const match24 = /(\d{1,2}:\d{2})\s*[-–a]\s*(\d{1,2}:\d{2})/.exec(cleaned);
+    if (match24) {
+      schedule[dayKey] = {
+        open: match24[1]!.padStart(5, '0'),
+        close: match24[2]!.padStart(5, '0'),
+        closed: false,
       };
     }
   }
@@ -472,10 +632,42 @@ export function buildBusinessInputFromRaw(
   const suggestedPlan =
     overrides?.plan ?? (raw.lead_tier === 'A' ? 'vip' : raw.lead_tier === 'B' ? 'comercio' : 'free');
 
-  const category = overrides?.category ?? raw.suggested_category ?? mapRawCategoryToBusinessCategory(raw.category);
+  const category =
+    overrides?.category ??
+    resolveSmartBusinessCategory(raw.category, raw.suggested_category);
   const cleanPhone = normalizeVenezuelanPhone(
     overrides?.whatsapp_phone || raw.whatsapp_e164 || raw.phone_raw || '',
   );
+  const resolvedLandmark =
+    overrides?.landmark_reference?.trim() ||
+    raw.landmark_reference ||
+    buildLandmarkReferenceFromAnchors(raw.nearest_anchors, raw.sector_slug, raw.address_raw);
+
+  const rawPayload = raw.raw_payload ?? {};
+  const payloadMedia =
+    rawPayload.media && typeof rawPayload.media === 'object'
+      ? (rawPayload.media as {
+          cover_url?: string;
+          street_view_url?: string;
+          google_photos_url?: string;
+          photos?: Array<{ url: string; high_res_url?: string; category?: string; source?: string }>;
+          videos?: Array<{ url: string; thumbnail_url?: string; title?: string; source?: string }>;
+        })
+      : undefined;
+
+  const allPhotoUrls = Array.from(
+    new Set([
+      ...(raw.photos_urls ?? []),
+      ...((payloadMedia?.photos ?? []).map((p) => p.high_res_url || p.url)),
+    ].filter(Boolean)),
+  ).slice(0, 15);
+
+  const secondaryCategories = Array.isArray(rawPayload.secondary_categories)
+    ? (rawPayload.secondary_categories as string[])
+    : [];
+  const reviewCategorySummary = Array.isArray(rawPayload.review_categories_summary)
+    ? (rawPayload.review_categories_summary as Array<{ name: string; count: number }>)
+    : [];
 
   return {
     state_id: raw.state_id,
@@ -487,22 +679,21 @@ export function buildBusinessInputFromRaw(
     description:
       raw.description_raw?.trim() ||
       raw.detected_promos[0]?.snippet ||
-      `Comercio perfilado en ${raw.landmark_reference || raw.address_raw}. Contáctanos directo por WhatsApp.`,
+      `Comercio perfilado en ${resolvedLandmark || raw.address_raw}. Contáctanos directo por WhatsApp.`,
     category,
     sector: resolvedSector,
     custom_sector:
       resolvedSector === 'otro' ? overrides?.custom_sector || raw.sector_slug : overrides?.custom_sector,
     tags,
-    landmark_reference:
-      overrides?.landmark_reference?.trim() ||
-      raw.landmark_reference ||
-      buildLandmarkReferenceFromAnchors(raw.nearest_anchors, raw.sector_slug, raw.address_raw),
+    landmark_reference: resolvedLandmark,
     maps_url: raw.google_maps_url || undefined,
+    gbp_place_id: raw.place_id || undefined,
+    gbp_review_url: raw.reviews_link || undefined,
     latitude: raw.latitude,
     longitude: raw.longitude,
     whatsapp_phone: cleanPhone,
-    cover_image_url: raw.photos_urls?.[0] || undefined,
-    gallery_urls: raw.photos_urls?.slice(1) ?? [],
+    cover_image_url: allPhotoUrls[0] || undefined,
+    gallery_urls: allPhotoUrls.slice(1),
     payment_methods: paymentMethods,
     has_delivery: kws.has('delivery') || kws.has('envios'),
     schedule: parseGbpScheduleToWeeklySchedule(raw.opening_hours_raw),
@@ -525,6 +716,89 @@ export function buildBusinessInputFromRaw(
     google_reviews: raw.google_reviews ?? [],
     google_reviews_per_rating: raw.reviews_per_rating ?? {},
     google_maps_reviews_url: raw.reviews_link,
+    metadata: {
+      location: {
+        landmark_reference: resolvedLandmark,
+        nearest_anchors: raw.nearest_anchors ?? [],
+        address_raw: raw.address_raw,
+        complete_address:
+          rawPayload.complete_address && typeof rawPayload.complete_address === 'object'
+            ? (rawPayload.complete_address as Record<string, unknown>)
+            : undefined,
+        plus_code: raw.plus_code,
+        street_view_url:
+          typeof rawPayload.street_view_url === 'string'
+            ? rawPayload.street_view_url
+            : payloadMedia?.street_view_url,
+        timezone: typeof rawPayload.timezone === 'string' ? rawPayload.timezone : 'America/Caracas',
+        block_id: raw.block_id,
+        sector_id: raw.sector_id,
+        sector_slug: raw.sector_slug,
+        latitude: raw.latitude,
+        longitude: raw.longitude,
+      },
+      google_profile: {
+        place_id: raw.place_id,
+        cid: raw.cid,
+        data_id: typeof rawPayload.data_id === 'string' ? rawPayload.data_id : undefined,
+        google_maps_url: raw.google_maps_url,
+        reviews_link: raw.reviews_link,
+        is_gbp_claimed: raw.is_gbp_claimed,
+        owner:
+          rawPayload.owner && typeof rawPayload.owner === 'object'
+            ? (rawPayload.owner as Record<string, unknown>)
+            : undefined,
+        category_raw: raw.category,
+        secondary_categories: secondaryCategories,
+        suggested_category: category,
+        description_raw: raw.description_raw,
+        price_range: raw.price_range,
+        business_status:
+          typeof rawPayload.business_status === 'string' ? rawPayload.business_status : undefined,
+        source_engine: raw.source_engine,
+        scan_job_id: raw.scan_job_id ?? null,
+        raw_business_id: raw.id,
+      },
+      attributes: {
+        about_raw: raw.about_raw,
+        opening_hours_raw: raw.opening_hours_raw,
+        popular_times:
+          rawPayload.popular_times && typeof rawPayload.popular_times === 'object'
+            ? (rawPayload.popular_times as Record<string, unknown>)
+            : undefined,
+        credit_cards_accepted:
+          typeof rawPayload.credit_cards_accepted === 'string'
+            ? rawPayload.credit_cards_accepted
+            : undefined,
+        menu:
+          rawPayload.menu && typeof rawPayload.menu === 'object'
+            ? (rawPayload.menu as Record<string, unknown>)
+            : undefined,
+        reservations: rawPayload.reservations,
+        order_online: rawPayload.order_online,
+        detected_keywords: raw.detected_keywords ?? [],
+        detected_promos: raw.detected_promos ?? [],
+        lead_tier: raw.lead_tier,
+        lead_score: raw.lead_score,
+      },
+      reviews_summary: {
+        rating: raw.rating,
+        reviews_count: raw.reviews_count ?? 0,
+        reviews_per_rating: raw.reviews_per_rating ?? {},
+        review_categories: reviewCategorySummary,
+        reviews_link: raw.reviews_link,
+      },
+      media: {
+        cover_url: allPhotoUrls[0],
+        street_view_url: payloadMedia?.street_view_url,
+        google_photos_url: payloadMedia?.google_photos_url || raw.google_maps_url,
+        photos:
+          payloadMedia?.photos && payloadMedia.photos.length > 0
+            ? payloadMedia.photos
+            : allPhotoUrls.map((u) => ({ url: u, high_res_url: u, source: 'gosom' })),
+        videos: payloadMedia?.videos ?? [],
+      },
+    },
   };
 }
 

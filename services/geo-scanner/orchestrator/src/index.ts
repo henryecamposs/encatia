@@ -1,4 +1,4 @@
-// Fecha y hora: 2026-12-01 10:02:45-04:00 (America/Caracas)
+// Fecha y hora: 2026-12-06 10:17:40-04:00 (America/Caracas)
 import Fastify from 'fastify';
 import { Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
@@ -6,8 +6,10 @@ import { createClient } from '@supabase/supabase-js';
 import { SCANNER_CONFIG } from './config.js';
 import { generateGridBlocksFromBounds, type BoundsBox } from './grid/block-generator.js';
 import { fetchBlockViaGosom } from './providers/gosom-client.js';
+import { computeGosomLimits, filterPlacesWithinRadius } from './providers/gosom-limits.js';
 import { searchNearbyGooglePlaces } from './providers/google-places.js';
 import { registerPublicMerchantRoutes } from './public-routes.js';
+import { registerPushWorkerAndRoutes } from './push-worker.js';
 
 const redis = new Redis(SCANNER_CONFIG.redisUrl, { maxRetriesPerRequest: null });
 const supabase = createClient(
@@ -18,7 +20,7 @@ const supabase = createClient(
 const fetchPlacesQueue = new Queue('fetch-places', { connection: redis });
 const enrichSocialQueue = new Queue('enrich-social', { connection: redis });
 
-// Worker 1: Extracción por bloque 200m (Scraping gosom o Google Places) + Deduplicación PostGIS
+// Worker 1: Extracción centrada en coordenada + radio (+50m) y filtro estricto Haversine + Deduplicación PostGIS
 new Worker(
   'fetch-places',
   async (job) => {
@@ -29,6 +31,7 @@ new Worker(
       zoneLabel,
       sectorId,
       sectorSlug,
+      scope,
       blockId,
       lat,
       lng,
@@ -43,7 +46,8 @@ new Worker(
       zoneLabel: string;
       sectorId: string;
       sectorSlug: string;
-      blockId: string;
+      scope?: 'block' | 'sector' | 'zone';
+      blockId: string | null;
       lat: number;
       lng: number;
       radiusMeters: number;
@@ -53,23 +57,45 @@ new Worker(
     };
 
     try {
-      const places =
+      const limits = computeGosomLimits(radiusMeters);
+      const rawPlaces =
         engine === 'google_places'
           ? await searchNearbyGooglePlaces({ lat, lng, radiusMeters, redis })
           : await fetchBlockViaGosom({
               lat,
               lng,
               radiusMeters,
-              categories: categories.length > 0 ? categories : [...SCANNER_CONFIG.defaultCategories],
-              jobLabel: `${zoneId}:${sectorSlug}:${blockId}`,
+              categories: categories.length > 0 ? categories : undefined,
+              jobLabel: `${zoneId}:${sectorSlug}:${blockId ?? scope ?? 'area'}`,
             });
+
+      const places = filterPlacesWithinRadius(rawPlaces, lat, lng, limits.effectiveRadiusMeters);
+      const discardedOutOfRange = Math.max(0, rawPlaces.length - places.length);
+      app.log.info(
+        {
+          scanJobId,
+          scope: scope ?? (blockId ? 'block' : 'sector'),
+          lat,
+          lng,
+          requestedRadiusMeters: limits.requestedRadiusMeters,
+          effectiveRadiusMeters: limits.effectiveRadiusMeters,
+          rawCount: rawPlaces.length,
+          acceptedCount: places.length,
+          discardedOutOfRange,
+        },
+        'Resultado de filtrado espacial post-scraping',
+      );
 
       let addedInBlock = 0;
       let dedupInBlock = 0;
 
+      const dedupScopeKey = blockId
+        ? `block:${blockId}`
+        : `${scope ?? 'area'}:${sectorId || zoneId}:${lat.toFixed(4)},${lng.toFixed(4)}`;
+
       for (const place of places) {
         if (!forceRescan && place.place_id) {
-          const seenKey = `dedup:place:${place.place_id}`;
+          const seenKey = `dedup:place:${dedupScopeKey}:${place.place_id}`;
           const alreadyQueued = await redis.get(seenKey);
           if (alreadyQueued) {
             dedupInBlock++;
@@ -86,6 +112,7 @@ new Worker(
             sector_id: sectorId,
             sector_slug: sectorSlug,
             block_id: blockId,
+            reassign_block: Boolean(blockId),
             source_engine: engine,
           },
         });
@@ -95,7 +122,11 @@ new Worker(
         }
 
         if (place.place_id) {
-          await redis.setex(`dedup:place:${place.place_id}`, SCANNER_CONFIG.cacheTtlSeconds, '1');
+          await redis.setex(
+            `dedup:place:${dedupScopeKey}:${place.place_id}`,
+            SCANNER_CONFIG.cacheTtlSeconds,
+            '1',
+          );
         }
 
         const record = (data as { deduplicated?: boolean; record?: { id: string } } | null)?.record;
@@ -113,11 +144,13 @@ new Worker(
         }
       }
 
-      // Actualizar contadores reales del bloque y scan_job
-      await supabase
-        .from('geo_blocks')
-        .update({ last_scanned_at: new Date().toISOString(), raw_count: addedInBlock + dedupInBlock })
-        .eq('id', blockId);
+      // Actualizar contadores reales del bloque (si es búsqueda por cuadra) y scan_job
+      if (blockId) {
+        await supabase
+          .from('geo_blocks')
+          .update({ last_scanned_at: new Date().toISOString(), raw_count: addedInBlock + dedupInBlock })
+          .eq('id', blockId);
+      }
 
       const { data: jobRow } = await supabase
         .from('scan_jobs')
@@ -186,6 +219,47 @@ new Worker(
     }
 
     const enriched = (await res.json()) as Record<string, unknown>;
+    const existingRowRes = await supabase
+      .from('raw_businesses')
+      .select('photos_urls, raw_payload')
+      .eq('id', rawId)
+      .maybeSingle();
+
+    const existingPhotos = Array.isArray(existingRowRes.data?.photos_urls)
+      ? (existingRowRes.data?.photos_urls as string[])
+      : [];
+    const existingPayload =
+      existingRowRes.data?.raw_payload && typeof existingRowRes.data.raw_payload === 'object'
+        ? (existingRowRes.data.raw_payload as Record<string, unknown>)
+        : {};
+    const existingMedia =
+      existingPayload.media && typeof existingPayload.media === 'object'
+        ? (existingPayload.media as Record<string, unknown>)
+        : {};
+
+    const extraPhotos = Array.isArray(enriched.media_photos)
+      ? (enriched.media_photos as Array<{ url?: string }>)
+      : [];
+    const extraVideos = Array.isArray(enriched.media_videos)
+      ? (enriched.media_videos as Array<Record<string, unknown>>)
+      : [];
+
+    const mergedPhotosUrls = Array.from(
+      new Set([
+        ...existingPhotos,
+        ...extraPhotos.map((p) => (typeof p?.url === 'string' ? p.url.trim() : '')).filter(Boolean),
+      ]),
+    ).slice(0, 15);
+
+    const prevPhotosMeta = Array.isArray(existingMedia.photos) ? existingMedia.photos : [];
+    const prevVideosMeta = Array.isArray(existingMedia.videos) ? existingMedia.videos : [];
+    const nextMedia = {
+      ...existingMedia,
+      ...(mergedPhotosUrls[0] ? { cover_url: mergedPhotosUrls[0] } : {}),
+      photos: [...prevPhotosMeta, ...extraPhotos].slice(0, 15),
+      videos: [...prevVideosMeta, ...extraVideos].slice(0, 6),
+    };
+
     await supabase
       .from('raw_businesses')
       .update({
@@ -195,6 +269,11 @@ new Worker(
         instagram_handle: enriched.instagram_handle ?? null,
         instagram_followers: enriched.instagram_followers ?? null,
         tiktok_url: enriched.tiktok_url ?? null,
+        photos_urls: mergedPhotosUrls,
+        raw_payload: {
+          ...existingPayload,
+          media: nextMedia,
+        },
         detected_keywords: enriched.detected_keywords ?? [],
         detected_promos: enriched.detected_promos ?? [],
         lead_tier: enriched.lead_tier ?? 'C',
@@ -214,6 +293,7 @@ new Worker(
 const app = Fastify({ logger: true });
 
 registerPublicMerchantRoutes(app, supabase);
+registerPushWorkerAndRoutes({ app, supabase, redis });
 
 app.get('/health', async () => ({
   status: 'ok',
@@ -242,43 +322,75 @@ app.post('/jobs/scan', async (req) => {
     scanJobId: string;
     stateId: string;
     zoneId: string;
-    zoneLabel: string;
+    zoneLabel?: string;
     sectorId: string;
     sectorSlug: string;
-    blocks: Array<{ id: string; center_lat: number; center_lng: number; radius_m: number }>;
+    scope?: 'block' | 'sector' | 'zone';
+    centerLat?: number | null;
+    centerLng?: number | null;
+    radiusMeters?: number | null;
+    blocks?: Array<{ id: string; center_lat: number; center_lng: number; radius_m: number }>;
     engine?: 'gosom_maps' | 'google_places';
     categories?: string[];
     forceRescan?: boolean;
   };
 
-  const baseCats =
+  // Nunca concatenar sectorSlug ni zoneLabel: toda búsqueda se rige por coordenada central + radio (+50m)
+  const cleanCategories =
     body.categories && body.categories.length > 0
-      ? body.categories
+      ? body.categories.map((c) => c.trim()).filter(Boolean)
       : [...SCANNER_CONFIG.defaultCategories];
 
-  for (const blk of body.blocks) {
-    await fetchPlacesQueue.add('scan-block', {
+  const blocksList = Array.isArray(body.blocks) ? body.blocks : [];
+  const scope = body.scope ?? (blocksList.length > 0 ? 'block' : 'sector');
+  let queuedCount = 0;
+
+  if (blocksList.length > 0 && scope === 'block') {
+    for (const blk of blocksList) {
+      await fetchPlacesQueue.add('scan-block', {
+        scanJobId: body.scanJobId,
+        stateId: body.stateId,
+        zoneId: body.zoneId,
+        zoneLabel: body.zoneLabel ?? '',
+        sectorId: body.sectorId,
+        sectorSlug: body.sectorSlug,
+        scope: 'block',
+        blockId: blk.id,
+        lat: blk.center_lat,
+        lng: blk.center_lng,
+        radiusMeters: blk.radius_m || body.radiusMeters || 100,
+        engine: body.engine ?? 'gosom_maps',
+        categories: cleanCategories,
+        forceRescan: Boolean(body.forceRescan),
+      });
+      queuedCount += 1;
+    }
+  } else if (
+    typeof body.centerLat === 'number' &&
+    typeof body.centerLng === 'number' &&
+    Number.isFinite(body.centerLat) &&
+    Number.isFinite(body.centerLng)
+  ) {
+    await fetchPlacesQueue.add('scan-area', {
       scanJobId: body.scanJobId,
       stateId: body.stateId,
       zoneId: body.zoneId,
-      zoneLabel: body.zoneLabel,
+      zoneLabel: body.zoneLabel ?? '',
       sectorId: body.sectorId,
       sectorSlug: body.sectorSlug,
-      blockId: blk.id,
-      lat: blk.center_lat,
-      lng: blk.center_lng,
-      radiusMeters: blk.radius_m || 100,
+      scope,
+      blockId: null,
+      lat: body.centerLat,
+      lng: body.centerLng,
+      radiusMeters: body.radiusMeters || 400,
       engine: body.engine ?? 'gosom_maps',
-      categories: baseCats.map((c) =>
-        c.toLowerCase().includes(body.zoneLabel.toLowerCase())
-          ? c
-          : `${c} ${body.sectorSlug.replace(/-/g, ' ')} ${body.zoneLabel}`,
-      ),
+      categories: cleanCategories,
       forceRescan: Boolean(body.forceRescan),
     });
+    queuedCount = 1;
   }
 
-  return { queuedBlocks: body.blocks.length, scanJobId: body.scanJobId };
+  return { queuedBlocks: queuedCount, scanJobId: body.scanJobId, scope };
 });
 
 app.listen({ port: SCANNER_CONFIG.port, host: '0.0.0.0' }).catch((err) => {

@@ -1,16 +1,7 @@
 import { z } from 'zod';
 import { normalizeVenezuelanPhone } from './offer-ranking';
 
-const businessCategoryEnum = z.enum([
-  'talleres',
-  'barberias-estetica',
-  'comida',
-  'tecnicos-reparacion',
-  'repuestos',
-  'hogar-servicios',
-  'salud-farmacia',
-  'comercio-general',
-]);
+const businessCategoryEnum = z.string().trim().min(1, 'Selecciona una categoría').max(64);
 
 const paymentMethodEnum = z.enum([
   'pago-movil',

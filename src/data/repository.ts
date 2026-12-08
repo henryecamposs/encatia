@@ -3,6 +3,7 @@ import type {
   AiposLeadStatus,
   Business,
   BusinessMetricsSummary,
+  BusinessMetadata,
   BusinessOwnerInfo,
   BusinessPlan,
   BusinessPublicVisibility,
@@ -15,6 +16,7 @@ import type {
   ChatMessage,
   CreateMessageQueueInput,
   CreateOutboundLogInput,
+  DynamicBusinessCategory,
   GeoAnchor,
   GeoAnchorFilters,
   GeoBlock,
@@ -60,6 +62,8 @@ export interface CreateBusinessInput {
   tags?: string[];
   landmark_reference: string;
   maps_url?: string;
+  gbp_place_id?: string;
+  gbp_review_url?: string;
   latitude?: number;
   longitude?: number;
   whatsapp_phone: string;
@@ -86,6 +90,7 @@ export interface CreateBusinessInput {
   google_reviews?: Business['google_reviews'];
   google_reviews_per_rating?: Business['google_reviews_per_rating'];
   google_maps_reviews_url?: string;
+  metadata?: BusinessMetadata;
 }
 
 export interface UpdateBusinessInput extends Partial<CreateBusinessInput> {
@@ -172,6 +177,12 @@ export interface EnCatiaRepository {
   updateRawBusiness(rawId: string, input: UpdateRawBusinessInput): Promise<RawBusiness>;
 
   // Comercios
+  listBusinessCategories(): Promise<DynamicBusinessCategory[]>;
+  ensureBusinessCategory(
+    name: string,
+    source?: 'core' | 'gosom' | 'google_places' | 'manual',
+    fallbackImage?: string,
+  ): Promise<DynamicBusinessCategory>;
   listBusinesses(includeAll?: boolean, zoneId?: string): Promise<Business[]>;
   getBusinessBySlug(slug: string): Promise<Business | null>;
   getBusinessById(id: string): Promise<Business | null>;
@@ -226,6 +237,7 @@ export interface EnCatiaRepository {
     eventType: MetricEventType,
     offerId?: string | null,
     deviceId?: string,
+    trafficSource?: import('@/domain/types').TrafficSource,
   ): Promise<void>;
   getBusinessMetrics(businessId: string, periodDays?: number): Promise<BusinessMetricsSummary>;
   listBusinessReviews(businessId?: string): Promise<BusinessReview[]>;
@@ -237,6 +249,32 @@ export interface EnCatiaRepository {
     rating: 1 | 2 | 3 | 4 | 5;
     comment: string;
   }): Promise<BusinessReview>;
+  replyBusinessReviewByPin(params: {
+    businessId: string;
+    phone: string;
+    pin: string;
+    reviewId: string;
+    reply: string;
+  }): Promise<BusinessReview>;
+  extendMerchantOfferByPin(params: {
+    businessId: string;
+    phone: string;
+    pin: string;
+    offerId: string;
+    days?: number;
+  }): Promise<Offer>;
+  getMerchantTrafficBreakdown(
+    businessId: string,
+    days?: number,
+  ): Promise<import('@/domain/types').MerchantTrafficBreakdown[]>;
+  getMerchantRecommendations(
+    businessId: string,
+  ): Promise<import('@/domain/types').MerchantRecommendation[]>;
+  getNearbyBlockOffers(
+    lat: number,
+    lng: number,
+    radiusMeters?: number,
+  ): Promise<import('@/domain/types').NearbyRadarResult>;
   toggleBusinessLike(
     businessId: string,
     deviceId: string,
@@ -272,13 +310,19 @@ export interface EnCatiaRepository {
   ): Promise<OutboundMessageQueueItem>;
   deleteMessageQueueItem(id: string): Promise<void>;
 
-  // Analíticas de operaciones del usuario y suscripción a notificaciones
+  // Analíticas de operaciones del usuario, historial de visitas y monitoreo push
   recordUserActivityBatch(
     events: import('@/domain/types').UserActivityEventInput[],
   ): Promise<{ inserted: number }>;
   upsertNotificationSubscription(
     input: import('@/domain/types').NotificationSubscriptionInput,
   ): Promise<void>;
+  recordDeviceVisitedPlace(
+    input: import('@/domain/types').DeviceVisitedPlaceInput,
+  ): Promise<void>;
+  getPushMonitoringSummary(
+    days?: number,
+  ): Promise<import('@/domain/types').PushMonitoringSummary>;
   getUserAnalyticsSummary(
     zoneId?: string,
     days?: number,

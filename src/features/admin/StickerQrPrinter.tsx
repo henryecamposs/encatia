@@ -31,8 +31,9 @@ export function StickerQrPrinter({
   }
 
   const origin =
-    typeof window !== 'undefined' ? window.location.origin : 'https://encatia.com';
-  const qrUrl = `${origin}/comercio/${selected.slug}`;
+    typeof window !== 'undefined' ? window.location.origin : 'https://esmasbarato.com';
+  const blockParam = selected.block_id ? `&block=${encodeURIComponent(selected.block_id)}` : '';
+  const qrUrl = `${origin}/comercio/${selected.slug}?src=qr_fachada${blockParam}`;
 
   return (
     <div className="grid gap-6 lg:grid-cols-12">

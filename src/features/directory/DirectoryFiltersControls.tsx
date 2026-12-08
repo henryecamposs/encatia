@@ -1,5 +1,6 @@
 import { BadgeCheck, Clock, RotateCcw, Truck } from 'lucide-react';
-import { BUSINESS_CATEGORIES } from '@/domain/constants';
+import { getMergedBusinessCategories } from '@/domain/constants';
+import { useBusinessCategories } from '@/data/queries';
 import type { DirectoryFilters } from '@/store/useAppStore';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -24,6 +25,8 @@ interface CategoryFilterPillsProps {
 export function CategoryFilterPills({ wrap = false, onSelect }: CategoryFilterPillsProps) {
   const filters = useAppStore((s) => s.filters);
   const setFilter = useAppStore((s) => s.setFilter);
+  const { data: dynamicCategories } = useBusinessCategories();
+  const categories = getMergedBusinessCategories(dynamicCategories);
 
   return (
     <div
@@ -49,7 +52,7 @@ export function CategoryFilterPills({ wrap = false, onSelect }: CategoryFilterPi
         Todos
       </button>
 
-      {BUSINESS_CATEGORIES.map((cat) => {
+      {categories.map((cat) => {
         const active = filters.category === cat.value;
         return (
           <button

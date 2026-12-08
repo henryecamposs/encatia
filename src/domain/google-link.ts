@@ -78,6 +78,24 @@ export function parseDirectGoogleMapsUrl(rawUrl: string): Partial<ResolvedGoogle
       parsed.searchParams.get('cid') ??
       parsed.searchParams.get('ludocid') ??
       undefined;
+    const dataId = full.match(/(0x[0-9a-f]+:0x[0-9a-f]+)/i)?.[1];
+    const placeId = full.match(/(ChIJ[A-Za-z0-9_-]{10,})/)?.[1];
+
+    const photosUrls: string[] = [];
+    const s6Match = full.match(/!6s(https?(?::|%3A)[^!]+)/i);
+    if (s6Match?.[1]) {
+      try {
+        const decoded = decodeURIComponent(s6Match[1]);
+        if (/^https?:\/\//i.test(decoded)) {
+          const hd = /lh[35]\.googleusercontent\.com/i.test(decoded)
+            ? decoded.replace(/=(?:w\d+-h\d+(?:-[a-z-]+)?|s\d+(?:-[a-z-]+)?)$/i, '=w1280-h960-no')
+            : decoded;
+          photosUrls.push(hd);
+        }
+      } catch {
+        // ignore invalid uri component
+      }
+    }
 
     return {
       resolved_url: full,
@@ -86,6 +104,9 @@ export function parseDirectGoogleMapsUrl(rawUrl: string): Partial<ResolvedGoogle
       latitude: Number.isFinite(latitude) ? latitude : undefined,
       longitude: Number.isFinite(longitude) ? longitude : undefined,
       cid,
+      data_id: dataId,
+      place_id: placeId,
+      ...(photosUrls.length > 0 ? { photos_urls: photosUrls } : {}),
     };
   } catch {
     return {};

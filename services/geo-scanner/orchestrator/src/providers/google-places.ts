@@ -1,7 +1,13 @@
-// Fecha y hora: 2026-12-01 10:02:45-04:00 (America/Caracas)
+// Fecha y hora: 2026-12-06 10:17:40-04:00 (America/Caracas)
 import type { Redis } from 'ioredis';
 import { SCANNER_CONFIG } from '../config.js';
 import type { ScrapedGbpPlace } from './gosom-client.js';
+import { slugifyBusinessCategory } from './gosom-client.js';
+import {
+  computeEffectiveRadiusMeters,
+  filterPlacesWithinRadius,
+  hasValidCoordinates,
+} from './gosom-limits.js';
 
 function getCaracasDateKey(): string {
   return new Intl.DateTimeFormat('en-CA', {
@@ -41,6 +47,11 @@ export async function searchNearbyGooglePlaces(params: {
 
   await consumePlacesQuotaOrThrow(params.redis);
 
+  const effectiveRadiusMeters = Math.min(
+    50_000,
+    computeEffectiveRadiusMeters(params.radiusMeters),
+  );
+
   const res = await fetch('https://places.googleapis.com/v1/places:searchNearby', {
     method: 'POST',
     headers: {
@@ -50,21 +61,11 @@ export async function searchNearbyGooglePlaces(params: {
         'places.id,places.displayName,places.primaryType,places.formattedAddress,places.location,places.nationalPhoneNumber,places.websiteUri,places.googleMapsUri,places.rating,places.userRatingCount,places.regularOpeningHours,places.reviews,places.editorialSummary,places.priceLevel,places.paymentOptions,places.delivery',
     },
     body: JSON.stringify({
-      includedTypes: [
-        'auto_repair',
-        'beauty_salon',
-        'restaurant',
-        'bakery',
-        'pharmacy',
-        'hardware_store',
-        'electronics_store',
-        'clothing_store',
-      ],
       maxResultCount: 20,
       locationRestriction: {
         circle: {
           center: { latitude: params.lat, longitude: params.lng },
-          radius: params.radiusMeters,
+          radius: effectiveRadiusMeters,
         },
       },
     }),
@@ -97,17 +98,30 @@ export async function searchNearbyGooglePlaces(params: {
       }))
       .filter((rev) => rev.comment.length > 0 || rev.rating >= 1);
 
+    const rawLat = Number(p.location?.latitude);
+    const rawLng = Number(p.location?.longitude);
+    const validCoords = hasValidCoordinates(rawLat, rawLng);
+
+    const primaryType = String(p.primaryType || 'comercio-general');
+    const typesArr = Array.isArray(p.types)
+      ? (p.types as unknown[]).filter((t): t is string => typeof t === 'string' && t.trim().length > 0)
+      : [];
+
     const item: ScrapedGbpPlace = {
       place_id: placeId,
       name: String(p.displayName?.text || 'Comercio Local'),
-      category: String(p.primaryType || 'comercio-general'),
+      category: primaryType,
+      suggested_category:
+        primaryType === 'comercio-general' ? 'comercio-general' : slugifyBusinessCategory(primaryType),
+      secondary_categories: typesArr,
       phone_raw: typeof p.nationalPhoneNumber === 'string' ? p.nationalPhoneNumber : undefined,
       website: typeof p.websiteUri === 'string' ? p.websiteUri : undefined,
       google_maps_url: typeof p.googleMapsUri === 'string' ? p.googleMapsUri : undefined,
       opening_hours_raw: p.regularOpeningHours ?? {},
       address_raw: String(p.formattedAddress || ''),
-      latitude: Number(p.location?.latitude ?? params.lat),
-      longitude: Number(p.location?.longitude ?? params.lng),
+      latitude: validCoords ? rawLat : Number.NaN,
+      longitude: validCoords ? rawLng : Number.NaN,
+      has_valid_coordinates: validCoords,
       rating: typeof p.rating === 'number' ? p.rating : undefined,
       reviews_count: Number(p.userRatingCount ?? 0),
       google_reviews: googleReviews,
@@ -117,8 +131,12 @@ export async function searchNearbyGooglePlaces(params: {
         ...(typeof p.delivery === 'boolean' ? { delivery: p.delivery } : {}),
       },
       price_range: typeof p.priceLevel === 'string' ? p.priceLevel : undefined,
+      raw_payload: {
+        category_raw: primaryType,
+        ...(typesArr.length > 0 ? { secondary_categories: typesArr } : {}),
+      },
     };
-    if (placeId) {
+    if (placeId && validCoords) {
       await params.redis.setex(
         `places:cache:${placeId}`,
         SCANNER_CONFIG.cacheTtlSeconds,
@@ -128,5 +146,5 @@ export async function searchNearbyGooglePlaces(params: {
     mapped.push(item);
   }
 
-  return mapped;
+  return filterPlacesWithinRadius(mapped, params.lat, params.lng, effectiveRadiusMeters);
 }

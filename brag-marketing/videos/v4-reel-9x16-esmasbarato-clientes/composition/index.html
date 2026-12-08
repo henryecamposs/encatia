@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>esmasbarato.com — Reel 9:16 Qué Es, Para Quién y Por Qué Suscribirte</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --bg: #121417;
+        --card: #1c2026;
+        --card-2: #232830;
+        --light-bg: #f4f5f7;
+        --primary: #ff5c33;
+        --flash: #e61938;
+        --success: #10b981;
+        --warning: #ffb800;
+        --text: #ffffff;
+        --muted: #cbd5e1;
+        --border: rgba(255, 255, 255, 0.14);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      }
+
+      #stage {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        background: radial-gradient(circle at 80% 12%, rgba(255, 92, 51, 0.2), transparent 46%),
+          radial-gradient(circle at 18% 84%, rgba(16, 185, 129, 0.14), transparent 44%),
+          var(--bg);
+        overflow: hidden;
+      }
+
+      .grid-bg {
+        position: absolute;
+        inset: 0;
+        background-image: linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+        background-size: 64px 64px;
+        pointer-events: none;
+      }
+
+      .scene {
+        position: absolute;
+        inset: 0;
+        padding: 58px 54px 64px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .brand-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 18px 26px;
+        border-radius: 26px;
+        background: rgba(28, 32, 38, 0.94);
+        border: 2px solid var(--border);
+      }
+
+      .brand-left {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+
+      .brand-logo-lg {
+        height: 112px;
+        width: auto;
+        display: block;
+      }
+
+      .brand-wordmark {
+        font-size: 38px;
+        font-weight: 900;
+        letter-spacing: -0.02em;
+        color: #ffffff;
+      }
+
+      .brand-wordmark span {
+        color: var(--primary);
+      }
+
+      .pill-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 24px;
+        border-radius: 999px;
+        font-size: 28px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        background: rgba(255, 92, 51, 0.18);
+        border: 2px solid rgba(255, 92, 51, 0.6);
+        color: #ff9f85;
+      }
+
+      .h-display {
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        font-weight: 900;
+        line-height: 0.98;
+        letter-spacing: -0.025em;
+        text-transform: uppercase;
+      }
+
+      .card {
+        background: var(--card);
+        border: 2px solid var(--border);
+        border-radius: 30px;
+        padding: 32px 34px;
+        box-shadow: 0 22px 50px rgba(0, 0, 0, 0.48);
+      }
+
+      .card-light {
+        background: var(--light-bg);
+        color: #121417;
+        border: 3px solid #ffffff;
+        border-radius: 30px;
+        padding: 30px 34px;
+        box-shadow: 0 22px 50px rgba(0, 0, 0, 0.45);
+      }
+
+      .list-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .list-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 18px;
+        padding: 20px 24px;
+        border-radius: 22px;
+        background: var(--card-2);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      .badge-num {
+        flex-shrink: 0;
+        width: 52px;
+        height: 52px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 30px;
+        font-weight: 900;
+        background: var(--primary);
+        color: #121417;
+      }
+
+      .media-card {
+        border-radius: 30px;
+        overflow: hidden;
+        border: 2px solid var(--border);
+        background: #0d0f12;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      }
+
+      .media-card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="stage"
+      data-composition-id="v4-reel-9x16-esmasbarato-clientes"
+      data-width="1080"
+      data-height="1920"
+      data-fps="30"
+      data-duration="20.0"
+    >
+      <div class="grid-bg"></div>
+
+      <!-- AUDIO -->
+      <audio id="voice" src="assets/audio/voice.mp3" data-start="0.15"></audio>
+      <audio id="music" src="assets/audio/music.mp3" data-start="0.0" data-duration="20.0" data-volume="0.16"></audio>
+      <audio id="sfx1" src="assets/audio/switch1.ogg" data-start="3.2" data-volume="0.45"></audio>
+      <audio id="sfx2" src="assets/audio/click1.ogg" data-start="6.5" data-volume="0.45"></audio>
+      <audio id="sfx3" src="assets/audio/switch2.ogg" data-start="10.0" data-volume="0.45"></audio>
+      <audio id="sfx4" src="assets/audio/click1.ogg" data-start="13.5" data-volume="0.45"></audio>
+      <audio id="sfx5" src="assets/audio/switch1.ogg" data-start="17.0" data-volume="0.5"></audio>
+
+      <!-- ESCENA 1 (0.0s - 3.3s): LOGO PROTAGONISTA + FIN DE ESMASBARATO.COM -->
+      <section id="s1" class="scene clip" data-start="0.0" data-duration="3.3" style="z-index: 10">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 20px; padding-top: 20px">
+          <img
+            src="assets/images/esmasbarato-dark.svg"
+            alt="esmasbarato.com"
+            style="height: 220px; width: auto; display: block"
+          />
+          <div style="font-size: 56px; font-weight: 900; letter-spacing: -0.02em; color: #ffffff">
+            esmas<span style="color: var(--primary)">barato</span>.com
+          </div>
+          <span class="pill-tag">PILOTO ACTIVO: enCatia · VENEZUELA</span>
+        </div>
+
+        <div class="card" style="border-color: rgba(255, 92, 51, 0.55); display: flex; flex-direction: column; gap: 22px">
+          <h1 class="h-display" style="font-size: 86px">
+            ¿QUÉ ES Y <span style="color: var(--primary)">PARA QUÉ SIRVE</span>?
+          </h1>
+          <p style="font-size: 36px; line-height: 1.35; color: var(--muted)">
+            Es el <strong style="color: #fff">radar comercial de tu cuadra</strong> que conecta ofertas reales hoy con
+            vecinos a <strong style="color: var(--warning)">100 metros</strong>.
+          </p>
+          <div style="display: flex; flex-wrap: wrap; gap: 14px">
+            <span class="pill-tag" style="background: rgba(16, 185, 129, 0.16); border-color: var(--success); color: #6ee7b7"
+              >0% Comisiones</span
+            >
+            <span class="pill-tag" style="background: rgba(255, 184, 0, 0.16); border-color: var(--warning); color: #fde047"
+              >Radar 100m</span
+            >
+            <span class="pill-tag">WhatsApp Directo</span>
+          </div>
+        </div>
+
+        <div class="card-light" style="display: flex; justify-content: space-between; align-items: center">
+          <span style="font-size: 34px; font-weight: 900">COMPRADORES: GRATIS SIEMPRE</span>
+          <span style="font-size: 32px; font-weight: 900; color: #c2410c">SIN INTERMEDIARIOS</span>
+        </div>
+      </section>
+
+      <!-- ESCENA 2 (3.3s - 6.6s): ¿PARA QUIÉN VA DIRIGIDO? (3 CARDS EXPLICATIVAS) -->
+      <section id="s2" class="scene clip" data-start="3.3" data-duration="3.3" style="z-index: 20">
+        <div class="brand-bar">
+          <div class="brand-left">
+            <img class="brand-logo-lg" src="assets/images/esmasbarato-dark.svg" alt="esmasbarato.com" />
+            <span class="brand-wordmark">esmas<span>barato</span>.com</span>
+          </div>
+          <span class="pill-tag">AUDIENCIAS</span>
+        </div>
+
+        <h2 class="h-display s2-title" style="font-size: 88px">
+          ¿A QUIÉN VA <span style="color: var(--primary)">DIRIGIDO</span>?
+        </h2>
+
+        <div class="list-stack" style="flex: 1; justify-content: center; gap: 24px">
+          <div class="card s2-card" style="border-left: 10px solid var(--success)">
+            <div style="font-size: 38px; font-weight: 900; color: #6ee7b7; margin-bottom: 10px">
+              1. VECINOS Y COMPRADORES
+            </div>
+            <p style="font-size: 31px; line-height: 1.35; color: var(--muted)">
+              Encuentra 2x1 y descuentos en tu cuadra, filtra por <strong style="color: #fff">Cashea / Pago Móvil</strong> y
+              ahorra tiempo sin caminar a ciegas.
+            </p>
+          </div>
+
+          <div class="card s2-card" style="border-left: 10px solid var(--primary)">
+            <div style="font-size: 38px; font-weight: 900; color: #ff9f85; margin-bottom: 10px">
+              2. COMERCIANTES DE CALLE
+            </div>
+            <p style="font-size: 31px; line-height: 1.35; color: var(--muted)">
+              Abre tu vitrina <strong style="color: #fff">24/7 con 0% comisiones</strong>, pega tu Sticker QR y recibe clientes
+              directo en tu WhatsApp.
+            </p>
+          </div>
+
+          <div class="card s2-card" style="border-left: 10px solid var(--warning)">
+            <div style="font-size: 38px; font-weight: 900; color: #fde047; margin-bottom: 10px">
+              3. ALIADOS ZONALES (60/40)
+            </div>
+            <p style="font-size: 31px; line-height: 1.35; color: var(--muted)">
+              Opera el directorio oficial de tu parroquia o ciudad (<strong style="color: #fff">enPetare, enChacao...</strong>)
+              con tecnología lista.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ESCENA 3 (6.6s - 10.1s): DEMO EN LA CALLE (PERSONAJE + CARDS DE FUNCIONAMIENTO) -->
+      <section id="s3" class="scene clip" data-start="6.6" data-duration="3.5" style="z-index: 30">
+        <div class="brand-bar">
+          <div class="brand-left">
+            <img class="brand-logo-lg" src="assets/images/esmasbarato-dark.svg" alt="esmasbarato.com" />
+            <span class="brand-wordmark">esmas<span>barato</span>.com</span>
+          </div>
+          <span class="pill-tag" style="border-color: var(--success); color: #6ee7b7">EN LA CALLE</span>
+        </div>
+
+        <h2 class="h-display s3-title" style="font-size: 82px">
+          CAMINAS TU SECTOR Y <span style="color: var(--warning)">AHORRAS AL INSTANTE</span>
+        </h2>
+
+        <div class="media-card s3-photo" style="height: 830px" data-layout-allow-overflow="true">
+          <img class="s3-img" src="assets/images/ref-05-personaje-camina-ofertas.jpg" alt="Personaje descubriendo ofertas" />
+        </div>
+
+        <div class="list-stack" style="gap: 14px">
+          <div class="list-item s3-item">
+            <div class="badge-num">1</div>
+            <div style="font-size: 30px; line-height: 1.3">
+              <strong style="color: #fff">Radar GPS 100m:</strong> detecta locales verificados y promos activas a pasos de ti.
+            </div>
+          </div>
+          <div class="list-item s3-item">
+            <div class="badge-num" style="background: var(--success)">2</div>
+            <div style="font-size: 30px; line-height: 1.3">
+              <strong style="color: #fff">Push Anti-Fatiga:</strong> solo te avisa de cuadras y comercios que ya visitaste.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ESCENA 4 (10.1s - 13.6s): ¿POR QUÉ SUSCRIBIRTE HOY? (LISTA DE BENEFICIOS) -->
+      <section id="s4" class="scene clip" data-start="10.1" data-duration="3.5" style="z-index: 40">
+        <div class="brand-bar">
+          <div class="brand-left">
+            <img class="brand-logo-lg" src="assets/images/esmasbarato-dark.svg" alt="esmasbarato.com" />
+            <span class="brand-wordmark">esmas<span>barato</span>.com</span>
+          </div>
+          <span class="pill-tag">BENEFICIOS</span>
+        </div>
+
+        <h2 class="h-display s4-title" style="font-size: 84px">
+          4 RAZONES PARA <span style="color: var(--success)">SUSCRIBIRTE HOY</span>
+        </h2>
+
+        <div class="list-stack" style="flex: 1; justify-content: center; gap: 20px">
+          <div class="list-item s4-item">
+            <div class="badge-num" style="background: var(--success)">✓</div>
+            <div>
+              <div style="font-size: 34px; font-weight: 900; color: #fff">Cupones Offline en Mi Billetera</div>
+              <div style="font-size: 29px; color: var(--muted)">Guarda tu código PNG y canjea en caja aunque te quedes sin datos.</div>
+            </div>
+          </div>
+
+          <div class="list-item s4-item">
+            <div class="badge-num" style="background: var(--warning)">✓</div>
+            <div>
+              <div style="font-size: 34px; font-weight: 900; color: #fff">Sticker QR en el Vidrio</div>
+              <div style="font-size: 29px; color: var(--muted)">Escanea la puerta del local y mira precios, combos y catálogo vivo.</div>
+            </div>
+          </div>
+
+          <div class="list-item s4-item">
+            <div class="badge-num" style="background: var(--primary)">✓</div>
+            <div>
+              <div style="font-size: 34px; font-weight: 900; color: #fff">Reseñas 5★ y Favoritos</div>
+              <div style="font-size: 29px; color: var(--muted)">Califica locales reales y guarda tus comercios favoritos por zona.</div>
+            </div>
+          </div>
+
+          <div class="list-item s4-item">
+            <div class="badge-num" style="background: #22c55e">✓</div>
+            <div>
+              <div style="font-size: 34px; font-weight: 900; color: #fff">WhatsApp Directo sin Recargos</div>
+              <div style="font-size: 29px; color: var(--muted)">Habla directo con el dueño y paga por Pago Móvil o Cashea.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ESCENA 5 (13.6s - 17.0s): ESCANEA QR + WHATSAPP EN ACCIÓN + ENCATIA -->
+      <section id="s5" class="scene clip" data-start="13.6" data-duration="3.4" style="z-index: 50">
+        <div class="brand-bar">
+          <div class="brand-left">
+            <img class="brand-logo-lg" src="assets/images/esmasbarato-dark.svg" alt="esmasbarato.com" />
+            <span class="brand-wordmark">esmas<span>barato</span>.com</span>
+          </div>
+          <img src="assets/images/encatia-dark.svg" alt="enCatia" style="height: 92px; width: auto" />
+        </div>
+
+        <h2 class="h-display s5-title" style="font-size: 80px">
+          ESCANEA, GUARDA Y <span style="color: var(--primary)">ESCRIBE EN 1 TOQUE</span>
+        </h2>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 22px; height: 820px">
+          <div class="media-card s5-card" data-layout-allow-overflow="true">
+            <img src="assets/images/ref-10-personaje-escanea-qr.jpg" alt="Escaneando Sticker QR" />
+          </div>
+          <div class="media-card s5-card" data-layout-allow-overflow="true">
+            <img src="assets/images/ref-06-personaje-sonrie-whatsapp.jpg" alt="Confirmación por WhatsApp" />
+          </div>
+        </div>
+
+        <div class="card s5-summary" style="display: flex; justify-content: space-between; align-items: center; gap: 20px">
+          <div>
+            <div style="font-size: 36px; font-weight: 900; color: var(--warning)">PILOTO ENCATIA ACTIVO</div>
+            <div style="font-size: 29px; color: var(--muted)">Comercios verificados · 12 sectores · Búsqueda por cuadra</div>
+          </div>
+          <div class="pill-tag" style="background: var(--success); color: #121417; border-color: var(--success)">EN VIVO</div>
+        </div>
+      </section>
+
+      <!-- ESCENA 6 (17.0s - 20.0s): CIERRE LOGO GIGANTE + CTA -->
+      <section
+        id="s6"
+        class="scene clip"
+        data-start="17.0"
+        data-duration="3.0"
+        style="z-index: 60; justify-content: center; align-items: center; text-align: center; gap: 36px"
+      >
+        <img
+          class="s6-logo"
+          src="assets/images/esmasbarato-dark.svg"
+          alt="esmasbarato.com"
+          style="height: 260px; width: auto; display: block"
+        />
+
+        <h2 class="h-display s6-title" style="font-size: 102px">
+          NO PAGUES DE MÁS EN TU <span style="color: var(--primary)">CUADRA</span>
+        </h2>
+
+        <div class="card s6-cta" style="width: 100%; border-color: var(--primary); background: rgba(255, 92, 51, 0.16)">
+          <div style="font-size: 56px; font-weight: 900; color: #ffffff">esmasbarato.com</div>
+          <div style="font-size: 32px; color: var(--muted); margin-top: 10px">
+            Vecinos: <strong style="color: #6ee7b7">Gratis siempre</strong> · Comercios:
+            <strong style="color: #fde047">Desde $0 / $2.50 mes</strong>
+          </div>
+        </div>
+
+        <div class="card-light s6-pill" style="width: 100%; font-size: 38px; font-weight: 900">
+          ENTRA HOY Y ACTIVA TU RADAR LOCAL
+        </div>
+      </section>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      // Escena 1 visible desde t=0 (sin fade-in inicial para evitar primer frame vacío)
+      tl.to('#s1', { opacity: 0, duration: 0.25 }, 3.15);
+
+      // Escena 2 (3.3s - 6.6s)
+      tl.from('#s2 .s2-title', { y: 24, opacity: 0, duration: 0.35, ease: 'power3.out' }, 3.35)
+        .from('#s2 .s2-card', { x: -36, opacity: 0, stagger: 0.18, duration: 0.4, ease: 'power3.out' }, 3.5)
+        .to('#s2', { opacity: 0, duration: 0.25 }, 6.45);
+
+      // Escena 3 (6.6s - 10.1s)
+      tl.from('#s3 .s3-title', { y: 24, opacity: 0, duration: 0.35, ease: 'power3.out' }, 6.65)
+        .fromTo('#s3 .s3-img', { scale: 1.0 }, { scale: 1.07, duration: 3.3, ease: 'none' }, 6.65)
+        .from('#s3 .s3-item', { y: 24, opacity: 0, stagger: 0.22, duration: 0.4, ease: 'power2.out' }, 7.0)
+        .to('#s3', { opacity: 0, duration: 0.25 }, 9.95);
+
+      // Escena 4 (10.1s - 13.6s)
+      tl.from('#s4 .s4-title', { y: 24, opacity: 0, duration: 0.35, ease: 'power3.out' }, 10.15)
+        .from('#s4 .s4-item', { x: 36, opacity: 0, stagger: 0.16, duration: 0.38, ease: 'power3.out' }, 10.3)
+        .to('#s4', { opacity: 0, duration: 0.25 }, 13.45);
+
+      // Escena 5 (13.6s - 17.0s)
+      tl.from('#s5 .s5-title', { y: 24, opacity: 0, duration: 0.35, ease: 'power3.out' }, 13.65)
+        .from('#s5 .s5-card', { scale: 0.92, opacity: 0, stagger: 0.2, duration: 0.45, ease: 'back.out(1.2)' }, 13.8)
+        .from('#s5 .s5-summary', { y: 20, opacity: 0, duration: 0.4, ease: 'power2.out' }, 14.3)
+        .to('#s5', { opacity: 0, duration: 0.25 }, 16.85);
+
+      // Escena 6 (17.0s - 20.0s)
+      tl.from('#s6 .s6-logo', { scale: 0.85, opacity: 0, duration: 0.45, ease: 'back.out(1.4)' }, 17.05)
+        .from('#s6 .s6-title', { y: 28, opacity: 0, duration: 0.4, ease: 'power3.out' }, 17.2)
+        .from('#s6 .s6-cta', { y: 24, opacity: 0, duration: 0.4, ease: 'power2.out' }, 17.45)
+        .from('#s6 .s6-pill', { scale: 0.94, opacity: 0, duration: 0.35, ease: 'power2.out' }, 17.7);
+
+      window.__timelines['v4-reel-9x16-esmasbarato-clientes'] = tl;
+    </script>
+  </body>
+</html>

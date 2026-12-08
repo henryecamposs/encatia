@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="es-VE">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>esmasbarato.com · Video Lanzamiento</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #121417;
+        --card: #1c2026;
+        --text: #f4f5f7;
+        --muted: #9ca3af;
+        --primary: #ff5c33;
+        --flash: #e61938;
+        --success: #10b981;
+        --warning: #ffb800;
+        --border: #2a303a;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Plus Jakarta Sans', sans-serif;
+      }
+      #root {
+        width: 1920px;
+        height: 1080px;
+        position: relative;
+        overflow: hidden;
+        background: radial-gradient(circle at 82% 16%, rgba(255, 92, 51, 0.16), transparent 44%),
+          radial-gradient(circle at 18% 84%, rgba(230, 25, 56, 0.12), transparent 40%), var(--bg);
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        padding: 72px 84px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 56px;
+      }
+      .h-display {
+        font-family: 'Barlow Condensed', sans-serif;
+        font-weight: 900;
+        text-transform: uppercase;
+        line-height: 0.94;
+        letter-spacing: -0.01em;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 22px;
+        border-radius: 999px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 28px;
+        font-weight: 700;
+        text-transform: uppercase;
+        border: 1.5px solid rgba(255, 92, 51, 0.45);
+        background: rgba(255, 92, 51, 0.14);
+        color: var(--primary);
+      }
+      .pill-light {
+        background: #f4f5f7;
+        color: #121417;
+        border-color: #f4f5f7;
+      }
+      .media-card {
+        border-radius: 28px;
+        overflow: hidden;
+        border: 2px solid var(--border);
+        background: var(--card);
+        box-shadow: 0 32px 80px rgba(0, 0, 0, 0.55);
+      }
+      .media-card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .kpi-box {
+        background: var(--card);
+        border: 1.5px solid var(--border);
+        border-radius: 20px;
+        padding: 20px 28px;
+        text-align: center;
+      }
+      .cta-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        padding: 20px 40px;
+        border-radius: 18px;
+        background: linear-gradient(90deg, #ff5c33 0%, #e61938 100%);
+        color: #ffffff;
+        font-family: 'Barlow Condensed', sans-serif;
+        font-size: 38px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="v1-hub-esmasbarato"
+      data-duration="22.0"
+      data-width="1920"
+      data-height="1080"
+      data-fps="30"
+    >
+      <!-- Audio: Locución venezolana + música upbeat + SFX -->
+      <audio id="voiceover" src="assets/audio/voice.mp3" data-start="0.3" volume="1.0"></audio>
+      <audio id="bgm" src="assets/audio/music.mp3" data-start="0" volume="0.24"></audio>
+      <audio id="sfx-1" src="assets/audio/switch1.ogg" data-start="4.5" volume="0.5"></audio>
+      <audio id="sfx-2" src="assets/audio/switch2.ogg" data-start="10.5" volume="0.5"></audio>
+      <audio id="sfx-3" src="assets/audio/click1.ogg" data-start="16.5" volume="0.55"></audio>
+
+      <!-- ESCENA 1 (0.0s - 4.5s): Hook Mira Urbana -->
+      <section id="s1" class="scene clip" data-start="0" data-duration="4.5" style="z-index: 10">
+        <div class="s1-copy" style="flex: 1.1; display: flex; flex-direction: column; gap: 24px">
+          <div>
+            <span class="pill">Red Comercial Hiperlocal · Venezuela</span>
+          </div>
+          <h1 class="h-display" style="font-size: 96px">
+            ¿Y SI LAS OFERTAS DE <span style="color: var(--primary)">TU CUADRA</span> TE AVISARAN AL PASAR?
+          </h1>
+          <p style="font-size: 28px; color: #d1d5db; max-width: 760px; line-height: 1.35">
+            Comercios verificados, ofertas calientes y cupones en tu teléfono, sin intermediarios.
+          </p>
+        </div>
+        <div class="media-card s1-visual" style="width: 620px; height: 900px; flex-shrink: 0">
+          <img class="s1-img" src="assets/images/ref-08-mira-esmasbarato-calle.jpg" alt="Mira esmasbarato.com" />
+        </div>
+      </section>
+
+      <!-- ESCENA 2 (4.5s - 10.5s): Personaje Camina + Radar GPS de Cuadra -->
+      <section id="s2" class="scene clip" data-start="4.5" data-duration="6.0" style="z-index: 20">
+        <div class="media-card s2-person" style="width: 580px; height: 900px; flex-shrink: 0">
+          <img class="s2-img-person" src="assets/images/ref-05-personaje-camina-ofertas.jpg" alt="Personaje caminando por el bulevar" />
+        </div>
+        <div class="s2-right" style="flex: 1; display: flex; flex-direction: column; gap: 28px">
+          <div>
+            <span class="pill">Radar GPS de Cuadra · PostGIS 100m×100m</span>
+          </div>
+          <h2 class="h-display" style="font-size: 82px">
+            CAMINA Y DESCUBRE <span style="color: var(--warning)">OFERTAS EN VIVO</span>
+          </h2>
+          <div class="media-card s2-radar" style="width: 100%; height: 460px; border-color: var(--primary)">
+            <img class="s2-img-radar" src="assets/images/ref-03-radar-cuadra-100m.jpg" alt="Radar de cuadra" />
+          </div>
+        </div>
+      </section>
+
+      <!-- ESCENA 3 (10.5s - 16.5s): Personaje Escanea QR + Catálogo + Billetera -->
+      <section id="s3" class="scene clip" data-start="10.5" data-duration="6.0" style="z-index: 30">
+        <div class="s3-left" style="flex: 1; display: flex; flex-direction: column; gap: 24px">
+          <div style="display: flex; gap: 14px; flex-wrap: wrap">
+            <span class="pill">QR en Vidriera</span>
+            <span class="pill pill-light">Cupón guardado sin internet</span>
+          </div>
+          <h2 class="h-display" style="font-size: 78px">
+            ESCANEA, GUARDA Y <span style="color: var(--success)">ESCRIBE POR WHATSAPP</span>
+          </h2>
+          <div style="display: flex; gap: 24px; align-items: center">
+            <div class="media-card s3-cap" style="width: 320px; height: 500px">
+              <img src="assets/images/captura_movil_dark_cashea.png" alt="Filtro Cashea real" />
+            </div>
+            <div class="media-card s3-vidriera" style="width: 460px; height: 500px">
+              <img class="s3-img-vid" src="assets/images/ref-07-personaje-catalogo-vidriera.jpg" alt="Catálogo en vidriera" />
+            </div>
+          </div>
+        </div>
+        <div class="media-card s3-qr" style="width: 560px; height: 900px; flex-shrink: 0">
+          <img class="s3-img-qr" src="assets/images/ref-10-personaje-escanea-qr.jpg" alt="Personaje escaneando QR" />
+        </div>
+      </section>
+
+      <!-- ESCENA 4 (16.5s - 22.0s): Cierre Marca Nacional + Piloto enCatia -->
+      <section
+        id="s4"
+        class="scene clip"
+        data-start="16.5"
+        data-duration="5.5"
+        style="z-index: 40; flex-direction: column; justify-content: center; text-align: center; gap: 36px"
+      >
+        <div class="s4-logos" style="display: flex; align-items: center; gap: 48px">
+          <img src="assets/images/esmasbarato-dark.svg" alt="esmasbarato.com" style="height: 86px" />
+          <span style="font-size: 40px; color: #9ca3af">|</span>
+          <img src="assets/images/encatia-dark.svg" alt="enCatia" style="height: 76px" />
+        </div>
+
+        <h2 class="h-display s4-title" style="font-size: 86px; max-width: 1400px">
+          TU CUADRA ENTERA EN <span style="color: var(--primary)">UN SOLO TOQUE</span>
+        </h2>
+
+        <div class="s4-kpis" style="display: flex; gap: 28px">
+          <div class="kpi-box">
+            <div class="h-display" style="font-size: 52px; color: var(--primary)">24 ESTADOS</div>
+            <div style="font-size: 28px; color: #d1d5db">48 Zonas · 127 Sectores</div>
+          </div>
+          <div class="kpi-box">
+            <div class="h-display" style="font-size: 52px; color: var(--warning)">0% COMISIÓN</div>
+            <div style="font-size: 28px; color: #d1d5db">Trato directo WhatsApp</div>
+          </div>
+          <div class="kpi-box">
+            <div class="h-display" style="font-size: 52px; color: var(--success)">CASHEA &amp; PAGO MÓVIL</div>
+            <div style="font-size: 28px; color: #d1d5db">Horario en vivo UTC-4</div>
+          </div>
+        </div>
+
+        <div class="cta-btn s4-cta">esmasbarato.com · encatia.esmasbarato.com</div>
+      </section>
+    </div>
+
+    <script>
+      document.addEventListener('DOMContentLoaded', () => {
+        const tl = gsap.timeline({ paused: true });
+
+        // Escena 1 (0 - 4.5s): visible desde frame 0 + movimiento continuo
+        tl.from('#s1 .s1-copy', { x: -24, duration: 0.6, ease: 'power3.out' }, 0)
+          .from('#s1 .s1-visual', { scale: 0.96, duration: 0.7, ease: 'power2.out' }, 0)
+          .to('#s1 .s1-img', { scale: 1.09, duration: 4.3, ease: 'none' }, 0);
+
+        // Escena 2 (4.5 - 10.5s)
+        tl.from('#s2 .s2-person', { x: -50, opacity: 0, duration: 0.7, ease: 'power3.out' }, 4.6)
+          .from('#s2 .s2-right', { x: 50, opacity: 0, duration: 0.7, ease: 'power3.out' }, 4.7)
+          .to('#s2 .s2-img-person', { scale: 1.07, duration: 5.5, ease: 'none' }, 4.8)
+          .to('#s2 .s2-img-radar', { scale: 1.06, duration: 5.5, ease: 'none' }, 4.8);
+
+        // Escena 3 (10.5 - 16.5s)
+        tl.from('#s3 .s3-left', { y: 40, opacity: 0, duration: 0.7, ease: 'power3.out' }, 10.6)
+          .from('#s3 .s3-qr', { scale: 0.92, opacity: 0, duration: 0.8, ease: 'power2.out' }, 10.7)
+          .to('#s3 .s3-img-qr', { scale: 1.08, duration: 5.5, ease: 'none' }, 10.8)
+          .to('#s3 .s3-img-vid', { scale: 1.06, duration: 5.5, ease: 'none' }, 10.8);
+
+        // Escena 4 (16.5 - 22.0s)
+        tl.from('#s4 .s4-logos', { y: -30, opacity: 0, duration: 0.6, ease: 'back.out(1.4)' }, 16.6)
+          .from('#s4 .s4-title', { scale: 0.92, opacity: 0, duration: 0.6, ease: 'power3.out' }, 16.85)
+          .from('#s4 .kpi-box', { y: 25, opacity: 0, stagger: 0.12, duration: 0.5, ease: 'power2.out' }, 17.1)
+          .from('#s4 .s4-cta', { scale: 0.9, opacity: 0, duration: 0.6, ease: 'back.out(1.5)' }, 17.5);
+
+        window.__timelines = window.__timelines || {};
+        window.__timelines['v1-hub-esmasbarato'] = tl;
+        window.__hyperframesTimeline = tl;
+        window.renderFrame = (t) => tl.seek(t);
+      });
+    </script>
+  </body>
+</html>

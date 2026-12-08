@@ -116,7 +116,7 @@ export interface ResolvedTenantContext {
   availableZonesInScope: ZoneConfig[];
 }
 
-export type BusinessCategory =
+export type BusinessCategoryCore =
   | 'talleres'
   | 'barberias-estetica'
   | 'comida'
@@ -125,6 +125,20 @@ export type BusinessCategory =
   | 'hogar-servicios'
   | 'salud-farmacia'
   | 'comercio-general';
+
+export type BusinessCategory = BusinessCategoryCore | (string & {});
+
+export interface DynamicBusinessCategory {
+  slug: BusinessCategory;
+  label: string;
+  short_label: string;
+  fallback_image: string;
+  source: 'core' | 'gosom' | 'google_places' | 'manual';
+  aliases?: string[];
+  usage_count?: number;
+  is_active?: boolean;
+  sort_order?: number;
+}
 
 export type PaymentMethod =
   | 'pago-movil'
@@ -229,6 +243,8 @@ export interface BusinessReview {
   author_phone?: string;
   rating: 1 | 2 | 3 | 4 | 5;
   comment: string;
+  merchant_reply?: string | null;
+  merchant_replied_at?: string | null;
   created_at: string;
 }
 
@@ -239,14 +255,41 @@ export interface GlobalRatingSummary {
   distribution: Record<1 | 2 | 3 | 4 | 5, number>;
 }
 
+export interface GoogleBusinessReviewCategory {
+  name: string;
+  rating?: number;
+  value?: string;
+}
+
 export interface GoogleBusinessReview {
+  review_id?: string;
   author_name: string;
   author_avatar_url?: string;
+  author_url?: string;
+  language?: string;
   rating: number;
   comment: string;
   relative_time?: string;
   published_at?: string;
+  images?: string[];
+  owner_reply?: string;
+  review_categories?: GoogleBusinessReviewCategory[];
   source: 'google_business';
+}
+
+export interface BusinessMediaPhoto {
+  url: string;
+  high_res_url?: string;
+  category?: string;
+  source?: string;
+  post_url?: string;
+}
+
+export interface BusinessMediaVideo {
+  url: string;
+  thumbnail_url?: string;
+  title?: string;
+  source?: string;
 }
 
 export interface BusinessTermsAcceptance {
@@ -263,6 +306,65 @@ export interface BusinessTermsAcceptance {
 
 export interface BusinessMetadata {
   terms_acceptance?: BusinessTermsAcceptance;
+  location?: {
+    landmark_reference?: string;
+    nearest_anchors?: NearestAnchorRef[];
+    address_raw?: string;
+    complete_address?: Record<string, unknown>;
+    plus_code?: string;
+    street_view_url?: string;
+    timezone?: string;
+    block_id?: string;
+    sector_id?: string;
+    sector_slug?: string;
+    latitude?: number;
+    longitude?: number;
+  };
+  google_profile?: {
+    place_id?: string | null;
+    cid?: string;
+    data_id?: string;
+    google_maps_url?: string;
+    reviews_link?: string;
+    is_gbp_claimed?: boolean;
+    owner?: Record<string, unknown>;
+    category_raw?: string;
+    secondary_categories?: string[];
+    suggested_category?: string;
+    description_raw?: string;
+    price_range?: string;
+    business_status?: string;
+    source_engine?: string;
+    scan_job_id?: string | null;
+    raw_business_id?: string;
+  };
+  attributes?: {
+    about_raw?: Record<string, unknown> | Array<Record<string, unknown>>;
+    opening_hours_raw?: Record<string, string | string[]>;
+    popular_times?: Record<string, unknown>;
+    credit_cards_accepted?: string;
+    menu?: Record<string, unknown>;
+    reservations?: unknown;
+    order_online?: unknown;
+    detected_keywords?: string[];
+    detected_promos?: DetectedPromoSignal[];
+    lead_tier?: LeadTier;
+    lead_score?: number;
+  };
+  reviews_summary?: {
+    rating?: number;
+    reviews_count?: number;
+    reviews_per_rating?: Record<string, number>;
+    review_categories?: Array<{ name: string; count: number }>;
+    reviews_link?: string;
+  };
+  media?: {
+    cover_url?: string;
+    street_view_url?: string;
+    google_photos_url?: string;
+    photos?: BusinessMediaPhoto[];
+    videos?: BusinessMediaVideo[];
+  };
   [key: string]: unknown;
 }
 
@@ -392,12 +494,21 @@ export type MetricEventType =
   | 'favorite_added'
   | 'claim_click';
 
+export type TrafficSource =
+  | 'qr_fachada'
+  | 'google_seo'
+  | 'radar_gps'
+  | 'internal_search'
+  | 'social_share'
+  | 'direct';
+
 export interface MetricEvent {
   id: string;
   business_id: string;
   offer_id: string | null;
   event_type: MetricEventType;
   device_id?: string;
+  traffic_source?: TrafficSource;
   created_at: string;
 }
 
@@ -450,6 +561,7 @@ export type GeoAnchorType =
 export type LeadTier = 'A' | 'B' | 'C';
 export type RawBusinessStatus = 'RAW' | 'ENRICHED' | 'MIGRATED' | 'DISCARDED';
 export type ScanEngine = 'gosom_maps' | 'google_places' | 'demo_simulation';
+export type ScanScope = 'block' | 'sector' | 'zone';
 
 export interface GeoAnchor {
   id: string;
@@ -550,7 +662,7 @@ export interface RawBusiness {
   tiktok_url?: string;
   google_maps_url?: string;
   is_gbp_claimed?: boolean;
-  opening_hours_raw?: Record<string, string>;
+  opening_hours_raw?: Record<string, string | string[]>;
   photos_urls?: string[];
   address_raw: string;
   latitude: number;
@@ -560,7 +672,7 @@ export interface RawBusiness {
   google_reviews?: GoogleBusinessReview[];
   reviews_per_rating?: Record<string, number>;
   description_raw?: string;
-  about_raw?: Record<string, unknown>;
+  about_raw?: Record<string, unknown> | Array<Record<string, unknown>>;
   price_range?: string;
   plus_code?: string;
   reviews_link?: string;
@@ -573,6 +685,7 @@ export interface RawBusiness {
   status: RawBusinessStatus;
   migrated_business_id?: string | null;
   source_engine: ScanEngine;
+  raw_payload?: Record<string, unknown>;
   enriched_at?: string | null;
   migrated_at?: string | null;
   created_at: string;
@@ -633,6 +746,7 @@ export interface RunScanJobInput {
   zone_id: string;
   sector_id: string;
   sector_slug: string;
+  scope?: ScanScope;
   block_ids?: string[];
   engine: ScanEngine;
   center_lat?: number;
@@ -681,6 +795,7 @@ export interface ResolvedGoogleBusinessData {
   resolved_url: string;
   source: 'cache' | 'gosom' | 'google_places' | 'url_metadata' | 'demo';
   name: string;
+  category?: string;
   suggested_category?: BusinessCategory;
   address_short?: string;
   landmark_reference?: string;
@@ -691,8 +806,17 @@ export interface ResolvedGoogleBusinessData {
   website?: string;
   cid?: string;
   place_id?: string;
+  data_id?: string;
   rating?: number;
   reviews_count?: number;
+  reviews_link?: string;
+  plus_code?: string;
+  price_range?: string;
+  photos_urls?: string[];
+  google_reviews?: GoogleBusinessReview[];
+  reviews_per_rating?: Record<string, number>;
+  about_raw?: Record<string, unknown> | Array<Record<string, unknown>>;
+  raw_payload?: Record<string, unknown>;
   weekly_schedule?: WeeklySchedule;
 }
 
@@ -840,7 +964,10 @@ export type UserActivityEventType =
   | 'chat_started'
   | 'review_submitted'
   | 'notifications_enabled'
-  | 'notifications_dismissed';
+  | 'notifications_dismissed'
+  | 'radar_block_entered'
+  | 'coupon_saved_wallet'
+  | 'qr_fachada_scanned';
 
 export interface UserActivityEventInput {
   id?: string;
@@ -867,7 +994,127 @@ export interface NotificationSubscriptionInput {
   opted_in: boolean;
   permission_state: NotificationPermissionState;
   preferred_zone_id?: string | null;
+  preferred_sector_slug?: string | null;
+  favorite_business_ids?: string[];
+  subscriber_role?: 'visitor' | 'merchant';
+  merchant_business_id?: string | null;
+  push_endpoint?: string | null;
+  push_p256dh?: string | null;
+  push_auth?: string | null;
   device_meta?: Record<string, unknown>;
+}
+
+export interface SavedWalletCoupon {
+  id: string;
+  offer_id: string;
+  business_id: string;
+  business_name: string;
+  business_slug: string;
+  business_whatsapp: string;
+  sector_label: string;
+  offer_title: string;
+  discount_label: string;
+  coupon_code: string;
+  valid_until: string;
+  saved_at: string;
+  qr_payload: string;
+}
+
+export interface NearbyRadarOffer {
+  offer_id: string;
+  business_id: string;
+  business_name: string;
+  business_slug: string;
+  category: BusinessCategory;
+  sector_label: string;
+  offer_title: string;
+  discount_label: string;
+  valid_until: string;
+  distance_m: number;
+  block_id?: string | null;
+  block_label?: string | null;
+  accepts_cashea: boolean;
+}
+
+export interface NearbyRadarResult {
+  block: { id: string; code: string; label: string } | null;
+  nearest_anchor: { name: string; distance_m: number } | null;
+  offers: NearbyRadarOffer[];
+  checked_at: string;
+}
+
+export interface MerchantRecommendation {
+  id: string;
+  kind: 'demand_gap' | 'peak_window' | 'offer_expiring' | 'inactivity_nudge';
+  title: string;
+  description: string;
+  metric_badge: string;
+  suggested_offer_title?: string;
+  suggested_tag?: string;
+}
+
+export interface MerchantTrafficBreakdown {
+  source: TrafficSource;
+  label: string;
+  count: number;
+}
+
+export interface DeviceVisitedPlaceInput {
+  device_id: string;
+  zone_id?: string | null;
+  sector_slug?: string | null;
+  block_id?: string | null;
+  business_id?: string | null;
+  category?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  visit_source?: string;
+}
+
+export interface PushCampaignRecord {
+  id: string;
+  title: string;
+  body: string;
+  target_url: string;
+  category: string;
+  zone_id?: string | null;
+  sector_slug?: string | null;
+  block_id?: string | null;
+  business_id?: string | null;
+  radius_m: number;
+  matched_count: number;
+  enqueued_count: number;
+  sent_count: number;
+  failed_count: number;
+  status: 'queued' | 'processing' | 'completed' | 'failed';
+  created_by?: string;
+  created_at: string;
+}
+
+export interface PushDispatchLogRecord {
+  id: string;
+  device_id: string;
+  campaign_id?: string | null;
+  business_id?: string | null;
+  offer_id?: string | null;
+  category: string;
+  title: string;
+  body: string;
+  status: 'sent' | 'failed' | 'expired';
+  sent_at: string;
+}
+
+export interface PushMonitoringSummary {
+  period_days: number;
+  active_vapid_subscribers: number;
+  merchant_vapid_subscribers: number;
+  visited_places_records: number;
+  unique_visited_devices: number;
+  sent_count: number;
+  failed_count: number;
+  expired_count: number;
+  campaigns: PushCampaignRecord[];
+  recent_logs: PushDispatchLogRecord[];
 }
 
 export interface UserAnalyticsSummary {

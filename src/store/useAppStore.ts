@@ -1,5 +1,16 @@
 import { create } from 'zustand';
-import type { BusinessCategory, CatiaSector, PaymentMethod, UserRole } from '@/domain/types';
+import type {
+  BusinessCategory,
+  CatiaSector,
+  PaymentMethod,
+  SavedWalletCoupon,
+  UserRole,
+} from '@/domain/types';
+import {
+  readWalletCoupons,
+  removeCouponFromWallet,
+  saveCouponToWallet,
+} from '@/domain/coupon-wallet';
 import { SUGGESTED_BUSINESS_TAGS } from '@/domain/constants';
 import { getOrCreateDeviceId } from '@/domain/reputation';
 import {
@@ -29,6 +40,11 @@ export interface CouponLeadModalTarget {
   businessName: string;
   offerTitle: string;
   couponCode: string;
+  businessSlug?: string;
+  businessWhatsapp?: string;
+  sectorLabel?: string;
+  discountLabel?: string;
+  validUntil?: string;
 }
 
 export interface ImageViewerState {
@@ -52,6 +68,7 @@ export interface MerchantSession {
   businessId: string;
   businessName: string;
   phone: string;
+  pin?: string;
 }
 
 export type AdminRole = 'super_admin' | 'data_loader';
@@ -155,6 +172,11 @@ interface AppState {
   setNotificationsOptIn: (optedIn: boolean) => void;
   notifMenuOpen: boolean;
   setNotifMenuOpen: (open: boolean) => void;
+  walletCoupons: SavedWalletCoupon[];
+  saveWalletCoupon: (
+    input: Omit<SavedWalletCoupon, 'id' | 'saved_at' | 'qr_payload'>,
+  ) => SavedWalletCoupon[];
+  removeWalletCoupon: (offerId: string) => void;
 }
 
 const THEME_STORAGE_KEY = 'encatia_theme_v1';
@@ -739,4 +761,21 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
   notifMenuOpen: false,
   setNotifMenuOpen: (open) => set({ notifMenuOpen: open }),
+  walletCoupons: readWalletCoupons(),
+  saveWalletCoupon: (input) => {
+    const deviceId = get().visitorIdentity.deviceId;
+    const next = saveCouponToWallet({ ...input, deviceId });
+    set({ walletCoupons: next });
+    trackUserActivity({
+      eventType: 'coupon_saved_wallet',
+      businessId: input.business_id,
+      offerId: input.offer_id,
+      metadata: { coupon_code: input.coupon_code },
+    });
+    return next;
+  },
+  removeWalletCoupon: (offerId) => {
+    const next = removeCouponFromWallet(offerId);
+    set({ walletCoupons: next });
+  },
 }));

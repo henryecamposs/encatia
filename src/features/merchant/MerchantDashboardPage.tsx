@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   BarChart3,
+  BellRing,
   CheckCircle2,
   ExternalLink,
   Eye,
@@ -14,6 +15,7 @@ import {
   Phone,
   Plus,
   Receipt,
+  RefreshCw,
   Send,
   Store,
   Ticket,
@@ -28,13 +30,14 @@ import {
   type MerchantPinLoginValues,
   type MerchantRecoverPinValues,
 } from '@/domain/schemas';
-import { formatCaracasShortDate } from '@/domain/time-caracas';
+import { formatCaracasShortDate, isExpiredTimestamp } from '@/domain/time-caracas';
 import {
   getRepository,
   useBusinessById,
   useBusinessMetrics,
   useBusinessOffers,
   useConversations,
+  useExtendMerchantOfferMutation,
   useMessages,
   useSendMerchantReplyMutation,
   useUpdateOfferMutation,
@@ -46,8 +49,10 @@ import { PasswordInput } from '@/components/ui/PasswordInput';
 import { TurnstileWidget } from '@/components/ui/TurnstileWidget';
 import { SeoHead } from '@/components/seo/SeoHead';
 import { CANONICAL_ROOT_DOMAIN, DEFAULT_OG_IMAGE } from '@/domain/seo';
+import { activateSiteNotifications } from '@/domain/user-analytics';
 import { OfferFormModal } from './OfferFormModal';
 import { ShowcaseForm } from './ShowcaseForm';
+import { MerchantInsightsSection } from './MerchantInsightsSection';
 
 type MerchantTab = 'overview' | 'showcase' | 'offers' | 'chat' | 'aipos';
 
@@ -95,6 +100,7 @@ function MerchantPinLoginGate() {
       businessId: auth.business.id,
       businessName: auth.business.name,
       phone: auth.business.whatsapp_phone,
+      pin: pin.trim(),
     });
   };
 
@@ -412,8 +418,12 @@ export function MerchantDashboardPage() {
 
   const [tab, setTab] = useState<MerchantTab>('overview');
   const [offerModalOpen, setOfferModalOpen] = useState(false);
+  const [suggestedOfferTitle, setSuggestedOfferTitle] = useState('');
+  const [merchantPushNotice, setMerchantPushNotice] = useState<string | null>(null);
+  const [activatingMerchantPush, setActivatingMerchantPush] = useState(false);
   const [selectedConvId, setSelectedConvId] = useState<string | null>(null);
   const [replyBody, setReplyBody] = useState('');
+  const extendOffer = useExtendMerchantOfferMutation();
 
   const { data: business, isLoading } = useBusinessById(merchantSession?.businessId);
   const { data: metrics } = useBusinessMetrics(merchantSession?.businessId);
@@ -618,6 +628,64 @@ export function MerchantDashboardPage() {
             </div>
           </div>
 
+          {/* Activador Push para el Comerciante */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-primary/40 bg-primary/5 p-3.5 text-xs">
+            <div className="flex items-center gap-2.5">
+              <BellRing className="h-5 w-5 shrink-0 text-primary" />
+              <div>
+                <p className="font-extrabold text-foreground">
+                  Alertas Push en este teléfono para tu negocio
+                </p>
+                <p className="text-muted-foreground">
+                  Recibe avisos cuando te dejen una reseña, descubran un cupón o venza una oferta.
+                </p>
+                {merchantPushNotice && (
+                  <p className="mt-1 font-bold text-success">{merchantPushNotice}</p>
+                )}
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              disabled={activatingMerchantPush}
+              onClick={async () => {
+                setActivatingMerchantPush(true);
+                try {
+                  const res = await activateSiteNotifications({
+                    preferredZoneId: business.zone_id ?? null,
+                    preferredSectorSlug: business.sector,
+                    subscriberRole: 'merchant',
+                    merchantBusinessId: business.id,
+                    zoneName: business.name,
+                  });
+                  setMerchantPushNotice(
+                    res.optedIn
+                      ? '✓ Alertas Push activadas para tu negocio en este dispositivo.'
+                      : 'Permiso bloqueado en tu navegador. Habilítalo en la configuración del sitio.',
+                  );
+                } finally {
+                  setActivatingMerchantPush(false);
+                }
+              }}
+            >
+              <BellRing className="h-3.5 w-3.5" />
+              {activatingMerchantPush ? 'Activando...' : 'Activar alertas en mi teléfono'}
+            </Button>
+          </div>
+
+          <MerchantInsightsSection
+            businessId={business.id}
+            businessName={business.name}
+            merchantPhone={business.whatsapp_phone}
+            merchantPin={merchantSession.pin ?? business.merchant_pin ?? ''}
+            onCreateRecommendedOffer={(title) => {
+              setSuggestedOfferTitle(title ?? '');
+              setTab('offers');
+              setOfferModalOpen(true);
+            }}
+          />
+
           {/* Difusión social de la vitrina del comerciante */}
           <SocialShareBar
             businessName={business.name}
@@ -697,7 +765,12 @@ export function MerchantDashboardPage() {
             </div>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
-              {offers.map((offer) => (
+              {offers.map((offer) => {
+                const expired = isExpiredTimestamp(offer.expires_at);
+                const msLeft = Date.parse(offer.expires_at) - Date.now();
+                const expiringSoon = !expired && msLeft <= 24 * 60 * 60 * 1000;
+                const resolvedPin = merchantSession.pin ?? business.merchant_pin ?? '';
+                return (
                 <div
                   key={offer.id}
                   className="urban-card flex flex-col justify-between gap-3 rounded-2xl p-4"
@@ -705,40 +778,75 @@ export function MerchantDashboardPage() {
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <Badge variant="flash">{offer.badge_label}</Badge>
-                      {offer.moderation_status === 'pending' && (
-                        <Badge variant="warning">En revisión por enCatia</Badge>
-                      )}
-                      {offer.moderation_status === 'approved' && (
-                        <Badge variant="verified">Aprobada en portada</Badge>
-                      )}
-                      {offer.moderation_status === 'rejected' && (
-                        <Badge variant="closed">Rechazada</Badge>
-                      )}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {expired ? (
+                          <Badge variant="closed">Expirada</Badge>
+                        ) : expiringSoon ? (
+                          <Badge variant="warning">Vence &lt; 24h</Badge>
+                        ) : (
+                          <Badge variant="open">Vigente</Badge>
+                        )}
+                        {offer.moderation_status === 'pending' && (
+                          <Badge variant="warning">En revisión por enCatia</Badge>
+                        )}
+                        {offer.moderation_status === 'approved' && (
+                          <Badge variant="verified">Aprobada en portada</Badge>
+                        )}
+                        {offer.moderation_status === 'rejected' && (
+                          <Badge variant="closed">Rechazada</Badge>
+                        )}
+                      </div>
                     </div>
                     <h3 className="text-base font-extrabold text-foreground">
                       {offer.title}
                     </h3>
                     <p className="text-xs text-muted-foreground">{offer.description}</p>
-                    <p className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-foreground">
-                      <Ticket className="h-3.5 w-3.5 text-accent-flash" />
-                      Cupón: {offer.coupon_code}
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <p className="inline-flex items-center gap-1.5 font-mono font-bold text-foreground">
+                        <Ticket className="h-3.5 w-3.5 text-accent-flash" />
+                        Cupón: {offer.coupon_code}
+                      </p>
+                      <span className="text-[11px] text-muted-foreground">
+                        Hasta: {formatCaracasShortDate(offer.expires_at)}
+                      </span>
+                    </div>
                   </div>
 
                   <div className="space-y-3 border-t border-border-subtle pt-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                          updateOffer.mutate({
-                            id: offer.id,
-                            input: { is_active: !offer.is_active },
-                          })
-                        }
-                      >
-                        {offer.is_active ? 'Pausar oferta' : 'Reactivar'}
-                      </Button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            updateOffer.mutate({
+                              id: offer.id,
+                              input: { is_active: !offer.is_active },
+                            })
+                          }
+                        >
+                          {offer.is_active ? 'Pausar oferta' : 'Reactivar'}
+                        </Button>
+                        {(expired || expiringSoon) && resolvedPin && (
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            disabled={extendOffer.isPending}
+                            onClick={() =>
+                              extendOffer.mutate({
+                                businessId: business.id,
+                                phone: business.whatsapp_phone,
+                                pin: resolvedPin,
+                                offerId: offer.id,
+                                days: 7,
+                              })
+                            }
+                          >
+                            <RefreshCw className="h-3.5 w-3.5" />
+                            Renovar +7 días
+                          </Button>
+                        )}
+                      </div>
 
                       <button
                         type="button"
@@ -782,18 +890,23 @@ export function MerchantDashboardPage() {
                     />
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
 
           <OfferFormModal
             open={offerModalOpen}
-            onClose={() => setOfferModalOpen(false)}
+            onClose={() => {
+              setOfferModalOpen(false);
+              setSuggestedOfferTitle('');
+            }}
             businessId={business.id}
             businessName={business.name}
             businessSlug={business.slug}
             sectorLabel={sectorLabel}
             zoneName="enCatia"
+            initialTitle={suggestedOfferTitle}
           />
         </div>
       )}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   BadgeCheck,
@@ -8,6 +8,7 @@ import {
   Clock,
   ExternalLink,
   Eye,
+  Film,
   Globe,
   Heart,
   Inbox,
@@ -34,13 +35,14 @@ import {
   getSectorLabel,
 } from '@/domain/constants';
 import { appendUtmToUrl } from '@/domain/message-templates';
+import { detectTrafficSourceFromLocation } from '@/domain/radar';
 import {
   calculateGlobalBusinessScore,
   collectPermittedDeviceMetadata,
   DEFAULT_PUBLIC_VISIBILITY,
   formatFollowersWithPlus,
 } from '@/domain/reputation';
-import { trackUserActivity } from '@/domain/user-analytics';
+import { recordDeviceVisitedPlace, trackUserActivity } from '@/domain/user-analytics';
 import { ZoneCrosshairLogo } from '@/components/brand/ZoneCrosshairLogo';
 import { SeoHead } from '@/components/seo/SeoHead';
 import { buildBusinessSeo, CANONICAL_ROOT_DOMAIN, slugifySeoTag } from '@/domain/seo';
@@ -68,6 +70,16 @@ import { Button } from '@/components/ui/Button';
 
 export function BusinessDetailPage() {
   const { slug } = useParams<{ slug: string }>();
+  const location = useLocation();
+  const trafficSource = useMemo(
+    () =>
+      detectTrafficSourceFromLocation(
+        location.search,
+        typeof document !== 'undefined' ? document.referrer : '',
+      ),
+    [location.search],
+  );
+  const isQrFachada = trafficSource === 'qr_fachada';
   const { data: business, isLoading } = useBusinessBySlug(slug);
   const { data: businessMetrics, isLoading: metricsLoading } = useBusinessMetrics(
     business?.is_verified ? business.id : undefined,
@@ -85,6 +97,7 @@ export function BusinessDetailPage() {
   const visitorIdentity = useAppStore((s) => s.visitorIdentity);
   const revealedOfferIds = useAppStore((s) => s.revealedOfferIds);
   const markOfferRevealed = useAppStore((s) => s.markOfferRevealed);
+  const saveWalletCoupon = useAppStore((s) => s.saveWalletCoupon);
   const favoriteBusinessIds = useAppStore((s) => s.favoriteBusinessIds);
   const toggleFavoriteBusiness = useAppStore((s) => s.toggleFavoriteBusiness);
   const likedBusinessIds = useAppStore((s) => s.likedBusinessIds);
@@ -103,7 +116,28 @@ export function BusinessDetailPage() {
         businessId: business.id,
         eventType: 'profile_view',
         deviceId: visitorIdentity.deviceId,
+        trafficSource,
       });
+      recordDeviceVisitedPlace({
+        zone_id: business.zone_id ?? activeZone.id ?? null,
+        sector_slug: business.sector,
+        block_id: business.block_id ?? null,
+        business_id: business.id,
+        category: business.category,
+        latitude: business.latitude ?? null,
+        longitude: business.longitude ?? null,
+        visit_source: trafficSource,
+      });
+      if (trafficSource === 'qr_fachada') {
+        trackUserActivity({
+          eventType: 'qr_fachada_scanned',
+          stateId: business.state_id ?? null,
+          zoneId: business.zone_id ?? activeZone.id ?? null,
+          sectorSlug: business.sector,
+          businessId: business.id,
+          metadata: { business_slug: business.slug },
+        });
+      }
       trackUserActivity({
         eventType: 'business_viewed',
         stateId: business.state_id ?? null,
@@ -257,6 +291,23 @@ export function BusinessDetailPage() {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-5 pb-16">
         <SeoHead seo={businessSeo} />
+      {isQrFachada && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-primary bg-primary/10 px-4 py-2.5 text-xs">
+          <div className="flex items-center gap-2 font-bold text-foreground">
+            <MapPin className="h-4 w-4 shrink-0 text-primary" />
+            <span>
+              Estás frente a <strong>{business.name}</strong> · Revisa sus ofertas de hoy, guarda tu cupón o deja tu opinión.
+            </span>
+          </div>
+          <Link
+            to="/mi-billetera"
+            className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-[11px] font-extrabold text-primary-foreground"
+          >
+            <Ticket className="h-3 w-3" />
+            Mi Billetera
+          </Link>
+        </div>
+      )}
         <Link
           to="/"
           className="inline-flex items-center gap-1.5 text-xs font-extrabold text-foreground hover:text-primary"
@@ -421,7 +472,10 @@ export function BusinessDetailPage() {
                   <p className="text-[11px] text-muted-foreground">
                     Verifica tu comercio para habilitar Chat Directo, catálogo de fotos, horarios, redes sociales y publicar ofertas calientes.
                   </p>
-                  <Link to="/publicar" className="block">
+                  <Link
+                    to={`/publicar?verificar=${encodeURIComponent(business.slug)}`}
+                    className="block"
+                  >
                     <Button variant="primary" size="md" className="w-full">
                       <Sparkles className="h-4 w-4" />
                       Verificar comercio ahora
@@ -491,8 +545,23 @@ export function BusinessDetailPage() {
   };
 
   const handleRevealDetailOffer = (offerId: string, couponCode: string, offerTitle: string) => {
+    const matchedOffer = offers.find((o) => o.id === offerId);
+    const sectorLabel = getSectorLabel(business.sector, business.custom_sector);
     if (visitorIdentity.name.trim().length > 0) {
       markOfferRevealed(offerId);
+      saveWalletCoupon({
+        offer_id: offerId,
+        business_id: business.id,
+        business_name: business.name,
+        business_slug: business.slug,
+        business_whatsapp: business.whatsapp_phone,
+        sector_label: sectorLabel,
+        offer_title: offerTitle,
+        discount_label: matchedOffer?.badge_label ?? 'OFERTA',
+        coupon_code: couponCode,
+        valid_until:
+          matchedOffer?.expires_at ?? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      });
       captureLead.mutate({
         device_id: visitorIdentity.deviceId,
         business_id: business.id,
@@ -511,12 +580,34 @@ export function BusinessDetailPage() {
       businessName: business.name,
       offerTitle,
       couponCode,
+      businessSlug: business.slug,
+      businessWhatsapp: business.whatsapp_phone,
+      sectorLabel,
+      discountLabel: matchedOffer?.badge_label ?? 'OFERTA',
+      validUntil: matchedOffer?.expires_at,
     });
   };
 
   return (
     <div className="w-full max-w-full min-w-0 space-y-6 pb-20 sm:pb-6">
       <SeoHead seo={businessSeo} />
+      {isQrFachada && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-primary bg-primary/10 px-4 py-2.5 text-xs">
+          <div className="flex items-center gap-2 font-bold text-foreground">
+            <MapPin className="h-4 w-4 shrink-0 text-primary" />
+            <span>
+              Estás frente a <strong>{business.name}</strong> · Revisa sus ofertas de hoy, guarda tu cupón o deja tu opinión.
+            </span>
+          </div>
+          <Link
+            to="/mi-billetera"
+            className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-[11px] font-extrabold text-primary-foreground"
+          >
+            <Ticket className="h-3 w-3" />
+            Mi Billetera
+          </Link>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           to="/"
@@ -964,27 +1055,79 @@ export function BusinessDetailPage() {
               )}
             </div>
 
-            {/* Galería */}
-            {business.gallery_urls.length > 0 && (
+            {/* Galería y Videos por Referencia Externa */}
+            {(business.gallery_urls.length > 0 ||
+              (business.metadata?.media?.videos?.length ?? 0) > 0 ||
+              business.metadata?.media?.google_photos_url) && (
               <div className="space-y-3">
-                <h2 className="font-display text-xl font-black text-foreground uppercase">
-                  Trabajos y Fachada
-                </h2>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  {business.gallery_urls.map((url, idx) => (
-                    <img
-                      key={`${url}-${idx}`}
-                      src={url}
-                      alt={`${business.name} muestra ${idx + 1}`}
-                      loading="lazy"
-                      onClick={() =>
-                        openImageViewer(url, `${business.name} - Muestra ${idx + 1}`)
-                      }
-                      title="Clic para ampliar imagen"
-                      className="h-32 w-full cursor-zoom-in rounded-xl border-2 border-border object-cover transition-transform hover:scale-105"
-                    />
-                  ))}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-display text-xl font-black text-foreground uppercase">
+                    Trabajos, Fotos y Videos
+                  </h2>
+                  {business.metadata?.media?.google_photos_url && (
+                    <a
+                      href={business.metadata.media.google_photos_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
+                    >
+                      Ver galería en Google Maps <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
                 </div>
+
+                {business.gallery_urls.length > 0 && (
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {business.gallery_urls.map((url, idx) => (
+                      <img
+                        key={`${url}-${idx}`}
+                        src={url}
+                        alt={`${business.name} muestra ${idx + 1}`}
+                        loading="lazy"
+                        onClick={() =>
+                          openImageViewer(url, `${business.name} - Muestra ${idx + 1}`)
+                        }
+                        title="Clic para ampliar imagen"
+                        className="h-32 w-full cursor-zoom-in rounded-xl border-2 border-border object-cover transition-transform hover:scale-105"
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {(business.metadata?.media?.videos?.length ?? 0) > 0 && (
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {business.metadata!.media!.videos!.map((vid, vIdx) => (
+                      <a
+                        key={`${vid.url}-${vIdx}`}
+                        href={vid.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-3 rounded-xl border border-border-subtle bg-card p-2.5 text-xs transition-colors hover:border-primary"
+                      >
+                        {vid.thumbnail_url ? (
+                          <img
+                            src={vid.thumbnail_url}
+                            alt={vid.title || `Video ${vIdx + 1}`}
+                            loading="lazy"
+                            className="h-12 w-16 shrink-0 rounded-lg object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-12 w-16 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            <Film className="h-5 w-5" />
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-bold text-foreground">
+                            {vid.title || `Video de ${business.name}`}
+                          </p>
+                          <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-primary">
+                            Abrir video ({vid.source || 'Google'}) <ExternalLink className="h-3 w-3" />
+                          </p>
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -1065,6 +1208,38 @@ export function BusinessDetailPage() {
                   </div>
                 </div>
 
+                {((business.metadata?.reviews_summary?.review_categories?.length ?? 0) > 0 ||
+                  (Array.isArray(business.metadata?.attributes?.about_raw) &&
+                    business.metadata.attributes.about_raw.length > 0)) && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {business.metadata?.reviews_summary?.review_categories?.map((cat) => (
+                      <span
+                        key={cat.name}
+                        className="rounded-lg border border-primary/25 bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary"
+                      >
+                        {cat.name} ({cat.count})
+                      </span>
+                    ))}
+                    {Array.isArray(business.metadata?.attributes?.about_raw) &&
+                      business.metadata.attributes.about_raw.flatMap((section) => {
+                        const opts = Array.isArray((section as { options?: unknown[] }).options)
+                          ? ((section as { options: Array<{ name?: string; enabled?: boolean }> }).options)
+                          : [];
+                        return opts
+                          .filter((o) => o?.enabled !== false && o?.name)
+                          .slice(0, 4)
+                          .map((o, idx) => (
+                            <span
+                              key={`${o.name}-${idx}`}
+                              className="rounded-lg border border-border-subtle bg-card px-2.5 py-1 text-[11px] font-semibold text-muted-foreground"
+                            >
+                              {o.name}
+                            </span>
+                          ));
+                      })}
+                  </div>
+                )}
+
                 {googleReviews.length > 0 && (
                   <div className="space-y-2.5">
                     {googleReviews.map((grev, idx) => (
@@ -1111,6 +1286,41 @@ export function BusinessDetailPage() {
                           <p className="mt-1.5 leading-relaxed text-muted-foreground">
                             {grev.comment}
                           </p>
+                        )}
+                        {grev.review_categories && grev.review_categories.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {grev.review_categories.map((rc, rcIdx) => (
+                              <span
+                                key={`${rc.name}-${rcIdx}`}
+                                className="rounded-md bg-muted px-2 py-0.5 text-[10px] font-semibold text-foreground"
+                              >
+                                {rc.name}
+                                {rc.rating ? `: ${rc.rating}/5` : rc.value ? `: ${rc.value}` : ''}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {grev.images && grev.images.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {grev.images.slice(0, 4).map((rImg, rImgIdx) => (
+                              <img
+                                key={`${rImg}-${rImgIdx}`}
+                                src={rImg}
+                                alt={`Foto reseña ${grev.author_name}`}
+                                loading="lazy"
+                                onClick={() =>
+                                  openImageViewer(rImg, `Reseña de ${grev.author_name}`)
+                                }
+                                className="h-12 w-12 cursor-zoom-in rounded-lg border border-border-subtle object-cover"
+                              />
+                            ))}
+                          </div>
+                        )}
+                        {grev.owner_reply && (
+                          <div className="mt-2 rounded-lg border-l-2 border-primary bg-muted/60 px-2.5 py-1.5 text-[11px] text-muted-foreground">
+                            <span className="font-bold text-foreground">Respuesta del comercio: </span>
+                            {grev.owner_reply}
+                          </div>
                         )}
                       </div>
                     ))}
@@ -1227,6 +1437,14 @@ export function BusinessDetailPage() {
                             {rev.comment}
                           </p>
                         )}
+                        {rev.merchant_reply && (
+                          <div className="mt-2 rounded-lg border-l-2 border-primary bg-muted/60 px-2.5 py-1.5">
+                            <p className="text-[10px] font-extrabold uppercase text-primary">
+                              Respuesta de {business.name}
+                            </p>
+                            <p className="mt-0.5 text-xs text-foreground">{rev.merchant_reply}</p>
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -1267,6 +1485,33 @@ export function BusinessDetailPage() {
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent-flash" />
                   <span>{business.landmark_reference}</span>
                 </p>
+                {(business.metadata?.location?.nearest_anchors?.length ?? 0) > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {business.metadata!.location!.nearest_anchors!.map((anc) => (
+                      <span
+                        key={anc.anchor_id}
+                        className="rounded-md bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground"
+                      >
+                        A {anc.distance_m}m de {anc.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {(business.metadata?.location?.plus_code ||
+                  business.metadata?.google_profile?.price_range) && (
+                  <p className="mt-1.5 text-[11px] text-muted-foreground">
+                    {business.metadata?.location?.plus_code
+                      ? `Plus Code: ${business.metadata.location.plus_code}`
+                      : ''}
+                    {business.metadata?.location?.plus_code &&
+                    business.metadata?.google_profile?.price_range
+                      ? ' · '
+                      : ''}
+                    {business.metadata?.google_profile?.price_range
+                      ? `Rango: ${business.metadata.google_profile.price_range}`
+                      : ''}
+                  </p>
+                )}
                 {business.maps_url && (
                   <a
                     href={business.maps_url}

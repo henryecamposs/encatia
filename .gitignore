@@ -10,3 +10,5 @@ scratch
 backups/
 __pycache__/
 *.pyc
+.hyperframes/
+

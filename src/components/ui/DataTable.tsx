@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import {
   flexRender,
   getCoreRowModel,
@@ -31,25 +32,63 @@ interface DataTableProps<T> {
 function RowActionsMenu<T>({
   row,
   actions,
-  isNearBottom = false,
 }: {
   row: T;
   actions: RowActionItem<T>[];
-  isNearBottom?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState<{ top?: number; bottom?: number; right: number }>({
+    top: 0,
+    right: 16,
+  });
   const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const portalMenuRef = useRef<HTMLDivElement>(null);
+
+  const updatePosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUp = spaceBelow < 220 && rect.top > spaceBelow;
+    const right = Math.max(8, window.innerWidth - rect.right);
+    if (openUp) {
+      setCoords({ bottom: window.innerHeight - rect.top + 6, right });
+    } else {
+      setCoords({ top: rect.bottom + 6, right });
+    }
+  }, []);
 
   useEffect(() => {
     if (!open) return;
+    updatePosition();
+
     const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      const inTrigger = menuRef.current?.contains(target);
+      const inPortal = portalMenuRef.current?.contains(target);
+      if (!inTrigger && !inPortal) {
         setOpen(false);
       }
     };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    const handleRepositionOrClose = () => {
+      setOpen(false);
+    };
+
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [open]);
+    document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('scroll', handleRepositionOrClose, true);
+    window.addEventListener('resize', handleRepositionOrClose);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('scroll', handleRepositionOrClose, true);
+      window.removeEventListener('resize', handleRepositionOrClose);
+    };
+  }, [open, updatePosition]);
 
   const visibleActions = actions.filter((a) => !a.hidden || !a.hidden(row));
   if (visibleActions.length === 0) return null;
@@ -57,42 +96,54 @@ function RowActionsMenu<T>({
   return (
     <div ref={menuRef} className="relative flex justify-end">
       <button
+        ref={triggerRef}
         type="button"
         aria-label="Abrir menú de acciones"
-        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        onClick={() => {
+          if (!open) updatePosition();
+          setOpen((prev) => !prev);
+        }}
         className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border-subtle bg-card text-foreground hover:border-border hover:bg-muted"
       >
         <MoreVertical className="h-4 w-4" />
       </button>
 
-      {open && (
-        <div
-          role="menu"
-          className={`urban-card-sm absolute right-0 z-30 min-w-48 rounded-xl p-1.5 shadow-xl ${
-            isNearBottom ? 'bottom-full mb-1' : 'top-10'
-          }`}
-        >
-          {visibleActions.map((action) => (
-            <button
-              key={action.label}
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                action.onClick(row);
-              }}
-              className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors ${
-                action.danger
-                  ? 'text-accent-flash hover:bg-accent-flash/10'
-                  : 'text-foreground hover:bg-muted'
-              }`}
-            >
-              {action.icon}
-              <span>{action.label}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      {open &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={portalMenuRef}
+            role="menu"
+            style={{
+              top: coords.top !== undefined ? `${coords.top}px` : undefined,
+              bottom: coords.bottom !== undefined ? `${coords.bottom}px` : undefined,
+              right: `${coords.right}px`,
+            }}
+            className="urban-card-sm fixed z-[9999] min-w-48 rounded-xl border border-border bg-card p-1.5 shadow-2xl"
+          >
+            {visibleActions.map((action) => (
+              <button
+                key={action.label}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  action.onClick(row);
+                }}
+                className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors ${
+                  action.danger
+                    ? 'text-accent-flash hover:bg-accent-flash/10'
+                    : 'text-foreground hover:bg-muted'
+                }`}
+              >
+                {action.icon}
+                <span>{action.label}</span>
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
@@ -114,11 +165,7 @@ export function DataTable<T>({
         {
           id: '__actions',
           header: () => <span className="sr-only">Acciones</span>,
-          cell: ({ row, table: t }) => {
-            const rows = t.getRowModel().rows;
-            const isNearBottom = rows.length > 2 && row.index >= rows.length - 2;
-            return <RowActionsMenu row={row.original} actions={actions} isNearBottom={isNearBottom} />;
-          },
+          cell: ({ row }) => <RowActionsMenu row={row.original} actions={actions} />,
         },
       ]
     : columns;

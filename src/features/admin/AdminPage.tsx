@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import {
+  Activity,
   BadgeCheck,
   BarChart3,
   Check,
@@ -71,6 +72,7 @@ import { CANONICAL_ROOT_DOMAIN, DEFAULT_OG_IMAGE } from '@/domain/seo';
 import { AdminAccessGate, RegisterAdminForm } from './AdminAccessGate';
 import { GeoScannerPanel } from './GeoScannerPanel';
 import { MessagingTemplatesPanel } from './MessagingTemplatesPanel';
+import { PushCampaignsPanel } from './PushCampaignsPanel';
 import { QuickFieldRegisterForm } from './QuickFieldRegisterForm';
 import { SeoAndGbpPanel } from './SeoAndGbpPanel';
 import { StickerQrPrinter } from './StickerQrPrinter';
@@ -84,6 +86,7 @@ type AdminTab =
   | 'qr'
   | 'aipos'
   | 'messaging'
+  | 'push-monitor'
   | 'zones'
   | 'seo-gbp'
   | 'tags';
@@ -856,6 +859,11 @@ export function AdminPage() {
             icon: MessageSquareText,
           },
           {
+            id: 'push-monitor',
+            label: 'Monitoreo & Push',
+            icon: Activity,
+          },
+          {
             id: 'zones',
             label: 'Maestro de Zonas',
             icon: Globe,
@@ -996,6 +1004,8 @@ export function AdminPage() {
           canManageTemplates={adminSession.role !== 'data_loader'}
         />
       )}
+
+      {tab === 'push-monitor' && <PushCampaignsPanel onToast={showToast} />}
 
       {tab === 'zones' && <ZonesMasterPanel onSaved={showToast} />}
 

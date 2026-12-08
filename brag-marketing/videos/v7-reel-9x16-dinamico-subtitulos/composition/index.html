@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>esmasbarato.com — Reel 9:16 Ultra-Atractivo con Subtítulos y Letras Grandes</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --bg: #121417;
+        --card: #1b2028;
+        --card-2: #242b36;
+        --light-bg: #f4f5f7;
+        --primary: #ff5c33;
+        --flash: #e61938;
+        --success: #10b981;
+        --warning: #ffb800;
+        --text: #ffffff;
+        --muted: #e2e8f0;
+        --border: rgba(255, 255, 255, 0.18);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      }
+
+      #stage {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        background: radial-gradient(circle at 85% 6%, rgba(255, 92, 51, 0.28), transparent 40%),
+          radial-gradient(circle at 15% 94%, rgba(16, 185, 129, 0.2), transparent 42%),
+          var(--bg);
+        overflow: hidden;
+      }
+
+      .grid-bg {
+        position: absolute;
+        inset: 0;
+        background-image: linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+        background-size: 64px 64px;
+        pointer-events: none;
+      }
+
+      /* Barra de progreso superior animada */
+      .progress-track {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 10px;
+        background: rgba(255, 255, 255, 0.12);
+        z-index: 120;
+      }
+      .progress-fill {
+        width: 0%;
+        height: 100%;
+        background: linear-gradient(90deg, var(--primary), var(--warning), var(--success));
+      }
+
+      .scene {
+        position: absolute;
+        inset: 0;
+        padding: 36px 40px 38px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .brand-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 14px 24px;
+        border-radius: 26px;
+        background: rgba(27, 32, 40, 0.96);
+        border: 2px solid var(--border);
+        flex-shrink: 0;
+      }
+
+      .brand-left {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .brand-logo-lg {
+        height: 108px;
+        width: auto;
+        display: block;
+      }
+
+      .brand-wordmark {
+        font-size: 40px;
+        font-weight: 900;
+        letter-spacing: -0.02em;
+        color: #ffffff;
+      }
+
+      .brand-wordmark span {
+        color: var(--primary);
+      }
+
+      .pill-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 11px 22px;
+        border-radius: 999px;
+        font-size: 28px;
+        font-weight: 900;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        background: rgba(255, 92, 51, 0.22);
+        border: 2.5px solid rgba(255, 92, 51, 0.8);
+        color: #ffd0c2;
+      }
+
+      .h-display {
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        font-weight: 900;
+        line-height: 0.96;
+        letter-spacing: -0.025em;
+        text-transform: uppercase;
+        flex-shrink: 0;
+      }
+
+      /* Contenedor lleno: cada card hija usa flex: 1 para CERO huecos */
+      .cards-fill {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+      }
+
+      .item-big {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 20px 26px;
+        border-radius: 26px;
+        background: linear-gradient(135deg, #212834, #171c24);
+        border: 2px solid var(--border);
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      }
+
+      .badge-num {
+        flex-shrink: 0;
+        width: 66px;
+        height: 66px;
+        border-radius: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 36px;
+        font-weight: 900;
+        background: var(--primary);
+        color: #121417;
+      }
+
+      .item-title {
+        font-size: 40px;
+        font-weight: 900;
+        color: #ffffff;
+        line-height: 1.08;
+        margin-bottom: 4px;
+      }
+
+      .item-desc {
+        font-size: 33px;
+        line-height: 1.22;
+        color: var(--muted);
+      }
+
+      .media-card {
+        border-radius: 28px;
+        overflow: hidden;
+        border: 2.5px solid rgba(255, 255, 255, 0.2);
+        background: #0d0f12;
+        box-shadow: 0 18px 46px rgba(0, 0, 0, 0.58);
+        position: relative;
+        flex-shrink: 0;
+      }
+
+      .media-card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .float-badge {
+        position: absolute;
+        padding: 11px 22px;
+        border-radius: 18px;
+        background: rgba(18, 20, 23, 0.94);
+        border: 2.5px solid var(--primary);
+        font-size: 30px;
+        font-weight: 900;
+        color: #ffffff;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+      }
+
+      /* Franja de subtítulo cinético sincronizado */
+      .subtitle-bar {
+        flex-shrink: 0;
+        padding: 20px 28px;
+        border-radius: 24px;
+        background: linear-gradient(90deg, #ff5c33, #e61938);
+        color: #ffffff;
+        font-size: 36px;
+        font-weight: 900;
+        text-align: center;
+        line-height: 1.15;
+        letter-spacing: -0.01em;
+        box-shadow: 0 14px 36px rgba(255, 92, 51, 0.35);
+      }
+
+      .card-light {
+        background: var(--light-bg);
+        color: #121417;
+        border: 3px solid #ffffff;
+        border-radius: 24px;
+        padding: 24px 30px;
+        flex-shrink: 0;
+      }
+
+      .chips-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        flex-shrink: 0;
+      }
+
+      .chip-box {
+        background: var(--card-2);
+        border: 2.5px solid var(--border);
+        border-radius: 20px;
+        padding: 18px 10px;
+        text-align: center;
+        font-size: 32px;
+        font-weight: 900;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="stage"
+      data-composition-id="v7-reel-9x16-dinamico-subtitulos"
+      data-width="1080"
+      data-height="1920"
+      data-fps="30"
+      data-duration="22.0"
+    >
+      <div class="grid-bg"></div>
+      <div class="progress-track"><div class="progress-fill"></div></div>
+
+      <!-- AUDIO -->
+      <audio id="voice" src="assets/audio/voice.mp3" data-start="0.1"></audio>
+      <audio id="music" src="assets/audio/music.mp3" data-start="0.0" data-duration="22.0" data-volume="0.16"></audio>
+      <audio id="sfx1" src="assets/audio/switch1.ogg" data-start="3.1" data-volume="0.45"></audio>
+      <audio id="sfx2" src="assets/audio/click1.ogg" data-start="6.2" data-volume="0.45"></audio>
+      <audio id="sfx3" src="assets/audio/switch2.ogg" data-start="9.4" data-volume="0.45"></audio>
+      <audio id="sfx4" src="assets/audio/click1.ogg" data-start="12.6" data-volume="0.45"></audio>
+      <audio id="sfx5" src="assets/audio/switch1.ogg" data-start="15.8" data-volume="0.45"></audio>
+      <audio id="sfx6" src="assets/audio/switch2.ogg" data-start="18.9" data-volume="0.5"></audio>
+
+      <!-- ESCENA 1 (0.0s - 3.2s): PORTADA POR ZONAS + CHIPS ANIMADOS + SUBTÍTULO -->
+      <section id="s1" class="scene clip" data-start="0.0" data-duration="3.2" style="z-index: 10">
+        <div class="brand-bar">
+          <div class="brand-left">
+            <img class="brand-logo-lg" src="assets/images/esmasbarato-dark.svg" alt="esmasbarato.com" />
+            <span class="brand-wordmark">esmas<span>barato</span>.com</span>
+          </div>
+          <span class="pill-tag">POR ZONAS</span>
+        </div>
+
+        <h1 class="h-display" style="font-size: 82px">
+          COMERCIOS POR <span style="color: var(--primary)">ZONAS PARA TU COMODIDAD</span>
+        </h1>
+
+        <div class="media-card" style="height: 680px" data-layout-allow-overflow="true">
+          <img
+            class="s1-img"
+            src="assets/images/ref-11-logo-eb-calle.jpg"
+            style="object-position: center 54%"
+            alt="esmasbarato en calle"
+          />
+          <div class="float-badge s1-b1" style="top: 22px; left: 22px; border-color: var(--success); color: #6ee7b7">
+            PILOTO ACTIVO: enCatia
+          </div>
+          <div class="float-badge s1-b2" style="bottom: 22px; right: 22px; border-color: var(--warning); color: #fde047">
+            0% COMISIONES
+          </div>
+        </div>
+
+        <div class="chips-grid">
+          <div class="chip-box s1-chip" style="color: #ff9f85; border-color: var(--primary)">enCatia</div>
+          <div class="chip-box s1-chip" style="color: #6ee7b7; border-color: var(--success)">enChacao</div>
+          <div class="chip-box s1-chip" style="color: #fde047; border-color: var(--warning)">enPetare</div>
+        </div>
+
+        <div class="item-big" style="border-left: 10px solid var(--primary)">
+          <div class="badge-num">★</div>
+          <div>
+            <div class="item-title">Tu Zona en 1 Solo Toque</div>
+            <div class="item-desc">Comercios verificados, precios claros y ofertas reales sin salir de tu sector.</div>
+          </div>
+        </div>
+
+        <div class="subtitle-bar">“Locales organizados por zonas para tu comodidad”</div>
+      </section>
+
+      <!-- ESCENA 2 (3.2s - 6.3s): UBICA LOCALES POR TU CUADRA (SIN HUECOS + LETRAS GRANDES) -->
+      <section id="s2" class="scene clip" data-start="3.2" data-duration="3.1" style="z-index: 20">
+        <div class="brand-bar">
+          <div class="brand-left">
+            <img class="brand-logo-lg" src="assets/images/esmasbarato-dark.svg" alt="esmasbarato.com" />
+            <span class="brand-wordmark">esmas<span>barato</span>.com</span>
+          </div>
+          <img src="assets/images/encatia-dark.svg" alt="enCatia" style="height: 92px; width: auto" />
+        </div>
+
+        <h2 class="h-display s2-title" style="font-size: 82px">
+          UBICA LOCALES <span style="color: var(--warning)">EN TU MISMA CUADRA</span>
+        </h2>
+
+        <div class="media-card s2-photo" style="height: 530px" data-layout-allow-overflow="true">
+          <img class="s2-img" src="assets/images/ref-03-radar-cuadra-100m.jpg" alt="Radar de cuadra 100m" />
+          <div class="float-badge s2-badge" style="top: 20px; right: 20px; border-color: var(--warning); color: #fde047">
+            RADAR 20m – 100m
+          </div>
+        </div>
+
+        <div class="cards-fill">
+          <div class="item-big s2-item" style="border-left: 10px solid var(--primary)">
+            <div class="badge-num">1</div>
+            <div>
+              <div class="item-title">Búsqueda Exacta por Cuadra</div>
+              <div class="item-desc">Mira qué locales abiertos y con oferta tienes a pasos de ti.</div>
+            </div>
+          </div>
+          <div class="item-big s2-item" style="border-left: 10px solid var(--success)">
+            <div class="badge-num" style="background: var(--success)">2</div>
+            <div>
+              <div class="item-title">Cashea, Pago Móvil y Delivery</div>
+              <div class="item-desc">Filtra al instante por método de pago y horario en vivo.</div>
+            </div>
+          </div>
+          <div class="item-big s2-item" style="border-left: 10px solid var(--warning)">
+            <div class="badge-num" style="background: var(--warning)">3</div>
+            <div>
+              <div class="item-title">Comercios Verificados 5★</div>
+              <div class="item-desc">Dirección exacta, reseñas reales y chat directo por WhatsApp.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="subtitle-bar s2-sub">“Ubica locales en tu propia cuadra en segundos”</div>
+      </section>
+
+      <!-- ESCENA 3 (6.3s - 9.5s): NOTIFICACIONES AL ACERCARTE AL NEGOCIO -->
+      <section id="s3" class="scene clip" data-start="6.3" data-duration="3.2" style="z-index: 30">
+        <div class="brand-bar">
+          <div class="brand-left">
+            <img class="brand-logo-lg" src="assets/images/esmasbarato-dark.svg" alt="esmasbarato.com" />
+            <span class="brand-wordmark">esmas<span>barato</span>.com</span>
+          </div>
+          <span class="pill-tag" style="border-color: var(--warning); color: #fde047">ALERTA GPS</span>
+        </div>
+
+        <h2 class="h-display s3-title" style="font-size: 80px">
+          NOTIFICACIONES AL <span style="color: var(--warning)">ACERCARTE AL NEGOCIO</span>
+        </h2>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; height: 540px; flex-shrink: 0">
+          <div class="media-card s3-photo" data-layout-allow-overflow="true">
+            <img src="assets/images/ref-13-personaje-senala-ofertas.jpg" style="object-position: center 22%" alt="Ofertas cerca" />
+            <div class="float-badge s3-badge" style="bottom: 16px; left: 16px; border-color: var(--warning); font-size: 26px">
+              -30% A 20m
+            </div>
+          </div>
+          <div class="media-card s3-photo" data-layout-allow-overflow="true">
+            <img src="assets/images/ref-12-personaje-pulgar-10m.jpg" style="object-position: center 22%" alt="Negocio a 10m" />
+            <div class="float-badge s3-badge" style="bottom: 16px; left: 16px; border-color: var(--success); font-size: 26px">
+              AVISO A 10m
+            </div>
+          </div>
+        </div>
+
+        <div class="cards-fill">
+          <div class="item-big s3-item" style="border-left: 10px solid var(--warning)">
+            <div class="badge-num" style="background: var(--warning)">🔔</div>
+            <div>
+              <div class="item-title">Alerta Automática por Cercanía</div>
+              <div class="item-desc">Si pasas cerca de una promo caliente, tu teléfono te avisa hoy.</div>
+            </div>
+          </div>
+          <div class="item-big s3-item" style="border-left: 10px solid var(--success)">
+            <div class="badge-num" style="background: var(--success)">✓</div>
+            <div>
+              <div class="item-title">Cero Spam de Otras Zonas</div>
+              <div class="item-desc">Solo recibes avisos de cuadras y locales que tú ya visitaste.</div>
+            </div>
+          </div>
+          <div class="item-big s3-item" style="border-left: 10px solid var(--primary)">
+            <div class="badge-num">★</div>
+            <div>
+              <div class="item-title">Cupones Offline en Mi Billetera</div>
+              <div class="item-desc">Guarda tu cupón y canjea en caja incluso sin señal móvil.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="subtitle-bar s3-sub">“Recibe notificaciones justo cuando estás cerca del local”</div>
+      </section>
+
+      <!-- ESCENA 4 (9.5s - 12.7s): ESCANEA EL QR -> LISTA DE PRECIOS Y PROMOCIONES -->
+      <section id="s4" class="scene clip" data-start="9.5" data-duration="3.2" style="z-index: 40">
+        <div class="brand-bar">
+          <div class="brand-left">
+            <img class="brand-logo-lg" src="assets/images/esmasbarato-dark.svg" alt="esmasbarato.com" />
+            <span class="brand-wordmark">esmas<span>barato</span>.com</span>
+          </div>
+          <span class="pill-tag" style="border-color: var(--success); color: #6ee7b7">STICKER QR</span>
+        </div>
+
+        <h2 class="h-display s4-title" style="font-size: 80px">
+          ESCANEA EL QR: <span style="color: var(--success)">PRECIOS Y PROMOS HOY</span>
+        </h2>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; height: 540px; flex-shrink: 0">
+          <div class="media-card s4-photo" data-layout-allow-overflow="true">
+            <img src="assets/images/ref-10-personaje-escanea-qr.jpg" style="object-position: center 22%" alt="Escaneo QR" />
+            <div class="float-badge s4-badge" style="bottom: 16px; left: 16px; border-color: var(--success); font-size: 26px">
+              ESCANEA EN PUERTA
+            </div>
+          </div>
+          <div class="media-card s4-photo" data-layout-allow-overflow="true">
+            <img src="assets/images/ref-07-personaje-catalogo-vidriera.jpg" style="object-position: center 22%" alt="Lista de precios" />
+            <div class="float-badge s4-badge" style="bottom: 16px; left: 16px; border-color: var(--primary); font-size: 26px">
+              LISTA DE PRECIOS
+            </div>
+          </div>
+        </div>
+
+        <div class="cards-fill">
+          <div class="item-big s4-item" style="border-left: 10px solid var(--success)">
+            <div class="badge-num" style="background: var(--success)">1</div>
+            <div>
+              <div class="item-title">Lista de Precios Actualizada</div>
+              <div class="item-desc">Mira productos, combos y montos sin hacer fila en la puerta.</div>
+            </div>
+          </div>
+          <div class="item-big s4-item" style="border-left: 10px solid var(--primary)">
+            <div class="badge-num">2</div>
+            <div>
+              <div class="item-title">Promociones 2x1 Vigentes Hoy</div>
+              <div class="item-desc">Activa descuentos relámpago exclusivos en ese comercio.</div>
+            </div>
+          </div>
+          <div class="item-big s4-item" style="border-left: 10px solid var(--warning)">
+            <div class="badge-num" style="background: var(--warning)">3</div>
+            <div>
+              <div class="item-title">WhatsApp Directo en 1 Toque</div>
+              <div class="item-desc">Consulta stock, aparta tu pedido y guarda el local favorito.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="subtitle-bar s4-sub">“Escanea el QR y obtén la lista de precios y promociones”</div>
+      </section>
+
+      <!-- ESCENA 5 (12.7s - 15.9s): BENEFICIOS PARA TODOS (LLENO Y GRANDE) -->
+      <section id="s5" class="scene clip" data-start="12.7" data-duration="3.2" style="z-index: 50">
+        <div class="brand-bar">
+          <div class="brand-left">
+            <img class="brand-logo-lg" src="assets/images/esmasbarato-dark.svg" alt="esmasbarato.com" />
+            <span class="brand-wordmark">esmas<span>barato</span>.com</span>
+          </div>
+          <span class="pill-tag">TODOS GANAN</span>
+        </div>
+
+        <h2 class="h-display s5-title" style="font-size: 82px">
+          UNA PLATAFORMA PARA <span style="color: var(--primary)">TODA LA CUADRA</span>
+        </h2>
+
+        <div class="cards-fill">
+          <div class="item-big s5-card" style="flex-direction: column; align-items: stretch; justify-content: center; gap: 16px; border-left: 12px solid var(--success)">
+            <div style="font-size: 44px; font-weight: 900; color: #6ee7b7">SI ERES VECINO (100% GRATIS)</div>
+            <div style="font-size: 35px; line-height: 1.32; color: #fff">✓ Locales ordenados por <strong>zona y cuadra</strong>.</div>
+            <div style="font-size: 35px; line-height: 1.32; color: #fff">✓ Notificaciones al <strong>acercarte al negocio</strong>.</div>
+            <div style="font-size: 35px; line-height: 1.32; color: #fff">✓ QR con <strong>lista de precios, cupones y 5★</strong>.</div>
+          </div>
+
+          <div class="item-big s5-card" style="flex-direction: column; align-items: stretch; justify-content: center; gap: 16px; border-left: 12px solid var(--primary)">
+            <div style="font-size: 44px; font-weight: 900; color: #ff9f85">SI ERES COMERCIANTE (0% COMISIÓN)</div>
+            <div style="font-size: 35px; line-height: 1.32; color: #fff">✓ Vitrina 24/7 + <strong>Sticker QR en tu vidrio</strong>.</div>
+            <div style="font-size: 35px; line-height: 1.32; color: #fff">✓ Panel Pro: <strong>visitas, reseñas y 1-clic</strong>.</div>
+            <div style="font-size: 35px; line-height: 1.32; color: #fff">✓ Crece cuando quieras con <strong style="color: #fde047">AIPOS Suite</strong>.</div>
+          </div>
+        </div>
+
+        <div class="subtitle-bar s5-sub">“Gratis para vecinos · 0% comisiones para comercios”</div>
+      </section>
+
+      <!-- ESCENA 6 (15.9s - 19.0s): 4 PLANES LLENOS CON FLEX: 1 (CERO HUECOS) -->
+      <section id="s6" class="scene clip" data-start="15.9" data-duration="3.1" style="z-index: 60">
+        <div class="brand-bar">
+          <div class="brand-left">
+            <img class="brand-logo-lg" src="assets/images/esmasbarato-dark.svg" alt="esmasbarato.com" />
+            <span class="brand-wordmark">esmas<span>barato</span>.com</span>
+          </div>
+          <span class="pill-tag" style="border-color: var(--warning); color: #fde047">PLANES BCV</span>
+        </div>
+
+        <h2 class="h-display s6-title" style="font-size: 82px">
+          SUSCRÍBETE HOY <span style="color: var(--warning)">SIN COMISIONES</span>
+        </h2>
+
+        <div class="cards-fill">
+          <div class="item-big s6-plan" style="justify-content: space-between; border-left: 12px solid var(--success)">
+            <div>
+              <div class="item-title" style="color: #6ee7b7">COMPRADORES / VECINOS</div>
+              <div class="item-desc">Radar de cuadra · Alertas cercanía · QR precios</div>
+            </div>
+            <div style="font-size: 56px; font-weight: 900; color: #6ee7b7">GRATIS</div>
+          </div>
+
+          <div class="item-big s6-plan" style="justify-content: space-between">
+            <div>
+              <div class="item-title">COMERCIO INICIAL</div>
+              <div class="item-desc">Ficha en tu zona y cuadra · 1 Oferta activa</div>
+            </div>
+            <div style="font-size: 64px; font-weight: 900; color: #ffffff">$0</div>
+          </div>
+
+          <div class="item-big s6-plan" style="justify-content: space-between; border: 3.5px solid var(--primary); background: linear-gradient(135deg, rgba(255,92,51,0.22), #191e26)">
+            <div>
+              <div class="item-title" style="color: #ff9f85">PLAN COMERCIO PRO</div>
+              <div class="item-desc" style="color: #fff">4 Ofertas · WhatsApp Directo · Sticker QR</div>
+            </div>
+            <div style="font-size: 58px; font-weight: 900; color: var(--primary)">$2.50/m</div>
+          </div>
+
+          <div class="item-big s6-plan" style="justify-content: space-between; border: 3.5px solid var(--warning); background: linear-gradient(135deg, rgba(255,184,0,0.18), #191e26)">
+            <div>
+              <div class="item-title" style="color: #fde047">PLAN VIP + AIPOS</div>
+              <div class="item-desc" style="color: #fff">25 Ofertas · Portada Prioritaria · Push Pro</div>
+            </div>
+            <div style="font-size: 60px; font-weight: 900; color: var(--warning)">$5/mes</div>
+          </div>
+        </div>
+
+        <div class="card-light s6-pay" style="text-align: center; font-size: 32px; font-weight: 900">
+          Bs. Tasa BCV · Pago Móvil · Zelle · Binance
+        </div>
+      </section>
+
+      <!-- ESCENA 7 (19.0s - 22.0s): CIERRE IMPACTO TOTAL -->
+      <section
+        id="s7"
+        class="scene clip"
+        data-start="19.0"
+        data-duration="3.0"
+        style="z-index: 70; justify-content: space-between; align-items: center; text-align: center"
+      >
+        <div class="brand-bar" style="width: 100%">
+          <span class="pill-tag" style="background: var(--success); color: #121417; border-color: var(--success)">PILOTO ACTIVO</span>
+          <img src="assets/images/encatia-dark.svg" alt="enCatia" style="height: 100px; width: auto" />
+        </div>
+
+        <img
+          class="s7-logo"
+          src="assets/images/esmasbarato-dark.svg"
+          alt="esmasbarato.com"
+          style="height: 300px; width: auto; display: block"
+        />
+
+        <h2 class="h-display s7-title" style="font-size: 98px">
+          TU ZONA, TU CUADRA, <span style="color: var(--primary)">TUS OFERTAS</span>
+        </h2>
+
+        <div class="item-big s7-cta" style="width: 100%; flex: 0; flex-direction: column; gap: 10px; border: 3.5px solid var(--primary); background: rgba(255, 92, 51, 0.22); padding: 30px">
+          <div style="font-size: 60px; font-weight: 900; color: #ffffff">esmasbarato.com</div>
+          <div style="font-size: 34px; color: #fff">
+            Por zonas · Por cuadra · Alertas al acercarte · QR Precios
+          </div>
+        </div>
+
+        <div class="card-light s7-pill" style="width: 100%; font-size: 38px; font-weight: 900">
+          ENTRA HOY GRATIS · esmasbarato.com/publicar
+        </div>
+      </section>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      // Barra de progreso continua 0% -> 100% en 22.0s
+      tl.to('.progress-fill', { width: '100%', duration: 22.0, ease: 'none' }, 0.0);
+
+      // Escena 1 visible desde t=0 + movimiento vivo en foto y badges
+      tl.fromTo('#s1 .s1-img', { scale: 1.0 }, { scale: 1.07, duration: 3.1, ease: 'none' }, 0.0)
+        .from('#s1 .s1-b1', { scale: 0.7, opacity: 0, duration: 0.35, ease: 'back.out(1.7)' }, 0.25)
+        .from('#s1 .s1-b2', { scale: 0.7, opacity: 0, duration: 0.35, ease: 'back.out(1.7)' }, 0.55)
+        .from('#s1 .s1-chip', { y: 18, opacity: 0, stagger: 0.1, duration: 0.3, ease: 'power3.out' }, 0.7)
+        .to('#s1', { opacity: 0, duration: 0.2 }, 3.05);
+
+      // Escena 2 (3.2s - 6.3s)
+      tl.from('#s2 .s2-title', { y: 24, opacity: 0, duration: 0.3, ease: 'power3.out' }, 3.22)
+        .fromTo('#s2 .s2-img', { scale: 1.0 }, { scale: 1.07, duration: 3.0, ease: 'none' }, 3.22)
+        .from('#s2 .s2-badge', { scale: 0.65, opacity: 0, duration: 0.35, ease: 'back.out(1.7)' }, 3.45)
+        .from('#s2 .s2-item', { x: -40, opacity: 0, stagger: 0.14, duration: 0.34, ease: 'power3.out' }, 3.4)
+        .from('#s2 .s2-sub', { y: 24, opacity: 0, duration: 0.3, ease: 'power2.out' }, 3.7)
+        .to('#s2', { opacity: 0, duration: 0.2 }, 6.15);
+
+      // Escena 3 (6.3s - 9.5s)
+      tl.from('#s3 .s3-title', { y: 24, opacity: 0, duration: 0.3, ease: 'power3.out' }, 6.32)
+        .from('#s3 .s3-photo', { scale: 0.92, opacity: 0, stagger: 0.14, duration: 0.35, ease: 'back.out(1.2)' }, 6.4)
+        .from('#s3 .s3-badge', { scale: 0.6, opacity: 0, stagger: 0.16, duration: 0.35, ease: 'back.out(1.8)' }, 6.7)
+        .from('#s3 .s3-item', { x: 40, opacity: 0, stagger: 0.14, duration: 0.34, ease: 'power3.out' }, 6.6)
+        .from('#s3 .s3-sub', { y: 24, opacity: 0, duration: 0.3, ease: 'power2.out' }, 6.95)
+        .to('#s3', { opacity: 0, duration: 0.2 }, 9.35);
+
+      // Escena 4 (9.5s - 12.7s)
+      tl.from('#s4 .s4-title', { y: 24, opacity: 0, duration: 0.3, ease: 'power3.out' }, 9.52)
+        .from('#s4 .s4-photo', { scale: 0.92, opacity: 0, stagger: 0.14, duration: 0.35, ease: 'back.out(1.2)' }, 9.6)
+        .from('#s4 .s4-badge', { scale: 0.6, opacity: 0, stagger: 0.16, duration: 0.35, ease: 'back.out(1.8)' }, 9.9)
+        .from('#s4 .s4-item', { x: -40, opacity: 0, stagger: 0.14, duration: 0.34, ease: 'power3.out' }, 9.8)
+        .from('#s4 .s4-sub', { y: 24, opacity: 0, duration: 0.3, ease: 'power2.out' }, 10.15)
+        .to('#s4', { opacity: 0, duration: 0.2 }, 12.55);
+
+      // Escena 5 (12.7s - 15.9s)
+      tl.from('#s5 .s5-title', { y: 24, opacity: 0, duration: 0.3, ease: 'power3.out' }, 12.72)
+        .from('#s5 .s5-card', { y: 34, opacity: 0, stagger: 0.22, duration: 0.38, ease: 'power3.out' }, 12.9)
+        .from('#s5 .s5-sub', { y: 24, opacity: 0, duration: 0.3, ease: 'power2.out' }, 13.3)
+        .to('#s5', { opacity: 0, duration: 0.2 }, 15.75);
+
+      // Escena 6 (15.9s - 19.0s)
+      tl.from('#s6 .s6-title', { y: 24, opacity: 0, duration: 0.3, ease: 'power3.out' }, 15.92)
+        .from('#s6 .s6-plan', { x: 36, opacity: 0, stagger: 0.12, duration: 0.34, ease: 'power3.out' }, 16.05)
+        .from('#s6 .s6-pay', { y: 20, opacity: 0, duration: 0.3, ease: 'power2.out' }, 16.55)
+        .to('#s6', { opacity: 0, duration: 0.2 }, 18.85);
+
+      // Escena 7 (19.0s - 22.0s)
+      tl.from('#s7 .s7-logo', { scale: 0.78, opacity: 0, duration: 0.4, ease: 'back.out(1.6)' }, 19.05)
+        .from('#s7 .s7-title', { y: 26, opacity: 0, duration: 0.35, ease: 'power3.out' }, 19.22)
+        .from('#s7 .s7-cta', { scale: 0.92, opacity: 0, duration: 0.35, ease: 'back.out(1.3)' }, 19.45)
+        .from('#s7 .s7-pill', { y: 20, opacity: 0, duration: 0.3, ease: 'power2.out' }, 19.72);
+
+      window.__timelines['v7-reel-9x16-dinamico-subtitulos'] = tl;
+    </script>
+  </body>
+</html>

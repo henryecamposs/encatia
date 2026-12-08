@@ -2,6 +2,7 @@
 import { collectPermittedDeviceMetadata, getOrCreateDeviceId } from './reputation';
 import { getCaracasNow } from './time-caracas';
 import type {
+  DeviceVisitedPlaceInput,
   LocalUserAnalyticsProfile,
   NotificationPermissionState,
   NotificationSubscriptionInput,
@@ -12,6 +13,7 @@ import type {
 export interface AnalyticsPersistenceSink {
   recordBatch: (events: UserActivityEventInput[]) => Promise<{ inserted: number }>;
   upsertNotification: (input: NotificationSubscriptionInput) => Promise<void>;
+  recordVisitedPlace?: (input: DeviceVisitedPlaceInput) => Promise<void>;
 }
 
 let activeAnalyticsSink: AnalyticsPersistenceSink | null = null;
@@ -369,8 +371,60 @@ export async function promptInstallOrBookmarkSite(): Promise<'installed' | 'book
   return 'bookmarked';
 }
 
+function urlBase64ToUint8Array(base64String: string): Uint8Array {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; i += 1) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+async function subscribeBrowserWebPush(): Promise<{
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+} | null> {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+    return null;
+  }
+  const vapidPublicKey =
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? ((import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined)?.trim() ?? '')
+      : '';
+  if (!vapidPublicKey) return null;
+
+  try {
+    const registration = await navigator.serviceWorker.ready;
+    let subscription = await registration.pushManager.getSubscription();
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(vapidPublicKey) as BufferSource,
+      });
+    }
+    const json = subscription.toJSON();
+    if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
+      return null;
+    }
+    return {
+      endpoint: json.endpoint,
+      p256dh: json.keys.p256dh,
+      auth: json.keys.auth,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function activateSiteNotifications(params: {
   preferredZoneId?: string | null;
+  preferredSectorSlug?: string | null;
+  favoriteBusinessIds?: string[];
+  subscriberRole?: 'visitor' | 'merchant';
+  merchantBusinessId?: string | null;
   zoneName?: string;
 }): Promise<{
   optedIn: boolean;
@@ -406,6 +460,7 @@ export async function activateSiteNotifications(params: {
   }
 
   const deviceMeta = collectPermittedDeviceMetadata(deviceId) as unknown as Record<string, unknown>;
+  const pushKeys = permission === 'granted' ? await subscribeBrowserWebPush() : null;
 
   if (activeAnalyticsSink) {
     try {
@@ -414,6 +469,13 @@ export async function activateSiteNotifications(params: {
         opted_in: optedIn,
         permission_state: permission,
         preferred_zone_id: params.preferredZoneId ?? null,
+        preferred_sector_slug: params.preferredSectorSlug ?? null,
+        favorite_business_ids: params.favoriteBusinessIds,
+        subscriber_role: params.subscriberRole ?? 'visitor',
+        merchant_business_id: params.merchantBusinessId ?? null,
+        push_endpoint: pushKeys?.endpoint ?? null,
+        push_p256dh: pushKeys?.p256dh ?? null,
+        push_auth: pushKeys?.auth ?? null,
         device_meta: deviceMeta,
       });
     } catch {
@@ -448,4 +510,78 @@ export async function activateSiteNotifications(params: {
   }
 
   return { optedIn, permission };
+}
+
+/**
+ * Si el usuario ya concedió permiso previamente (`granted`), refresca silenciosamente
+ * su suscripción VAPID y metadatos en PostgreSQL sin pedir permiso ni mostrar popups.
+ */
+export async function syncExistingPushSubscriptionSilently(params: {
+  preferredZoneId?: string | null;
+  preferredSectorSlug?: string | null;
+  favoriteBusinessIds?: string[];
+  subscriberRole?: 'visitor' | 'merchant';
+  merchantBusinessId?: string | null;
+}): Promise<boolean> {
+  if (getBrowserNotificationPermission() !== 'granted') return false;
+  const deviceId = getOrCreateDeviceId();
+  const pushKeys = await subscribeBrowserWebPush();
+  if (!activeAnalyticsSink) return Boolean(pushKeys);
+
+  try {
+    await activeAnalyticsSink.upsertNotification({
+      device_id: deviceId,
+      opted_in: true,
+      permission_state: 'granted',
+      preferred_zone_id: params.preferredZoneId ?? null,
+      preferred_sector_slug: params.preferredSectorSlug ?? null,
+      favorite_business_ids: params.favoriteBusinessIds,
+      subscriber_role: params.subscriberRole ?? 'visitor',
+      merchant_business_id: params.merchantBusinessId ?? null,
+      push_endpoint: pushKeys?.endpoint ?? null,
+      push_p256dh: pushKeys?.p256dh ?? null,
+      push_auth: pushKeys?.auth ?? null,
+      device_meta: collectPermittedDeviceMetadata(deviceId) as unknown as Record<string, unknown>,
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function recordDeviceVisitedPlace(
+  input: Omit<DeviceVisitedPlaceInput, 'device_id'>,
+): void {
+  if (!activeAnalyticsSink?.recordVisitedPlace) return;
+  const deviceId = getOrCreateDeviceId();
+  void activeAnalyticsSink
+    .recordVisitedPlace({
+      ...input,
+      device_id: deviceId,
+    })
+    .catch(() => {
+      // registro best-effort sin bloquear UX
+    });
+}
+
+export async function callPushOrchestratorApi<T = Record<string, unknown>>(
+  path: '/push/preview-audience' | '/push/campaign' | '/push/test-device' | '/push/trigger',
+  payload: Record<string, unknown>,
+): Promise<T> {
+  const base =
+    (typeof import.meta !== 'undefined' &&
+      import.meta.env &&
+      (import.meta.env.VITE_SCANNER_API_URL as string | undefined)?.trim()) ||
+    'https://api.esmasbarato.com/scanner/v1';
+
+  const res = await fetch(`${base.replace(/\/$/, '')}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+  if (!res.ok) {
+    throw new Error(data.error || `Error HTTP ${res.status} en servicio Push`);
+  }
+  return data;
 }

@@ -36,9 +36,13 @@ type: pruebas
 
 ---
 
+---
+
 ## 🤖 Análisis y Recomendaciones de la IA (Tech Lead Assessment)
 - **Prioridad de QA en Producción Linveo:** Antes de abrir tráfico real en `encatia.esmasbarato.com`, ejecutar la prueba integral de **RLS + RPCs por PIN** sobre PostgreSQL 17 real y validar subida/descarga WebP en Garage S3 (`esmasbarato/`, `portadas/`, `productos/`).
 - **Cobertura Futura:** Añadir pruebas automatizadas para `services/media-storage/` (validación MIME/EXIF/tamaño) y una prueba E2E Playwright del flujo completo *Descubrir código → Chat directo → Aprobación en `/admin`*.
+
+---
 
 ---
 
@@ -62,6 +66,21 @@ type: pruebas
 ---
 
 ---
+
+---
+
+---
+
+### Verificación en Vivo y Compuerta QA
+- **Linveo VPS:** Aplicada migración `20261206135444_update_official_whatsapp_584147462136.sql` en `esmasbarato-postgis`, reconstruido `esmasbarato-orchestrator` y recargado `esmasbarato-gateway` (`AIPOS` intacto `200`, `esmasbarato` `200`, `POST /scanner/v1/public/ci-ve` sin CAPTCHA rechazado con `403`, y `POST https://aipos-api.vercel.app/api/endpoints/ci-ve` con cédula `12764716` confirmado `200 OK` → `HENRY EULICES CAMPOS SUNIAGA`, `V127647166`, `DTTO. CAPITAL`).
+- **Suite Automatizada:** Nueva suite [`ci-ve.test.tsx`](src/domain/__tests__/ci-ve.test.tsx) (`7` pruebas), compuerta completa `oxlint`, `tsc --noEmit` (raíz y orquestador), `vitest run` y `npm run build` ejecutada al cierre.
+
+---
+
+### Verificación y Pruebas de QA
+- **Suite Automatizada (`gosom-limits.test.ts` + `geo-scanner.test.ts`):** Validado contra el caso real `10.5166, -66.9445` (`150m` → `200m` máx.): los `7` locales omitidos (`10m–47m`) y los `3` locales cercanos (`65m`, `113m`, `137m`) pasan el corte; los `11` puntos remotos (`218m–916m`) y coordenadas `(0, 0)` quedan rechazados.
+- **Script de Verificación GOSOM:** [`20261206_102037_verify_gosom_coords.ts`](services/geo-scanner/orchestrator/scripts/20261206_102037_verify_gosom_coords.ts) (soporta ejecución offline y `--live` contra `GOSOM_API_URL`).
+- **Compuerta QA:** `oxlint`, `tsc --noEmit`, `vitest run` (`19` archivos / `70` pruebas) y `npm run build` en verde.
 
 ---
 ## 🤖 Análisis de la IA: Calidad y Pruebas

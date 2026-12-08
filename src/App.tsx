@@ -73,6 +73,10 @@ const LogoShowcasePage = lazyWithRetry(
   () => import('@/features/brand/LogoShowcasePage').then((m) => ({ default: m.LogoShowcasePage })),
   'logos',
 );
+const CouponWalletPage = lazyWithRetry(
+  () => import('@/features/wallet/CouponWalletPage').then((m) => ({ default: m.CouponWalletPage })),
+  'wallet',
+);
 
 const APP_BUILD_ID =
   typeof __APP_BUILD_ID__ !== 'undefined' ? __APP_BUILD_ID__ : 'dev';
@@ -146,6 +150,7 @@ export function App() {
               <Route path="/tag/:tagSlug" element={<ExploreVenezuelaPage />} />
               <Route path="/comercio/:slug" element={<BusinessDetailPage />} />
               <Route path="/publicar" element={<PublishBusinessPage />} />
+              <Route path="/mi-billetera" element={<CouponWalletPage />} />
               <Route path="/mi-negocio" element={<MerchantDashboardPage />} />
               <Route path="/admin" element={<AdminPage />} />
               <Route path="/logos" element={<LogoShowcasePage />} />

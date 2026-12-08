@@ -19,6 +19,7 @@ import {
   SlidersHorizontal,
   Store,
   Sun,
+  Ticket,
   X,
 } from 'lucide-react';
 import { EMPTY_ZONE_PLACEHOLDER } from '@/domain/constants';
@@ -28,6 +29,7 @@ import {
   activateSiteNotifications,
   getBrowserNotificationPermission,
   NOTIF_PROMPT_DISMISSED_SESSION_KEY,
+  syncExistingPushSubscriptionSilently,
   trackUserActivity,
 } from '@/domain/user-analytics';
 import type { CatiaSector } from '@/domain/types';
@@ -97,6 +99,7 @@ export function AppShell({ children }: AppShellProps) {
   const openFavoritesDrawer = useAppStore((s) => s.openFavoritesDrawer);
   const favoriteBusinessIds = useAppStore((s) => s.favoriteBusinessIds);
   const favoriteOfferIds = useAppStore((s) => s.favoriteOfferIds);
+  const walletCouponsCount = useAppStore((s) => s.walletCoupons.length);
   const totalFavoritesCount = favoriteBusinessIds.length + favoriteOfferIds.length;
   const openChat = useAppStore((s) => s.openChat);
   const openWelcomeSplash = useAppStore((s) => s.openWelcomeSplash);
@@ -125,6 +128,19 @@ export function AppShell({ children }: AppShellProps) {
       document.title = `${activeZone.name} · Directorio y Ofertas Locales | esmasbarato.com`;
     }
   }, [activeZone?.name]);
+
+  // Auto-reconexión silenciosa VAPID si el dispositivo ya otorgó permiso (cero fricción)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (getBrowserNotificationPermission() !== 'granted') return;
+    void syncExistingPushSubscriptionSilently({
+      preferredZoneId: activeZone.id || null,
+      preferredSectorSlug: filters.sector !== 'all' ? filters.sector : null,
+      favoriteBusinessIds,
+      subscriberRole: merchantSession ? 'merchant' : 'visitor',
+      merchantBusinessId: merchantSession?.businessId ?? null,
+    });
+  }, [activeZone.id, filters.sector, favoriteBusinessIds, merchantSession]);
 
   // Al iniciar el sitio, si el usuario no recibe notificaciones, desplegar automáticamente el menú de notificaciones
   useEffect(() => {
@@ -176,6 +192,10 @@ export function AppShell({ children }: AppShellProps) {
     try {
       const res = await activateSiteNotifications({
         preferredZoneId: activeZone.id || null,
+        preferredSectorSlug: filters.sector !== 'all' ? filters.sector : null,
+        favoriteBusinessIds,
+        subscriberRole: merchantSession ? 'merchant' : 'visitor',
+        merchantBusinessId: merchantSession?.businessId ?? null,
         zoneName: activeZone.name,
       });
       setNotificationsOptIn(res.optedIn);
@@ -513,6 +533,20 @@ export function AppShell({ children }: AppShellProps) {
                 >
                   <Share2 className="h-4 w-4" />
                 </button>
+                <Link
+                  to="/mi-billetera"
+                  onClick={() => setMenuOpen(false)}
+                  aria-label="Mi Billetera de Cupones"
+                  title="Mi Billetera de Cupones"
+                  className="relative inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border-subtle bg-muted/70 text-warning transition-colors hover:border-primary hover:bg-muted"
+                >
+                  <Ticket className="h-4 w-4" />
+                  {walletCouponsCount > 0 && (
+                    <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-warning px-1 font-mono text-[9px] font-black text-asphalt">
+                      {walletCouponsCount}
+                    </span>
+                  )}
+                </Link>
                 <button
                   type="button"
                   onClick={() => {

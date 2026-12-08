@@ -24,13 +24,14 @@ import {
 import { Dialog } from '@/components/ui/Dialog';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { BUSINESS_CATEGORIES } from '@/domain/constants';
+import { getMergedBusinessCategories } from '@/domain/constants';
 import {
   buildLandmarkReferenceFromAnchors,
   formatHumanAddress,
   haversineMeters,
 } from '@/domain/geo-scanner';
 import {
+  useBusinessCategories,
   useBusinesses,
   useEnrichWithGooglePlacesMutation,
   useGeoAnchors,
@@ -120,6 +121,8 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
   const updateRaw = useUpdateRawBusinessMutation();
   const enrichPlaces = useEnrichWithGooglePlacesMutation();
   const upsertAnchor = useUpsertGeoAnchorMutation();
+  const { data: dynamicCategories } = useBusinessCategories();
+  const availableCategories = getMergedBusinessCategories(dynamicCategories);
 
   const { data: zoneAnchors = [] } = useGeoAnchors(
     prospect ? { zoneId: prospect.zone_id } : undefined,
@@ -474,7 +477,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
                   onChange={(e) => setSuggestedCategory(e.target.value as BusinessCategory)}
                   className="h-9 w-full rounded-xl border border-border bg-card px-2.5 text-xs font-semibold text-foreground focus:border-primary focus:outline-none"
                 >
-                  {BUSINESS_CATEGORIES.map((c) => (
+                  {availableCategories.map((c) => (
                     <option key={c.value} value={c.value}>
                       {c.label}
                     </option>
@@ -895,6 +898,33 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
                   className="h-8 w-full rounded-lg border border-border bg-card px-2.5 text-xs text-foreground focus:border-primary focus:outline-none"
                 />
               </div>
+
+              {(prospect.plus_code ||
+                prospect.reviews_link ||
+                (prospect.photos_urls?.length ?? 0) > 0 ||
+                (prospect.google_reviews?.length ?? 0) > 0) && (
+                <div className="space-y-1.5 rounded-lg border border-border-subtle bg-card p-2.5 text-[11px] text-muted-foreground">
+                  <p className="font-bold text-foreground uppercase">
+                    Metadata Google Capturada
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {prospect.plus_code && <span>Plus Code: {prospect.plus_code}</span>}
+                    {prospect.price_range && <span>Rango: {prospect.price_range}</span>}
+                    <span>Fotos: {prospect.photos_urls?.length ?? 0}</span>
+                    <span>Reseñas: {prospect.google_reviews?.length ?? 0}</span>
+                  </div>
+                  {prospect.reviews_link && (
+                    <a
+                      href={prospect.reviews_link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-block font-semibold text-primary hover:underline"
+                    >
+                      Ver enlace directo de reseñas Google
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>

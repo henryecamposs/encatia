@@ -6,11 +6,16 @@ import {
   buildBusinessInputFromRaw,
   buildSquareBounds,
   calculateLeadTier,
+  computeBoundsRadiusMeters,
+  computeEffectiveSearchRadius,
   computeNearestAnchorsLocal,
   extractCommercialSignals,
   generateSectorGridBlocks,
   haversineMeters,
   hasOwnWebsiteDomain,
+  isCoordinateWithinRadius,
+  parseGbpScheduleToWeeklySchedule,
+  resolveSmartBusinessCategory,
   resolveTenantContext,
 } from '../geo-scanner';
 import { DemoLocalRepository } from '@/data/demo-repository';
@@ -277,5 +282,147 @@ describe('Geo-Scanner Domain (Señales VE, Scoring, Anclas <300m, Dedup y Subdom
     await repo.deleteGeoSector(target.id);
     const afterDelete = await repo.listGeoSectors('zone-catia');
     expect(afterDelete.some((s) => s.id === target.id)).toBe(false);
+  });
+
+  it('enforces exact requestedRadius + 50m limit for 10.5166, -66.9445 (150m -> 200m) and computes bounds radius', () => {
+    const center = { lat: 10.5166, lng: -66.9445 };
+    const effective = computeEffectiveSearchRadius(150);
+    expect(effective).toBe(200);
+    expect(computeEffectiveSearchRadius(100)).toBe(150);
+
+    // 7 locales reales en la cuadra (10m–47m) + válidos cercanos (65m, 113m, 137m)
+    const insidePoints = [
+      [10.516693107167322, -66.94407717659014],
+      [10.51668879828288, -66.94434012675104],
+      [10.51660262058121, -66.94459212065524],
+      [10.51654229617573, -66.9446085550403],
+      [10.516431104963333, -66.94414776934858],
+      [10.516339509364533, -66.94472377264968],
+      [10.51624686822943, -66.94441261495926],
+      [10.517182192051495, -66.94447868161168],
+      [10.515612434441312, -66.9447297225863],
+      [10.51706264633037, -66.9456598644179],
+    ] as const;
+
+    for (const [lat, lng] of insidePoints) {
+      expect(isCoordinateWithinRadius(center.lat, center.lng, lat, lng, effective).valid).toBe(
+        true,
+      );
+    }
+
+    // Locales remotos devueltos previamente (218m–916m) deben quedar rechazados
+    const outsidePoints = [
+      [10.510779899551187, -66.9503469067463],
+      [10.510120358163038, -66.94030180681601],
+      [10.513603894925131, -66.94624106626848],
+      [10.51410269194016, -66.94660446441789],
+      [10.512536798254835, -66.94321066259629],
+      [10.510748253112181, -66.95040055092528],
+      [10.516845295095425, -66.94252032208949],
+      [10.513624992356368, -66.94626252394009],
+      [10.51123179682957, -66.95021114907472],
+      [10.515659387894273, -66.9382904509253],
+      [10.511189601638586, -66.9503077085969],
+      [0, 0],
+    ] as const;
+
+    for (const [lat, lng] of outsidePoints) {
+      expect(isCoordinateWithinRadius(center.lat, center.lng, lat, lng, effective).valid).toBe(
+        false,
+      );
+    }
+
+    const sectorRadius = computeBoundsRadiusMeters(
+      { north: 10.5155, south: 10.5085, east: -66.9405, west: -66.9485 },
+      10.5119,
+      -66.9445,
+    );
+    expect(sectorRadius).toBeGreaterThan(500);
+    expect(sectorRadius).toBeLessThan(700);
+  });
+
+  it('parses Spanish GOSOM schedules, auto-resolves dynamic categories and fills Business metadata (Spec 18)', () => {
+    const schedule = parseGbpScheduleToWeeklySchedule({
+      lunes: ['9\u202fa.m.–5:30\u202fp.m.'],
+      domingo: ['Cerrado'],
+    });
+    expect(schedule.mon).toEqual({ open: '09:00', close: '17:30', closed: false });
+    expect(schedule.sun.closed).toBe(true);
+
+    expect(resolveSmartBusinessCategory('Centro comercial', 'comercio-general')).toBe(
+      'centro-comercial',
+    );
+
+    const rawCc: RawBusiness = {
+      id: '7d5867dd-6c0b-4716-b1a8-eb79a247e6db',
+      place_id: 'ChIJV8P9lSZfKowRq0CzfZQUcd4',
+      cid: '16028615176784920747',
+      state_id: 'state-distrito-capital',
+      zone_id: 'zone-catia',
+      sector_id: 'sec-catia-plaza-sucre',
+      sector_slug: 'plaza-sucre',
+      block_id: '4bf56d60-35ce-41ef-bb68-43e3ede7fdd9',
+      name: 'Centro Comercial Catia',
+      category: 'Centro comercial',
+      suggested_category: 'comercio-general',
+      whatsapp_verified: false,
+      google_maps_url:
+        'https://www.google.com/maps/search/?api=1&query=Centro+Comercial+Catia&query_place_id=ChIJV8P9lSZfKowRq0CzfZQUcd4',
+      opening_hours_raw: {
+        lunes: ['9\u202fa.m.–5:30\u202fp.m.'],
+        domingo: ['Cerrado'],
+      },
+      photos_urls: ['https://lh3.googleusercontent.com/test1=w1280-h960-no'],
+      address_raw: 'Sector La Matica ll, parte alta, Catia, Caracas',
+      latitude: 10.515033,
+      longitude: -66.944458,
+      rating: 3.7,
+      reviews_count: 57,
+      plus_code: '772MG384+26',
+      reviews_link:
+        'https://search.google.com/local/reviews?placeid=ChIJV8P9lSZfKowRq0CzfZQUcd4&q=tiendas&authuser=0&hl=es&gl=US',
+      about_raw: [
+        {
+          id: 'accessibility',
+          name: 'Accesibilidad',
+          options: [{ name: 'Entrada accesible para personas en silla de ruedas', enabled: true }],
+        },
+      ],
+      nearest_anchors: [
+        {
+          anchor_id: '6f81c852-e2f7-47bd-93b5-b37596d6a93',
+          name: 'Centro Clínico Virgen del Valle',
+          anchor_type: 'LANDMARK',
+          distance_m: 45,
+        },
+      ],
+      landmark_reference: 'A 45m de Centro Clínico Virgen del Valle y a 198m de Banco Banesco Plaza Sucre',
+      detected_keywords: [],
+      detected_promos: [],
+      lead_tier: 'C',
+      lead_score: 0,
+      status: 'RAW',
+      source_engine: 'gosom_maps',
+      raw_payload: {
+        secondary_categories: ['Centro comercial', 'Galería'],
+        media: {
+          cover_url: 'https://lh3.googleusercontent.com/test1=w1280-h960-no',
+          photos: [{ url: 'https://lh3.googleusercontent.com/test1=w1280-h960-no', source: 'gosom' }],
+          videos: [{ url: 'https://www.google.com/maps/place/test', title: 'Videos', source: 'google_maps' }],
+        },
+      },
+      created_at: '2026-12-06T12:43:00-04:00',
+    };
+
+    const biz = buildBusinessInputFromRaw(rawCc, { whatsapp_phone: '0414-1234567' });
+    expect(biz.category).toBe('centro-comercial');
+    expect(biz.gbp_place_id).toBe('ChIJV8P9lSZfKowRq0CzfZQUcd4');
+    expect(biz.google_maps_reviews_url).toContain('ChIJV8P9lSZfKowRq0CzfZQUcd4');
+    expect(biz.schedule?.mon).toEqual({ open: '09:00', close: '17:30', closed: false });
+    expect(biz.schedule?.sun.closed).toBe(true);
+    expect(biz.metadata?.google_profile?.cid).toBe('16028615176784920747');
+    expect(biz.metadata?.location?.plus_code).toBe('772MG384+26');
+    expect(biz.metadata?.location?.nearest_anchors).toHaveLength(1);
+    expect(biz.metadata?.media?.videos).toHaveLength(1);
   });
 });

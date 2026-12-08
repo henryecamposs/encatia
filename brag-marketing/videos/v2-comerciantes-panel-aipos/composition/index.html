@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="es-VE">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>esmasbarato.com · Video Comerciantes + Panel + AIPOS</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #121417;
+        --card: #1c2026;
+        --text: #f4f5f7;
+        --primary: #ff5c33;
+        --flash: #e61938;
+        --success: #10b981;
+        --warning: #ffb800;
+        --border: #2a303a;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Plus Jakarta Sans', sans-serif;
+      }
+      #root {
+        width: 1080px;
+        height: 1920px;
+        position: relative;
+        overflow: hidden;
+        background: radial-gradient(circle at 80% 15%, rgba(255, 92, 51, 0.16), transparent 45%), var(--bg);
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        width: 1080px;
+        height: 1920px;
+        padding: 130px 72px 180px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 36px;
+      }
+      .h-display {
+        font-family: 'Barlow Condensed', sans-serif;
+        font-weight: 900;
+        text-transform: uppercase;
+        line-height: 0.94;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 10px 22px;
+        border-radius: 999px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 28px;
+        font-weight: 700;
+        text-transform: uppercase;
+        background: rgba(255, 92, 51, 0.14);
+        border: 1.5px solid rgba(255, 92, 51, 0.45);
+        color: var(--primary);
+      }
+      .media-card {
+        border-radius: 28px;
+        overflow: hidden;
+        border: 2px solid var(--border);
+        background: var(--card);
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+      }
+      .media-card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .stat-row {
+        background: var(--card);
+        border: 1.5px solid var(--border);
+        border-radius: 20px;
+        padding: 24px 28px;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="v2-comerciantes-panel-aipos"
+      data-duration="23.0"
+      data-width="1080"
+      data-height="1920"
+      data-fps="30"
+    >
+      <audio id="voiceover" src="assets/audio/voice.mp3" data-start="0.3" volume="1.0"></audio>
+      <audio id="bgm" src="assets/audio/music.mp3" data-start="0" volume="0.22"></audio>
+      <audio id="sfx-1" src="assets/audio/switch1.ogg" data-start="4.5" volume="0.5"></audio>
+      <audio id="sfx-2" src="assets/audio/switch2.ogg" data-start="11.0" volume="0.5"></audio>
+      <audio id="sfx-3" src="assets/audio/click1.ogg" data-start="17.5" volume="0.55"></audio>
+
+      <!-- ESCENA 1 (0 - 4.5s): Vitrina 24/7 -->
+      <section id="s1" class="scene clip" data-start="0" data-duration="4.5" style="z-index: 10">
+        <div><span class="pill">Para Comerciantes · 0% Comisiones</span></div>
+        <h1 class="h-display s1-title" style="font-size: 92px">
+          TU VITRINA ABIERTA <span style="color: var(--primary)">24/7 EN TU CUADRA</span>
+        </h1>
+        <div class="media-card s1-card" style="width: 100%; height: 1040px">
+          <img class="s1-img" src="assets/images/ref-09-vitrina-24-7-mapa.jpg" alt="Vitrina 24/7" />
+        </div>
+      </section>
+
+      <!-- ESCENA 2 (4.5 - 11.0s): Sticker QR + Personaje en Vidriera -->
+      <section id="s2" class="scene clip" data-start="4.5" data-duration="6.5" style="z-index: 20">
+        <div><span class="pill">Sticker QR en Tu Vidrio</span></div>
+        <h2 class="h-display s2-title" style="font-size: 84px">
+          ESCANEA EN LA PUERTA Y <span style="color: var(--success)">ESCRIBE AL WHATSAPP</span>
+        </h2>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; height: 980px">
+          <div class="media-card s2-left">
+            <img class="s2-img-l" src="assets/images/ref-02-sticker-qr-vidrio.jpg" alt="Sticker QR" />
+          </div>
+          <div class="media-card s2-right">
+            <img class="s2-img-r" src="assets/images/ref-07-personaje-catalogo-vidriera.jpg" alt="Catálogo en vivo" />
+          </div>
+        </div>
+      </section>
+
+      <!-- ESCENA 3 (11.0 - 17.5s): Panel Comerciante Pro + Planes -->
+      <section id="s3" class="scene clip" data-start="11.0" data-duration="6.5" style="z-index: 30">
+        <div><span class="pill">Centro de Mando /mi-negocio</span></div>
+        <h2 class="h-display s3-title" style="font-size: 80px">
+          MIDE VISITAS, <span style="color: var(--warning)">RESPONDE 5★</span> Y RENUEVA EN 1 CLIC
+        </h2>
+        <div class="media-card s3-dash" style="width: 100%; height: 740px">
+          <img src="assets/images/captura_movil_dark_dashboard.png" alt="Dashboard real" />
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 18px">
+          <div class="stat-row s3-plan" style="border-color: var(--primary)">
+            <div class="h-display" style="font-size: 48px; color: var(--primary)">COMERCIO $2.50/MES</div>
+            <div style="font-size: 28px; color: #d1d5db">Promo 3 meses · Anual $49</div>
+          </div>
+          <div class="stat-row s3-plan" style="border-color: var(--warning)">
+            <div class="h-display" style="font-size: 48px; color: var(--warning)">VIP $5/MES</div>
+            <div style="font-size: 28px; color: #d1d5db">25 ofertas · Tope portada</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ESCENA 4 (17.5 - 23.0s): Puente AIPOS + Cierre -->
+      <section
+        id="s4"
+        class="scene clip"
+        data-start="17.5"
+        data-duration="5.5"
+        style="z-index: 40; text-align: center; align-items: center"
+      >
+        <img src="assets/images/esmasbarato-dark.svg" alt="esmasbarato.com" style="height: 82px" />
+        <h2 class="h-display s4-title" style="font-size: 86px">
+          Y CUANDO CREZCAS, FACTURA CON <span style="color: var(--warning)">AIPOS SUITE</span>
+        </h2>
+        <div class="stat-row s4-box" style="width: 100%; border-color: var(--success)">
+          <div class="h-display" style="font-size: 54px; color: var(--success)">
+            AL 4TO AÑO ES 100% TUYO ($0)
+          </div>
+          <div style="font-size: 30px; color: #d1d5db; margin-top: 8px">
+            SENIAT · Tasa BCV · Funciona sin internet
+          </div>
+        </div>
+        <div
+          class="s4-cta"
+          style="
+            padding: 24px 44px;
+            border-radius: 20px;
+            background: linear-gradient(90deg, #ff5c33 0%, #e61938 100%);
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: 44px;
+            font-weight: 900;
+            color: #ffffff;
+          "
+        >
+          ESMASBARATO.COM/PUBLICAR
+        </div>
+      </section>
+    </div>
+
+    <script>
+      document.addEventListener('DOMContentLoaded', () => {
+        const tl = gsap.timeline({ paused: true });
+
+        tl.from('#s1 .s1-title', { y: -20, duration: 0.6, ease: 'power3.out' }, 0)
+          .to('#s1 .s1-img', { scale: 1.07, duration: 4.3, ease: 'none' }, 0);
+
+        tl.from('#s2 .s2-title', { y: 30, opacity: 0, duration: 0.6, ease: 'power3.out' }, 4.6)
+          .from('#s2 .s2-left', { x: -40, opacity: 0, duration: 0.6, ease: 'power2.out' }, 4.7)
+          .from('#s2 .s2-right', { x: 40, opacity: 0, duration: 0.6, ease: 'power2.out' }, 4.8)
+          .to('#s2 .s2-img-l', { scale: 1.06, duration: 6.0, ease: 'none' }, 4.9)
+          .to('#s2 .s2-img-r', { scale: 1.06, duration: 6.0, ease: 'none' }, 4.9);
+
+        tl.from('#s3 .s3-title', { y: 30, opacity: 0, duration: 0.6, ease: 'power3.out' }, 11.1)
+          .from('#s3 .s3-dash', { scale: 0.94, opacity: 0, duration: 0.7, ease: 'power2.out' }, 11.2)
+          .from('#s3 .s3-plan', { y: 25, opacity: 0, stagger: 0.15, duration: 0.5, ease: 'power2.out' }, 11.6);
+
+        tl.from('#s4 .s4-title', { scale: 0.92, opacity: 0, duration: 0.6, ease: 'power3.out' }, 17.6)
+          .from('#s4 .s4-box', { y: 30, opacity: 0, duration: 0.6, ease: 'power2.out' }, 17.9)
+          .from('#s4 .s4-cta', { scale: 0.9, opacity: 0, duration: 0.6, ease: 'back.out(1.5)' }, 18.2);
+
+        window.__timelines = window.__timelines || {};
+        window.__timelines['v2-comerciantes-panel-aipos'] = tl;
+        window.__hyperframesTimeline = tl;
+        window.renderFrame = (t) => tl.seek(t);
+      });
+    </script>
+  </body>
+</html>

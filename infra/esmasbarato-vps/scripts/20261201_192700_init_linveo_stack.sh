@@ -83,7 +83,12 @@ for sql_file in \
   "20261202154346_programmable_messaging_templates_and_logs.sql" \
   "20261202193525_business_metadata_terms_acceptance.sql" \
   "20261202201100_fix_utf8_message_templates.sql" \
-  "20261203093600_user_analytics_and_notifications.sql"
+  "20261203093600_user_analytics_and_notifications.sql" \
+  "20261203095223_dynamic_seo_entities_categories_tags_rpc.sql" \
+  "20261206102006_raw_businesses_block_reassignment_and_radius_guard.sql" \
+  "20261206121200_push_radar_wallet_merchant_pro.sql" \
+  "20261206130849_dynamic_categories_metadata_and_review_taxonomies.sql" \
+  "20261206135444_update_official_whatsapp_584147462136.sql"
 do
   if [[ -f "${MIGRATIONS_DIR}/${sql_file}" ]]; then
     echo "    -> Aplicando ${sql_file}"

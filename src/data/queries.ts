@@ -21,6 +21,7 @@ import type {
   UpdateMessageTemplateInput,
   ZoneConfig,
 } from '@/domain/types';
+import { setDynamicCategoriesRegistry } from '@/domain/constants';
 import {
   buildBusinessIndexNowUrls,
   CANONICAL_ROOT_DOMAIN,
@@ -37,13 +38,18 @@ import type {
 } from './repository';
 import { getSupabaseClient } from './supabase-client';
 import { SupabaseRepository } from './supabase-repository';
-import { registerAnalyticsSink, trackUserActivity } from '@/domain/user-analytics';
+import {
+  callPushOrchestratorApi,
+  registerAnalyticsSink,
+  trackUserActivity,
+} from '@/domain/user-analytics';
 
 let activeRepo: EnCatiaRepository | null = null;
 
 registerAnalyticsSink({
   recordBatch: (events) => getRepository().recordUserActivityBatch(events),
   upsertNotification: (input) => getRepository().upsertNotificationSubscription(input),
+  recordVisitedPlace: (input) => getRepository().recordDeviceVisitedPlace(input),
 });
 
 export function purgeLegacyDemoStorage(): void {
@@ -352,6 +358,17 @@ export function useScanJobs(zoneId?: string, sectorId?: string) {
   });
 }
 
+export function useBusinessCategories() {
+  return useQuery({
+    queryKey: ['business-categories'] as const,
+    queryFn: async () => {
+      const list = await getRepository().listBusinessCategories();
+      setDynamicCategoriesRegistry(list);
+      return list;
+    },
+  });
+}
+
 export function useRunGridScanMutation() {
   const qc = useQueryClient();
   return useMutation({
@@ -359,6 +376,8 @@ export function useRunGridScanMutation() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['raw-businesses'] });
       void qc.invalidateQueries({ queryKey: ['geo-blocks'] });
+      void qc.invalidateQueries({ queryKey: ['scan-jobs'] });
+      void qc.invalidateQueries({ queryKey: ['business-categories'] });
     },
   });
 }
@@ -386,6 +405,7 @@ export function useMigrateRawBusinessMutation() {
     onSuccess: (migrated) => {
       void qc.invalidateQueries({ queryKey: ['raw-businesses'] });
       void qc.invalidateQueries({ queryKey: ['businesses'] });
+      void qc.invalidateQueries({ queryKey: ['business-categories'] });
       void qc.invalidateQueries({ queryKey: queryKeys.rankedOffers });
       if (migrated.business.status === 'active') {
         void triggerIndexNowPing(buildBusinessIndexNowUrls(migrated.business));
@@ -596,12 +616,27 @@ export function useUpdateOfferMutation() {
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: UpdateOfferAdminInput }) =>
       getRepository().updateOffer(id, input),
-    onSuccess: (updated) => {
+    onSuccess: (updated, vars) => {
       void qc.invalidateQueries({ queryKey: queryKeys.rankedOffers });
       void qc.invalidateQueries({ queryKey: queryKeys.allOffers });
       void qc.invalidateQueries({
         queryKey: queryKeys.businessOffers(updated.business_id),
       });
+      // Al aprobar una oferta, encolar aviso push estrictamente para dispositivos con afinidad
+      if (vars.input.moderation_status === 'approved' && updated.is_active) {
+        void callPushOrchestratorApi('/push/campaign', {
+          title: `🔥 ${updated.badge_label || 'Nueva oferta caliente'}`,
+          body: updated.title,
+          url: `/`,
+          category: 'promo',
+          business_id: updated.business_id,
+          offer_id: updated.id,
+          radius_m: 500,
+          created_by: 'auto_offer_approved',
+        }).catch(() => {
+          // best-effort sin bloquear moderación
+        });
+      }
     },
   });
 }
@@ -651,12 +686,14 @@ export function useRecordMetricMutation() {
       eventType: MetricEventType;
       offerId?: string | null;
       deviceId?: string;
+      trafficSource?: import('@/domain/types').TrafficSource;
     }) =>
       getRepository().recordMetric(
         params.businessId,
         params.eventType,
         params.offerId,
         params.deviceId,
+        params.trafficSource,
       ),
     onSuccess: (_data, vars) => {
       void qc.invalidateQueries({ queryKey: queryKeys.metrics(vars.businessId) });
@@ -883,5 +920,73 @@ export function useUserAnalyticsSummary(zoneId?: string, days = 30) {
   return useQuery({
     queryKey: ['user-analytics-summary', zoneId ?? 'all', days] as const,
     queryFn: () => getRepository().getUserAnalyticsSummary(zoneId, days),
+  });
+}
+
+export function useMerchantTrafficBreakdown(businessId?: string, days = 30) {
+  return useQuery({
+    queryKey: ['merchant-traffic-breakdown', businessId ?? 'none', days] as const,
+    queryFn: () => getRepository().getMerchantTrafficBreakdown(businessId!, days),
+    enabled: Boolean(businessId),
+  });
+}
+
+export function useMerchantRecommendations(businessId?: string) {
+  return useQuery({
+    queryKey: ['merchant-recommendations', businessId ?? 'none'] as const,
+    queryFn: () => getRepository().getMerchantRecommendations(businessId!),
+    enabled: Boolean(businessId),
+  });
+}
+
+export function useReplyBusinessReviewMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (params: {
+      businessId: string;
+      phone: string;
+      pin: string;
+      reviewId: string;
+      reply: string;
+    }) => getRepository().replyBusinessReviewByPin(params),
+    onSuccess: (_data, vars) => {
+      void qc.invalidateQueries({ queryKey: queryKeys.reviews(vars.businessId) });
+      void qc.invalidateQueries({ queryKey: queryKeys.reviews(undefined) });
+    },
+  });
+}
+
+export function useExtendMerchantOfferMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (params: {
+      businessId: string;
+      phone: string;
+      pin: string;
+      offerId: string;
+      days?: number;
+    }) => getRepository().extendMerchantOfferByPin(params),
+    onSuccess: (updated) => {
+      void qc.invalidateQueries({ queryKey: queryKeys.businessOffers(updated.business_id) });
+      void qc.invalidateQueries({ queryKey: queryKeys.rankedOffers });
+      void qc.invalidateQueries({ queryKey: queryKeys.allOffers });
+      void qc.invalidateQueries({
+        queryKey: ['merchant-recommendations', updated.business_id],
+      });
+    },
+  });
+}
+
+export function useNearbyBlockOffersMutation() {
+  return useMutation({
+    mutationFn: (params: { lat: number; lng: number; radiusMeters?: number }) =>
+      getRepository().getNearbyBlockOffers(params.lat, params.lng, params.radiusMeters),
+  });
+}
+
+export function usePushMonitoringSummary(days = 30) {
+  return useQuery({
+    queryKey: ['push-monitoring-summary', days] as const,
+    queryFn: () => getRepository().getPushMonitoringSummary(days),
   });
 }

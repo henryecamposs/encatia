@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="es-VE">
+  <head>
+    <meta charset="UTF-8" />
+    <title>esmasbarato.com · Dossier para Aliados Zonales y Distribuidores AIPOS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      @page {
+        size: A4;
+        margin: 0;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body {
+        background: #0b0d10;
+        color: #f4f5f7;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+      }
+      .page {
+        width: 210mm;
+        height: 297mm;
+        padding: 15mm;
+        background: radial-gradient(circle at 85% 15%, rgba(255, 92, 51, 0.14), transparent 45%), #121417;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        page-break-after: always;
+      }
+      .page:last-child {
+        page-break-after: auto;
+      }
+      .h-display {
+        font-family: 'Barlow Condensed', sans-serif;
+        font-weight: 900;
+        text-transform: uppercase;
+        line-height: 0.96;
+      }
+      .card {
+        background: #1c2026;
+        border: 1.5px solid #2a303a;
+        border-radius: 16px;
+        padding: 14px;
+      }
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      .img-frame {
+        border-radius: 14px;
+        overflow: hidden;
+        border: 1.5px solid #2a303a;
+      }
+      .img-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11.5px;
+      }
+      th,
+      td {
+        padding: 8px;
+        border-bottom: 1px solid #2a303a;
+        text-align: left;
+      }
+      th {
+        color: #ff5c33;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        text-transform: uppercase;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- PÁGINA 1: VISIÓN NACIONAL -->
+    <section class="page">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid #2a303a; padding-bottom: 10px">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <img src="../images/esmasbarato-dark.svg" alt="esmasbarato.com" style="height: 60px" />
+          <span style="font-family: 'Barlow Condensed', sans-serif; font-size: 26px; font-weight: 900">esmas<span style="color: #ff5c33">barato</span>.com</span>
+        </div>
+        <span style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: #ffb800; font-weight: 700">
+          DOSSIER ALIADOS ZONALES & DISTRIBUIDORES AIPOS
+        </span>
+      </div>
+
+      <div style="margin-top: 8px">
+        <h1 class="h-display" style="font-size: 44px">
+          ESCALA LA RED COMERCIAL POR ZONAS EN <span style="color: #ff5c33">TODA VENEZUELA</span>
+        </h1>
+        <p style="font-size: 12.5px; color: #d1d5db; margin-top: 6px">
+          <strong>esmasbarato.com</strong> organiza comercios <strong>por zonas y cuadras</strong> para comodidad de las personas, envía <strong>notificaciones al acercarse al local</strong> y permite <strong>escanear el QR para ver lista de precios y promociones</strong>. Ticket de entrada irresistible ($2.50/mes) y puente directo a licencias <strong>AIPOS Suite</strong> con márgenes de <strong>30% a 40%</strong>.
+        </p>
+      </div>
+
+      <div class="grid-2" style="margin-top: 10px">
+        <div class="img-frame" style="height: 112mm">
+          <img src="../images/refs/ref-11-logo-eb-calle.jpg" style="object-position: center 45%" alt="Red esmasbarato.com" />
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px; justify-content: space-between">
+          <div class="card">
+            <h2 class="h-display" style="font-size: 20px; color: #ff5c33">LOCALES POR ZONA Y CUADRA</h2>
+            <p style="font-size: 11.2px; color: #d1d5db; margin-top: 4px">
+              Base PostGIS lista para operar en <strong>24 estados, 48 zonas populares, 127 sectores, 255+ cuadras configurables y 399+ puntos de referencia reales</strong>.
+            </p>
+          </div>
+          <div class="card">
+            <h2 class="h-display" style="font-size: 20px; color: #10b981">PUSH POR CERCANÍA + QR LISTA DE PRECIOS</h2>
+            <p style="font-size: 11.2px; color: #d1d5db; margin-top: 4px">
+              El vecino recibe alertas al ubicarse cerca del comercio y escanea el Sticker QR en el vidrio para ver lista de precios, promos 2x1 y WhatsApp directo.
+            </p>
+          </div>
+          <div class="card">
+            <h2 class="h-display" style="font-size: 20px; color: #ffb800">DOBLE MONETIZACIÓN (60/40 + AIPOS)</h2>
+            <p style="font-size: 11.2px; color: #d1d5db; margin-top: 4px">
+              Ganas por activación zonal de <strong>esmasbarato.com</strong> y por venta/renovación de
+              licencias <strong>AIPOS Express, Starter, Pro y Enterprise</strong>.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-top: 10px">
+        <div class="card" style="text-align: center; padding: 10px">
+          <div class="h-display" style="font-size: 24px; color: #ff5c33">48 ZONAS</div>
+          <div style="font-size: 10.5px; color: #9ca3af">Arquitectura en[Zona] lista</div>
+        </div>
+        <div class="card" style="text-align: center; padding: 10px">
+          <div class="h-display" style="font-size: 24px; color: #10b981">100m × 100m</div>
+          <div style="font-size: 10.5px; color: #9ca3af">Escáner y Radar por Cuadra</div>
+        </div>
+        <div class="card" style="text-align: center; padding: 10px">
+          <div class="h-display" style="font-size: 24px; color: #ffb800">30% – 40%</div>
+          <div style="font-size: 10.5px; color: #9ca3af">Margen mayorista AIPOS</div>
+        </div>
+      </div>
+
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #9ca3af; border-top: 1px solid #2a303a; padding-top: 8px; display: flex; justify-content: space-between">
+        <span>esmasbarato.com · Piloto enCatia</span>
+        <span>Pág. 1 / 2</span>
+      </div>
+    </section>
+
+    <!-- PÁGINA 2: MÁRGENES AIPOS Y EXPANSIÓN -->
+    <section class="page">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2a303a; padding-bottom: 10px">
+        <span class="h-display" style="font-size: 20px">PROGRAMA CANAL DISTRIBUIDORES AIPOS</span>
+        <span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #10b981; font-weight: 700">
+          MARGEN MAYORISTA 30% – 40%
+        </span>
+      </div>
+
+      <div class="card" style="margin-top: 12px">
+        <h2 class="h-display" style="font-size: 24px; margin-bottom: 8px">ESCALA MAYORISTA AIPOS SUITE</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Plan AIPOS</th>
+              <th>PVP Mensual</th>
+              <th>Mayorista Desde</th>
+              <th>Ahorro / Margen Anual</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Starter Retail / Food</strong></td>
+              <td>$30 / $35 + IVA</td>
+              <td style="color: #10b981; font-weight: 700">$21.00 + IVA</td>
+              <td>Hasta $105/año por comercio</td>
+            </tr>
+            <tr>
+              <td><strong>Pro Retail / Food</strong></td>
+              <td>$45 / $55 + IVA</td>
+              <td style="color: #10b981; font-weight: 700">$31.50 + IVA</td>
+              <td>Hasta $165/año por comercio</td>
+            </tr>
+            <tr>
+              <td><strong>Enterprise Retail / Food</strong></td>
+              <td>$59 / $69 + IVA</td>
+              <td style="color: #10b981; font-weight: 700">$41.30 + IVA</td>
+              <td>Hasta $207/año por comercio</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-3" style="margin-top: 12px">
+        <div class="card">
+          <h3 class="h-display" style="font-size: 18px; color: #ff5c33">LICENCIAS NFR DEMO</h3>
+          <p style="font-size: 11px; color: #d1d5db; margin-top: 4px">
+            Licencias de cortesía para tus demostraciones comerciales en calle.
+          </p>
+        </div>
+        <div class="card">
+          <h3 class="h-display" style="font-size: 18px; color: #ffb800">SOPORTE NIVEL 2</h3>
+          <p style="font-size: 11px; color: #d1d5db; margin-top: 4px">
+            Canal directo con ingenieros dPana Soft para homologación SENIAT.
+          </p>
+        </div>
+        <div class="card">
+          <h3 class="h-display" style="font-size: 18px; color: #10b981">PROTECCIÓN CUENTAS</h3>
+          <p style="font-size: 11px; color: #d1d5db; margin-top: 4px">
+            Registro de prospectos para proteger tu comisión en cada cierre.
+          </p>
+        </div>
+      </div>
+
+      <div class="card" style="background: linear-gradient(90deg, #ff5c33, #d90429); border: none; text-align: center; padding: 18px; margin-top: 12px">
+        <h3 class="h-display" style="font-size: 28px; color: #fff">
+          ABRE TU ZONA EN[CIUDAD].ESMASBARATO.COM
+        </h3>
+        <p style="font-size: 12px; color: #fff; font-weight: 700; margin-top: 4px">
+          Alianzas Comerciales: WhatsApp +58 414-8704177 / +58 414-3662876 · ventas@esmasbarato.com
+        </p>
+      </div>
+
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #9ca3af; border-top: 1px solid #2a303a; padding-top: 8px; display: flex; justify-content: space-between">
+        <span>dPana Soft · Ecosistema esmasbarato.com + AIPOS</span>
+        <span>Pág. 2 / 2</span>
+      </div>
+    </section>
+  </body>
+</html>

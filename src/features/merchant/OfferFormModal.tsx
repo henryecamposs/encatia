@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CheckCircle2, Flame, Phone } from 'lucide-react';
@@ -22,6 +22,7 @@ interface OfferFormModalProps {
   sectorLabel?: string;
   zoneName?: string;
   autoApprove?: boolean;
+  initialTitle?: string;
 }
 
 export function OfferFormModal({
@@ -33,6 +34,7 @@ export function OfferFormModal({
   sectorLabel = 'Tu sector',
   zoneName = 'enCatia',
   autoApprove = false,
+  initialTitle = '',
 }: OfferFormModalProps) {
   const createOffer = useCreateOfferMutation();
   const { dispatchMessage } = useProgrammedMessenger();
@@ -59,6 +61,19 @@ export function OfferFormModal({
   });
 
   const badgePreview = watch('badge_label') || 'OFERTA';
+
+  useEffect(() => {
+    if (open && initialTitle) {
+      reset({
+        title: initialTitle,
+        description: '',
+        badge_label: '2x1 HOY',
+        price_label: '',
+        image_url: '',
+        duration_days: 7,
+      });
+    }
+  }, [open, initialTitle, reset]);
 
   const onSubmit = async (values: OfferFormValues) => {
     try {

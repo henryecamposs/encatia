@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="es-VE">
+  <head>
+    <meta charset="UTF-8" />
+    <title>esmasbarato.com · Guía Rápida para Compradores y Vecinos</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      @page {
+        size: A4;
+        margin: 0;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body {
+        background: #0b0d10;
+        color: #f4f5f7;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+      }
+      .page {
+        width: 210mm;
+        height: 297mm;
+        padding: 13mm 14mm;
+        background: radial-gradient(circle at 85% 10%, rgba(255, 92, 51, 0.18), transparent 44%),
+          radial-gradient(circle at 15% 90%, rgba(16, 185, 129, 0.12), transparent 42%), #121417;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
+        page-break-after: always;
+        overflow: hidden;
+      }
+      .page:last-child {
+        page-break-after: auto;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1.5px solid #2a303a;
+        padding-bottom: 8px;
+      }
+      .h-display {
+        font-family: 'Barlow Condensed', sans-serif;
+        font-weight: 900;
+        text-transform: uppercase;
+        line-height: 0.96;
+      }
+      .card {
+        background: #1c2026;
+        border: 1.5px solid #2a303a;
+        border-radius: 14px;
+        padding: 12px 14px;
+      }
+      .img-frame {
+        border-radius: 14px;
+        overflow: hidden;
+        border: 1.5px solid #2a303a;
+        background: #0d0f12;
+      }
+      .img-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+      .pill {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 5px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(16, 185, 129, 0.55);
+        background: rgba(16, 185, 129, 0.14);
+        color: #6ee7b7;
+      }
+      .cta-light {
+        background: #f4f5f7;
+        color: #121417;
+        border-radius: 14px;
+        padding: 12px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-weight: 800;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ANVERSO: ZONAS, CUADRAS Y NOTIFICACIONES POR CERCANÍA -->
+    <section class="page">
+      <div class="topbar">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <img src="../images/esmasbarato-dark.svg" alt="esmasbarato.com" style="height: 60px" />
+          <span style="font-family: 'Barlow Condensed', sans-serif; font-size: 28px; font-weight: 900">
+            esmas<span style="color: #ff5c33">barato</span>.com
+          </span>
+        </div>
+        <span class="pill">100% GRATIS PARA COMPRADORES</span>
+      </div>
+
+      <div>
+        <h1 class="h-display" style="font-size: 46px">
+          LOCALES POR <span style="color: #ff5c33">ZONAS Y CUADRAS</span> PARA TU COMODIDAD
+        </h1>
+        <p style="font-size: 12.5px; color: #d1d5db; margin-top: 5px">
+          Organizamos los comercios de Venezuela <strong>por zonas</strong> (piloto activo <strong>enCatia</strong>) para que
+          ubiques locales en tu propia cuadra, recibas <strong>notificaciones cuando estés cerca del negocio</strong> y escanees
+          el <strong>QR</strong> para ver lista de precios y promociones.
+        </p>
+      </div>
+
+      <div class="grid-2" style="height: 92mm">
+        <div class="img-frame">
+          <img src="../images/refs/ref-11-logo-eb-calle.jpg" style="object-position: center 42%" alt="esmasbarato por zonas" />
+        </div>
+        <div class="img-frame">
+          <img src="../images/refs/ref-13-personaje-senala-ofertas.jpg" style="object-position: center 22%" alt="Ofertas cerca" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card" style="border-left: 4px solid #ff5c33">
+          <div class="h-display" style="font-size: 20px; color: #ff9f85">1. DIRECTORIOS POR ZONA</div>
+          <p style="font-size: 11.5px; color: #d1d5db; margin-top: 4px">
+            Para tu comodidad, cada zona comercial tiene su propio portal (ej. <strong>enCatia</strong>, enChacao, enPetare)
+            sin perderte entre negocios de otra ciudad.
+          </p>
+        </div>
+        <div class="card" style="border-left: 4px solid #ffb800">
+          <div class="h-display" style="font-size: 20px; color: #fde047">2. UBICA LOCALES POR CUADRA</div>
+          <p style="font-size: 11.5px; color: #d1d5db; margin-top: 4px">
+            Filtra por sector, punto de referencia y <strong>tu misma cuadra</strong>. Verifica quién está abierto ahora y
+            acepta <strong>Cashea o Pago Móvil</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div class="card" style="border-left: 4px solid #10b981">
+        <div class="h-display" style="font-size: 21px; color: #6ee7b7">
+          3. NOTIFICACIONES AL UBICARTE CERCA DEL NEGOCIO (SIN SPAM)
+        </div>
+        <p style="font-size: 11.8px; color: #e5e7eb; margin-top: 4px">
+          Cuando activas el <strong>Radar GPS (100m)</strong> y te ubicas cerca de un negocio con oferta caliente, tu teléfono
+          te envía una notificación al instante. Solo recibes avisos de <strong>cuadras y comercios que ya visitaste</strong>.
+        </p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card" style="text-align: center; padding: 10px">
+          <div class="h-display" style="font-size: 22px; color: #6ee7b7">CASHEA & BCV</div>
+          <div style="font-size: 10.5px; color: #9ca3af">Filtros de pago reales</div>
+        </div>
+        <div class="card" style="text-align: center; padding: 10px">
+          <div class="h-display" style="font-size: 22px; color: #fde047">10m – 100m</div>
+          <div style="font-size: 10.5px; color: #9ca3af">Alertas al acercarte</div>
+        </div>
+        <div class="card" style="text-align: center; padding: 10px">
+          <div class="h-display" style="font-size: 22px; color: #ff9f85">WHATSAPP DIRECTO</div>
+          <div style="font-size: 10.5px; color: #9ca3af">Sin comisiones ni recargos</div>
+        </div>
+      </div>
+
+      <div class="cta-light">
+        <span>ENTRA GRATIS HOY · esmasbarato.com</span>
+        <span style="color: #c2410c">PILOTO ACTIVO: encatia.esmasbarato.com</span>
+      </div>
+    </section>
+
+    <!-- REVERSO: ESCANEA EL QR PARA LISTA DE PRECIOS, PROMOCIONES Y BILLETERA OFFLINE -->
+    <section class="page">
+      <div class="topbar">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <img src="../images/esmasbarato-dark.svg" alt="esmasbarato.com" style="height: 58px" />
+          <span style="font-family: 'Barlow Condensed', sans-serif; font-size: 26px; font-weight: 900">
+            ESCANEA EL <span style="color: #10b981">STICKER QR</span> EN CADA LOCAL
+          </span>
+        </div>
+        <img src="../images/encatia-dark.svg" alt="enCatia" style="height: 46px" />
+      </div>
+
+      <div class="grid-2" style="height: 98mm">
+        <div class="img-frame">
+          <img src="../images/refs/ref-10-personaje-escanea-qr.jpg" style="object-position: center 22%" alt="Escaneo QR en vidriera" />
+        </div>
+        <div class="img-frame">
+          <img src="../images/refs/ref-07-personaje-catalogo-vidriera.jpg" style="object-position: center 22%" alt="Lista de precios y promociones" />
+        </div>
+      </div>
+
+      <div class="card" style="border: 1.5px solid #10b981">
+        <div class="h-display" style="font-size: 24px; color: #6ee7b7">
+          ESCANEA EL QR Y OBTÉN LA LISTA DE PRECIOS Y PROMOCIONES AL INSTANTE
+        </div>
+        <p style="font-size: 12px; color: #e5e7eb; margin-top: 5px">
+          Al ver el <strong>Sticker QR de esmasbarato.com / enCatia</strong> en el vidrio o mostrador, apunta tu cámara y abre
+          la vitrina viva del negocio: <strong>lista de precios actualizada, combos del día, ofertas 2x1 y botón directo a WhatsApp</strong>.
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="h-display" style="font-size: 20px; color: #ff9f85">MI BILLETERA OFFLINE DE CUPONES</div>
+          <p style="font-size: 11.5px; color: #d1d5db; margin-top: 4px">
+            Guarda tus cupones en el teléfono y descárgalos como imagen PNG para canjear en caja incluso si falla la señal
+            móvil dentro del local.
+          </p>
+        </div>
+        <div class="card">
+          <div class="h-display" style="font-size: 20px; color: #fde047">RESEÑAS 5★ Y COMERCIOS FAVORITOS</div>
+          <p style="font-size: 11.5px; color: #d1d5db; margin-top: 4px">
+            Califica con estrellas, lee opiniones reales de otros vecinos y guarda tus comercios favoritos y tu zona en la
+            pantalla de inicio.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid-2" style="height: 52mm; align-items: stretch">
+        <div class="img-frame">
+          <img src="../images/refs/ref-12-personaje-pulgar-10m.jpg" style="object-position: center 22%" alt="Pedido confirmado a 10m" />
+        </div>
+        <div class="card" style="display: flex; flex-direction: column; justify-content: space-between">
+          <div class="h-display" style="font-size: 22px; color: #ffffff">¿CÓMO EMPEZAR EN 10 SEGUNDOS?</div>
+          <div style="font-size: 11.5px; color: #d1d5db; display: flex; flex-direction: column; gap: 6px">
+            <div><strong>1.</strong> Entra en <strong>esmasbarato.com</strong> y elige tu zona (ej. enCatia).</div>
+            <div><strong>2.</strong> Activa el <strong>Radar de Cuadra</strong> y las alertas de cercanía.</div>
+            <div><strong>3.</strong> Escanea el <strong>QR</strong> en la puerta y guarda tus cupones.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cta-light">
+        <span>¿TIENES NEGOCIO? PUBLICA CON 0% COMISIONES</span>
+        <span style="color: #c2410c">esmasbarato.com/publicar</span>
+      </div>
+    </section>
+  </body>
+</html>
