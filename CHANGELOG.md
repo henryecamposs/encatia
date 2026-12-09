@@ -2,6 +2,32 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.20] - 2026-12-09 (`America/Caracas`, `UTC-4`)
+
+### Añadido
+- **Cola Persistente de Ofertas por Cuadra y Registro de Visitantes ([`20261209132000_block_offer_delivery_queue_and_fix_push.sql`](supabase/migrations/20261209132000_block_offer_delivery_queue_and_fix_push.sql), [`push-worker.ts`](services/geo-scanner/orchestrator/src/push-worker.ts), [`RadarBanner.tsx`](src/features/radar/RadarBanner.tsx), [`PushCampaignsPanel.tsx`](src/features/admin/PushCampaignsPanel.tsx)):**
+  - Tabla `public.block_offer_delivery_queue` con clave única `(device_id, offer_id)` y estados de encolado/diferido/entregado, más helper `evaluate_promo_delivery_rules` (`07:30–21:00 VET`, máx. `2` ofertas cada `24h` por dispositivo y cooldown `6h` por mismo comercio).
+  - RPCs `sync_device_block_offers_rpc`, `enqueue_block_offer_for_visitors_rpc`, `mark_block_offer_delivered_rpc` y mejoras en `record_device_visited_place_rpc` (auto-resolución de `zone_id`, `sector_slug` y `block_id` vía PostGIS) y `get_nearby_block_offers_rpc` (`500 m` + coincidencia por `block_id`).
+  - Nuevos endpoints en `esmasbarato-orchestrator`: `POST /push/sync-block-visit`, `POST /push/enqueue-offer-visitors` y `POST /push/process-block-queue`, con barrido automático cada `60s`.
+  - Nueva vista **Cola de Ofertas por Cuadra** y listado de últimos visitantes en `/admin` → **Monitoreo & Push**, con selector para encolar ofertas aprobadas a visitantes de la cuadra y botón **Enviar ahora** por fila.
+- **Pestañas Vitrina y Ofertas en Detalles Admin ([`AdminBusinessDetailModal.tsx`](src/features/admin/AdminBusinessDetailModal.tsx)):** Alta/edición/eliminación de productos y servicios en vitrina y gestión directa de ofertas aprobadas desde el modal `Detalles` de `/admin`.
+- **Respaldo de Clave Maestra en `.env` ([`.env.example`](.env.example)):** Documentada `ADMIN_SETUP_MASTER_KEY` para registro y recuperación administrativa.
+
+### Modificado y Corregido
+- **Corrección RLS Admin, Cargadores de Datos (`data_loader`) y Ofertas del Comerciante ([`20261209044000_fix_offers_vitrina_admin_dataloader_rls.sql`](supabase/migrations/20261209044000_fix_offers_vitrina_admin_dataloader_rls.sql), [`supabase-repository.ts`](src/data/supabase-repository.ts), [`AdminPage.tsx`](src/features/admin/AdminPage.tsx), [`queries.ts`](src/data/queries.ts)):**
+  - Actualizada `public.is_encatia_admin()` para autorizar `super_admin`, `admin` y `data_loader`; reforzadas las políticas `offers_admin_all`, `services_admin_write` y `businesses_admin_all` con `USING` + `WITH CHECK`; y agregado `public.merchant_list_offers_pin_rpc` para que `/mi-negocio` muestre ofertas en estado `pending`.
+  - Validación de sesión JWT activa en `/admin`, acceso de `data_loader` a la pestaña **Ofertas & Destacados**, e invalidación de caché del Service Worker tras crear/actualizar ofertas y comercios.
+- **Filtros Completos y Alertas en Ofertas Admin ([`AdminPage.tsx`](src/features/admin/AdminPage.tsx)):** Filtros **Todas**, **Pendientes**, **Aprobadas**, **Pausadas**, **Por vencer (≤ 48h)** y **Vencidas**, con avisos superiores accionables para ofertas por aprobar y próximas a vencer.
+- **Seguridad y UX en Registro/Verificación, Portada y Fichas ([`PublishBusinessPage.tsx`](src/features/onboarding/PublishBusinessPage.tsx), [`HomePage.tsx`](src/features/directory/HomePage.tsx), [`BusinessCard.tsx`](src/features/directory/BusinessCard.tsx), [`CompactBusinessCard.tsx`](src/features/directory/CompactBusinessCard.tsx), [`BusinessDetailPage.tsx`](src/features/directory/BusinessDetailPage.tsx), [`LocalNetworkLogo.tsx`](src/components/brand/LocalNetworkLogo.tsx), [`seo.ts`](src/domain/seo.ts), [`time-caracas.ts`](src/domain/time-caracas.ts), [`user-analytics.ts`](src/domain/user-analytics.ts)):**
+  - Eliminado auto-login en `/publicar` (`logoutMerchant()`) y ocultado el PIN al verificar fichas existentes para exigir acceso con WhatsApp + PIN en `/mi-negocio`.
+  - Corregido crash `buildBusinessSeo` (`schedule` opcional), `isBusinessOpenNow` seguro, desbordamiento `<fieldset>` en `/publicar` (`min-w-0`), logo de zona con fondo transparente (`h-12` comunitario / `h-20` verificado), títulos `text-xl`/`text-2xl` (VIP), ordenamiento prioritario VIP antes de comercios normales, bloques de compartir/estadísticas movidos encima de *Horario* en vitrina, y textos amigables sin tecnicismos en avisos de ofertas y radar de cuadra (`Recibir ofertas de la cuadra`).
+- **Fix Crítico Push `match_push_audience_rpc` (`20261209132000`):** Corregido error `COALESCE types text and uuid cannot be matched` (`b.block_id::text`) que provocaba `HTTP 500` en `/push/campaign`.
+
+### Recomendaciones y Pruebas de QA
+- **Compuerta Técnica Ejecutada (`2026-12-09`):** `oxlint src functions` (`0` advertencias, `0` errores en `123` archivos), `tsc --noEmit` (raíz y orquestador, `0` errores), `vitest run --pool=forks --poolOptions.forks.maxForks=2` (`22` archivos / `88` pruebas en verde) y `npm run build` (`12.14s`, `623` URLs base en `public/sitemap-base.xml`).
+- **Verificación en Vivo Linveo VPS:** Aplicadas migraciones `20261209044000` y `20261209132000`, reconstruido `esmasbarato-orchestrator`, validado `POST /push/sync-block-visit` sobre `PS-M03 · Calle Maury` (`1` oferta inmediata + `1` escalonada `deferred_daily_cap`, `0` duplicados en segunda llamada) y `match_push_audience_rpc` (`4` dispositivos afines).
+- **Escenarios Recomendados Posdespliegue:** Probar en móvil real la activación de **Recibir ofertas de la cuadra** y **Cola de Ofertas por Cuadra** en `/admin` → **Monitoreo & Push** (incluyendo envío inmediato y diferido por horario silencioso `21:00–07:30 VET`), y verificar edición de ficha/vitrina/ofertas entrando con usuario `data_loader`.
+
 ## [0.9.19] - 2026-12-08 (`America/Caracas`, `UTC-4`)
 
 ### Añadido y Refactorizado

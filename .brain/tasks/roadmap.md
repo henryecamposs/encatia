@@ -104,3 +104,9 @@
 - [x] Flujo `/publicar?verificar=<slug>` con pre-carga integral, actualización sin duplicados (`verify_business_id`), proxy `POST /scanner/v1/public/ci-ve` (`aipos-api`) y CAPTCHA Turnstile reiniciado por cada consulta.
 - [x] Migración `20261206135444_update_official_whatsapp_584147462136.sql` aplicada en Linveo + actualización global a `+58 4147462136`.
 - [x] Cabecera `sticky` en *Puntos de referencia*, limpieza de códigos `(LS-C02)` y menús flotantes `DataTable` con `createPortal` (`z-[9999]`).
+
+
+## Fase 2.18 — Filtros Multi-Select, Detalles Admin (Vitrina/Ofertas), RLS y Cola de Ofertas por Cuadra (Completada · 2026-12-09)
+- [x] Especificación SDD `specs/20-rediseno-filtros-imagenes-fichas-y-escaneo-rubro.spec.md` implementada y ampliada con pestañas Vitrina/Ofertas en `AdminBusinessDetailModal.tsx`, filtros completos + alertas en Ofertas `/admin` y respaldo `ADMIN_SETUP_MASTER_KEY` en `.env`.
+- [x] Migraciones `20261209044000` (RLS unificado `super_admin` + `data_loader` + `merchant_list_offers_pin_rpc`) y `20261209132000` (`block_offer_delivery_queue`, `evaluate_promo_delivery_rules`, `sync_device_block_offers_rpc`, `enqueue_block_offer_for_visitors_rpc`, fix `match_push_audience_rpc`) aplicadas en Linveo + orchestrator reconstruido.
+- [x] Seguridad en `/publicar` (sin auto-login; acceso requerido en `/mi-negocio`), orden VIP prioritario, logos de zona transparentes (`h-12`/`h-20`), UX amigable en avisos/radar y QA completo en verde (`22` archivos / `88` pruebas, `oxlint`, `tsc`, `vite build`).

@@ -18,6 +18,7 @@ type: configuración
 | :--- | :--- | :--- |
 | `VITE_MASTER_PIN` | `202699` | ✅ Presente |
 | `VITE_VAPID_PUBLIC_KEY` | `BOxg...U-_w` | ✅ Presente |
+| `ADMIN_SETUP_MASTER_KEY` | `esma...2026` | ✅ Presente |
 
 
 #### 📄 Archivo `.env.local`
@@ -45,6 +46,7 @@ type: configuración
 | `VITE_ENCATIA_SALES_WHATSAPP` | `584147462136` | ✅ Presente |
 | `VITE_MASTER_PIN` | `202699` | ✅ Presente |
 | `VITE_VAPID_PUBLIC_KEY` | `BOxg...U-_w` | ✅ Presente |
+| `ADMIN_SETUP_MASTER_KEY` | `esma...2026` | ✅ Presente |
 
 
 #### 📄 Archivo `.env.production`
@@ -92,7 +94,7 @@ type: configuración
 
 ---
 ## 🤖 Análisis de la IA: Seguridad y Entornos
-* **Registro de Variables de Entorno**: Se han escaneado dinámicamente 27 variables de entorno. Se aplica una máscara de protección a credenciales sensibles para prevenir filtraciones en la documentación.
+* **Registro de Variables de Entorno**: Se han escaneado dinámicamente 29 variables de entorno. Se aplica una máscara de protección a credenciales sensibles para prevenir filtraciones en la documentación.
 * **Manejo de Rutas API**: La aplicación centraliza la conexión con APIs externas mediante clientes instanciados en `src/lib/` (ej. Supabase SDK) y hooks reactivos en `src/hooks/queries/`.
 * **Aislamiento de Entornos**: Asegurar que los archivos con credenciales reales (`.env.local`) permanezcan ignorados por Git y que únicamente las plantillas (`.env.example`) sean versionadas.
 

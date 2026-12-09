@@ -952,33 +952,6 @@ export function BusinessDetailPage() {
                   ))}
                 </div>
               )}
-
-              <div className="mt-4">
-                <SocialShareBar
-                  businessName={business.name}
-                  sectorLabel={getSectorLabel(business.sector, business.custom_sector)}
-                  zoneName={activeZone.name}
-                  publicUrl={businessSeo.canonicalUrl}
-                  businessId={business.id}
-                  sourceContext="business_detail_social_bar"
-                  titleLabel="Recomendar o compartir este comercio"
-                />
-              </div>
-
-              <div className="mt-4 space-y-2 rounded-2xl border border-border-subtle bg-background-elevated p-3.5">
-                <div className="flex items-center gap-2">
-                  <BarChart3 className="h-4 w-4 text-primary" />
-                  <h2 className="font-display text-sm font-black text-foreground uppercase">
-                    Estadísticas de la Vitrina (30 días)
-                  </h2>
-                </div>
-                <BusinessStatsCards
-                  metrics={businessMetrics}
-                  isLoading={metricsLoading}
-                  likesCount={business.likes_count ?? 0}
-                  compact
-                />
-              </div>
             </div>
 
             {/* Redes Sociales y Seguidores con prefijo + */}
@@ -1681,6 +1654,31 @@ export function BusinessDetailPage() {
                   </a>
                 )}
               </div>
+            </div>
+
+            <SocialShareBar
+              businessName={business.name}
+              sectorLabel={getSectorLabel(business.sector, business.custom_sector)}
+              zoneName={activeZone.name}
+              publicUrl={businessSeo.canonicalUrl}
+              businessId={business.id}
+              sourceContext="business_detail_social_bar"
+              titleLabel="Recomendar o compartir este comercio"
+            />
+
+            <div className="space-y-2 rounded-2xl border border-border-subtle bg-background-elevated p-3.5">
+              <div className="flex items-center gap-2">
+                <BarChart3 className="h-4 w-4 text-primary" />
+                <h2 className="font-display text-sm font-black text-foreground uppercase">
+                  Estadísticas de la Vitrina (30 días)
+                </h2>
+              </div>
+              <BusinessStatsCards
+                metrics={businessMetrics}
+                isLoading={metricsLoading}
+                likesCount={business.likes_count ?? 0}
+                compact
+              />
             </div>
 
             {/* Horario Caracas */}

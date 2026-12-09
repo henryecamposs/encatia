@@ -60,7 +60,7 @@ describe('AdminPage (/admin — Campo, Moderación, Sticker QR y AIPOS Leads)', 
     renderAdmin();
 
     await user.click(screen.getByRole('button', { name: /Ofertas & Destacados/i }));
-    await user.click(screen.getByRole('button', { name: /Ver solo pendientes/i }));
+    await user.click(screen.getByRole('button', { name: /^Pendientes \(/i }));
 
     expect(await screen.findByText(/Mantenimiento Aire Split/i)).toBeInTheDocument();
     const menuButtons = screen.getAllByRole('button', { name: /Abrir menú de acciones/i });

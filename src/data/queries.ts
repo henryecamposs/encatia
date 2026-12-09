@@ -626,17 +626,12 @@ export function useUpdateOfferMutation() {
         queryKey: queryKeys.businessOffers(updated.business_id),
       });
       notifyServiceWorkerInvalidateCache();
-      // Al aprobar una oferta, encolar aviso push estrictamente para dispositivos con afinidad
+      // Al aprobar una oferta, encolar en block_offer_delivery_queue para todos los visitantes de la cuadra/cercanía y despachar Push
       if (vars.input.moderation_status === 'approved' && updated.is_active) {
-        void callPushOrchestratorApi('/push/campaign', {
-          title: `🔥 ${updated.badge_label || 'Nueva oferta caliente'}`,
-          body: updated.title,
-          url: `/`,
-          category: 'promo',
-          business_id: updated.business_id,
+        void callPushOrchestratorApi('/push/enqueue-offer-visitors', {
           offer_id: updated.id,
           radius_m: 500,
-          created_by: 'auto_offer_approved',
+          trigger_source: 'offer_approved',
         }).catch(() => {
           // best-effort sin bloquear moderación
         });

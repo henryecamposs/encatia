@@ -1052,10 +1052,21 @@ export interface NearbyRadarOffer {
 }
 
 export interface NearbyRadarResult {
-  block: { id: string; code: string; label: string } | null;
+  block: { id: string; code: string; label: string; zone_id?: string | null; sector_slug?: string | null } | null;
   nearest_anchor: { name: string; distance_m: number } | null;
   offers: NearbyRadarOffer[];
   checked_at: string;
+  newly_enqueued_count?: number;
+  ready_to_notify_offers?: NearbyRadarOffer[];
+  deferred_count?: number;
+  already_sent_count?: number;
+  dispatch?: {
+    scanned: number;
+    dispatched_vapid: number;
+    deferred: number;
+    awaiting_in_app: number;
+    expired: number;
+  };
 }
 
 export interface MerchantRecommendation {
@@ -1119,6 +1130,53 @@ export interface PushDispatchLogRecord {
   sent_at: string;
 }
 
+export interface BlockOfferQueueItem {
+  id: string;
+  device_id: string;
+  offer_id: string;
+  business_id: string;
+  business_name: string;
+  business_slug: string;
+  offer_title: string;
+  discount_label: string;
+  zone_id?: string | null;
+  sector_slug?: string | null;
+  block_id?: string | null;
+  block_label?: string | null;
+  distance_m?: number | null;
+  trigger_source: 'gps_visit' | 'offer_approved' | 'admin_manual';
+  status:
+    | 'queued'
+    | 'deferred_quiet_hours'
+    | 'deferred_daily_cap'
+    | 'deferred_business_cooldown'
+    | 'sent'
+    | 'delivered_in_app'
+    | 'failed'
+    | 'expired'
+    | 'cancelled';
+  reason?: string | null;
+  scheduled_after: string;
+  attempts: number;
+  last_error?: string | null;
+  sent_at?: string | null;
+  created_at: string;
+  has_vapid: boolean;
+}
+
+export interface RecentBlockVisitorRecord {
+  id: string;
+  device_id: string;
+  zone_id?: string | null;
+  sector_slug?: string | null;
+  block_id?: string | null;
+  block_label?: string | null;
+  visit_source: string;
+  visit_count: number;
+  last_visited_at: string;
+  has_vapid: boolean;
+}
+
 export interface PushMonitoringSummary {
   period_days: number;
   active_vapid_subscribers: number;
@@ -1128,8 +1186,13 @@ export interface PushMonitoringSummary {
   sent_count: number;
   failed_count: number;
   expired_count: number;
+  queue_ready_count?: number;
+  queue_deferred_count?: number;
+  queue_sent_count?: number;
   campaigns: PushCampaignRecord[];
   recent_logs: PushDispatchLogRecord[];
+  offer_queue?: BlockOfferQueueItem[];
+  recent_visitors?: RecentBlockVisitorRecord[];
 }
 
 export interface UserAnalyticsSummary {

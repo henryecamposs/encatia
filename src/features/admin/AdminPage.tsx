@@ -103,7 +103,9 @@ export function AdminPage() {
   const [tab, setTab] = useState<AdminTab>('businesses');
   const [showRegisterAdminModal, setShowRegisterAdminModal] = useState(false);
   const [qrBusinessId, setQrBusinessId] = useState<string | null>(null);
-  const [onlyPendingOffers, setOnlyPendingOffers] = useState(false);
+  const [offerFilter, setOfferFilter] = useState<
+    'all' | 'pending' | 'approved' | 'paused' | 'expiring' | 'expired'
+  >('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'pending' | 'paused'>('all');
   const [offerCreateBiz, setOfferCreateBiz] = useState<Business | null>(null);
   const [statsBiz, setStatsBiz] = useState<Business | null>(null);
@@ -183,10 +185,39 @@ export function AdminPage() {
     return businesses.filter((b) => b.status === statusFilter);
   }, [businesses, statusFilter]);
 
+  const isExpiringSoon = (iso: string) => {
+    const ms = Date.parse(iso);
+    if (Number.isNaN(ms)) return false;
+    const diff = ms - Date.now();
+    return diff > 0 && diff <= 48 * 3_600_000;
+  };
+
+  const expiringOffersCount = useMemo(
+    () =>
+      offers.filter(
+        (o) => o.is_active && o.moderation_status === 'approved' && isExpiringSoon(o.expires_at),
+      ).length,
+    [offers],
+  );
+
   const filteredOffers = useMemo(() => {
-    if (!onlyPendingOffers) return offers;
-    return offers.filter((o) => o.moderation_status === 'pending');
-  }, [offers, onlyPendingOffers]);
+    switch (offerFilter) {
+      case 'pending':
+        return offers.filter((o) => o.moderation_status === 'pending');
+      case 'approved':
+        return offers.filter((o) => o.moderation_status === 'approved' && o.is_active);
+      case 'paused':
+        return offers.filter((o) => !o.is_active);
+      case 'expiring':
+        return offers.filter(
+          (o) => o.is_active && o.moderation_status === 'approved' && isExpiringSoon(o.expires_at),
+        );
+      case 'expired':
+        return offers.filter((o) => isExpiredTimestamp(o.expires_at));
+      default:
+        return offers;
+    }
+  }, [offers, offerFilter]);
 
   const adminNoIndexSeo = {
     title: 'Consola Admin | esmasbarato.com',
@@ -1000,27 +1031,102 @@ export function AdminPage() {
       )}
 
       {tab === 'offers' && (
-        <DataTable
-          data={filteredOffers}
-          columns={offerColumns}
-          actions={offerActions}
-          searchPlaceholder="Buscar oferta o código ENCATIA-..."
-          filterSlot={
-            <button
-              type="button"
-              onClick={() => setOnlyPendingOffers((v) => !v)}
-              className={`h-9 cursor-pointer rounded-xl border-2 px-3 text-xs font-extrabold ${
-                onlyPendingOffers
-                  ? 'border-border bg-warning text-warning-foreground'
-                  : 'border-border-subtle bg-card text-foreground'
-              }`}
-            >
-              {onlyPendingOffers
-                ? `Mostrando solo pendientes (${pendingOffersCount})`
-                : `Ver solo pendientes (${pendingOffersCount})`}
-            </button>
-          }
-        />
+        <div className="space-y-3">
+          {(pendingOffersCount > 0 || expiringOffersCount > 0) && (
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {pendingOffersCount > 0 && (
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-warning/50 bg-warning/10 px-3.5 py-2.5 text-xs">
+                  <div>
+                    <p className="font-extrabold text-foreground">
+                      🔔 {pendingOffersCount}{' '}
+                      {pendingOffersCount === 1
+                        ? 'nueva oferta por aprobar'
+                        : 'nuevas ofertas por aprobar'}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Revisa y aprueba las promociones enviadas por los comercios.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setOfferFilter('pending')}
+                  >
+                    Ver pendientes
+                  </Button>
+                </div>
+              )}
+
+              {expiringOffersCount > 0 && (
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-accent-flash/40 bg-accent-flash/10 px-3.5 py-2.5 text-xs">
+                  <div>
+                    <p className="font-extrabold text-foreground">
+                      ⏳ {expiringOffersCount}{' '}
+                      {expiringOffersCount === 1
+                        ? 'oferta por vencer (< 48h)'
+                        : 'ofertas por vencer (< 48h)'}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Avisa al comercio para renovarla antes de que salga de portada.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setOfferFilter('expiring')}
+                  >
+                    Ver por vencer
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+
+          <DataTable
+            data={filteredOffers}
+            columns={offerColumns}
+            actions={offerActions}
+            searchPlaceholder="Buscar oferta o código ENCATIA-..."
+            filterSlot={
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    { id: 'all', label: `Todas (${offers.length})` },
+                    { id: 'pending', label: `Pendientes (${pendingOffersCount})` },
+                    {
+                      id: 'approved',
+                      label: `Aprobadas (${offers.filter((o) => o.moderation_status === 'approved' && o.is_active).length})`,
+                    },
+                    {
+                      id: 'paused',
+                      label: `Pausadas (${offers.filter((o) => !o.is_active).length})`,
+                    },
+                    { id: 'expiring', label: `Por vencer (${expiringOffersCount})` },
+                    {
+                      id: 'expired',
+                      label: `Vencidas (${offers.filter((o) => isExpiredTimestamp(o.expires_at)).length})`,
+                    },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setOfferFilter(item.id)}
+                    className={`h-8 cursor-pointer rounded-lg border px-2.5 text-xs font-bold ${
+                      offerFilter === item.id
+                        ? 'border-border bg-asphalt text-asphalt-foreground'
+                        : 'border-border-subtle bg-card text-foreground hover:bg-muted'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            }
+          />
+        </div>
       )}
 
       {tab === 'qr' && (

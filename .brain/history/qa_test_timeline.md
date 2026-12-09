@@ -129,3 +129,18 @@
   - `v1`–`v7` y `c1-campana1-publicar-zonas-qr` validados con `npx hyperframes check --json` (`ok=True`, `0` errores de layout, contraste AA, audio y primer frame), más verificación visual de fotogramas y tarjetas PNG `1080×1920` sin espacios vacíos.
 - **Pruebas Recomendadas Post-Despliegue:**
   - Confirmar en `esmasbarato.com` / `encatia.esmasbarato.com` la suscripción VAPID sin fricción, la trazabilidad de clics UTM desde Campaña 1 hacia `/publicar` y el correcto canje offline en `/mi-billetera`.
+
+
+---
+
+### v0.9.20 (2026-12-09 · Cola de Ofertas por Cuadra, Seguridad RLS `data_loader`/PIN, Prioridad VIP y Pulido UX)
+- **Compuerta QA Local (`2026-12-09 14:07 -04:00`):**
+  - `.\node_modules\.bin\oxlint.cmd src functions`: `0 warnings, 0 errors` (`123` archivos, `101` reglas).
+  - `npx tsc --noEmit` (raíz y `services/geo-scanner/orchestrator`): `0` errores.
+  - `npx vitest run --pool=forks --poolOptions.forks.maxForks=2 --testTimeout=25000`: **`22` archivos / `88` pruebas en verde** (actualizadas `AdminPage.test.tsx` y `user-analytics.test.tsx`).
+  - `npm run build` (`seo:sitemap && tsc --noEmit && vite build`): compilado en `12.14s` (`623` URLs base en `public/sitemap-base.xml`).
+- **Verificación en Vivo Linveo VPS:**
+  - Aplicadas migraciones `20261209044000_fix_offers_vitrina_admin_dataloader_rls.sql` y `20261209132000_block_offer_delivery_queue_and_fix_push.sql` en `esmasbarato-postgis` (`UPDATE 2` en backfill `businesses.block_id`).
+  - Reconstruido `esmasbarato-orchestrator` y validado `POST https://api.esmasbarato.com/scanner/v1/push/sync-block-visit` sobre `PS-M03 · Calle Maury` (`newly_enqueued_count: 2`, `1` inmediata + `1` escalonada `deferred_daily_cap`, `0` duplicados al reintentar) y `match_push_audience_rpc` (`4` dispositivos afines).
+- **Pruebas Recomendadas Posdespliegue:**
+  - Validar en producción la activación de **Recibir ofertas de la cuadra** y gestión de **Cola de Ofertas por Cuadra** en `/admin` → **Monitoreo & Push** bajo reglas anti-spam (`07:30–21:00 VET`, `2/día`, cooldown `6h`), además de edición de fichas/vitrina/ofertas con rol `data_loader`.

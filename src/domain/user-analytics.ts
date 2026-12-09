@@ -564,7 +564,14 @@ export function recordDeviceVisitedPlace(
 }
 
 export async function callPushOrchestratorApi<T = Record<string, unknown>>(
-  path: '/push/preview-audience' | '/push/campaign' | '/push/test-device' | '/push/trigger',
+  path:
+    | '/push/preview-audience'
+    | '/push/campaign'
+    | '/push/test-device'
+    | '/push/trigger'
+    | '/push/sync-block-visit'
+    | '/push/enqueue-offer-visitors'
+    | '/push/process-block-queue',
   payload: Record<string, unknown>,
 ): Promise<T> {
   const base =

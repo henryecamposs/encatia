@@ -164,13 +164,15 @@ describe('User Analytics & Notifications Opt-In (Spec 13)', () => {
     await waitFor(
       () => {
         expect(
-          screen.getByText(/Recibir notificaciones de este sitio/i),
+          screen.getByText(/Que no se te escape ninguna oferta/i),
         ).toBeInTheDocument();
       },
       { timeout: 2500 },
     );
 
-    const activateBtn = screen.getByRole('button', { name: /Recibir notificaciones/i });
+    const activateBtn = screen.getByRole('button', {
+      name: /avísame cuando haya nuevas ofertas/i,
+    });
     await userEvent.click(activateBtn);
 
     await waitFor(() => {

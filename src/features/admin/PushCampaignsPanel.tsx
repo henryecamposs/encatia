@@ -7,7 +7,10 @@ import {
   Activity,
   BellRing,
   CheckCircle2,
+  Clock,
+  Flame,
   MapPin,
+  Play,
   Radio,
   RefreshCw,
   Send,
@@ -20,8 +23,9 @@ import {
   callPushOrchestratorApi,
 } from '@/domain/user-analytics';
 import { getOrCreateDeviceId } from '@/domain/reputation';
-import { formatCaracasShortDate } from '@/domain/time-caracas';
+import { formatCaracasShortDate, isExpiredTimestamp } from '@/domain/time-caracas';
 import {
+  useAllOffers,
   useBusinesses,
   useGeoSectors,
   usePushMonitoringSummary,
@@ -50,10 +54,67 @@ export function PushCampaignsPanel({ onToast }: PushCampaignsPanelProps) {
   const { data: summary, isLoading, refetch } = usePushMonitoringSummary(30);
   const { data: zones = [] } = useZones();
   const { data: businesses = [] } = useBusinesses(true);
+  const { data: allOffers = [] } = useAllOffers();
 
   const [previewCount, setPreviewCount] = useState<number | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [testingDevice, setTestingDevice] = useState(false);
+  const [selectedOfferToEnqueue, setSelectedOfferToEnqueue] = useState('');
+  const [enqueuingOffer, setEnqueuingOffer] = useState(false);
+  const [processingQueueId, setProcessingQueueId] = useState<string | null>(null);
+
+  const activeApprovedOffers = allOffers.filter(
+    (o) => o.is_active && o.moderation_status === 'approved' && !isExpiredTimestamp(o.expires_at),
+  );
+  const bizNameMap = new Map(businesses.map((b) => [b.id, b.name]));
+
+  const handleEnqueueOfferVisitors = async () => {
+    if (!selectedOfferToEnqueue) return;
+    setEnqueuingOffer(true);
+    try {
+      const res = await callPushOrchestratorApi<{
+        enqueued?: number;
+        deferred?: number;
+        skipped?: number;
+        dispatch?: { dispatched_vapid?: number; awaiting_in_app?: number };
+      }>('/push/enqueue-offer-visitors', {
+        offer_id: selectedOfferToEnqueue,
+        radius_m: 500,
+        trigger_source: 'admin_manual',
+      });
+      onToast(
+        `Oferta procesada: ${res.enqueued ?? 0} listos, ${res.deferred ?? 0} diferidos por anti-spam, ${res.dispatch?.dispatched_vapid ?? 0} enviados por Web Push (${res.skipped ?? 0} ya la tenían).`,
+      );
+      void refetch();
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : 'No se pudo encolar la oferta.');
+    } finally {
+      setEnqueuingOffer(false);
+    }
+  };
+
+  const handleProcessBlockQueue = async (queueId?: string, force = false) => {
+    setProcessingQueueId(queueId ?? 'ALL');
+    try {
+      const res = await callPushOrchestratorApi<{
+        scanned?: number;
+        dispatched_vapid?: number;
+        deferred?: number;
+        awaiting_in_app?: number;
+      }>('/push/process-block-queue', {
+        ...(queueId ? { queue_id: queueId } : {}),
+        force,
+      });
+      onToast(
+        `Cola procesada: ${res.dispatched_vapid ?? 0} Push enviados, ${res.deferred ?? 0} diferidos por anti-spam, ${res.awaiting_in_app ?? 0} pendientes para entrega in-app.`,
+      );
+      void refetch();
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : 'Error procesando cola de ofertas por cuadra.');
+    } finally {
+      setProcessingQueueId(null);
+    }
+  };
 
   const {
     register,
@@ -253,6 +314,213 @@ export function PushCampaignsPanel({ onToast }: PushCampaignsPanelProps) {
           </p>
         </div>
       </div>
+
+      {/* Cola Persistente de Ofertas por Cuadra (Usuarios Visitantes) */}
+      <section className="urban-card space-y-4 rounded-2xl p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Flame className="h-5 w-5 text-accent-flash" />
+              <h3 className="font-display text-xl font-black uppercase text-foreground">
+                Cola de Ofertas por Cuadra ({summary?.offer_queue?.length ?? 0})
+              </h3>
+            </div>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Registro automático de usuarios que visitaron una cuadra con ofertas activas. Evita duplicados y respeta horario 07:30–21:00 VET, máx. 2/día y descanso de 6h por comercio.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="primary">En cola: {summary?.queue_ready_count ?? 0}</Badge>
+            <Badge variant="warning">Diferidos: {summary?.queue_deferred_count ?? 0}</Badge>
+            <Badge variant="verified">Entregados: {summary?.queue_sent_count ?? 0}</Badge>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              disabled={processingQueueId !== null}
+              onClick={() => void handleProcessBlockQueue(undefined, false)}
+            >
+              <Play className="h-3.5 w-3.5" />
+              {processingQueueId === 'ALL' ? 'Procesando...' : 'Procesar cola (reglas)'}
+            </Button>
+          </div>
+        </div>
+
+        {/* Encolar una oferta aprobada hacia todos los visitantes registrados de su cuadra */}
+        <div className="flex flex-col gap-2 rounded-xl border border-border-subtle bg-background-elevated p-3 sm:flex-row sm:items-center">
+          <select
+            value={selectedOfferToEnqueue}
+            onChange={(e) => setSelectedOfferToEnqueue(e.target.value)}
+            className="h-9 flex-1 rounded-xl border border-border bg-card px-3 text-xs font-bold text-foreground focus:border-primary focus:outline-none"
+          >
+            <option value="">Selecciona una oferta aprobada para encolar a visitantes de su cuadra...</option>
+            {activeApprovedOffers.map((o) => (
+              <option key={o.id} value={o.id}>
+                [{o.badge_label}] {o.title} — {bizNameMap.get(o.business_id) ?? 'Comercio'}
+              </option>
+            ))}
+          </select>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={!selectedOfferToEnqueue || enqueuingOffer}
+            onClick={() => void handleEnqueueOfferVisitors()}
+          >
+            <Send className="h-3.5 w-3.5 text-primary" />
+            {enqueuingOffer ? 'Encolando...' : 'Encolar a visitantes de la cuadra'}
+          </Button>
+        </div>
+
+        {!summary?.offer_queue?.length ? (
+          <p className="rounded-xl border border-dashed border-border-subtle bg-card p-4 text-center text-xs text-muted-foreground">
+            No hay ofertas registradas en la cola por cuadra todavía. Se llenará automáticamente cuando un usuario active su ubicación en una cuadra con ofertas o cuando encoles una oferta arriba.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-border-subtle text-[11px] uppercase text-muted-foreground">
+                  <th className="py-2 pr-3">Cuadra / Sector</th>
+                  <th className="py-2 pr-3">Usuario</th>
+                  <th className="py-2 pr-3">Oferta / Comercio</th>
+                  <th className="py-2 pr-3">Estado y Regla</th>
+                  <th className="py-2 text-right">Acción</th>
+                </tr>
+              </thead>
+              <tbody>
+                {summary.offer_queue.map((item) => {
+                  const canSendNow =
+                    item.status === 'queued' ||
+                    item.status === 'deferred_quiet_hours' ||
+                    item.status === 'deferred_daily_cap' ||
+                    item.status === 'deferred_business_cooldown' ||
+                    item.status === 'failed';
+                  const statusLabel: Record<string, string> = {
+                    queued: 'En cola',
+                    deferred_quiet_hours: 'Diferida (horario)',
+                    deferred_daily_cap: 'Diferida (tope 2/día)',
+                    deferred_business_cooldown: 'Diferida (6h local)',
+                    sent: 'Enviada Push',
+                    delivered_in_app: 'Entregada en App',
+                    failed: 'Fallida',
+                    expired: 'Vencida',
+                    cancelled: 'Cancelada',
+                  };
+                  return (
+                    <tr key={item.id} className="border-b border-border-subtle/50 align-top">
+                      <td className="py-2.5 pr-3">
+                        <p className="font-bold text-foreground">
+                          {item.block_label || item.sector_slug || 'Cercanía GPS'}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground">
+                          {item.distance_m !== null && item.distance_m !== undefined
+                            ? `A ${item.distance_m} m · `
+                            : ''}
+                          {item.trigger_source === 'gps_visit'
+                            ? 'Visita GPS'
+                            : item.trigger_source === 'offer_approved'
+                              ? 'Al aprobar'
+                              : 'Manual'}
+                        </p>
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <p className="font-mono text-[11px] font-bold text-foreground">
+                          {item.device_id.slice(0, 14)}…
+                        </p>
+                        <Badge variant={item.has_vapid ? 'verified' : 'muted'}>
+                          {item.has_vapid ? 'Web Push' : 'Solo In-App'}
+                        </Badge>
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <p className="font-extrabold text-foreground">
+                          [{item.discount_label}] {item.offer_title}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground">{item.business_name}</p>
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <Badge
+                          variant={
+                            item.status === 'sent' || item.status === 'delivered_in_app'
+                              ? 'verified'
+                              : item.status === 'queued'
+                                ? 'primary'
+                                : item.status === 'failed' || item.status === 'expired'
+                                  ? 'closed'
+                                  : 'warning'
+                          }
+                        >
+                          {statusLabel[item.status] ?? item.status}
+                        </Badge>
+                        {item.reason && (
+                          <p className="mt-1 max-w-xs text-[10px] text-muted-foreground">
+                            {item.reason}
+                          </p>
+                        )}
+                        <p className="mt-0.5 inline-flex items-center gap-1 font-mono text-[10px] text-muted-foreground">
+                          <Clock className="h-3 w-3" />
+                          {item.sent_at
+                            ? `Enviada: ${formatCaracasShortDate(item.sent_at)}`
+                            : `Programada: ${formatCaracasShortDate(item.scheduled_after)}`}
+                        </p>
+                      </td>
+                      <td className="py-2.5 text-right">
+                        {canSendNow ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={processingQueueId !== null || !item.has_vapid}
+                            title={
+                              item.has_vapid
+                                ? 'Enviar notificación Push ahora a este visitante'
+                                : 'Sin suscripción Web Push; se entregará cuando abra la app'
+                            }
+                            onClick={() => void handleProcessBlockQueue(item.id, true)}
+                          >
+                            <Send className="h-3 w-3" />
+                            {processingQueueId === item.id ? 'Enviando...' : 'Enviar ahora'}
+                          </Button>
+                        ) : (
+                          <span className="text-[10px] font-bold text-muted-foreground">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Últimos visitantes registrados por cuadra */}
+        {(summary?.recent_visitors?.length ?? 0) > 0 && (
+          <div className="border-t border-border-subtle pt-3">
+            <p className="mb-2 text-[11px] font-black uppercase text-muted-foreground">
+              Últimos usuarios registrados en cuadras ({summary?.recent_visitors?.length})
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {summary!.recent_visitors!.slice(0, 12).map((v) => (
+                <div
+                  key={v.id}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-card px-2.5 py-1 text-[11px]"
+                >
+                  <MapPin className="h-3 w-3 text-primary" />
+                  <span className="font-bold text-foreground">{v.block_label || 'Cuadra'}</span>
+                  <span className="font-mono text-[10px] text-muted-foreground">
+                    {v.device_id.slice(0, 10)}… ({v.visit_count}×)
+                  </span>
+                  {v.has_vapid && (
+                    <span className="rounded bg-success/15 px-1 text-[9px] font-black text-success">
+                      PUSH
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
 
       {/* Constructor de Campaña Push por Afinidad */}
       <form
