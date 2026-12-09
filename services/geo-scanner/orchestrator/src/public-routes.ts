@@ -815,15 +815,32 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
     });
   });
 
-  // 5. Consulta segura de identidad venezolana (aipos-api CI-VE) exigiendo CAPTCHA Turnstile por cada consulta
+  // 5. Consulta segura de identidad venezolana (aipos-api CI-VE) con límite de tasa por IP (sin doble CAPTCHA en UI)
+  const ciRateMap = new Map<string, { count: number; resetAt: number }>();
   app.post('/public/ci-ve', async (req, reply) => {
-    const body = (req.body ?? {}) as Record<string, unknown>;
-    const turnstile = await verifyTurnstileToken(body.turnstileToken, req.ip);
-    if (!turnstile.ok) {
-      return reply.status(403).send({
-        status: 403,
-        error: turnstile.error || 'Completa el CAPTCHA antes de validar la cédula.',
+    const now = Date.now();
+    const clientIp = req.ip || 'unknown';
+    const currentRate = ciRateMap.get(clientIp);
+    if (!currentRate || currentRate.resetAt < now) {
+      ciRateMap.set(clientIp, { count: 1, resetAt: now + 60_000 });
+    } else if (currentRate.count >= 10) {
+      return reply.status(429).send({
+        status: 429,
+        error: 'Demasiadas consultas seguidas de cédula. Espera unos segundos e intenta de nuevo.',
       });
+    } else {
+      currentRate.count += 1;
+    }
+
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    if (typeof body.turnstileToken === 'string' && body.turnstileToken.trim().length > 0) {
+      const turnstile = await verifyTurnstileToken(body.turnstileToken, req.ip);
+      if (!turnstile.ok) {
+        return reply.status(403).send({
+          status: 403,
+          error: turnstile.error || 'No se pudo validar el token de seguridad.',
+        });
+      }
     }
 
     const cleanCedula = String(body.cedula ?? '').replace(/\D/g, '');

@@ -38,6 +38,7 @@ new Worker(
       radiusMeters,
       engine,
       categories,
+      extraTags,
       forceRescan,
     } = job.data as {
       scanJobId: string;
@@ -53,6 +54,7 @@ new Worker(
       radiusMeters: number;
       engine: 'gosom_maps' | 'google_places';
       categories: string[];
+      extraTags?: string[];
       forceRescan?: boolean;
     };
 
@@ -66,6 +68,7 @@ new Worker(
               lng,
               radiusMeters,
               categories: categories.length > 0 ? categories : undefined,
+              extraTags: extraTags && extraTags.length > 0 ? extraTags : undefined,
               jobLabel: `${zoneId}:${sectorSlug}:${blockId ?? scope ?? 'area'}`,
             });
 
@@ -332,6 +335,7 @@ app.post('/jobs/scan', async (req) => {
     blocks?: Array<{ id: string; center_lat: number; center_lng: number; radius_m: number }>;
     engine?: 'gosom_maps' | 'google_places';
     categories?: string[];
+    extraTags?: string[];
     forceRescan?: boolean;
   };
 
@@ -339,7 +343,11 @@ app.post('/jobs/scan', async (req) => {
   const cleanCategories =
     body.categories && body.categories.length > 0
       ? body.categories.map((c) => c.trim()).filter(Boolean)
-      : [...SCANNER_CONFIG.defaultCategories];
+      : [];
+  const cleanExtraTags =
+    body.extraTags && body.extraTags.length > 0
+      ? body.extraTags.map((t) => t.trim()).filter(Boolean)
+      : [];
 
   const blocksList = Array.isArray(body.blocks) ? body.blocks : [];
   const scope = body.scope ?? (blocksList.length > 0 ? 'block' : 'sector');
@@ -361,6 +369,7 @@ app.post('/jobs/scan', async (req) => {
         radiusMeters: blk.radius_m || body.radiusMeters || 100,
         engine: body.engine ?? 'gosom_maps',
         categories: cleanCategories,
+        extraTags: cleanExtraTags,
         forceRescan: Boolean(body.forceRescan),
       });
       queuedCount += 1;
@@ -385,6 +394,7 @@ app.post('/jobs/scan', async (req) => {
       radiusMeters: body.radiusMeters || 400,
       engine: body.engine ?? 'gosom_maps',
       categories: cleanCategories,
+      extraTags: cleanExtraTags,
       forceRescan: Boolean(body.forceRescan),
     });
     queuedCount = 1;

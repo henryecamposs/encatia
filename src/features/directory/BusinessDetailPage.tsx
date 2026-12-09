@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -62,8 +62,15 @@ import {
   useRecordMetricMutation,
   useResolvedZone,
   useToggleBusinessLikeMutation,
+  useUpdateBusinessMutation,
 } from '@/data/queries';
+import {
+  collectBusinessImageUrls,
+  isGenericCategoryFallbackUrl,
+  SmartBusinessImage,
+} from '@/components/ui/SmartBusinessImage';
 import { useAppStore } from '@/store/useAppStore';
+import { LocalNetworkLogo } from '@/components/brand/LocalNetworkLogo';
 import { Badge } from '@/components/ui/Badge';
 import { BusinessStatsCards } from '@/components/ui/BusinessStatsCards';
 import { Button } from '@/components/ui/Button';
@@ -102,10 +109,14 @@ export function BusinessDetailPage() {
   const toggleFavoriteBusiness = useAppStore((s) => s.toggleFavoriteBusiness);
   const likedBusinessIds = useAppStore((s) => s.likedBusinessIds);
   const setLikedBusinessState = useAppStore((s) => s.setLikedBusinessState);
+  const adminAuthenticated = useAppStore((s) => s.adminAuthenticated);
+  const merchantSession = useAppStore((s) => s.merchantSession);
 
   const recordMetric = useRecordMetricMutation();
   const captureLead = useCaptureLeadMutation();
   const toggleLikeMutation = useToggleBusinessLikeMutation();
+  const updateBusinessMutation = useUpdateBusinessMutation();
+  const [coverNotice, setCoverNotice] = useState<string | null>(null);
   const { dispatchMessage } = useProgrammedMessenger();
   const trackedRef = useRef<string | null>(null);
 
@@ -173,6 +184,36 @@ export function BusinessDetailPage() {
     Boolean(business?.baseline_rating) ||
     Boolean(business?.baseline_reviews_count && business.baseline_reviews_count > 0) ||
     googleReviews.length > 0;
+
+  const allBusinessPhotos = useMemo(
+    () => (business ? collectBusinessImageUrls(business) : []),
+    [business],
+  );
+  const realBusinessPhotos = useMemo(
+    () => allBusinessPhotos.filter((u) => !isGenericCategoryFallbackUrl(u)),
+    [allBusinessPhotos],
+  );
+  const extraFeatures = useMemo(
+    () => business?.metadata?.attributes?.extra_features ?? [],
+    [business],
+  );
+  const canSelectCover = Boolean(
+    business && (adminAuthenticated || merchantSession?.businessId === business.id),
+  );
+
+  const handleSetCoverImage = async (targetUrl: string) => {
+    if (!business) return;
+    const nextGallery = realBusinessPhotos.filter((u) => u !== targetUrl);
+    await updateBusinessMutation.mutateAsync({
+      id: business.id,
+      input: {
+        cover_image_url: targetUrl,
+        gallery_urls: nextGallery,
+      },
+    });
+    setCoverNotice('Portada actualizada.');
+    window.setTimeout(() => setCoverNotice(null), 3000);
+  };
 
   if (isLoading) {
     return <div className="urban-card h-96 animate-pulse rounded-2xl bg-card/70" />;
@@ -319,10 +360,11 @@ export function BusinessDetailPage() {
         <div className="urban-card overflow-hidden rounded-2xl">
           <div className="flex flex-col gap-4 border-b-2 border-border bg-background-elevated p-5 sm:flex-row sm:items-center">
             <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-border bg-card p-2">
-              {business.cover_image_url ? (
-                <img
-                  src={business.cover_image_url}
+              {realBusinessPhotos.length > 0 ? (
+                <SmartBusinessImage
+                  urls={realBusinessPhotos}
                   alt={business.name}
+                  fallbackLogoUrl="/brand/encatia-light.svg"
                   className="h-full w-full rounded-xl object-cover"
                 />
               ) : (
@@ -443,6 +485,62 @@ export function BusinessDetailPage() {
                   {isFavorite ? 'En Favoritos' : 'Guardar en Favoritos'}
                 </button>
               </div>
+
+              {extraFeatures.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {extraFeatures.map((feat) => (
+                    <Badge key={feat} variant="muted" className="text-[10px]">
+                      {feat}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+
+              {realBusinessPhotos.length > 0 && (
+                <div className="space-y-2 pt-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[11px] font-black text-foreground uppercase">
+                      Fotos del local ({realBusinessPhotos.length})
+                    </p>
+                    {coverNotice && (
+                      <span className="text-[11px] font-bold text-success">{coverNotice}</span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {realBusinessPhotos.map((url, idx) => {
+                      const isCover = business.cover_image_url === url || (idx === 0 && !business.cover_image_url);
+                      return (
+                        <div key={`${url}-${idx}`} className="group relative overflow-hidden rounded-xl border border-border-subtle bg-muted">
+                          <img
+                            src={url}
+                            alt={`${business.name} foto ${idx + 1}`}
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                            onClick={() => openImageViewer(url, `${business.name} - Foto ${idx + 1}`)}
+                            className="h-20 w-full cursor-zoom-in object-cover"
+                          />
+                          {canSelectCover && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void handleSetCoverImage(url);
+                              }}
+                              disabled={updateBusinessMutation.isPending}
+                              className={`absolute right-1 bottom-1 left-1 cursor-pointer rounded-md px-1.5 py-0.5 text-[9px] font-black uppercase ${
+                                isCover
+                                  ? 'bg-primary text-primary-foreground'
+                                  : 'bg-asphalt/85 text-asphalt-foreground hover:bg-primary hover:text-primary-foreground'
+                              }`}
+                            >
+                              {isCover ? 'Portada' : 'Usar portada'}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Buzón de Chat Interno (Sin WhatsApp Directo) + Verificar Comercio */}
@@ -656,12 +754,24 @@ export function BusinessDetailPage() {
           title="Clic para ver foto completa"
           className="group relative h-56 w-full cursor-zoom-in border-b-2 border-border bg-muted sm:h-72"
         >
-          <img
-            src={business.cover_image_url}
+          <SmartBusinessImage
+            urls={allBusinessPhotos}
             alt={business.name}
+            fallbackLogoUrl="/brand/encatia-light.svg"
+            loading="eager"
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-asphalt/90 via-asphalt/30 to-transparent" />
+
+          <div className="pointer-events-none absolute right-4 bottom-12 z-10 sm:bottom-14">
+            <LocalNetworkLogo
+              locality={activeZone.slug}
+              zoneName={activeZone.short_name}
+              variant="compact"
+              forceTheme="dark"
+              className="h-20 w-auto drop-shadow-[0_2px_5px_rgba(0,0,0,0.85)]"
+            />
+          </div>
 
           <div className="absolute top-4 left-4 flex flex-wrap items-center gap-2">
             <Badge variant={openNow ? 'open' : 'closed'}>
@@ -827,6 +937,19 @@ export function BusinessDetailPage() {
                       </Link>
                     );
                   })}
+                </div>
+              )}
+
+              {extraFeatures.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {extraFeatures.map((feat) => (
+                    <span
+                      key={feat}
+                      className="rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-foreground"
+                    >
+                      ✓ {feat}
+                    </span>
+                  ))}
                 </div>
               )}
 
@@ -1056,14 +1179,20 @@ export function BusinessDetailPage() {
             </div>
 
             {/* Galería y Videos por Referencia Externa */}
-            {(business.gallery_urls.length > 0 ||
+            {(realBusinessPhotos.length > 0 ||
+              business.gallery_urls.length > 0 ||
               (business.metadata?.media?.videos?.length ?? 0) > 0 ||
               business.metadata?.media?.google_photos_url) && (
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="font-display text-xl font-black text-foreground uppercase">
-                    Trabajos, Fotos y Videos
-                  </h2>
+                  <div className="flex items-center gap-2">
+                    <h2 className="font-display text-xl font-black text-foreground uppercase">
+                      Trabajos, Fotos y Videos
+                    </h2>
+                    {coverNotice && (
+                      <Badge variant="verified">{coverNotice}</Badge>
+                    )}
+                  </div>
                   {business.metadata?.media?.google_photos_url && (
                     <a
                       href={business.metadata.media.google_photos_url}
@@ -1076,21 +1205,47 @@ export function BusinessDetailPage() {
                   )}
                 </div>
 
-                {business.gallery_urls.length > 0 && (
+                {(realBusinessPhotos.length > 0 ? realBusinessPhotos : business.gallery_urls).length > 0 && (
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    {business.gallery_urls.map((url, idx) => (
-                      <img
-                        key={`${url}-${idx}`}
-                        src={url}
-                        alt={`${business.name} muestra ${idx + 1}`}
-                        loading="lazy"
-                        onClick={() =>
-                          openImageViewer(url, `${business.name} - Muestra ${idx + 1}`)
-                        }
-                        title="Clic para ampliar imagen"
-                        className="h-32 w-full cursor-zoom-in rounded-xl border-2 border-border object-cover transition-transform hover:scale-105"
-                      />
-                    ))}
+                    {(realBusinessPhotos.length > 0 ? realBusinessPhotos : business.gallery_urls).map((url, idx) => {
+                      const isCover = business.cover_image_url === url;
+                      return (
+                        <div
+                          key={`${url}-${idx}`}
+                          className={`group relative overflow-hidden rounded-xl border-2 bg-muted ${
+                            isCover ? 'border-primary' : 'border-border'
+                          }`}
+                        >
+                          <img
+                            src={url}
+                            alt={`${business.name} muestra ${idx + 1}`}
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                            onClick={() =>
+                              openImageViewer(url, `${business.name} - Muestra ${idx + 1}`)
+                            }
+                            title="Clic para ampliar imagen"
+                            className="h-32 w-full cursor-zoom-in object-cover transition-transform group-hover:scale-105"
+                          />
+                          {canSelectCover && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void handleSetCoverImage(url);
+                              }}
+                              disabled={updateBusinessMutation.isPending}
+                              className={`absolute right-2 bottom-2 cursor-pointer rounded-lg px-2 py-1 text-[10px] font-black uppercase shadow-sm ${
+                                isCover
+                                  ? 'bg-primary text-primary-foreground'
+                                  : 'bg-asphalt/85 text-asphalt-foreground hover:bg-primary hover:text-primary-foreground'
+                              }`}
+                            >
+                              {isCover ? 'Portada actual' : 'Usar como portada'}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
 
@@ -1109,6 +1264,7 @@ export function BusinessDetailPage() {
                             src={vid.thumbnail_url}
                             alt={vid.title || `Video ${vIdx + 1}`}
                             loading="lazy"
+                            referrerPolicy="no-referrer"
                             className="h-12 w-16 shrink-0 rounded-lg object-cover"
                           />
                         ) : (
@@ -1308,6 +1464,7 @@ export function BusinessDetailPage() {
                                 src={rImg}
                                 alt={`Foto reseña ${grev.author_name}`}
                                 loading="lazy"
+                                referrerPolicy="no-referrer"
                                 onClick={() =>
                                   openImageViewer(rImg, `Reseña de ${grev.author_name}`)
                                 }

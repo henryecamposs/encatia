@@ -2,6 +2,19 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.19] - 2026-12-08 (`America/Caracas`, `UTC-4`)
+
+### Añadido y Refactorizado
+- **Rediseño de Filtros Multi-Select, Carga Total de Imágenes + Portada, Menú `Detalles` Admin, Ficha/Activación con Maps & Ofertas y Escaneo por Rubro ([`specs/20-rediseno-filtros-imagenes-fichas-y-escaneo-rubro.spec.md`](specs/20-rediseno-filtros-imagenes-fichas-y-escaneo-rubro.spec.md)):**
+  - **Filtros de Categorías en 2 Filas + Modal Multi-Select + Referencias Multi-Select sin Scroll ([`useAppStore.ts`](src/store/useAppStore.ts), [`DirectoryFiltersControls.tsx`](src/features/directory/DirectoryFiltersControls.tsx), [`HomePage.tsx`](src/features/directory/HomePage.tsx)):** Barra de categorías limitada a 2 filas con botón `...` que abre modal scrollable con buscador y selección múltiple; toggle en color accent naranja AIPOS (`bg-primary`) con deselección por segundo clic; multi-select en puntos de referencia y eliminación de `scrollIntoView` al aplicar filtros.
+  - **Carga Total de Imágenes y Selección de Portada ([`SmartBusinessImage.tsx`](src/components/ui/SmartBusinessImage.tsx), [`CompactBusinessCard.tsx`](src/features/directory/CompactBusinessCard.tsx), [`BusinessCard.tsx`](src/features/directory/BusinessCard.tsx), [`BusinessDetailPage.tsx`](src/features/directory/BusinessDetailPage.tsx), [`geo-scanner.ts`](src/domain/geo-scanner.ts), [`supabase-repository.ts`](src/data/supabase-repository.ts)):** Consolidación de fotos de `photos_urls`, `metadata.media.photos`, `google_reviews[*].images` y `street_view_url` con `referrerPolicy="no-referrer"`, reintentos automáticos en CDNs Google, supresión del fallback stock repetido en tarjetas estándar sin fotos reales y botón *Usar como portada* en ficha pública (para Admin/Comerciante) y paneles Admin.
+  - **Nuevo MenuItem `Detalles` Editable en `/admin` ([`AdminBusinessDetailModal.tsx`](src/features/admin/AdminBusinessDetailModal.tsx), [`AdminPage.tsx`](src/features/admin/AdminPage.tsx)):** Modal completo en 3 pestañas (*General y Contacto*, *Imágenes y Portada*, *Características, Pagos y Horario*) persistido vía `useUpdateBusinessMutation`.
+  - **Ficha Enriquecida, Iframe Google Maps, Ofertas/Reseñas y Características en "Buscar por Cuadra" ([`ProspectDetailActivationModal.tsx`](src/features/admin/ProspectDetailActivationModal.tsx), [`GeoScannerPanel.tsx`](src/features/admin/GeoScannerPanel.tsx)):** Modal en 4 pestañas con características adicionales (`SUGGESTED_EXTRA_FEATURES` + personalizadas), selección de portada/galería, iframe de Google Maps + ventana auxiliar Google Business, captura de reseñas adicionales y creación de ofertas aprobadas al publicar sin importar el plan (incluido Plan Gratis).
+  - **Botón `Escanear por rubro` Multi-Categoría y Tags Adicionales ([`ScanByRubroModal.tsx`](src/features/admin/ScanByRubroModal.tsx), [`GeoTreeSelector.tsx`](src/features/admin/GeoTreeSelector.tsx), [`index.ts`](services/geo-scanner/orchestrator/src/index.ts), [`gosom-client.ts`](services/geo-scanner/orchestrator/src/providers/gosom-client.ts), [`gosom-limits.ts`](services/geo-scanner/orchestrator/src/providers/gosom-limits.ts)):** Selección de sector, múltiples categorías y tags adicionales (`buildRubroSearchKeywords`), con coincidencia por nombre, categoría o reseñas en GOSOM.
+
+### Recomendaciones y Pruebas de QA
+- **Compuerta Técnica:** `oxlint src functions` (`0` advertencias, `0` errores en `120` archivos), `tsc --noEmit` (raíz y orquestador, `0` errores), `vitest run` (`21` archivos / `85` pruebas en verde + `5/5` pruebas en `gosom-limits.test.ts`) y `npm run build` (`13.69s`, `623` URLs base).
+
 ## [0.9.18] - 2026-12-07 (`America/Caracas`, `UTC-4`)
 
 ### Añadido

@@ -56,12 +56,14 @@ export function LocalNetworkLogo({
 }: LocalNetworkLogoProps) {
   const isCompact = variant === 'compact';
   const info = resolveDynamicLocalityInfo(locality, zoneName, zoneLabel);
+  const hasHeightClass = /\bh-/.test(className);
+  const defaultSizeClass = hasHeightClass ? '' : isCompact ? 'h-11 w-auto' : 'h-20 w-auto';
 
   return (
     <ZoneCrosshairLogo
       zone={info.name}
       forceTheme={forceTheme}
-      className={`${isCompact ? 'h-11 w-auto' : 'h-20 w-auto'} ${className}`}
+      className={`${defaultSizeClass} ${className}`.trim()}
     />
   );
 }

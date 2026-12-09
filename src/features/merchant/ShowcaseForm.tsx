@@ -426,11 +426,14 @@ export function ShowcaseForm({ business }: ShowcaseFormProps) {
           )}
         </div>
 
-        {/* Mapa Leaflet restringido al cerco de la zona */}
+        {/* Mapa Leaflet contraíble con puntos de referencia globales */}
         <ZoneMapPicker
           zone={activeZone}
           latitude={currentLat}
           longitude={currentLng}
+          collapsible
+          defaultExpanded={false}
+          showGlobalAnchors
           onChange={({ latitude, longitude, mapsUrl }) => {
             setValue('latitude', latitude);
             setValue('longitude', longitude);

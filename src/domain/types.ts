@@ -348,6 +348,7 @@ export interface BusinessMetadata {
     order_online?: unknown;
     detected_keywords?: string[];
     detected_promos?: DetectedPromoSignal[];
+    extra_features?: string[];
     lead_tier?: LeadTier;
     lead_score?: number;
   };
@@ -727,6 +728,10 @@ export interface UpdateRawBusinessInput {
   nearest_anchors?: NearestAnchorRef[];
   landmark_reference?: string;
   detected_keywords?: string[];
+  detected_promos?: DetectedPromoSignal[];
+  photos_urls?: string[];
+  google_reviews?: GoogleBusinessReview[];
+  raw_payload?: Record<string, unknown>;
   status?: RawBusinessStatus;
 }
 
@@ -739,6 +744,14 @@ export interface MigrateRawBusinessOverrides {
   is_verified?: boolean;
   status?: BusinessStatus;
   landmark_reference?: string;
+  description?: string;
+  cover_image_url?: string;
+  gallery_urls?: string[];
+  tags?: string[];
+  extra_features?: string[];
+  additional_reviews?: GoogleBusinessReview[];
+  payment_methods?: PaymentMethod[];
+  has_delivery?: boolean;
 }
 
 export interface RunScanJobInput {
@@ -753,6 +766,8 @@ export interface RunScanJobInput {
   center_lng?: number;
   radius_m?: number;
   force_rescan?: boolean;
+  categories?: string[];
+  extra_tags?: string[];
 }
 
 export interface ScanJobRecord {

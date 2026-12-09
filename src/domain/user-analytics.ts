@@ -47,7 +47,6 @@ let deferredPwaPrompt: BeforeInstallPromptEvent | null = null;
 
 if (typeof window !== 'undefined') {
   window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
     deferredPwaPrompt = e as BeforeInstallPromptEvent;
   });
 

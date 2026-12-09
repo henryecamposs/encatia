@@ -579,7 +579,9 @@ export function useUpdateBusinessMutation() {
       void qc.invalidateQueries({ queryKey: ['businesses'] });
       void qc.invalidateQueries({ queryKey: queryKeys.businessById(updated.id) });
       void qc.invalidateQueries({ queryKey: queryKeys.businessBySlug(updated.slug) });
+      void qc.invalidateQueries({ queryKey: queryKeys.businessOffers(updated.id) });
       void qc.invalidateQueries({ queryKey: queryKeys.rankedOffers });
+      notifyServiceWorkerInvalidateCache();
       if (updated.status === 'active') {
         void triggerIndexNowPing(buildBusinessIndexNowUrls(updated));
       }
@@ -607,6 +609,7 @@ export function useCreateOfferMutation() {
       void qc.invalidateQueries({
         queryKey: queryKeys.businessOffers(created.business_id),
       });
+      notifyServiceWorkerInvalidateCache();
     },
   });
 }
@@ -622,6 +625,7 @@ export function useUpdateOfferMutation() {
       void qc.invalidateQueries({
         queryKey: queryKeys.businessOffers(updated.business_id),
       });
+      notifyServiceWorkerInvalidateCache();
       // Al aprobar una oferta, encolar aviso push estrictamente para dispositivos con afinidad
       if (vars.input.moderation_status === 'approved' && updated.is_active) {
         void callPushOrchestratorApi('/push/campaign', {

@@ -174,3 +174,33 @@ export function filterPlacesWithinRadius<T extends SpatialPlaceLike>(
   result.sort((a, b) => a.distance_from_center_m - b.distance_from_center_m);
   return result;
 }
+
+export function buildRubroSearchKeywords(
+  categories?: string[],
+  extraTags?: string[],
+): string[] {
+  const cleanCats = (categories ?? []).map((c) => c.trim()).filter(Boolean);
+  const cleanTags = (extraTags ?? []).map((t) => t.trim()).filter(Boolean);
+  const combined: string[] = [];
+  const seen = new Set<string>();
+
+  const pushTerm = (term: string) => {
+    const key = term.toLowerCase();
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    combined.push(term);
+  };
+
+  for (const cat of cleanCats) pushTerm(cat);
+  for (const tag of cleanTags) pushTerm(tag);
+
+  if (cleanCats.length > 0 && cleanTags.length > 0) {
+    for (const cat of cleanCats.slice(0, 3)) {
+      for (const tag of cleanTags.slice(0, 3)) {
+        pushTerm(`${cat} ${tag}`);
+      }
+    }
+  }
+
+  return combined.slice(0, 15);
+}

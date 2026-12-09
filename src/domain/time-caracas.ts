@@ -91,7 +91,8 @@ export function parseTimeToMinutes(hhmm: string): number {
  * Determina si un comercio está abierto en este momento (hora Venezuela UTC-4).
  * Soporta turnos diurnos normales y turnos nocturnos que cruzan medianoche (ej. 18:00 - 01:00).
  */
-export function isBusinessOpenNow(schedule: WeeklySchedule, now: Date = new Date()): boolean {
+export function isBusinessOpenNow(schedule?: WeeklySchedule | null, now: Date = new Date()): boolean {
+  if (!schedule) return false;
   const { dayKey, minutesSinceMidnight } = getCaracasNow(now);
 
   // 1) Evaluar horario del día actual

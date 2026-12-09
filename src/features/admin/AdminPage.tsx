@@ -7,6 +7,7 @@ import {
   Check,
   Crosshair,
   Crown,
+  Eye,
   Flame,
   Globe,
   KeyRound,
@@ -46,7 +47,9 @@ import type {
   Business,
   Offer,
 } from '@/domain/types';
+import { getSupabaseClient } from '@/data/supabase-client';
 import {
+  getRepository,
   useAiposLeads,
   useAllOffers,
   useBusinesses,
@@ -70,6 +73,7 @@ import { OfferFormModal } from '@/features/merchant/OfferFormModal';
 import { SeoHead } from '@/components/seo/SeoHead';
 import { CANONICAL_ROOT_DOMAIN, DEFAULT_OG_IMAGE } from '@/domain/seo';
 import { AdminAccessGate, RegisterAdminForm } from './AdminAccessGate';
+import { AdminBusinessDetailModal } from './AdminBusinessDetailModal';
 import { GeoScannerPanel } from './GeoScannerPanel';
 import { MessagingTemplatesPanel } from './MessagingTemplatesPanel';
 import { PushCampaignsPanel } from './PushCampaignsPanel';
@@ -103,6 +107,7 @@ export function AdminPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'pending' | 'paused'>('all');
   const [offerCreateBiz, setOfferCreateBiz] = useState<Business | null>(null);
   const [statsBiz, setStatsBiz] = useState<Business | null>(null);
+  const [detailBiz, setDetailBiz] = useState<Business | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const globalTags = useAppStore((s) => s.globalTags);
@@ -138,6 +143,18 @@ export function AdminPage() {
   };
 
   const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!adminAuthenticated) return;
+    if (getRepository().mode !== 'supabase') return;
+    const supa = getSupabaseClient();
+    if (!supa) return;
+    void supa.auth.getSession().then(({ data }) => {
+      if (!data.session?.access_token) {
+        logoutAdmin();
+      }
+    });
+  }, [adminAuthenticated, logoutAdmin]);
 
   useEffect(() => {
     return () => {
@@ -266,52 +283,9 @@ export function AdminPage() {
 
   const businessActions: RowActionItem<Business>[] = [
     {
-      label: 'Aprobar y activar ficha',
-      icon: <Check className="h-3.5 w-3.5 text-success" />,
-      hidden: (b) => b.status === 'active',
-      onClick: (b) => {
-        updateBusiness.mutate({ id: b.id, input: { status: 'active' } });
-        showToast(`${b.name} activado en el directorio.`);
-      },
-    },
-    {
-      label: 'Alternar Verificado en persona',
-      icon: <BadgeCheck className="h-3.5 w-3.5 text-success" />,
-      onClick: (b) => {
-        updateBusiness.mutate({ id: b.id, input: { is_verified: !b.is_verified } });
-        showToast(
-          !b.is_verified
-            ? `${b.name} marcado como Verificado en persona.`
-            : `Se quitó el sello verificado a ${b.name}.`,
-        );
-      },
-    },
-    {
-      label: 'Subir a Plan VIP',
-      icon: <Crown className="h-3.5 w-3.5 text-warning" />,
-      hidden: (b) => b.plan === 'vip',
-      onClick: (b) => {
-        updateBusiness.mutate({ id: b.id, input: { plan: 'vip' } });
-        showToast(`${b.name} ahora es VIP.`);
-      },
-    },
-    {
-      label: 'Asignar Plan Comercio',
-      icon: <Store className="h-3.5 w-3.5 text-primary" />,
-      hidden: (b) => b.plan === 'comercio',
-      onClick: (b) => {
-        updateBusiness.mutate({ id: b.id, input: { plan: 'comercio' } });
-        showToast(`${b.name} cambiado a Plan Comercio.`);
-      },
-    },
-    {
-      label: 'Cambiar a Plan Gratis',
-      icon: <Store className="h-3.5 w-3.5" />,
-      hidden: (b) => b.plan === 'free',
-      onClick: (b) => {
-        updateBusiness.mutate({ id: b.id, input: { plan: 'free' } });
-        showToast(`${b.name} cambiado a Plan Gratis.`);
-      },
+      label: 'Detalles',
+      icon: <Eye className="h-3.5 w-3.5 text-primary" />,
+      onClick: (b) => setDetailBiz(b),
     },
     {
       label: 'Ver estadísticas',
@@ -319,115 +293,181 @@ export function AdminPage() {
       onClick: (b) => setStatsBiz(b),
     },
     {
-      label: 'Crear oferta aprobada',
-      icon: <Plus className="h-3.5 w-3.5 text-accent-flash" />,
-      onClick: (b) => setOfferCreateBiz(b),
-    },
-    {
-      label: 'Generar Sticker QR',
-      icon: <QrCode className="h-3.5 w-3.5 text-primary" />,
-      onClick: (b) => {
-        setQrBusinessId(b.id);
-        setTab('qr');
-      },
-    },
-    {
-      label: 'Rotar PIN y abrir WhatsApp',
-      icon: <KeyRound className="h-3.5 w-3.5 text-primary" />,
-      onClick: (b) => {
-        void rotatePin.mutateAsync(b.id).then(({ pin }) => {
-          showToast(`Nuevo PIN para ${b.name}: ${pin}`);
-          const links = getBizLinks(b);
-          void dispatchMessage({
-            templateKey: 'merchant_pin_recovery_delivery',
-            recipientOverride: b.whatsapp_phone,
-            recipientLabel: b.name,
-            businessId: b.id,
-            sourceContext: 'admin_rotate_pin_direct',
-            variables: {
-              nombre_zona: links.zone?.name ?? 'enCatia',
-              dominio_zona: links.dominio_zona,
-              dominio_hub: hubHost,
-              nombre_comercio: b.name,
-              pin_acceso: pin,
-              telefono_comercio: b.whatsapp_phone,
-              url_mi_negocio: links.url_mi_negocio,
-            },
-          });
-        });
-      },
-    },
-    {
-      label: 'Rotar PIN y poner en cola (Móvil)',
-      icon: <Smartphone className="h-3.5 w-3.5 text-warning" />,
-      onClick: (b) => {
-        void rotatePin.mutateAsync(b.id).then(async ({ pin }) => {
-          const links = getBizLinks(b);
-          await enqueueMessage({
-            templateKey: 'merchant_pin_recovery_delivery',
-            recipientPhone: b.whatsapp_phone,
-            recipientName: b.name,
-            sectorLabel: getSectorLabel(b.sector, b.custom_sector),
-            businessId: b.id,
-            sourceContext: 'admin_rotate_pin_queue',
-            variables: {
-              nombre_zona: links.zone?.name ?? 'enCatia',
-              dominio_zona: links.dominio_zona,
-              dominio_hub: hubHost,
-              nombre_comercio: b.name,
-              pin_acceso: pin,
-              telefono_comercio: b.whatsapp_phone,
-              url_mi_negocio: links.url_mi_negocio,
-            },
-          });
-          showToast(`Nuevo PIN (${pin}) para ${b.name} puesto en Cola de Envíos Móvil.`);
-        });
-      },
-    },
-    {
-      label: 'Enviar bienvenida + AIPOS (WhatsApp / Cola)',
-      icon: <Send className="h-3.5 w-3.5 text-success" />,
-      onClick: (b) => {
-        const sectorLabel = getSectorLabel(b.sector, b.custom_sector);
-        const links = getBizLinks(b);
-        void dispatchOrEnqueueAdminMessage({
-          templateKey: 'scanner_prospect_approved',
-          recipientPhone: b.whatsapp_phone,
-          recipientName: b.name,
-          sectorLabel,
-          businessId: b.id,
-          sourceContext: 'admin_business_welcome',
-          variables: {
-            nombre_comercio: b.name,
-            nombre_sector: sectorLabel,
-            nombre_zona: links.zone?.name ?? 'enCatia',
-            dominio_zona: links.dominio_zona,
-            dominio_hub: hubHost,
-            punto_referencia: b.landmark_reference,
-            url_vitrina: links.url_vitrina,
-            url_mi_negocio: links.url_mi_negocio,
-            telefono_comercio: b.whatsapp_phone,
-            pin_acceso: b.merchant_pin ?? 'Consultar',
+      label: 'Planes y Verificación',
+      icon: <Crown className="h-3.5 w-3.5 text-warning" />,
+      children: [
+        {
+          label: 'Aprobar y activar ficha',
+          icon: <Check className="h-3.5 w-3.5 text-success" />,
+          hidden: (b) => b.status === 'active',
+          onClick: (b) => {
+            updateBusiness.mutate({ id: b.id, input: { status: 'active' } });
+            showToast(`${b.name} activado en el directorio.`);
           },
-        }).then((res) => {
-          showToast(
-            res.queued
-              ? `Bienvenida de ${b.name} agregada a la Cola de Envíos Móvil.`
-              : `Abriendo WhatsApp de bienvenida para ${b.name}.`,
-          );
-        });
-      },
+        },
+        {
+          label: 'Alternar Verificado en persona',
+          icon: <BadgeCheck className="h-3.5 w-3.5 text-success" />,
+          onClick: (b) => {
+            updateBusiness.mutate({ id: b.id, input: { is_verified: !b.is_verified } });
+            showToast(
+              !b.is_verified
+                ? `${b.name} marcado como Verificado en persona.`
+                : `Se quitó el sello verificado a ${b.name}.`,
+            );
+          },
+        },
+        {
+          label: 'Subir a Plan VIP',
+          icon: <Crown className="h-3.5 w-3.5 text-warning" />,
+          hidden: (b) => b.plan === 'vip',
+          onClick: (b) => {
+            updateBusiness.mutate({ id: b.id, input: { plan: 'vip' } });
+            showToast(`${b.name} ahora es VIP.`);
+          },
+        },
+        {
+          label: 'Asignar Plan Comercio',
+          icon: <Store className="h-3.5 w-3.5 text-primary" />,
+          hidden: (b) => b.plan === 'comercio',
+          onClick: (b) => {
+            updateBusiness.mutate({ id: b.id, input: { plan: 'comercio' } });
+            showToast(`${b.name} cambiado a Plan Comercio.`);
+          },
+        },
+        {
+          label: 'Cambiar a Plan Gratis',
+          icon: <Store className="h-3.5 w-3.5" />,
+          hidden: (b) => b.plan === 'free',
+          onClick: (b) => {
+            updateBusiness.mutate({ id: b.id, input: { plan: 'free' } });
+            showToast(`${b.name} cambiado a Plan Gratis.`);
+          },
+        },
+        {
+          label: 'Alternar AIPOS Express',
+          icon: <Receipt className="h-3.5 w-3.5 text-primary" />,
+          onClick: (b) => {
+            updateBusiness.mutate({
+              id: b.id,
+              input: { has_aipos_express: !b.has_aipos_express },
+            });
+            showToast(`Estado AIPOS Express actualizado para ${b.name}.`);
+          },
+        },
+      ],
     },
     {
-      label: 'Alternar AIPOS Express',
-      icon: <Receipt className="h-3.5 w-3.5 text-primary" />,
-      onClick: (b) => {
-        updateBusiness.mutate({
-          id: b.id,
-          input: { has_aipos_express: !b.has_aipos_express },
-        });
-        showToast(`Estado AIPOS Express actualizado para ${b.name}.`);
-      },
+      label: 'Ofertas y Sticker QR',
+      icon: <QrCode className="h-3.5 w-3.5 text-primary" />,
+      children: [
+        {
+          label: 'Crear oferta aprobada',
+          icon: <Plus className="h-3.5 w-3.5 text-accent-flash" />,
+          onClick: (b) => setOfferCreateBiz(b),
+        },
+        {
+          label: 'Generar Sticker QR',
+          icon: <QrCode className="h-3.5 w-3.5 text-primary" />,
+          onClick: (b) => {
+            setQrBusinessId(b.id);
+            setTab('qr');
+          },
+        },
+      ],
+    },
+    {
+      label: 'PIN y Mensajería',
+      icon: <KeyRound className="h-3.5 w-3.5 text-primary" />,
+      children: [
+        {
+          label: 'Rotar PIN y abrir WhatsApp',
+          icon: <KeyRound className="h-3.5 w-3.5 text-primary" />,
+          onClick: (b) => {
+            void rotatePin.mutateAsync(b.id).then(({ pin }) => {
+              showToast(`Nuevo PIN para ${b.name}: ${pin}`);
+              const links = getBizLinks(b);
+              void dispatchMessage({
+                templateKey: 'merchant_pin_recovery_delivery',
+                recipientOverride: b.whatsapp_phone,
+                recipientLabel: b.name,
+                businessId: b.id,
+                sourceContext: 'admin_rotate_pin_direct',
+                variables: {
+                  nombre_zona: links.zone?.name ?? 'enCatia',
+                  dominio_zona: links.dominio_zona,
+                  dominio_hub: hubHost,
+                  nombre_comercio: b.name,
+                  pin_acceso: pin,
+                  telefono_comercio: b.whatsapp_phone,
+                  url_mi_negocio: links.url_mi_negocio,
+                },
+              });
+            });
+          },
+        },
+        {
+          label: 'Rotar PIN y poner en cola (Móvil)',
+          icon: <Smartphone className="h-3.5 w-3.5 text-warning" />,
+          onClick: (b) => {
+            void rotatePin.mutateAsync(b.id).then(async ({ pin }) => {
+              const links = getBizLinks(b);
+              await enqueueMessage({
+                templateKey: 'merchant_pin_recovery_delivery',
+                recipientPhone: b.whatsapp_phone,
+                recipientName: b.name,
+                sectorLabel: getSectorLabel(b.sector, b.custom_sector),
+                businessId: b.id,
+                sourceContext: 'admin_rotate_pin_queue',
+                variables: {
+                  nombre_zona: links.zone?.name ?? 'enCatia',
+                  dominio_zona: links.dominio_zona,
+                  dominio_hub: hubHost,
+                  nombre_comercio: b.name,
+                  pin_acceso: pin,
+                  telefono_comercio: b.whatsapp_phone,
+                  url_mi_negocio: links.url_mi_negocio,
+                },
+              });
+              showToast(`Nuevo PIN (${pin}) para ${b.name} puesto en Cola de Envíos Móvil.`);
+            });
+          },
+        },
+        {
+          label: 'Enviar bienvenida + AIPOS (WhatsApp / Cola)',
+          icon: <Send className="h-3.5 w-3.5 text-success" />,
+          onClick: (b) => {
+            const sectorLabel = getSectorLabel(b.sector, b.custom_sector);
+            const links = getBizLinks(b);
+            void dispatchOrEnqueueAdminMessage({
+              templateKey: 'scanner_prospect_approved',
+              recipientPhone: b.whatsapp_phone,
+              recipientName: b.name,
+              sectorLabel,
+              businessId: b.id,
+              sourceContext: 'admin_business_welcome',
+              variables: {
+                nombre_comercio: b.name,
+                nombre_sector: sectorLabel,
+                nombre_zona: links.zone?.name ?? 'enCatia',
+                dominio_zona: links.dominio_zona,
+                dominio_hub: hubHost,
+                punto_referencia: b.landmark_reference,
+                url_vitrina: links.url_vitrina,
+                url_mi_negocio: links.url_mi_negocio,
+                telefono_comercio: b.whatsapp_phone,
+                pin_acceso: b.merchant_pin ?? 'Consultar',
+              },
+            }).then((res) => {
+              showToast(
+                res.queued
+                  ? `Bienvenida de ${b.name} agregada a la Cola de Envíos Móvil.`
+                  : `Abriendo WhatsApp de bienvenida para ${b.name}.`,
+              );
+            });
+          },
+        },
+      ],
     },
     {
       label: 'Pausar comercio',
@@ -881,7 +921,9 @@ export function AdminPage() {
         ]
           .filter((item) =>
             adminSession.role === 'data_loader'
-              ? ['businesses', 'scanner', 'quick-add', 'qr', 'messaging'].includes(item.id)
+              ? ['businesses', 'scanner', 'quick-add', 'offers', 'qr', 'messaging'].includes(
+                  item.id,
+                )
               : true,
           )
           .map((item) => {
@@ -1153,6 +1195,15 @@ export function AdminPage() {
           </div>
         )}
       </Dialog>
+
+      <AdminBusinessDetailModal
+        business={detailBiz}
+        onClose={() => setDetailBiz(null)}
+        onSaved={(msg) => {
+          setDetailBiz(null);
+          showToast(msg);
+        }}
+      />
     </div>
   );
 }

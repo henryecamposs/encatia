@@ -17,6 +17,7 @@ import {
 import {
   ArrowRightLeft,
   ChevronRight,
+  Crosshair,
   Grid,
   Layers,
   Lock,
@@ -85,6 +86,7 @@ interface GeoTreeSelectorProps {
   onSelectZone: (zoneId: string) => void;
   onSelectSector: (sectorId: string) => void;
   onSelectBlock: (blockId: string) => void;
+  onOpenRubroScan?: () => void;
   onToast?: (msg: string) => void;
 }
 
@@ -726,6 +728,7 @@ export function GeoTreeSelector({
   onSelectZone,
   onSelectSector,
   onSelectBlock,
+  onOpenRubroScan,
   onToast,
 }: GeoTreeSelectorProps) {
   const [showMap, setShowMap] = useState(false);
@@ -1408,6 +1411,18 @@ export function GeoTreeSelector({
             <MapIcon className="h-3.5 w-3.5" />
             {showMap ? 'Contraer mapa' : 'Mostrar mapa'}
           </Button>
+          {onOpenRubroScan && (
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={onOpenRubroScan}
+              disabled={!activeSector}
+            >
+              <Crosshair className="h-3.5 w-3.5" />
+              Escanear por rubro
+            </Button>
+          )}
         </div>
       </div>
 

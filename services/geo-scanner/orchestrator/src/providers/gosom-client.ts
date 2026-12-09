@@ -2,6 +2,7 @@
 import { SCANNER_CONFIG } from '../config.js';
 import {
   GENERIC_DISCOVERY_KEYWORDS,
+  buildRubroSearchKeywords,
   computeGosomLimits,
   filterPlacesWithinRadius,
   hasValidCoordinates,
@@ -729,6 +730,7 @@ export async function fetchBlockViaGosom(params: {
   lng: number;
   radiusMeters: number;
   categories?: string[];
+  extraTags?: string[];
   jobLabel: string;
   enrichFullGbp?: boolean;
   fetchImpl?: typeof fetch;
@@ -737,7 +739,7 @@ export async function fetchBlockViaGosom(params: {
   maxPhase2Places?: number;
 }): Promise<ScrapedGbpPlace[]> {
   const limits = computeGosomLimits(params.radiusMeters);
-  const explicitKeywords = (params.categories ?? []).map((k) => k.trim()).filter(Boolean);
+  const explicitKeywords = buildRubroSearchKeywords(params.categories, params.extraTags);
   const discoveryKeywords =
     explicitKeywords.length > 0 ? explicitKeywords : [...GENERIC_DISCOVERY_KEYWORDS];
 
@@ -862,10 +864,44 @@ export async function fetchBlockViaGosom(params: {
     }
   }
 
-  return filterPlacesWithinRadius(
+  const finalPlaces = filterPlacesWithinRadius(
     deduplicateScrapedPlaces(validatedPlaces),
     params.lat,
     params.lng,
     limits.effectiveRadiusMeters,
   );
+
+  if (explicitKeywords.length === 0) {
+    return finalPlaces;
+  }
+
+  const filterTerms = Array.from(
+    new Set(
+      [...(params.categories ?? []), ...(params.extraTags ?? [])]
+        .map((t) => t.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  );
+
+  return finalPlaces.map((place) => {
+    const haystack = [
+      place.name,
+      place.category,
+      ...(place.secondary_categories ?? []),
+      place.description_raw ?? '',
+      ...(place.google_reviews ?? []).map((r) => r.comment),
+    ]
+      .join(' ')
+      .toLowerCase();
+
+    const matchedTerms = filterTerms.filter((term) => haystack.includes(term));
+    if (matchedTerms.length === 0) return place;
+    return {
+      ...place,
+      raw_payload: {
+        ...(place.raw_payload ?? {}),
+        rubro_matches: matchedTerms,
+      },
+    };
+  });
 }

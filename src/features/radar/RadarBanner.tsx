@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/Button';
 
 export function RadarBanner() {
   const [active, setActive] = useState(false);
+  const [connecting, setConnecting] = useState(false);
   const [radarData, setRadarData] = useState<NearbyRadarResult | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const watchIdRef = useRef<number | null>(null);
@@ -33,6 +34,7 @@ export function RadarBanner() {
       watchIdRef.current = null;
     }
     setActive(false);
+    setConnecting(false);
   };
 
   useEffect(() => {
@@ -102,14 +104,16 @@ export function RadarBanner() {
 
   const startRadar = () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setErrorMsg('Tu navegador no soporta geolocalización GPS.');
+      setErrorMsg('Tu navegador no soporta ubicación.');
       return;
     }
     setErrorMsg(null);
-    setActive(true);
+    setConnecting(true);
 
     watchIdRef.current = navigator.geolocation.watchPosition(
       (pos) => {
+        setConnecting(false);
+        setActive(true);
         const lat = pos.coords.latitude;
         const lng = pos.coords.longitude;
         const prev = lastCoordsRef.current;
@@ -136,49 +140,54 @@ export function RadarBanner() {
     );
   };
 
+  if (!active) {
+    return (
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={connecting}
+          onClick={startRadar}
+        >
+          <LocateFixed className={`h-3.5 w-3.5 text-primary ${connecting ? 'animate-spin' : ''}`} />
+          {connecting ? 'Activando ubicación...' : 'Recibir ofertas de la cuadra'}
+        </Button>
+      </div>
+    );
+  }
+
   return (
-    <section className="rounded-2xl border-2 border-border bg-card p-3.5 shadow-sm sm:p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-              active
-                ? 'bg-primary text-primary-foreground animate-pulse'
-                : 'bg-primary/10 text-primary'
-            }`}
-          >
-            <Radio className="h-4 w-4" />
-          </div>
-          <div>
-            <h2 className="font-display text-base font-black uppercase tracking-tight text-foreground sm:text-lg">
-              Radar de Cuadra GPS
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              {active
-                ? radarData?.block
-                  ? `Ubicado en: ${radarData.block.label}${
-                      radarData.nearest_anchor
-                        ? ` · A ${formatDistanceMeters(radarData.nearest_anchor.distance_m)} de ${radarData.nearest_anchor.name}`
-                        : ''
-                    }`
-                  : 'Escaneando comercios y ofertas a menos de 250 m...'
-                : 'Activa tu ubicación para ver ofertas calientes en la cuadra donde estás caminando.'}
+    <section className="rounded-xl border border-success/40 bg-success/5 px-3.5 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-start gap-2.5 min-w-0">
+          <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-success/15 text-success">
+            <Radio className="h-3.5 w-3.5 animate-pulse" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-xs font-extrabold text-success">
+              ✓ Estás recibiendo ofertas de la cuadra
+            </p>
+            <p className="text-[11px] text-foreground">
+              {radarData?.block
+                ? `Ubicado en ${radarData.block.label}${
+                    radarData.nearest_anchor
+                      ? ` · A ${formatDistanceMeters(radarData.nearest_anchor.distance_m)} de ${radarData.nearest_anchor.name}`
+                      : ''
+                  }.`
+                : 'Te avisaremos al instante cuando pases cerca de promociones activas.'}
+            </p>
+            <p className="mt-0.5 text-[10px] text-muted-foreground">
+              Puedes seguir navegando tranquilo; las ofertas cercanas aparecerán aquí y en tu campanita.
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          {!active ? (
-            <Button type="button" variant="primary" size="sm" onClick={startRadar}>
-              <LocateFixed className="h-4 w-4" />
-              Radar en mi Cuadra
-            </Button>
-          ) : (
-            <Button type="button" variant="outline" size="sm" onClick={stopRadar}>
-              <X className="h-4 w-4" />
-              Pausar Radar
-            </Button>
-          )}
+        <div className="flex items-center gap-2 shrink-0">
+          <Button type="button" variant="ghost" size="sm" onClick={stopRadar}>
+            <X className="h-3.5 w-3.5" />
+            Ocultar
+          </Button>
         </div>
       </div>
 

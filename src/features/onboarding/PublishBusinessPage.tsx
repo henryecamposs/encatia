@@ -65,6 +65,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { GoogleBusinessImportBox } from '@/components/ui/GoogleBusinessImportBox';
 import { ImageUploadField } from '@/components/ui/ImageUploadField';
+import { SearchableCategorySelect } from '@/components/ui/SearchableCategorySelect';
 import { TurnstileWidget } from '@/components/ui/TurnstileWidget';
 import { ZoneMapPicker } from '@/components/ui/ZoneMapPicker';
 
@@ -100,7 +101,7 @@ export function PublishBusinessPage() {
   const updateBusiness = useUpdateBusinessMutation();
   const { dispatchMessage, enqueueMessage } = useProgrammedMessenger();
   const openAiposModal = useAppStore((s) => s.openAiposModal);
-  const setMerchantSession = useAppStore((s) => s.setMerchantSession);
+  const logoutMerchant = useAppStore((s) => s.logoutMerchant);
   const activeZoneSlug = useAppStore((s) => s.activeZoneSlug);
   const { data: activeZone = EMPTY_ZONE_PLACEHOLDER } = useResolvedZone(activeZoneSlug);
   const { data: allZones = [] } = useZones();
@@ -121,8 +122,6 @@ export function PublishBusinessPage() {
   const [ownerEmail, setOwnerEmail] = useState('');
   const [ownerRoleTitle, setOwnerRoleTitle] = useState('');
   const [cedulaInput, setCedulaInput] = useState('');
-  const [ciTurnstileToken, setCiTurnstileToken] = useState('');
-  const [ciCaptchaReset, setCiCaptchaReset] = useState(0);
   const [ciLookupLoading, setCiLookupLoading] = useState(false);
   const [ciLookupError, setCiLookupError] = useState<string | null>(null);
   const [verifiedIdentity, setVerifiedIdentity] = useState<CedulaVeRecord | null>(null);
@@ -308,15 +307,15 @@ export function PublishBusinessPage() {
 
   const handleValidateCedula = async () => {
     setCiLookupError(null);
-    if (!ciTurnstileToken) {
-      setCiLookupError('Completa el CAPTCHA antes de validar tu número de cédula.');
+    if (normalizeCedulaDigits(cedulaInput).length < 6) {
+      setCiLookupError('Ingresa al menos 6 dígitos de cédula antes de validar.');
       return;
     }
     setCiLookupLoading(true);
     try {
       const result = await lookupVenezuelanCedula({
         cedula: cedulaInput,
-        turnstileToken: ciTurnstileToken,
+        turnstileToken: '',
       });
       setVerifiedIdentity(result);
       const fullName = `${result.nombres} ${result.apellidos}`.replace(/\s+/g, ' ').trim();
@@ -328,8 +327,6 @@ export function PublishBusinessPage() {
       );
     } finally {
       setCiLookupLoading(false);
-      setCiTurnstileToken('');
-      setCiCaptchaReset((prev) => prev + 1);
     }
   };
 
@@ -355,7 +352,7 @@ export function PublishBusinessPage() {
       if (!verifiedIdentity) {
         setError('root', {
           message:
-            'Para verificar este comercio debes consultar y validar la cédula de la persona contacto con CAPTCHA.',
+            'Para verificar este comercio debes consultar y validar la cédula de la persona contacto.',
         });
         return;
       }
@@ -581,12 +578,8 @@ export function PublishBusinessPage() {
         }
       }
 
-      // Iniciar sesión automática en Mi Negocio para que pueda publicar durante sus 3 días
-      setMerchantSession({
-        businessId: created.id,
-        businessName: created.name,
-        phone: created.whatsapp_phone,
-      });
+      // Por seguridad, no iniciar sesión automática: exigir autenticación con WhatsApp y PIN en /mi-negocio
+      logoutMerchant();
       setCreatedBiz(created);
     } catch (err) {
       setError('root', {
@@ -750,23 +743,37 @@ export function PublishBusinessPage() {
       </section>
 
       {/* Formulario Directo de Activación */}
-      <section ref={formSectionRef} className="urban-card rounded-2xl p-5 sm:p-6">
+      <section ref={formSectionRef} className="urban-card min-w-0 w-full overflow-hidden rounded-2xl p-5 sm:p-6">
         {createdBiz ? (
           <div className="space-y-4 py-6 text-center">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-border bg-success/15 text-success">
               <CheckCircle2 className="h-8 w-8" />
             </div>
             <h2 className="font-display text-3xl font-black uppercase text-foreground">
-              ¡Cuenta activada para {createdBiz.name}!
+              {verifyingBusiness
+                ? `¡Verificación registrada para ${createdBiz.name}!`
+                : `¡Cuenta activada para ${createdBiz.name}!`}
             </h2>
             <p className="mx-auto max-w-lg text-sm text-muted-foreground">
-              Tu cuenta quedó <strong>en observación para aprobar el plan</strong>, pero{' '}
-              <strong className="text-foreground">ya puedes publicar durante 3 días</strong>. Tu PIN de acceso es{' '}
-              <strong className="font-mono text-primary">{createdBiz.merchant_pin}</strong>.
+              {verifyingBusiness ? (
+                <>
+                  Tu solicitud quedó registrada para validación del equipo.{' '}
+                  <strong className="text-foreground">
+                    Por seguridad, para configurar la vitrina o publicar ofertas debes iniciar sesión en Mi Negocio
+                  </strong>{' '}
+                  con el WhatsApp y PIN del titular.
+                </>
+              ) : (
+                <>
+                  Tu cuenta quedó <strong>en observación para aprobar el plan</strong>, pero{' '}
+                  <strong className="text-foreground">ya puedes publicar durante 3 días</strong>. Tu PIN de acceso es{' '}
+                  <strong className="font-mono text-primary">{createdBiz.merchant_pin}</strong>. Úsalo junto a tu WhatsApp para iniciar sesión.
+                </>
+              )}
             </p>
             <div className="flex flex-wrap justify-center gap-2 pt-2">
               <Button variant="primary" size="lg" onClick={() => navigate('/mi-negocio')}>
-                Ir a Mi Negocio y publicar ahora
+                Ir a Mi Negocio e iniciar sesión
               </Button>
               <Button
                 type="button"
@@ -814,7 +821,7 @@ export function PublishBusinessPage() {
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+          <form onSubmit={handleSubmit(onSubmit)} className="min-w-0 w-full space-y-5" autoComplete="off" noValidate>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3">
               <div className="flex items-center gap-2">
                 <Store className="h-5 w-5 text-primary" />
@@ -826,7 +833,7 @@ export function PublishBusinessPage() {
                   </h2>
                   <p className="text-xs text-muted-foreground">
                     {verifyingBusiness
-                      ? 'Cargamos los datos actuales del local. Valida la cédula de contacto con CAPTCHA y confirma tu teléfono y correo reales.'
+                      ? 'Cargamos los datos actuales del local. Valida la cédula de contacto al final y confirma tu teléfono y correo reales.'
                       : 'Crea tu usuario, define tu PIN de 4 dígitos y publica de inmediato por 3 días mientras aprobamos tu registro.'}
                   </p>
                 </div>
@@ -839,11 +846,25 @@ export function PublishBusinessPage() {
             </div>
 
             {loadingVerifyTarget && (
-              <div className="flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2 text-xs font-bold text-primary">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Cargando datos del comercio comunitario...
+              <div className="space-y-3 rounded-2xl border-2 border-primary/30 bg-card p-4" aria-busy="true">
+                <div className="flex items-center gap-2 text-xs font-bold text-primary">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Cargando datos del comercio comunitario...
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="h-10 animate-pulse rounded-xl bg-muted" />
+                  <div className="h-10 animate-pulse rounded-xl bg-muted" />
+                  <div className="h-10 animate-pulse rounded-xl bg-muted" />
+                  <div className="h-10 animate-pulse rounded-xl bg-muted" />
+                </div>
+                <div className="h-24 animate-pulse rounded-xl bg-muted" />
               </div>
             )}
+
+            <fieldset
+              disabled={loadingVerifyTarget}
+              className="min-w-0 w-full max-w-full space-y-5 disabled:pointer-events-none disabled:opacity-50"
+            >
 
             {verifyingBusiness && (
               <div className="rounded-xl border-2 border-warning/40 bg-warning/10 px-4 py-3 text-xs text-foreground">
@@ -892,13 +913,16 @@ export function PublishBusinessPage() {
 
             <GoogleBusinessImportBox onImported={handleGoogleImport} />
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid min-w-0 gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-bold uppercase text-foreground">
                   Nombre del local o taller *
                 </label>
                 <input
                   {...register('name')}
+                  autoComplete="new-password"
+                  readOnly
+                  onFocus={(e) => e.currentTarget.removeAttribute('readOnly')}
                   placeholder="Ej. Taller El Chamo"
                   className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
                 />
@@ -915,6 +939,9 @@ export function PublishBusinessPage() {
                 </label>
                 <input
                   {...register('whatsapp_phone')}
+                  autoComplete="new-password"
+                  readOnly
+                  onFocus={(e) => e.currentTarget.removeAttribute('readOnly')}
                   placeholder="0414-1234567"
                   className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
                 />
@@ -940,16 +967,18 @@ export function PublishBusinessPage() {
                 <label className="mb-1 block text-xs font-bold uppercase text-foreground">
                   Categoría / Rubro *
                 </label>
-                <select
-                  {...register('category')}
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
-                >
-                  {availableCategories.map((c) => (
-                    <option key={c.value} value={c.value}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
+                <Controller
+                  name="category"
+                  control={control}
+                  render={({ field }) => (
+                    <SearchableCategorySelect
+                      value={field.value}
+                      onChange={field.onChange}
+                      options={availableCategories.map((c) => ({ value: c.value, label: c.label }))}
+                      placeholder="Escribe para buscar categoría..."
+                    />
+                  )}
+                />
               </div>
 
               <div>
@@ -958,6 +987,10 @@ export function PublishBusinessPage() {
                 </label>
                 <input
                   type="text"
+                  name="biz_owner_contact_person"
+                  autoComplete="new-password"
+                  readOnly
+                  onFocus={(e) => e.currentTarget.removeAttribute('readOnly')}
                   value={ownerName}
                   onChange={(e) => setOwnerName(e.target.value)}
                   placeholder="Ej. Carlos Pérez (autocompletado al validar cédula)"
@@ -971,6 +1004,10 @@ export function PublishBusinessPage() {
                 </label>
                 <input
                   type="text"
+                  name="biz_owner_direct_phone"
+                  autoComplete="new-password"
+                  readOnly
+                  onFocus={(e) => e.currentTarget.removeAttribute('readOnly')}
                   value={ownerPhone}
                   onChange={(e) => setOwnerPhone(e.target.value)}
                   placeholder="0414-1234567"
@@ -983,7 +1020,12 @@ export function PublishBusinessPage() {
                   Correo electrónico de contacto {verifyingBusiness ? '*' : '(opcional)'}
                 </label>
                 <input
-                  type="email"
+                  type="text"
+                  inputMode="email"
+                  name="biz_contact_mailbox"
+                  autoComplete="new-password"
+                  readOnly
+                  onFocus={(e) => e.currentTarget.removeAttribute('readOnly')}
                   value={ownerEmail}
                   onChange={(e) => setOwnerEmail(e.target.value)}
                   placeholder="contacto@negocio.com"
@@ -1064,88 +1106,6 @@ export function PublishBusinessPage() {
               )}
             </div>
 
-            {/* Validación de Identidad por Cédula (aipos-api CI-VE + CAPTCHA obligatorio por consulta) */}
-            <div className="space-y-3 rounded-2xl border-2 border-primary/35 bg-background-elevated p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <UserCheck className="h-4 w-4 text-primary" />
-                  <h3 className="text-xs font-black uppercase text-foreground">
-                    Validación de Persona de Contacto por Cédula {verifyingBusiness ? '*' : '(Recomendado)'}
-                  </h3>
-                </div>
-                {verifiedIdentity && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2.5 py-0.5 text-[11px] font-extrabold text-success">
-                    <ShieldCheck className="h-3.5 w-3.5" />
-                    Identidad verificada ({verifiedIdentity.rif})
-                  </span>
-                )}
-              </div>
-
-              <p className="text-[11px] text-muted-foreground">
-                Para evitar bots, cada consulta de número de cédula exige completar un CAPTCHA antes de validar los datos reales del titular.
-              </p>
-
-              <div className="grid gap-3 sm:grid-cols-12 sm:items-end">
-                <div className="sm:col-span-5">
-                  <label className="mb-1 block text-[11px] font-bold uppercase text-foreground">
-                    Número de Cédula (V- / solo dígitos)
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={cedulaInput}
-                    onChange={(e) => {
-                      setCedulaInput(e.target.value);
-                      setVerifiedIdentity(null);
-                    }}
-                    placeholder="Ej. 12764716"
-                    className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 font-mono text-sm text-foreground focus:border-primary focus:outline-none"
-                  />
-                </div>
-                <div className="sm:col-span-7">
-                  <TurnstileWidget
-                    action="verify_ci_ve"
-                    resetSignal={ciCaptchaReset}
-                    onVerify={setCiTurnstileToken}
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={ciLookupLoading || !ciTurnstileToken || normalizeCedulaDigits(cedulaInput).length < 6}
-                  onClick={() => void handleValidateCedula()}
-                >
-                  {ciLookupLoading ? (
-                    <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      Validando cédula...
-                    </>
-                  ) : (
-                    <>
-                      <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-                      Validar Cédula con CAPTCHA
-                    </>
-                  )}
-                </Button>
-
-                {verifiedIdentity && (
-                  <div className="rounded-xl border border-success/40 bg-success/10 px-3 py-1.5 text-xs font-bold text-foreground">
-                    {verifiedIdentity.nombres} {verifiedIdentity.apellidos} ·{' '}
-                    <span className="font-mono text-success">{verifiedIdentity.rif}</span> ·{' '}
-                    {verifiedIdentity.estado}
-                  </div>
-                )}
-              </div>
-
-              {ciLookupError && (
-                <p className="text-xs font-bold text-accent-flash">{ciLookupError}</p>
-              )}
-            </div>
-
             <div>
               <label className="mb-1 block text-xs font-bold uppercase text-foreground">
                 ¿Qué hacen? (Frase corta) *
@@ -1178,11 +1138,14 @@ export function PublishBusinessPage() {
               )}
             </div>
 
-            {/* Selector de ubicación en Mapa Leaflet con cerco de zona */}
+            {/* Selector de ubicación en Mapa Leaflet contraíble con referencias globales */}
             <ZoneMapPicker
               zone={activeZone}
               latitude={currentLat}
               longitude={currentLng}
+              collapsible
+              defaultExpanded={false}
+              showGlobalAnchors
               onChange={({ latitude, longitude, mapsUrl }) => {
                 setValue('latitude', latitude);
                 setValue('longitude', longitude);
@@ -1191,7 +1154,7 @@ export function PublishBusinessPage() {
             />
 
             {/* Tags de tipo de negocio en Grid deslizable de 2 filas */}
-            <div className="space-y-2">
+            <div className="min-w-0 max-w-full space-y-2">
               <div className="flex items-center justify-between">
                 <label className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-foreground">
                   <Tag className="h-3.5 w-3.5 text-primary" />
@@ -1302,7 +1265,87 @@ export function PublishBusinessPage() {
               )}
             </div>
 
-            <TurnstileWidget action="merchant_register" onVerify={setTurnstileToken} />
+            {/* Bloque unificado de Validación de Titular + CAPTCHA único de envío */}
+            <div className="space-y-4 rounded-2xl border-2 border-primary/35 bg-background-elevated p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2.5">
+                <div className="flex items-center gap-2">
+                  <UserCheck className="h-4 w-4 text-primary" />
+                  <h3 className="text-xs font-black uppercase text-foreground">
+                    Validación de Persona de Contacto por Cédula {verifyingBusiness ? '*' : '(Recomendado)'}
+                  </h3>
+                </div>
+                {verifiedIdentity ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2.5 py-0.5 text-[11px] font-extrabold text-success">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    Identidad verificada ({verifiedIdentity.rif})
+                  </span>
+                ) : (
+                  <span className="text-[11px] font-semibold text-muted-foreground">
+                    Paso rápido sin CAPTCHA adicional
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                <div className="w-full sm:w-56">
+                  <label className="mb-1 block text-[11px] font-bold uppercase text-foreground">
+                    Número de Cédula (V- / solo dígitos)
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    name="biz_contact_ci_digits"
+                    autoComplete="new-password"
+                    value={cedulaInput}
+                    onChange={(e) => {
+                      setCedulaInput(e.target.value);
+                      setVerifiedIdentity(null);
+                    }}
+                    placeholder="Ej. 12764716"
+                    className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 font-mono text-sm font-bold text-foreground focus:border-primary focus:outline-none"
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="md"
+                  disabled={ciLookupLoading || normalizeCedulaDigits(cedulaInput).length < 6}
+                  onClick={() => void handleValidateCedula()}
+                  className="shrink-0"
+                >
+                  {ciLookupLoading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Validando cédula...
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck className="h-4 w-4 text-primary" />
+                      Validar Cédula
+                    </>
+                  )}
+                </Button>
+
+                {verifiedIdentity && (
+                  <div className="flex-1 rounded-xl border border-success/40 bg-success/10 px-3 py-2 text-xs font-bold text-foreground">
+                    {verifiedIdentity.nombres} {verifiedIdentity.apellidos} ·{' '}
+                    <span className="font-mono text-success">{verifiedIdentity.rif}</span> ·{' '}
+                    {verifiedIdentity.estado}
+                  </div>
+                )}
+              </div>
+
+              {ciLookupError && (
+                <p className="text-xs font-bold text-accent-flash">{ciLookupError}</p>
+              )}
+
+              <div className="border-t border-border-subtle pt-3">
+                <p className="mb-2 text-[11px] font-bold uppercase text-muted-foreground">
+                  Verificación única de seguridad (para enviar el formulario)
+                </p>
+                <TurnstileWidget action="merchant_register" onVerify={setTurnstileToken} />
+              </div>
+            </div>
 
             <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-muted-foreground">
               <input
@@ -1325,12 +1368,15 @@ export function PublishBusinessPage() {
             )}
 
             <div className="flex justify-end pt-2">
-              <Button type="submit" variant="primary" size="lg" disabled={isSubmitting}>
+              <Button type="submit" variant="primary" size="lg" disabled={isSubmitting || loadingVerifyTarget}>
                 {isSubmitting
                   ? 'Activando cuenta...'
-                  : `Activar Plan ${BUSINESS_PLANS[selectedPlan].label} y publicar`}
+                  : verifyingBusiness
+                    ? `Verificar comercio (${BUSINESS_PLANS[selectedPlan].label})`
+                    : `Activar Plan ${BUSINESS_PLANS[selectedPlan].label} y publicar`}
               </Button>
             </div>
+            </fieldset>
           </form>
         )}
       </section>

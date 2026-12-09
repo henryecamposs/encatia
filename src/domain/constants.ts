@@ -73,6 +73,23 @@ export const SUGGESTED_BUSINESS_TAGS: string[] = [
   'Reparación express',
 ];
 
+export const SUGGESTED_EXTRA_FEATURES: string[] = [
+  'Aire acondicionado',
+  'Estacionamiento',
+  'Wi-Fi para clientes',
+  'Punto de venta',
+  'Acepta divisas',
+  'Acepta Cashea',
+  'Delivery disponible',
+  'Abierto 24 horas',
+  'Atención por cita',
+  'Acceso para silla de ruedas',
+  'Envíos nacionales',
+  'Facturación fiscal',
+];
+
+export const DEFAULT_BUSINESS_COVER_1X1 = '/brand/default-cover-1x1.png';
+
 export const BUSINESS_CATEGORIES: Array<{
   value: BusinessCategory;
   label: string;
@@ -83,57 +100,49 @@ export const BUSINESS_CATEGORIES: Array<{
     value: 'talleres',
     label: 'Talleres y Automotriz',
     shortLabel: 'Talleres',
-    fallbackImage:
-      'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=900&q=80',
+    fallbackImage: DEFAULT_BUSINESS_COVER_1X1,
   },
   {
     value: 'barberias-estetica',
     label: 'Barberías y Estética',
     shortLabel: 'Barberías',
-    fallbackImage:
-      'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=900&q=80',
+    fallbackImage: DEFAULT_BUSINESS_COVER_1X1,
   },
   {
     value: 'comida',
     label: 'Comida y Panaderías',
     shortLabel: 'Comida',
-    fallbackImage:
-      'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=900&q=80',
+    fallbackImage: DEFAULT_BUSINESS_COVER_1X1,
   },
   {
     value: 'tecnicos-reparacion',
     label: 'Técnicos y Reparación',
     shortLabel: 'Técnicos',
-    fallbackImage:
-      'https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?auto=format&fit=crop&w=900&q=80',
+    fallbackImage: DEFAULT_BUSINESS_COVER_1X1,
   },
   {
     value: 'repuestos',
     label: 'Repuestos y Ferretería',
     shortLabel: 'Repuestos',
-    fallbackImage:
-      'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=900&q=80',
+    fallbackImage: DEFAULT_BUSINESS_COVER_1X1,
   },
   {
     value: 'hogar-servicios',
     label: 'Servicios del Hogar y Oficios',
     shortLabel: 'Oficios',
-    fallbackImage:
-      'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=900&q=80',
+    fallbackImage: DEFAULT_BUSINESS_COVER_1X1,
   },
   {
     value: 'salud-farmacia',
     label: 'Salud y Farmacia',
     shortLabel: 'Salud',
-    fallbackImage:
-      'https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=900&q=80',
+    fallbackImage: DEFAULT_BUSINESS_COVER_1X1,
   },
   {
     value: 'comercio-general',
     label: 'Comercio y Tiendas',
     shortLabel: 'Tiendas',
-    fallbackImage:
-      'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=900&q=80',
+    fallbackImage: DEFAULT_BUSINESS_COVER_1X1,
   },
 ];
 
@@ -296,11 +305,11 @@ export function getMergedBusinessCategories(
       value: dyn.slug,
       label: dyn.label || prev?.label || humanizeCategorySlug(dyn.slug),
       shortLabel: dyn.short_label || prev?.shortLabel || humanizeCategorySlug(dyn.slug),
-      fallbackImage: dyn.fallback_image || prev?.fallbackImage || BUSINESS_CATEGORIES[7]!.fallbackImage,
+      fallbackImage: dyn.fallback_image || prev?.fallbackImage || DEFAULT_BUSINESS_COVER_1X1,
       usageCount: dyn.usage_count ?? prev?.usageCount,
     });
   }
-  return Array.from(bySlug.values());
+  return Array.from(bySlug.values()).sort((a, b) => a.label.localeCompare(b.label, 'es'));
 }
 
 export function slugifyBusinessCategory(rawName: string): string {

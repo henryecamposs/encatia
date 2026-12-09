@@ -87,6 +87,27 @@ export function AppShell({ children }: AppShellProps) {
   const toggleTheme = useAppStore((s) => s.toggleTheme);
   const filters = useAppStore((s) => s.filters);
   const setFilter = useAppStore((s) => s.setFilter);
+  const [searchDraft, setSearchDraft] = useState(filters.query);
+
+  useEffect(() => {
+    setSearchDraft(filters.query);
+  }, [filters.query]);
+
+  useEffect(() => {
+    const trimmed = searchDraft.trim();
+    if (trimmed.length === 0) {
+      if (filters.query !== '') setFilter('query', '');
+      return;
+    }
+    if (trimmed.length < 3) return;
+    const timer = window.setTimeout(() => {
+      if (filters.query !== searchDraft) {
+        setFilter('query', searchDraft);
+        if (location.pathname !== '/') navigate('/');
+      }
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [searchDraft, filters.query, setFilter, location.pathname, navigate]);
   const notifications = useAppStore((s) => s.notifications);
   const addNotification = useAppStore((s) => s.addNotification);
   const markNotificationRead = useAppStore((s) => s.markNotificationRead);
@@ -201,8 +222,8 @@ export function AppShell({ children }: AppShellProps) {
       setNotificationsOptIn(res.optedIn);
       if (res.optedIn) {
         addNotification({
-          title: `Notificaciones activadas en ${activeZone.short_name}`,
-          body: 'Recibirás avisos de ofertas calientes, cupones relámpago y nuevos comercios verificados.',
+          title: `🔥 ¡Listo! Avisos de ofertas activos en ${activeZone.short_name}`,
+          body: 'Desde ahora te avisaremos primero cuando salgan ofertas calientes, cupones y promociones cerca de ti.',
         });
       }
     } finally {
@@ -366,14 +387,18 @@ export function AppShell({ children }: AppShellProps) {
               <input
                 ref={searchInputRef}
                 type="search"
-                value={filters.query}
+                value={searchDraft}
                 onChange={(e) => {
-                  setFilter('query', e.target.value);
-                  if (!isHome) navigate('/');
+                  setSearchDraft(e.target.value);
                 }}
-                placeholder={`¿Qué buscas hoy en ${activeZone.short_name}? Productos, servicios, talleres...`}
+                placeholder={`¿Qué buscas hoy en ${activeZone.short_name}? Mín. 3 letras...`}
                 className="h-10 w-full bg-transparent pr-3 pl-9 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
               />
+              {searchDraft.trim().length > 0 && searchDraft.trim().length < 3 && (
+                <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[10px] font-bold text-warning">
+                  Mín. 3 letras
+                </span>
+              )}
             </div>
 
             <div className="flex h-10 shrink-0 items-center gap-1.5 border-l-2 border-border bg-muted/60 px-2.5">
@@ -797,7 +822,7 @@ export function AppShell({ children }: AppShellProps) {
               </div>
             </div>
 
-            {/* Bloque para activar o gestionar recepción de notificaciones de este sitio */}
+            {/* Bloque amigable para activar avisos de nuevas ofertas */}
             <div className="mt-2.5 rounded-xl border border-primary/35 bg-primary/8 p-3">
               {!notificationsOptIn ? (
                 <div className="space-y-2">
@@ -805,10 +830,10 @@ export function AppShell({ children }: AppShellProps) {
                     <BellRing className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                     <div>
                       <p className="text-xs font-extrabold text-foreground">
-                        Recibir notificaciones de este sitio
+                        🔥 ¡Que no se te escape ninguna oferta!
                       </p>
                       <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
-                        Activa los avisos para enterarte al instante de ofertas calientes y locales en {activeZone.short_name}.
+                        Te avisamos de una vez cuando salgan ofertas calientes, descuentos y nuevos locales cerca de ti en {activeZone.short_name}.
                       </p>
                     </div>
                   </div>
@@ -823,14 +848,14 @@ export function AppShell({ children }: AppShellProps) {
                     }}
                   >
                     <BellRing className="h-3.5 w-3.5" />
-                    {activatingNotifs ? 'Activando...' : 'Recibir notificaciones'}
+                    {activatingNotifs ? 'Activando avisos...' : '¡Sí, avísame cuando haya nuevas ofertas!'}
                   </Button>
                 </div>
               ) : (
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="inline-flex items-center gap-1.5 font-extrabold text-success">
-                    <BellRing className="h-3.5 w-3.5" />
-                    Recibiendo notificaciones de {activeZone.short_name}
+                    <BellRing className="h-3.5 w-3.5 shrink-0" />
+                    ¡Listo! Te avisamos de nuevas ofertas en {activeZone.short_name}
                   </span>
                   <button
                     type="button"
@@ -929,14 +954,18 @@ export function AppShell({ children }: AppShellProps) {
                 <input
                   ref={mobileSearchInputRef}
                   type="search"
-                  value={filters.query}
+                  value={searchDraft}
                   onChange={(e) => {
-                    setFilter('query', e.target.value);
-                    if (!isHome) navigate('/');
+                    setSearchDraft(e.target.value);
                   }}
-                  placeholder={`¿Qué buscas en ${activeZone.short_name}?`}
+                  placeholder={`¿Qué buscas en ${activeZone.short_name}? (mín. 3 letras)`}
                   className="h-10 w-full rounded-xl border-2 border-border bg-background pr-3 pl-9 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
                 />
+                {searchDraft.trim().length > 0 && searchDraft.trim().length < 3 && (
+                  <p className="mt-1 text-[10px] font-bold text-warning">
+                    Escribe al menos 3 letras para iniciar la búsqueda semántica.
+                  </p>
+                )}
               </div>
 
               {!isStateHubMode && (

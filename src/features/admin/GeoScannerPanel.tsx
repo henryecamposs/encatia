@@ -74,7 +74,9 @@ import { Button } from '@/components/ui/Button';
 import { DataTable, type RowActionItem } from '@/components/ui/DataTable';
 import { Dialog } from '@/components/ui/Dialog';
 import { GeoTreeSelector } from './GeoTreeSelector';
+import { ProspectDetailActivationModal } from './ProspectDetailActivationModal';
 import { ProspectEditDialog } from './ProspectEditDialog';
+import { ScanByRubroModal } from './ScanByRubroModal';
 
 interface GeoScannerPanelProps {
   onOpenQr: (businessId: string) => void;
@@ -114,6 +116,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
   });
 
   const [detailTarget, setDetailTarget] = useState<RawBusiness | null>(null);
+  const [rubroScanOpen, setRubroScanOpen] = useState(false);
   const [migrateModalTarget, setMigrateModalTarget] = useState<RawBusiness | null>(null);
   const [enrichNotice, setEnrichNotice] = useState<string | null>(null);
   const [duplicateJobPrompt, setDuplicateJobPrompt] = useState<ScanJobRecord | null>(null);
@@ -504,6 +507,56 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
     }
   };
 
+  const handleRunRubroScan = async (params: {
+    sectorId: string;
+    categories: string[];
+    extraTags: string[];
+  }) => {
+    const sector = allSectors.find((s) => s.id === params.sectorId) ?? activeSector;
+    if (!sector) return;
+    if (sector.id !== selectedSectorId) {
+      setSelectedSectorId(sector.id);
+      setSelectedBlockId('all');
+    }
+    const radius_m = computeBoundsRadiusMeters(
+      sector.bounds,
+      sector.center_lat,
+      sector.center_lng,
+      450,
+    );
+    const effective_m = computeEffectiveSearchRadius(radius_m);
+    try {
+      const res = await runScan.mutateAsync({
+        state_id: selectedStateId,
+        zone_id: selectedZoneId,
+        sector_id: sector.id,
+        sector_slug: sector.slug,
+        scope: 'sector',
+        engine: 'gosom_maps',
+        center_lat: sector.center_lat,
+        center_lng: sector.center_lng,
+        radius_m,
+        categories: params.categories,
+        extra_tags: params.extraTags,
+        force_rescan: true,
+      });
+      setRubroScanOpen(false);
+      const termsCount = params.categories.length + params.extraTags.length;
+      if (res.async_pending) {
+        setPollingJobId(res.job_id);
+        onToast(
+          `Escaneo por rubro (${termsCount} criterios) iniciado en ${sector.name} (${effective_m}m máx.)...`,
+        );
+      } else {
+        onToast(
+          `Escaneo por rubro completado en ${sector.name}: +${res.added_count} comercios nuevos.`,
+        );
+      }
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : 'No se pudo iniciar el escaneo por rubro.');
+    }
+  };
+
   const stats = useMemo(() => {
     const total = prospects.length;
     const tierA = prospects.filter((p) => p.lead_tier === 'A').length;
@@ -816,6 +869,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
           setSelectedBlockId('all');
         }}
         onSelectBlock={setSelectedBlockId}
+        onOpenRubroScan={() => setRubroScanOpen(true)}
         onToast={onToast}
       />
 
@@ -1230,106 +1284,34 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
         }}
       />
 
-      {/* Modal Detalle Comercial */}
-      <Dialog
-        open={Boolean(detailTarget)}
+      {/* Modal Detalle Comercial Enriquecido + Iframe Maps + Ofertas & Reseñas */}
+      <ProspectDetailActivationModal
+        prospect={detailTarget}
         onClose={() => setDetailTarget(null)}
-        title={detailTarget?.name ?? 'Detalle del Comercio'}
-        subtitle={formatHumanAddress(detailTarget?.landmark_reference)}
-      >
-        {detailTarget && (
-          <div className="space-y-4 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="primary">Nivel {detailTarget.lead_tier}</Badge>
-              <Badge variant={detailTarget.is_gbp_claimed ? 'verified' : 'warning'}>
-                {detailTarget.is_gbp_claimed
-                  ? 'Ficha con propietario registrado'
-                  : 'Ficha libre sin reclamar'}
-              </Badge>
-            </div>
+        onDraftSaved={(_, msg) => {
+          setEnrichNotice(msg);
+          onToast(msg);
+        }}
+        onPublished={async (raw, business, offersCount) => {
+          setDetailTarget(null);
+          await notifyApprovedBusiness(raw, business);
+          if (offersCount > 0) {
+            onToast(
+              `"${business.name}" publicado con ${offersCount} ${offersCount === 1 ? 'oferta aprobada' : 'ofertas aprobadas'}.`,
+            );
+          }
+        }}
+      />
 
-            {/* Enlaces directos a Google Maps y Google Business (img3) */}
-            <div className="flex flex-wrap gap-2">
-              <a
-                href={
-                  detailTarget.google_maps_url ||
-                  `https://www.google.com/maps/search/?api=1&query=${detailTarget.latitude},${detailTarget.longitude}`
-                }
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-bold text-foreground transition-colors hover:border-primary hover:text-primary"
-              >
-                <MapPin className="h-3.5 w-3.5 text-accent-flash" />
-                Abrir en Google Maps
-                <ExternalLink className="h-3 w-3" />
-              </a>
-              <a
-                href={
-                  detailTarget.cid
-                    ? `https://maps.google.com/?cid=${detailTarget.cid}`
-                    : `https://www.google.com/search?q=${encodeURIComponent(`${detailTarget.name} ${detailTarget.landmark_reference}`)}`
-                }
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-bold text-foreground transition-colors hover:border-primary hover:text-primary"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-primary" />
-                Ver perfil en Google Business
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            </div>
-
-            <div className="space-y-1.5 rounded-xl border border-border-subtle bg-background-elevated p-3">
-              <p className="font-black text-foreground uppercase">
-                Puntos de referencia cercanos
-              </p>
-              {detailTarget.nearest_anchors.length === 0 ? (
-                <p className="text-muted-foreground">Sin puntos cercanos registrados.</p>
-              ) : (
-                detailTarget.nearest_anchors.map((a) => (
-                  <p key={a.anchor_id} className="font-mono text-foreground">
-                    • {a.name} — <strong>a {a.distance_m} metros</strong>
-                  </p>
-                ))
-              )}
-            </div>
-
-            {detailTarget.detected_promos.length > 0 && (
-              <div className="space-y-1.5 rounded-xl border border-border-subtle bg-background-elevated p-3">
-                <p className="font-black text-foreground uppercase">
-                  Ofertas y Servicios Detectados
-                </p>
-                {detailTarget.detected_promos.map((pr, idx) => (
-                  <p key={`${pr.keyword}-${idx}`} className="text-muted-foreground">
-                    <strong className="text-accent-flash uppercase">[{pr.keyword}]</strong>{' '}
-                    {pr.snippet}
-                  </p>
-                ))}
-              </div>
-            )}
-
-            <div className="flex justify-end gap-2 pt-2">
-              <Button variant="ghost" size="sm" onClick={() => setDetailTarget(null)}>
-                Cerrar
-              </Button>
-              {detailTarget.status !== 'MIGRATED' && (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => {
-                    const target = detailTarget;
-                    setDetailTarget(null);
-                    void handleQuickMigrate(target);
-                  }}
-                >
-                  <ArrowRightCircle className="h-3.5 w-3.5" />
-                  Publicar en directorio
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
-      </Dialog>
+      {/* Modal Escaneo por Rubro (Multi-categorías + Tags adicionales) */}
+      <ScanByRubroModal
+        open={rubroScanOpen}
+        onClose={() => setRubroScanOpen(false)}
+        sectors={allSectors.filter((s) => s.zone_id === selectedZoneId)}
+        activeSectorId={selectedSectorId}
+        isScanning={runScan.isPending || Boolean(pollingJobId)}
+        onRunScan={handleRunRubroScan}
+      />
 
       {/* Modal de Completado Rápido cuando el comercio no tiene teléfono registrado */}
       <Dialog

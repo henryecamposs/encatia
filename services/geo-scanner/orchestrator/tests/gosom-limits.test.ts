@@ -8,6 +8,7 @@ import {
 } from '../src/providers/gosom-client.js';
 import {
   GENERIC_DISCOVERY_KEYWORDS,
+  buildRubroSearchKeywords,
   computeBoundsRadiusMeters,
   computeGosomLimits,
   filterPlacesWithinRadius,
@@ -326,5 +327,20 @@ describe('Orquestador GOSOM — Límites Centrados (+50m), Cero Rubros/Sector y 
     });
     expect(anchoredUrl).toContain('10.515033');
     expect(anchoredUrl).not.toContain('?cid=');
+
+    const rubroKeywords = buildRubroSearchKeywords(
+      ['Farmacia', 'Salud'],
+      ['24 horas', 'medicamentos'],
+    );
+    expect(rubroKeywords).toEqual(
+      expect.arrayContaining([
+        'Farmacia',
+        'Salud',
+        '24 horas',
+        'medicamentos',
+        'Farmacia 24 horas',
+        'Farmacia medicamentos',
+      ]),
+    );
   });
 });

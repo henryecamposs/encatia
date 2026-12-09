@@ -1,14 +1,27 @@
 import { useEffect, useMemo, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { MapContainer, Marker, Rectangle, TileLayer, useMap, useMapEvents } from 'react-leaflet';
-import { Crosshair, MapPin } from 'lucide-react';
-import type { ZoneConfig } from '@/domain/types';
+import {
+  CircleMarker,
+  MapContainer,
+  Marker,
+  Rectangle,
+  TileLayer,
+  Tooltip,
+  useMap,
+  useMapEvents,
+} from 'react-leaflet';
+import { ChevronDown, ChevronUp, Crosshair, MapPin } from 'lucide-react';
+import type { GeoAnchor, ZoneConfig } from '@/domain/types';
+import { useGeoAnchors } from '@/data/queries';
 
 interface ZoneMapPickerProps {
   zone: ZoneConfig;
   latitude?: number;
   longitude?: number;
+  collapsible?: boolean;
+  defaultExpanded?: boolean;
+  showGlobalAnchors?: boolean;
   onChange: (coords: { latitude: number; longitude: number; mapsUrl: string }) => void;
 }
 
@@ -19,7 +32,11 @@ const URBAN_PIN_ICON = L.divIcon({
   iconAnchor: [14, 28],
 });
 
-function clampToZone(lat: number, lng: number, zone: ZoneConfig): { lat: number; lng: number; clamped: boolean } {
+function clampToZone(
+  lat: number,
+  lng: number,
+  zone: ZoneConfig,
+): { lat: number; lng: number; clamped: boolean } {
   const { north, south, east, west } = zone.bounds;
   const clampedLat = Math.min(north, Math.max(south, lat));
   const clampedLng = Math.min(east, Math.max(west, lng));
@@ -58,10 +75,22 @@ export function ZoneMapPicker({
   zone,
   latitude,
   longitude,
+  collapsible = true,
+  defaultExpanded = false,
+  showGlobalAnchors = true,
   onChange,
 }: ZoneMapPickerProps) {
+  const [expanded, setExpanded] = useState(!collapsible || defaultExpanded);
   const [notice, setNotice] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
+
+  const { data: anchors = [] } = useGeoAnchors(
+    showGlobalAnchors && expanded && zone.id ? { zoneId: zone.id } : undefined,
+  );
+  const visibleAnchors = useMemo<GeoAnchor[]>(
+    () => (showGlobalAnchors ? anchors.filter((a) => a.is_active).slice(0, 60) : []),
+    [anchors, showGlobalAnchors],
+  );
 
   const currentLat = latitude ?? zone.center_lat;
   const currentLng = longitude ?? zone.center_lng;
@@ -112,61 +141,120 @@ export function ZoneMapPicker({
   };
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 rounded-xl border border-border-subtle bg-background-elevated/60 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <label className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-foreground">
-          <MapPin className="h-3.5 w-3.5 text-primary" />
-          Ubicación exacta en mapa ({zone.short_name})
-        </label>
-        <button
-          type="button"
-          onClick={handleUseGps}
-          disabled={locating}
-          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-muted px-2.5 text-[11px] font-bold text-foreground hover:bg-primary hover:text-primary-foreground"
-        >
-          <Crosshair className="h-3.5 w-3.5" />
-          {locating ? 'Ubicando...' : 'Usar mi GPS'}
-        </button>
-      </div>
-
-      <div className="relative h-80 min-h-[300px] w-full overflow-hidden rounded-xl border-2 border-border bg-muted">
-        <MapContainer
-          center={[currentLat, currentLng]}
-          zoom={14}
-          scrollWheelZoom={true}
-          maxBounds={zoneRectangle}
-          maxBoundsViscosity={0.8}
-          className="z-10 h-full w-full"
-        >
-          <TileLayer
-            attribution="&copy; OpenStreetMap"
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-          <Rectangle
-            bounds={zoneRectangle}
-            pathOptions={{
-              color: '#FF5C33',
-              weight: 2,
-              dashArray: '6 6',
-              fillOpacity: 0.04,
-            }}
-          />
-          <Marker position={[currentLat, currentLng]} icon={URBAN_PIN_ICON} />
-          <MapClickHandler zone={zone} onPick={handlePick} />
-          <MapRecenter lat={currentLat} lng={currentLng} />
-        </MapContainer>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
-        <span>Toca dentro del recuadro naranja para marcar tu local en {zone.short_name}.</span>
-        {latitude !== undefined && longitude !== undefined && (
-          <span className="font-mono font-bold text-primary">
-            {latitude.toFixed(5)}, {longitude.toFixed(5)}
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-foreground">
+            <MapPin className="h-3.5 w-3.5 text-primary" />
+            Ubicación exacta en mapa ({zone.short_name})
+          </label>
+          <span className="font-mono text-[10px] font-bold text-muted-foreground">
+            {currentLat.toFixed(5)}, {currentLng.toFixed(5)}
           </span>
-        )}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {expanded && (
+            <button
+              type="button"
+              onClick={handleUseGps}
+              disabled={locating}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] font-bold text-foreground transition-colors hover:border-primary hover:text-primary disabled:opacity-60"
+            >
+              <Crosshair className="h-3.5 w-3.5 text-primary" />
+              {locating ? 'Buscando GPS...' : 'Usar mi GPS actual'}
+            </button>
+          )}
+          {collapsible && (
+            <button
+              type="button"
+              onClick={() => setExpanded((prev) => !prev)}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-primary/40 bg-primary/10 px-2.5 py-1 text-[11px] font-extrabold text-primary transition-colors hover:bg-primary/20"
+            >
+              {expanded ? (
+                <>
+                  <ChevronUp className="h-3.5 w-3.5" />
+                  Contraer mapa
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="h-3.5 w-3.5" />
+                  Expandir mapa para reubicar
+                </>
+              )}
+            </button>
+          )}
+        </div>
       </div>
 
-      {notice && <p className="text-xs font-semibold text-success">{notice}</p>}
+      {expanded && (
+        <>
+          <div className="relative h-64 w-full overflow-hidden rounded-xl border-2 border-border">
+            <MapContainer
+              center={[currentLat, currentLng]}
+              zoom={15}
+              scrollWheelZoom={false}
+              style={{ height: '100%', width: '100%' }}
+            >
+              <TileLayer
+                attribution="&copy; OpenStreetMap"
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              />
+              <Rectangle
+                bounds={zoneRectangle}
+                pathOptions={{
+                  color: '#FF5C33',
+                  weight: 2,
+                  dashArray: '6 4',
+                  fillOpacity: 0.04,
+                }}
+              />
+              {visibleAnchors.map((anchor) => (
+                <CircleMarker
+                  key={anchor.id}
+                  center={[anchor.latitude, anchor.longitude]}
+                  radius={anchor.is_popular ? 6 : 4}
+                  pathOptions={{
+                    color: '#FFB800',
+                    fillColor: '#121417',
+                    fillOpacity: 0.9,
+                    weight: 2,
+                  }}
+                >
+                  <Tooltip direction="top" offset={[0, -4]}>
+                    <span className="text-[11px] font-bold">
+                      {anchor.name}
+                      {anchor.is_popular ? ' ★' : ''}
+                    </span>
+                  </Tooltip>
+                </CircleMarker>
+              ))}
+              <Marker
+                position={[currentLat, currentLng]}
+                icon={URBAN_PIN_ICON}
+                draggable
+                eventHandlers={{
+                  dragend(e) {
+                    const marker = e.target as L.Marker;
+                    const pos = marker.getLatLng();
+                    const { lat, lng, clamped } = clampToZone(pos.lat, pos.lng, zone);
+                    handlePick(lat, lng, clamped);
+                  },
+                }}
+              />
+              <MapClickHandler zone={zone} onPick={handlePick} />
+              <MapRecenter lat={currentLat} lng={currentLng} />
+            </MapContainer>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+            <span>
+              Toca el mapa o arrastra el pin para reubicar. Puntos dorados = referencias globales (
+              {visibleAnchors.length}).
+            </span>
+          </div>
+          {notice && <p className="text-[11px] font-semibold text-primary">{notice}</p>}
+        </>
+      )}
     </div>
   );
 }

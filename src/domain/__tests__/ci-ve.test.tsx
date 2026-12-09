@@ -1,6 +1,6 @@
 // Fecha y hora: 2026-12-06 13:59:20-04:00
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -34,18 +34,22 @@ describe('CI-VE (aipos-api) y Flujo de Verificación de Comercio', () => {
     expect(normalizeCedulaDigits('e 12767160 ')).toBe('12767160');
   });
 
-  it('requires a valid Turnstile CAPTCHA token before calling CI-VE', async () => {
-    const fetchMock = vi.fn();
-
-    await expect(
-      lookupVenezuelanCedula({
-        cedula: '12764716',
-        turnstileToken: '',
-        fetchImpl: fetchMock as unknown as typeof fetch,
+  it('calls CI-VE endpoint without requiring a separate per-lookup CAPTCHA token', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(HENRY_CAMPOS_RECORD), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
       }),
-    ).rejects.toThrow(/CAPTCHA/i);
+    );
 
-    expect(fetchMock).not.toHaveBeenCalled();
+    const record = await lookupVenezuelanCedula({
+      cedula: '12764716',
+      turnstileToken: '',
+      fetchImpl: fetchMock as unknown as typeof fetch,
+    });
+
+    expect(record.cedula).toBe('12764716');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('rejects malformed cedula inputs cleanly', async () => {
@@ -165,7 +169,7 @@ describe('CI-VE (aipos-api) y Flujo de Verificación de Comercio', () => {
     expect(verifyLink).toHaveAttribute('href', '/publicar?verificar=comercio-estandar-2-taller-el-padrino');
   });
 
-  it('preloads existing business in /publicar?verificar=<slug>, validates cedula 12764716 with CAPTCHA reset, and updates existing business', async () => {
+  it('preloads existing business in /publicar?verificar=<slug>, validates cedula 12764716 with single CAPTCHA, and updates existing business', async () => {
     const user = userEvent.setup();
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(JSON.stringify(HENRY_CAMPOS_RECORD), {
@@ -188,15 +192,15 @@ describe('CI-VE (aipos-api) y Flujo de Verificación de Comercio', () => {
     expect(await screen.findByText(/Verificar Comercio: Auto-Frenos Casalta/i)).toBeInTheDocument();
 
     const cedulaInput = screen.getByPlaceholderText(/12764716/i);
-    const validateBtn = screen.getByRole('button', { name: /Validar Cédula con CAPTCHA/i });
+    const validateBtn = screen.getByRole('button', { name: /Validar Cédula/i });
     expect(validateBtn).toBeDisabled();
 
     await user.type(cedulaInput, '12764716');
-    const captchaCheckboxes = screen.getAllByLabelText(/No soy un robot/i);
-    // First TurnstileWidget belongs to CI-VE block, second to publish form footer
-    const ciCaptchaCheckbox = captchaCheckboxes[0]!;
-    await user.click(ciCaptchaCheckbox);
     expect(validateBtn).toBeEnabled();
+
+    // Only 1 Turnstile CAPTCHA widget exists at the bottom of the form
+    const captchaCheckboxes = screen.getAllByLabelText(/No soy un robot/i);
+    expect(captchaCheckboxes).toHaveLength(1);
 
     await user.click(validateBtn);
 
@@ -205,26 +209,23 @@ describe('CI-VE (aipos-api) y Flujo de Verificación de Comercio', () => {
     expect(screen.getAllByText(/V127647166/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/DTTO\. CAPITAL/i)).toBeInTheDocument();
 
-    // Every cédula lookup resets its CAPTCHA so bots cannot reuse one token
-    await waitFor(() => {
-      expect(ciCaptchaCheckbox).not.toBeChecked();
-      expect(validateBtn).toBeDisabled();
-    });
-
-    // Complete required real contact details + cover photo & submit
+    // Complete required real contact details & submit
     const phoneInputs = screen.getAllByPlaceholderText(/0414-1234567/i);
     const whatsappInput = phoneInputs[0]!;
     const ownerPhoneInput = phoneInputs[1]!;
+    await user.click(whatsappInput);
     await user.clear(whatsappInput);
     await user.type(whatsappInput, '0414-7462136');
+    await user.click(ownerPhoneInput);
     await user.clear(ownerPhoneInput);
     await user.type(ownerPhoneInput, '0414-7462136');
 
     const emailInput = screen.getByPlaceholderText(/contacto@negocio\.com/i);
+    await user.click(emailInput);
     await user.type(emailInput, 'henry@encatia.com');
 
-    // Complete footer Turnstile if required and submit
-    const submitBtn = screen.getByRole('button', { name: /Activar Plan .* y publicar/i });
+    await user.click(captchaCheckboxes[0]!);
+    const submitBtn = screen.getByRole('button', { name: /Verificar comercio/i });
     await user.click(submitBtn);
 
     expect(await screen.findByText(/¡Anuncia tu nueva vitrina en tus redes sociales!/i)).toBeInTheDocument();

@@ -26,17 +26,14 @@ function resolveScannerApiBaseUrl(): string {
 
 export async function lookupVenezuelanCedula(params: {
   cedula: string;
-  turnstileToken: string;
+  turnstileToken?: string;
   fetchImpl?: typeof fetch;
 }): Promise<CedulaVeRecord> {
   const cleanCedula = normalizeCedulaDigits(params.cedula);
   if (cleanCedula.length < 6 || cleanCedula.length > 10) {
     throw new Error('Ingresa un número de cédula válido (entre 6 y 10 dígitos).');
   }
-  const token = params.turnstileToken.trim();
-  if (!token) {
-    throw new Error('Completa el CAPTCHA antes de consultar la cédula.');
-  }
+  const token = (params.turnstileToken ?? '').trim();
 
   const fetcher = params.fetchImpl ?? fetch;
 

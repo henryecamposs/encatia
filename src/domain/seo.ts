@@ -496,14 +496,15 @@ export function buildBusinessSeo(params: {
   const canonicalUrl = `${CANONICAL_ROOT_DOMAIN}/comercio/${business.slug}`;
   const sectorLabel = getSectorLabel(business.sector, business.custom_sector);
   const categoryLabel = getCategoryLabel(business.category);
-  const paymentsText = business.payment_methods.slice(0, 3).map(getPaymentLabel).join(', ');
+  const paymentsText = (business.payment_methods ?? []).slice(0, 3).map(getPaymentLabel).join(', ');
 
-  const openingHoursSpecification = DAY_ORDER.filter((d) => !business.schedule[d]?.closed).map(
+  const schedule = business.schedule ?? {};
+  const openingHoursSpecification = DAY_ORDER.filter((d) => schedule[d] && !schedule[d].closed).map(
     (d) => ({
       '@type': 'OpeningHoursSpecification',
       dayOfWeek: SCHEMA_DAY_MAP[d],
-      opens: business.schedule[d].open,
-      closes: business.schedule[d].close,
+      opens: schedule[d]?.open ?? '08:00',
+      closes: schedule[d]?.close ?? '18:00',
     }),
   );
 
@@ -528,9 +529,9 @@ export function buildBusinessSeo(params: {
     description: business.description || business.tagline,
     url: canonicalUrl,
     image: [toAbsoluteMediaUrl(business.cover_image_url)],
-    telephone: `+${business.whatsapp_phone.replace(/\D/g, '')}`,
+    telephone: `+${(business.whatsapp_phone ?? '').replace(/\D/g, '')}`,
     priceRange: '$$',
-    paymentAccepted: business.payment_methods.map(getPaymentLabel).join(', '),
+    paymentAccepted: (business.payment_methods ?? []).map(getPaymentLabel).join(', '),
     address: {
       '@type': 'PostalAddress',
       streetAddress: `${sectorLabel} — ${business.landmark_reference}`,

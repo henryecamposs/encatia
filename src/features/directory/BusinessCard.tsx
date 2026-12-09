@@ -25,10 +25,16 @@ import {
   useBusinessReviews,
   useCaptureLeadMutation,
   useToggleBusinessLikeMutation,
+  useZones,
 } from '@/data/queries';
 import { useAppStore } from '@/store/useAppStore';
+import { LocalNetworkLogo } from '@/components/brand/LocalNetworkLogo';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import {
+  collectBusinessImageUrls,
+  SmartBusinessImage,
+} from '@/components/ui/SmartBusinessImage';
 import { CardShareButton } from './CardShareButton';
 
 interface BusinessCardProps {
@@ -45,6 +51,8 @@ export function BusinessCard({ business }: BusinessCardProps) {
   const setLikedBusinessState = useAppStore((s) => s.setLikedBusinessState);
 
   const { data: allReviews = [] } = useBusinessReviews();
+  const { data: zones = [] } = useZones();
+  const bizZone = zones.find((z) => z.id === (business.zone_id ?? 'zone-catia'));
   const captureLead = useCaptureLeadMutation();
   const toggleLikeMutation = useToggleBusinessLikeMutation();
 
@@ -110,16 +118,18 @@ export function BusinessCard({ business }: BusinessCardProps) {
   };
 
   const likesCount = business.likes_count ?? 0;
+  const imageUrls = useMemo(() => collectBusinessImageUrls(business), [business]);
 
   return (
     <article className="urban-card flex flex-col overflow-hidden rounded-2xl transition-transform hover:-translate-y-0.5">
-      <div className="relative h-36 w-full overflow-hidden border-b-2 border-border bg-muted">
-        <Link to={`/comercio/${business.slug}`} className="block h-full w-full">
-          <img
-            src={business.cover_image_url}
+      <div className="relative flex h-36 w-full items-center justify-center overflow-hidden border-b-2 border-border bg-muted">
+        <Link to={`/comercio/${business.slug}`} className="flex h-full w-full items-center justify-center">
+          <SmartBusinessImage
+            urls={imageUrls}
             alt={business.name}
-            loading="lazy"
+            fallbackLogoUrl="/brand/encatia-light.svg"
             className="h-full w-full object-cover"
+            fallbackClassName="max-h-20 w-auto max-w-[75%] object-contain opacity-85"
           />
         </Link>
 
@@ -132,6 +142,17 @@ export function BusinessCard({ business }: BusinessCardProps) {
             />
             {openNow ? 'Abierto' : 'Cerrado'}
           </Badge>
+        </div>
+
+        {/* Logo de Zona en esquina inferior derecha (transparente) */}
+        <div className="pointer-events-none absolute right-2 bottom-1">
+          <LocalNetworkLogo
+            locality={bizZone?.slug ?? 'catia'}
+            zoneName={bizZone?.short_name}
+            variant="compact"
+            forceTheme="dark"
+            className={`${business.is_verified ? 'h-20' : 'h-12'} w-auto drop-shadow-[0_2px_4px_rgba(0,0,0,0.75)]`}
+          />
         </div>
 
         {/* Plan VIP + Verificado en persona */}
@@ -165,7 +186,9 @@ export function BusinessCard({ business }: BusinessCardProps) {
 
           <Link
             to={`/comercio/${business.slug}`}
-            className="mt-0.5 block line-clamp-1 text-sm font-extrabold text-foreground hover:text-primary"
+            className={`mt-0.5 block line-clamp-1 leading-tight font-extrabold text-foreground hover:text-primary ${
+              business.plan === 'vip' ? 'text-2xl' : 'text-xl'
+            }`}
           >
             {business.name}
           </Link>

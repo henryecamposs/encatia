@@ -1,11 +1,18 @@
 // Fecha y hora: 2026-12-01 18:10:00-04:00
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Phone, ShieldAlert, Sparkles } from 'lucide-react';
 import { ENCATIA_SALES_WHATSAPP, getCategoryShortLabel, getSectorShortLabel } from '@/domain/constants';
 import { collectPermittedDeviceMetadata } from '@/domain/reputation';
 import type { Business } from '@/domain/types';
-import { useCaptureLeadMutation } from '@/data/queries';
+import { useCaptureLeadMutation, useZones } from '@/data/queries';
 import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
+import { LocalNetworkLogo } from '@/components/brand/LocalNetworkLogo';
+import {
+  collectBusinessImageUrls,
+  isGenericCategoryFallbackUrl,
+  SmartBusinessImage,
+} from '@/components/ui/SmartBusinessImage';
 import { useAppStore } from '@/store/useAppStore';
 
 interface CompactBusinessCardProps {
@@ -20,8 +27,13 @@ export function CompactBusinessCard({
   const visitorIdentity = useAppStore((s) => s.visitorIdentity);
   const captureLead = useCaptureLeadMutation();
   const { dispatchMessage } = useProgrammedMessenger();
-  const displayImage = business.cover_image_url;
-  const fallbackLogo = zoneLogoUrl || '/brand/encatia-light.svg';
+  const { data: zones = [] } = useZones();
+  const bizZone = zones.find((z) => z.id === (business.zone_id ?? 'zone-catia'));
+  const fallbackLogo = zoneLogoUrl || '/brand/default-cover-1x1.png';
+  const realImageUrls = useMemo(
+    () => collectBusinessImageUrls(business).filter((url) => !isGenericCategoryFallbackUrl(url)),
+    [business],
+  );
 
   const handleClaimBusiness = () => {
     captureLead.mutate({
@@ -62,26 +74,30 @@ export function CompactBusinessCard({
           className="flex h-full w-full items-center justify-center focus:outline-none"
           tabIndex={-1}
         >
-          {displayImage ? (
-            <img
-              src={displayImage}
-              alt={business.name}
-              loading="lazy"
-              className="h-full w-full rounded-lg object-cover transition-transform duration-200 group-hover:scale-105"
-            />
-          ) : (
-            <img
-              src={fallbackLogo}
-              alt={business.name}
-              className="max-h-16 w-auto max-w-[85%] object-contain select-none opacity-85 transition-transform duration-200 group-hover:scale-105 drop-shadow-xs"
-            />
-          )}
+          <SmartBusinessImage
+            urls={realImageUrls}
+            alt={business.name}
+            fallbackLogoUrl={fallbackLogo}
+            className="h-full w-full rounded-lg object-cover transition-transform duration-200 group-hover:scale-105"
+            fallbackClassName="max-h-16 w-auto max-w-[85%] object-contain select-none opacity-85 transition-transform duration-200 group-hover:scale-105 drop-shadow-xs"
+          />
         </Link>
 
         {/* Micro-etiqueta Estándar */}
         <span className="absolute top-1.5 left-1.5 rounded bg-muted/90 px-1 py-0.2 font-mono text-[8px] font-black tracking-wider text-muted-foreground uppercase shadow-xs">
           Estándar
         </span>
+
+        {/* Logo de zona inferior derecha sobre fondo transparente */}
+        <div className="pointer-events-none absolute right-1 bottom-0.5">
+          <LocalNetworkLogo
+            locality={bizZone?.slug ?? 'catia'}
+            zoneName={bizZone?.short_name}
+            variant="compact"
+            forceTheme="dark"
+            className="h-12 w-auto drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]"
+          />
+        </div>
       </div>
 
       {/* Columna Derecha: Datos comerciales, teléfono, verificar y reclamar */}

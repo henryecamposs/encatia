@@ -57,7 +57,9 @@ export interface DirectoryFilters {
   query: string;
   sector: CatiaSector | 'all';
   category: BusinessCategory | 'all';
+  categories: BusinessCategory[];
   anchorId: string | 'all';
+  anchorIds: string[];
   paymentMethod: PaymentMethod | 'all';
   onlyOpenNow: boolean;
   onlyVerified: boolean;
@@ -153,6 +155,9 @@ interface AppState {
   addGlobalTag: (tag: string) => void;
   removeGlobalTag: (tag: string) => void;
   setFilter: <K extends keyof DirectoryFilters>(key: K, value: DirectoryFilters[K]) => void;
+  toggleCategoryFilter: (category: BusinessCategory | 'all') => void;
+  setCategoriesFilter: (categories: BusinessCategory[]) => void;
+  toggleAnchorFilter: (anchorId: string | 'all') => void;
   resetFilters: () => void;
   setVisitorIdentity: (name: string, phone: string) => void;
   addNotification: (n: Omit<AppNotification, 'id' | 'createdAt' | 'read'>) => void;
@@ -239,7 +244,9 @@ const DEFAULT_FILTERS: DirectoryFilters = {
   query: '',
   sector: 'all',
   category: 'all',
+  categories: [],
   anchorId: 'all',
+  anchorIds: [],
   paymentMethod: 'all',
   onlyOpenNow: false,
   onlyVerified: false,
@@ -618,23 +625,108 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   setFilter: (key, value) => {
-    const nextFilters = {
-      ...get().filters,
+    const prev = get().filters;
+    const nextFilters: DirectoryFilters = {
+      ...prev,
       [key]: value,
     };
+
+    if (key === 'category') {
+      const single = value as BusinessCategory | 'all';
+      nextFilters.categories = single === 'all' ? [] : [single];
+    } else if (key === 'categories') {
+      const list = Array.from(new Set(value as BusinessCategory[]));
+      nextFilters.categories = list;
+      nextFilters.category = list.length === 1 ? list[0]! : 'all';
+    } else if (key === 'anchorId') {
+      const single = value as string | 'all';
+      nextFilters.anchorIds = single === 'all' ? [] : [single];
+    } else if (key === 'anchorIds') {
+      const list = Array.from(new Set(value as string[]));
+      nextFilters.anchorIds = list;
+      nextFilters.anchorId = list.length === 1 ? list[0]! : 'all';
+    }
+
     set({ filters: nextFilters });
     if (key !== 'query') {
       trackUserActivity({
         eventType: 'filter_applied',
         sectorSlug: nextFilters.sector !== 'all' ? nextFilters.sector : null,
-        anchorId: nextFilters.anchorId !== 'all' ? nextFilters.anchorId : null,
+        anchorId: nextFilters.anchorIds[0] ?? (nextFilters.anchorId !== 'all' ? nextFilters.anchorId : null),
         filtersSnapshot: nextFilters as unknown as Record<string, unknown>,
         metadata: {
           filter_key: key,
-          filter_value: String(value),
+          filter_value: Array.isArray(value) ? value.join(',') : String(value),
         },
       });
     }
+  },
+
+  toggleCategoryFilter: (category) => {
+    const prev = get().filters;
+    let nextCategories: BusinessCategory[];
+    if (category === 'all') {
+      nextCategories = [];
+    } else if (prev.categories.includes(category)) {
+      nextCategories = prev.categories.filter((c) => c !== category);
+    } else {
+      nextCategories = [...prev.categories, category];
+    }
+    const nextFilters: DirectoryFilters = {
+      ...prev,
+      categories: nextCategories,
+      category: nextCategories.length === 1 ? nextCategories[0]! : 'all',
+    };
+    set({ filters: nextFilters });
+    trackUserActivity({
+      eventType: 'filter_applied',
+      sectorSlug: nextFilters.sector !== 'all' ? nextFilters.sector : null,
+      anchorId: nextFilters.anchorIds[0] ?? null,
+      filtersSnapshot: nextFilters as unknown as Record<string, unknown>,
+      metadata: {
+        filter_key: 'categories',
+        filter_value: nextCategories.join(',') || 'all',
+      },
+    });
+  },
+
+  setCategoriesFilter: (categories) => {
+    const clean = Array.from(new Set(categories));
+    const prev = get().filters;
+    const nextFilters: DirectoryFilters = {
+      ...prev,
+      categories: clean,
+      category: clean.length === 1 ? clean[0]! : 'all',
+    };
+    set({ filters: nextFilters });
+  },
+
+  toggleAnchorFilter: (anchorId) => {
+    const prev = get().filters;
+    let nextAnchors: string[];
+    if (anchorId === 'all') {
+      nextAnchors = [];
+    } else if (prev.anchorIds.includes(anchorId)) {
+      nextAnchors = prev.anchorIds.filter((id) => id !== anchorId);
+    } else {
+      nextAnchors = [...prev.anchorIds, anchorId];
+    }
+    const nextFilters: DirectoryFilters = {
+      ...prev,
+      anchorIds: nextAnchors,
+      anchorId: nextAnchors.length === 1 ? nextAnchors[0]! : 'all',
+    };
+    set({ filters: nextFilters });
+    trackUserActivity({
+      eventType: 'filter_applied',
+      sectorSlug: nextFilters.sector !== 'all' ? nextFilters.sector : null,
+      anchorId: nextAnchors[0] ?? null,
+      filtersSnapshot: nextFilters as unknown as Record<string, unknown>,
+      metadata: {
+        filter_key: 'anchorIds',
+        filter_value: nextAnchors.join(',') || 'all',
+      },
+    });
   },
 
   resetFilters: () => {

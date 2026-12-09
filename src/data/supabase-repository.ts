@@ -22,6 +22,7 @@ import {
   rankActiveOffers,
 } from '@/domain/offer-ranking';
 import { addHoursCaracasIso, getCaracasNow } from '@/domain/time-caracas';
+import { useAppStore } from '@/store/useAppStore';
 import type {
   AiposLead,
   AiposLeadStatus,
@@ -484,6 +485,8 @@ export class SupabaseRepository implements EnCatiaRepository {
             radius_m: input.radius_m ?? b.radius_m ?? 100,
           })),
           engine: input.engine === 'google_places' ? 'google_places' : 'gosom_maps',
+          categories: input.categories ?? [],
+          extraTags: input.extra_tags ?? [],
           forceRescan: Boolean(input.force_rescan),
         }),
       });
@@ -737,7 +740,7 @@ export class SupabaseRepository implements EnCatiaRepository {
         whatsapp_phone: normalizeVenezuelanPhone(input.whatsapp_phone),
         merchant_pin: pin,
         cover_image_url:
-          input.cover_image_url?.trim() || getCategoryFallbackImage(resolvedCategory),
+          input.cover_image_url?.trim() || input.gallery_urls?.[0]?.trim() || '',
         gallery_urls: input.gallery_urls ?? [],
         payment_methods: input.payment_methods,
         has_delivery: input.has_delivery,
@@ -778,22 +781,57 @@ export class SupabaseRepository implements EnCatiaRepository {
       };
     }
 
-    const { error } = await this.client.from('businesses').update(payload).eq('id', id);
-    if (error) throw new Error(error.message);
+    const { adminSession, merchantSession } = useAppStore.getState();
+    const useMerchantPinRpc =
+      Boolean(merchantSession?.pin) &&
+      merchantSession?.businessId === id &&
+      !adminSession.authenticated;
 
-    if (input.services) {
-      await this.client.from('business_services').delete().eq('business_id', id);
-      if (input.services.length > 0) {
-        const { error: srvErr } = await this.client.from('business_services').insert(
-          input.services.map((s, idx) => ({
-            business_id: id,
-            title: s.title,
-            description: s.description ?? null,
-            price_label: s.price_label ?? null,
-            sort_order: idx + 1,
-          })),
+    if (useMerchantPinRpc && merchantSession?.pin) {
+      const rpcPatch: Record<string, unknown> = {
+        ...payload,
+        ...(input.services ? { services: input.services } : {}),
+      };
+      const { error: rpcError } = await this.client.rpc('merchant_update_business_pin_rpc', {
+        p_business_id: id,
+        p_phone: normalizeVenezuelanPhone(merchantSession.phone),
+        p_pin: merchantSession.pin.trim(),
+        p_patch: rpcPatch,
+      });
+      if (rpcError) throw new Error(rpcError.message);
+    } else {
+      const { data: updatedRow, error } = await this.client
+        .from('businesses')
+        .update(payload)
+        .eq('id', id)
+        .select('id')
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!updatedRow) {
+        throw new Error(
+          'No se pudieron guardar los cambios por permisos de sesión. Inicia sesión nuevamente en /admin o entra con tu PIN en /mi-negocio.',
         );
-        if (srvErr) throw new Error(srvErr.message);
+      }
+
+      if (input.services) {
+        const { error: delErr } = await this.client
+          .from('business_services')
+          .delete()
+          .eq('business_id', id);
+        if (delErr) throw new Error(delErr.message);
+        if (input.services.length > 0) {
+          const { error: srvErr } = await this.client.from('business_services').insert(
+            input.services.map((s, idx) => ({
+              business_id: id,
+              title: s.title,
+              description: s.description ?? null,
+              price_label: s.price_label ?? null,
+              image_url: s.image_url ?? null,
+              sort_order: idx + 1,
+            })),
+          );
+          if (srvErr) throw new Error(srvErr.message);
+        }
       }
     }
 
@@ -836,6 +874,21 @@ export class SupabaseRepository implements EnCatiaRepository {
   }
 
   async listOffersByBusiness(businessId: string): Promise<Offer[]> {
+    const { merchantSession } = useAppStore.getState();
+    if (merchantSession?.pin && merchantSession.businessId === businessId) {
+      const { data: rpcRows, error: rpcErr } = await this.client.rpc(
+        'merchant_list_offers_pin_rpc',
+        {
+          p_business_id: businessId,
+          p_phone: normalizeVenezuelanPhone(merchantSession.phone),
+          p_pin: merchantSession.pin.trim(),
+        },
+      );
+      if (!rpcErr && Array.isArray(rpcRows)) {
+        return rpcRows as Offer[];
+      }
+    }
+
     const { data, error } = await this.client
       .from('offers')
       .select('*')
@@ -857,6 +910,48 @@ export class SupabaseRepository implements EnCatiaRepository {
     const biz = await this.getBusinessById(input.business_id);
     if (!biz) throw new Error('Comercio no encontrado.');
 
+    const { adminSession, merchantSession } = useAppStore.getState();
+    const couponCode = generateCouponCode();
+    const expiresAt = addHoursCaracasIso(input.duration_days * 24);
+    const useMerchantPinRpc =
+      Boolean(merchantSession?.pin) &&
+      merchantSession?.businessId === input.business_id &&
+      !input.autoApprove;
+
+    if (useMerchantPinRpc && merchantSession?.pin) {
+      const { data: rpcOffer, error: rpcErr } = await this.client.rpc(
+        'merchant_create_offer_pin_rpc',
+        {
+          p_business_id: input.business_id,
+          p_phone: normalizeVenezuelanPhone(merchantSession.phone),
+          p_pin: merchantSession.pin.trim(),
+          p_title: input.title.trim(),
+          p_description: input.description.trim(),
+          p_badge_label: input.badge_label.trim().toUpperCase(),
+          p_price_label: input.price_label?.trim() || '',
+          p_image_url: input.image_url?.trim() || biz.cover_image_url || '',
+          p_coupon_code: couponCode,
+          p_expires_at: expiresAt,
+        },
+      );
+      if (rpcErr) throw new Error(rpcErr.message);
+      return rpcOffer as Offer;
+    }
+
+    if (!adminSession.authenticated) {
+      throw new Error(
+        'Tu sesión de comerciante no tiene el PIN activo. Cierra sesión e ingresa con tu WhatsApp y PIN en /mi-negocio.',
+      );
+    }
+
+    const { data: authData } = await this.client.auth.getSession();
+    if (!authData.session?.access_token) {
+      useAppStore.getState().logoutAdmin();
+      throw new Error(
+        'Tu sesión de administrador/cargador expiró. Inicia sesión nuevamente en /admin para publicar ofertas.',
+      );
+    }
+
     const { data, error } = await this.client
       .from('offers')
       .insert({
@@ -866,13 +961,13 @@ export class SupabaseRepository implements EnCatiaRepository {
         badge_label: input.badge_label.trim().toUpperCase(),
         price_label: input.price_label?.trim() || null,
         image_url: input.image_url?.trim() || biz.cover_image_url,
-        coupon_code: generateCouponCode(),
+        coupon_code: couponCode,
         moderation_status: input.autoApprove ? 'approved' : 'pending',
         is_active: true,
         is_boosted: false,
         boost_expires_at: null,
         priority_weight: 25,
-        expires_at: addHoursCaracasIso(input.duration_days * 24),
+        expires_at: expiresAt,
       })
       .select('*')
       .single();

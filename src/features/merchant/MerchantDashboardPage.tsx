@@ -436,7 +436,9 @@ export function MerchantDashboardPage() {
   const updateOffer = useUpdateOfferMutation();
   const { dispatchMessage } = useProgrammedMessenger();
 
-  if (!merchantSession) {
+  const repo = getRepository();
+
+  if (!merchantSession || (!merchantSession.pin && repo.mode === 'supabase')) {
     return (
       <>
         <SeoHead
@@ -628,16 +630,16 @@ export function MerchantDashboardPage() {
             </div>
           </div>
 
-          {/* Activador Push para el Comerciante */}
+          {/* Activador de avisos en móvil para el Comerciante */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-primary/40 bg-primary/5 p-3.5 text-xs">
             <div className="flex items-center gap-2.5">
               <BellRing className="h-5 w-5 shrink-0 text-primary" />
               <div>
                 <p className="font-extrabold text-foreground">
-                  Alertas Push en este teléfono para tu negocio
+                  Entérate al instante cuando un cliente interactúe con tu negocio
                 </p>
                 <p className="text-muted-foreground">
-                  Recibe avisos cuando te dejen una reseña, descubran un cupón o venza una oferta.
+                  Te avisamos directo en este teléfono cuando te dejen una reseña, guarden un cupón o esté por vencer una oferta.
                 </p>
                 {merchantPushNotice && (
                   <p className="mt-1 font-bold text-success">{merchantPushNotice}</p>
@@ -661,7 +663,7 @@ export function MerchantDashboardPage() {
                   });
                   setMerchantPushNotice(
                     res.optedIn
-                      ? '✓ Alertas Push activadas para tu negocio en este dispositivo.'
+                      ? '✓ ¡Listo! Te avisaremos aquí mismo sobre tus clientes y promociones.'
                       : 'Permiso bloqueado en tu navegador. Habilítalo en la configuración del sitio.',
                   );
                 } finally {
@@ -670,7 +672,7 @@ export function MerchantDashboardPage() {
               }}
             >
               <BellRing className="h-3.5 w-3.5" />
-              {activatingMerchantPush ? 'Activando...' : 'Activar alertas en mi teléfono'}
+              {activatingMerchantPush ? 'Activando...' : 'Avisarme en este teléfono'}
             </Button>
           </div>
 

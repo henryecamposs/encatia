@@ -19,6 +19,7 @@ import {
   resolveTenantContext,
 } from '../geo-scanner';
 import { DemoLocalRepository } from '@/data/demo-repository';
+import { collectBusinessImageUrls } from '@/components/ui/SmartBusinessImage';
 import type { GeoAnchor, GeoSector, RawBusiness } from '../types';
 
 describe('Geo-Scanner Domain (Señales VE, Scoring, Anclas <300m, Dedup y Subdominios esmasbarato.com)', () => {
@@ -424,5 +425,57 @@ describe('Geo-Scanner Domain (Señales VE, Scoring, Anclas <300m, Dedup y Subdom
     expect(biz.metadata?.location?.plus_code).toBe('772MG384+26');
     expect(biz.metadata?.location?.nearest_anchors).toHaveLength(1);
     expect(biz.metadata?.media?.videos).toHaveLength(1);
+
+    // Con overrides enriquecidos (portada seleccionada, plan comercio, características y reseñas adicionales)
+    const enrichedBiz = buildBusinessInputFromRaw(rawCc, {
+      whatsapp_phone: '0414-1234567',
+      plan: 'comercio',
+      cover_image_url: 'https://lh3.googleusercontent.com/custom-cover=w1280-h960-no',
+      gallery_urls: [
+        'https://lh3.googleusercontent.com/custom-cover=w1280-h960-no',
+        'https://lh3.googleusercontent.com/test1=w1280-h960-no',
+      ],
+      extra_features: ['Aire acondicionado', 'Estacionamiento'],
+      additional_reviews: [
+        {
+          author_name: 'María Pérez',
+          rating: 5,
+          comment: 'Excelente atención y precios',
+          source: 'google_business',
+        },
+      ],
+    });
+    expect(enrichedBiz.plan).toBe('comercio');
+    expect(enrichedBiz.cover_image_url).toBe(
+      'https://lh3.googleusercontent.com/custom-cover=w1280-h960-no',
+    );
+    expect(enrichedBiz.gallery_urls).toEqual([
+      'https://lh3.googleusercontent.com/test1=w1280-h960-no',
+    ]);
+    expect(enrichedBiz.metadata?.attributes?.extra_features).toEqual([
+      'Aire acondicionado',
+      'Estacionamiento',
+    ]);
+    expect(enrichedBiz.google_reviews).toHaveLength(1);
+
+    // collectBusinessImageUrls prioriza fotos reales sobre fallback genérico de categoría
+    const collected = collectBusinessImageUrls({
+      cover_image_url:
+        'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=900&q=80',
+      gallery_urls: ['https://lh3.googleusercontent.com/real-photo=w1280-h960-no'],
+      google_reviews: [
+        {
+          author_name: 'Luis',
+          rating: 5,
+          comment: 'Muy bueno',
+          images: ['https://lh3.googleusercontent.com/review-photo=w1280-h960-no'],
+          source: 'google_business',
+        },
+      ],
+    });
+    expect(collected).toEqual([
+      'https://lh3.googleusercontent.com/real-photo=w1280-h960-no',
+      'https://lh3.googleusercontent.com/review-photo=w1280-h960-no',
+    ]);
   });
 });

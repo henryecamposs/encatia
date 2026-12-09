@@ -14,7 +14,12 @@ import {
   getPaymentLabel,
   getSectorLabel,
 } from '@/domain/constants';
-import { haversineMeters } from '@/domain/geo-scanner';
+import { haversineMeters, resolveZoneRedirectUrl } from '@/domain/geo-scanner';
+import {
+  findNearbyZoneSemanticMatches,
+  matchesOfferSemanticQuery,
+  scoreBusinessSemanticMatch,
+} from '@/domain/semantic-search';
 import { appendUtmToUrl } from '@/domain/message-templates';
 import {
   activateSiteNotifications,
@@ -32,6 +37,7 @@ import {
   useRankedOffers,
   useResolvedTenant,
   useResolvedZone,
+  useZones,
 } from '@/data/queries';
 import { useAppStore } from '@/store/useAppStore';
 import { Button } from '@/components/ui/Button';
@@ -95,6 +101,8 @@ export function HomePage() {
   } = useBusinesses(false, isAllZonesMode || isStateHubMode ? undefined : activeZone.id || undefined);
 
   const setFilter = useAppStore((s) => s.setFilter);
+  const toggleCategoryFilter = useAppStore((s) => s.toggleCategoryFilter);
+  const toggleAnchorFilter = useAppStore((s) => s.toggleAnchorFilter);
   const siteFavorited = useAppStore((s) => s.siteFavorited);
   const toggleSiteFavorite = useAppStore((s) => s.toggleSiteFavorite);
   const notificationsOptIn = useAppStore((s) => s.notificationsOptIn);
@@ -124,10 +132,20 @@ export function HomePage() {
       });
   }, [rawZoneAnchors]);
 
-  const selectedAnchor = useMemo(
-    () => zoneAnchors.find((a) => a.id === filters.anchorId) ?? null,
-    [zoneAnchors, filters.anchorId],
-  );
+  const selectedCategoryIds = useMemo(() => {
+    if (filters.categories.length > 0) return filters.categories;
+    return filters.category !== 'all' ? [filters.category] : [];
+  }, [filters.categories, filters.category]);
+
+  const selectedAnchorIds = useMemo(() => {
+    if (filters.anchorIds.length > 0) return filters.anchorIds;
+    return filters.anchorId !== 'all' ? [filters.anchorId] : [];
+  }, [filters.anchorIds, filters.anchorId]);
+
+  const selectedAnchors = useMemo(() => {
+    const idSet = new Set(selectedAnchorIds);
+    return zoneAnchors.filter((a) => idSet.has(a.id));
+  }, [zoneAnchors, selectedAnchorIds]);
 
   const offersSectionRef = useRef<HTMLElement>(null);
   const verifiedSectionRef = useRef<HTMLElement>(null);
@@ -141,14 +159,6 @@ export function HomePage() {
   useEffect(() => {
     setShowAnchorsBar(true);
   }, [activeZone.id]);
-
-  const scrollToOffers = () => {
-    window.setTimeout(() => {
-      if (typeof offersSectionRef.current?.scrollIntoView === 'function') {
-        offersSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }, 40);
-  };
 
   // Al cambiar filtros o zona, resetear a página 1
   useEffect(() => {
@@ -184,9 +194,16 @@ export function HomePage() {
       : activeZone.logo_url.replace('-dark.svg', '-light.svg')
     : undefined;
 
-  const normalizedQuery = filters.query.trim().toLowerCase();
+  const { data: allZones = [] } = useZones();
+  const normalizedQuery = filters.query.trim();
+  const hasSemanticQuery = normalizedQuery.length >= 3;
+  const { data: allHubBusinesses = [] } = useBusinesses(
+    false,
+    undefined,
+  );
 
   const filteredOffers = useMemo(() => {
+    const catSet = new Set(selectedCategoryIds);
     return rankedOffers.filter((offer) => {
       if (allowedZoneIds && !allowedZoneIds.has(offer.business.zone_id ?? 'zone-catia')) {
         return false;
@@ -194,64 +211,86 @@ export function HomePage() {
       if (filters.sector !== 'all' && offer.business.sector !== filters.sector) {
         return false;
       }
-      if (filters.category !== 'all' && offer.business.category !== filters.category) {
+      if (catSet.size > 0 && !catSet.has(offer.business.category)) {
         return false;
       }
-      if (selectedAnchor) {
-        const refMatch = (offer.business.landmark_reference ?? '')
-          .toLowerCase()
-          .includes(selectedAnchor.name.toLowerCase());
-        if (!refMatch) return false;
+      if (selectedAnchors.length > 0) {
+        const refLower = (offer.business.landmark_reference ?? '').toLowerCase();
+        const matchesAnyAnchor = selectedAnchors.some((anchor) =>
+          refLower.includes(anchor.name.toLowerCase()),
+        );
+        if (!matchesAnyAnchor) return false;
       }
-      if (normalizedQuery) {
-        const servicesText = (offer.business.services ?? [])
-          .map((s) => `${s.title} ${s.description ?? ''}`)
-          .join(' ');
-        const tagsText = (offer.business.tags ?? []).join(' ');
-        const haystack =
-          `${offer.title} ${offer.description} ${offer.business.name} ${offer.business.landmark_reference} ${servicesText} ${tagsText}`.toLowerCase();
-        if (!haystack.includes(normalizedQuery)) return false;
+      if (hasSemanticQuery && !matchesOfferSemanticQuery(offer, normalizedQuery)) {
+        return false;
       }
       return true;
     });
-  }, [rankedOffers, allowedZoneIds, filters.sector, filters.category, selectedAnchor, normalizedQuery]);
+  }, [rankedOffers, allowedZoneIds, filters.sector, selectedCategoryIds, selectedAnchors, hasSemanticQuery, normalizedQuery]);
 
   const filteredBusinesses = useMemo(() => {
-    return businesses.filter((biz) => {
-      if (allowedZoneIds && !allowedZoneIds.has(biz.zone_id ?? 'zone-catia')) return false;
-      if (filters.sector !== 'all' && biz.sector !== filters.sector) return false;
-      if (filters.category !== 'all' && biz.category !== filters.category) return false;
-      if (selectedAnchor) {
-        const refMatch = (biz.landmark_reference ?? '')
-          .toLowerCase()
-          .includes(selectedAnchor.name.toLowerCase());
-        const distMatch =
-          typeof biz.latitude === 'number' &&
-          typeof biz.longitude === 'number' &&
-          haversineMeters(biz.latitude, biz.longitude, selectedAnchor.latitude, selectedAnchor.longitude) <= 350;
-        if (!refMatch && !distMatch) return false;
+    const catSet = new Set(selectedCategoryIds);
+    const list: Array<{ biz: (typeof businesses)[number]; score: number }> = [];
+    for (const biz of businesses) {
+      if (allowedZoneIds && !allowedZoneIds.has(biz.zone_id ?? 'zone-catia')) continue;
+      if (filters.sector !== 'all' && biz.sector !== filters.sector) continue;
+      if (catSet.size > 0 && !catSet.has(biz.category)) continue;
+      if (selectedAnchors.length > 0) {
+        const refLower = (biz.landmark_reference ?? '').toLowerCase();
+        const matchesAnyAnchor = selectedAnchors.some((anchor) => {
+          const refMatch = refLower.includes(anchor.name.toLowerCase());
+          const distMatch =
+            typeof biz.latitude === 'number' &&
+            typeof biz.longitude === 'number' &&
+            haversineMeters(biz.latitude, biz.longitude, anchor.latitude, anchor.longitude) <= 350;
+          return refMatch || distMatch;
+        });
+        if (!matchesAnyAnchor) continue;
       }
       if (
         filters.paymentMethod !== 'all' &&
         !biz.payment_methods.includes(filters.paymentMethod)
       ) {
-        return false;
+        continue;
       }
-      if (filters.onlyOpenNow && !isBusinessOpenNow(biz.schedule)) return false;
-      if (filters.onlyVerified && !biz.is_verified) return false;
-      if (filters.onlyDelivery && !biz.has_delivery) return false;
-      if (normalizedQuery) {
-        const servicesText = biz.services
-          .map((s) => `${s.title} ${s.description ?? ''}`)
-          .join(' ');
-        const tagsText = (biz.tags ?? []).join(' ');
-        const haystack =
-          `${biz.name} ${biz.tagline} ${biz.description} ${biz.landmark_reference} ${servicesText} ${tagsText}`.toLowerCase();
-        if (!haystack.includes(normalizedQuery)) return false;
-      }
-      return true;
+      if (filters.onlyOpenNow && !isBusinessOpenNow(biz.schedule)) continue;
+      if (filters.onlyVerified && !biz.is_verified) continue;
+      if (filters.onlyDelivery && !biz.has_delivery) continue;
+
+      const score = hasSemanticQuery ? scoreBusinessSemanticMatch(biz, normalizedQuery) : 1;
+      if (score <= 0) continue;
+      list.push({ biz, score });
+    }
+    if (hasSemanticQuery) {
+      list.sort((a, b) => b.score - a.score);
+    }
+    return list.map((item) => item.biz);
+  }, [businesses, allowedZoneIds, filters.sector, selectedCategoryIds, selectedAnchors, filters.paymentMethod, filters.onlyOpenNow, filters.onlyVerified, filters.onlyDelivery, hasSemanticQuery, normalizedQuery]);
+
+  const nearbyZoneMatches = useMemo(() => {
+    if (!hasSemanticQuery || isAllZonesMode || isStateHubMode) return [];
+    const excluded = allowedZoneIds ?? new Set(activeZone.id ? [activeZone.id] : []);
+    return findNearbyZoneSemanticMatches({
+      allBusinesses: allHubBusinesses,
+      zones: allZones,
+      excludedZoneIds: excluded,
+      originLat: activeZone.center_lat,
+      originLng: activeZone.center_lng,
+      query: normalizedQuery,
+      limit: 6,
     });
-  }, [businesses, allowedZoneIds, filters.sector, filters.category, selectedAnchor, filters.paymentMethod, filters.onlyOpenNow, filters.onlyVerified, filters.onlyDelivery, normalizedQuery]);
+  }, [
+    hasSemanticQuery,
+    isAllZonesMode,
+    isStateHubMode,
+    allowedZoneIds,
+    activeZone.id,
+    activeZone.center_lat,
+    activeZone.center_lng,
+    allHubBusinesses,
+    allZones,
+    normalizedQuery,
+  ]);
 
   const totalVerifiedInZone = useMemo(
     () =>
@@ -262,7 +301,13 @@ export function HomePage() {
   );
 
   const verifiedBusinesses = useMemo(
-    () => filteredBusinesses.filter((b) => b.is_verified),
+    () =>
+      filteredBusinesses
+        .filter((b) => b.is_verified)
+        .sort((a, b) => {
+          const rank = (p: string) => (p === 'vip' ? 0 : p === 'comercio' ? 1 : 2);
+          return rank(a.plan) - rank(b.plan);
+        }),
     [filteredBusinesses],
   );
   const unverifiedBusinesses = useMemo(
@@ -300,8 +345,8 @@ export function HomePage() {
   const hasActiveFilters =
     filters.query !== '' ||
     filters.sector !== 'all' ||
-    filters.category !== 'all' ||
-    filters.anchorId !== 'all' ||
+    selectedCategoryIds.length > 0 ||
+    selectedAnchorIds.length > 0 ||
     filters.paymentMethod !== 'all' ||
     filters.onlyOpenNow ||
     filters.onlyVerified ||
@@ -313,7 +358,11 @@ export function HomePage() {
   const activeFilterDetails = useMemo(() => {
     const parts: string[] = [];
     if (filters.sector !== 'all') parts.push(`en ${getSectorLabel(filters.sector)}`);
-    if (selectedAnchor) parts.push(`cerca de ${stripAnchorCode(selectedAnchor.name)}`);
+    if (selectedAnchors.length > 0) {
+      parts.push(
+        `cerca de ${selectedAnchors.map((a) => stripAnchorCode(a.name)).join(' o ')}`,
+      );
+    }
     if (filters.paymentMethod !== 'all') parts.push(`con ${getPaymentLabel(filters.paymentMethod)}`);
     if (filters.onlyOpenNow) parts.push('abiertos ahora');
     if (filters.onlyDelivery) parts.push('con delivery');
@@ -321,14 +370,18 @@ export function HomePage() {
     return parts.length > 0 ? ` ${parts.join(' · ')}` : '';
   }, [
     filters.sector,
-    selectedAnchor,
+    selectedAnchors,
     filters.paymentMethod,
     filters.onlyOpenNow,
     filters.onlyDelivery,
     filters.query,
   ]);
 
-  const verifiedCategoryPhrase = VERIFIED_CATEGORY_PHRASES[filters.category];
+  const verifiedCategoryPhrase =
+    selectedCategoryIds.length === 1
+      ? VERIFIED_CATEGORY_PHRASES[selectedCategoryIds[0]!] ??
+        `${getCategoryShortLabel(selectedCategoryIds[0]!).toLowerCase()} verificados`
+      : VERIFIED_CATEGORY_PHRASES.all;
 
   // Registrar analíticas de búsquedas de texto con debounce
   useEffect(() => {
@@ -478,9 +531,9 @@ export function HomePage() {
         aria-label="Filtros por categoría y pagos"
         className="hidden w-full max-w-full min-w-0 space-y-3 sm:block"
       >
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <CategoryFilterPills onSelect={scrollToOffers} />
+            <CategoryFilterPills />
           </div>
 
           {/* Botones superiores: Compartir sitio + Me gusta (agregar sitio web a favoritos) */}
@@ -556,7 +609,7 @@ export function HomePage() {
             Filtros rápidos:
           </span>
 
-          <QuickFilterButtons showReset={hasActiveFilters} onSelect={scrollToOffers} />
+          <QuickFilterButtons showReset={hasActiveFilters} />
 
           {!showAnchorsBar && zoneAnchors.length > 0 && (
             <button
@@ -604,11 +657,8 @@ export function HomePage() {
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => {
-                  setFilter('anchorId', 'all');
-                  scrollToOffers();
-                }}
-                className={`inline-flex h-7 cursor-pointer items-center rounded-full border px-2.5 text-xs font-bold transition-colors ${filters.anchorId === 'all'
+                onClick={() => toggleAnchorFilter('all')}
+                className={`inline-flex h-7 cursor-pointer items-center rounded-full border px-2.5 text-xs font-bold transition-colors ${selectedAnchorIds.length === 0
                     ? 'border-border bg-asphalt text-asphalt-foreground'
                     : 'border-border-subtle bg-muted/70 text-foreground hover:bg-muted'
                   }`}
@@ -616,21 +666,19 @@ export function HomePage() {
                 Todos
               </button>
               {zoneAnchors.map((anchor) => {
-                const active = filters.anchorId === anchor.id;
+                const active = selectedAnchorIds.includes(anchor.id);
                 return (
                   <button
                     key={anchor.id}
                     type="button"
-                    onClick={() => {
-                      setFilter('anchorId', active ? 'all' : anchor.id);
-                      scrollToOffers();
-                    }}
+                    aria-pressed={active}
+                    onClick={() => toggleAnchorFilter(anchor.id)}
                     className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-bold transition-colors ${active
                         ? 'border-border bg-primary text-primary-foreground'
                         : 'border-border-subtle bg-card text-foreground hover:bg-muted'
                       }`}
                   >
-                    <MapPin className="h-3 w-3 text-accent-flash" />
+                    <MapPin className={`h-3 w-3 ${active ? 'text-primary-foreground' : 'text-accent-flash'}`} />
                     {stripAnchorCode(anchor.name)}
                   </button>
                 );
@@ -659,19 +707,22 @@ export function HomePage() {
                 </button>
               </span>
             )}
-            {filters.category !== 'all' && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-bold text-foreground">
-                {getCategoryShortLabel(filters.category)}
+            {selectedCategoryIds.map((catSlug) => (
+              <span
+                key={catSlug}
+                className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/15 px-2.5 py-0.5 text-xs font-bold text-foreground"
+              >
+                {getCategoryShortLabel(catSlug)}
                 <button
                   type="button"
-                  onClick={() => setFilter('category', 'all')}
-                  aria-label="Eliminar filtro de categoría"
+                  onClick={() => toggleCategoryFilter(catSlug)}
+                  aria-label={`Eliminar filtro de categoría ${getCategoryShortLabel(catSlug)}`}
                   className="cursor-pointer rounded-full p-0.5 hover:bg-muted"
                 >
                   <X className="h-3 w-3" />
                 </button>
               </span>
-            )}
+            ))}
             {filters.sector !== 'all' && (
               <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-bold text-foreground">
                 {getSectorLabel(filters.sector)}
@@ -685,20 +736,23 @@ export function HomePage() {
                 </button>
               </span>
             )}
-            {selectedAnchor && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/15 px-2.5 py-0.5 text-xs font-bold text-foreground">
+            {selectedAnchors.map((anchor) => (
+              <span
+                key={anchor.id}
+                className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/15 px-2.5 py-0.5 text-xs font-bold text-foreground"
+              >
                 <MapPin className="h-3 w-3 text-primary" />
-                {stripAnchorCode(selectedAnchor.name)}
+                {stripAnchorCode(anchor.name)}
                 <button
                   type="button"
-                  onClick={() => setFilter('anchorId', 'all')}
-                  aria-label={`Eliminar filtro ${stripAnchorCode(selectedAnchor.name)}`}
+                  onClick={() => toggleAnchorFilter(anchor.id)}
+                  aria-label={`Eliminar filtro ${stripAnchorCode(anchor.name)}`}
                   className="cursor-pointer rounded-full p-0.5 hover:bg-muted"
                 >
                   <X className="h-3 w-3" />
                 </button>
               </span>
-            )}
+            ))}
             {filters.paymentMethod !== 'all' && (
               <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-bold text-foreground">
                 {getPaymentLabel(filters.paymentMethod)}
@@ -951,6 +1005,45 @@ export function HomePage() {
                 variant="footer"
               />
             </div>
+          </div>
+        </section>
+      )}
+
+      {/* Sección 5: RESULTADOS EN ZONAS ALEDAÑAS (cuando hay búsqueda semántica activa) */}
+      {nearbyZoneMatches.length > 0 && (
+        <section aria-labelledby="nearby-zones-heading" className="space-y-4 rounded-2xl border-2 border-primary/30 bg-background-elevated/70 p-4 sm:p-5">
+          <div>
+            <h2
+              id="nearby-zones-heading"
+              className="font-display text-xl font-black tracking-tight text-foreground uppercase sm:text-2xl"
+            >
+              También se consiguió en otras zonas cercanas
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Coincidencias para &ldquo;{normalizedQuery}&rdquo; en zonas vecinas a {activeZone.short_name}.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">
+            {nearbyZoneMatches.map(({ business, zone, distanceKm }) => {
+              const zoneUrl = resolveZoneRedirectUrl(zone);
+              return (
+                <div key={business.id} className="flex flex-col gap-1.5">
+                  <CompactBusinessCard
+                    business={business}
+                    zoneLogoUrl={zone.logo_url}
+                  />
+                  {zoneUrl && (
+                    <a
+                      href={zoneUrl}
+                      className="inline-flex items-center justify-between rounded-xl border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-extrabold text-primary transition-colors hover:bg-primary/20"
+                    >
+                      <span>Ver en {zone.name}</span>
+                      <span className="font-mono text-[10px]">~{distanceKm} km →</span>
+                    </a>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </section>
       )}

@@ -33,4 +33,29 @@ describe('useAppStore', () => {
     useAppStore.getState().closeChat();
     expect(useAppStore.getState().chatTarget).toBeNull();
   });
+
+  it('supports multi-select categories and anchors with toggle-off and reset', () => {
+    const store = useAppStore.getState();
+    store.toggleCategoryFilter('talleres');
+    store.toggleCategoryFilter('salud-farmacia');
+    expect(useAppStore.getState().filters.categories).toEqual(['talleres', 'salud-farmacia']);
+
+    // Al volver a pulsar una categoría seleccionada, se destilda
+    useAppStore.getState().toggleCategoryFilter('talleres');
+    expect(useAppStore.getState().filters.categories).toEqual(['salud-farmacia']);
+    expect(useAppStore.getState().filters.category).toBe('salud-farmacia');
+
+    useAppStore.getState().toggleCategoryFilter('all');
+    expect(useAppStore.getState().filters.categories).toEqual([]);
+    expect(useAppStore.getState().filters.category).toBe('all');
+
+    // Multi-select en puntos de referencia
+    useAppStore.getState().toggleAnchorFilter('anc-1');
+    useAppStore.getState().toggleAnchorFilter('anc-2');
+    expect(useAppStore.getState().filters.anchorIds).toEqual(['anc-1', 'anc-2']);
+
+    useAppStore.getState().toggleAnchorFilter('anc-1');
+    expect(useAppStore.getState().filters.anchorIds).toEqual(['anc-2']);
+    expect(useAppStore.getState().filters.anchorId).toBe('anc-2');
+  });
 });

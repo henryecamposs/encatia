@@ -629,8 +629,7 @@ export function buildBusinessInputFromRaw(
       ? (raw.sector_slug as CatiaSector)
       : 'otro');
 
-  const suggestedPlan =
-    overrides?.plan ?? (raw.lead_tier === 'A' ? 'vip' : raw.lead_tier === 'B' ? 'comercio' : 'free');
+  const suggestedPlan = overrides?.plan ?? 'free';
 
   const category =
     overrides?.category ??
@@ -655,12 +654,44 @@ export function buildBusinessInputFromRaw(
         })
       : undefined;
 
+  const streetViewUrl =
+    typeof rawPayload.street_view_url === 'string'
+      ? rawPayload.street_view_url
+      : payloadMedia?.street_view_url;
+  const reviewImageUrls = (raw.google_reviews ?? []).flatMap((rev) => rev.images ?? []);
+
   const allPhotoUrls = Array.from(
-    new Set([
-      ...(raw.photos_urls ?? []),
-      ...((payloadMedia?.photos ?? []).map((p) => p.high_res_url || p.url)),
-    ].filter(Boolean)),
-  ).slice(0, 15);
+    new Set(
+      [
+        ...(overrides?.cover_image_url ? [overrides.cover_image_url.trim()] : []),
+        ...(overrides?.gallery_urls ?? []),
+        ...(raw.photos_urls ?? []),
+        ...((payloadMedia?.photos ?? []).map((p) => p.high_res_url || p.url)),
+        ...reviewImageUrls,
+        ...(streetViewUrl ? [streetViewUrl] : []),
+      ]
+        .map((u) => (typeof u === 'string' ? u.trim() : ''))
+        .filter((u) => u.startsWith('http://') || u.startsWith('https://') || u.startsWith('/')),
+    ),
+  ).slice(0, 25);
+
+  const resolvedCoverUrl = overrides?.cover_image_url?.trim() || allPhotoUrls[0] || undefined;
+  const resolvedGalleryUrls = (
+    overrides?.gallery_urls !== undefined ? overrides.gallery_urls : allPhotoUrls
+  ).filter((u) => Boolean(u) && u !== resolvedCoverUrl);
+
+  const extraFeatures = Array.from(
+    new Set((overrides?.extra_features ?? []).map((f) => f.trim()).filter(Boolean)),
+  );
+  const mergedTags = Array.from(new Set([...tags, ...(overrides?.tags ?? [])]));
+  const mergedReviews = [
+    ...(raw.google_reviews ?? []),
+    ...(overrides?.additional_reviews ?? []),
+  ];
+  const mergedPaymentMethods =
+    overrides?.payment_methods && overrides.payment_methods.length > 0
+      ? overrides.payment_methods
+      : paymentMethods;
 
   const secondaryCategories = Array.isArray(rawPayload.secondary_categories)
     ? (rawPayload.secondary_categories as string[])
@@ -677,6 +708,7 @@ export function buildBusinessInputFromRaw(
     name: raw.name,
     tagline: `${raw.category} en ${raw.sector_slug.replace(/-/g, ' ')}`.slice(0, 115),
     description:
+      overrides?.description?.trim() ||
       raw.description_raw?.trim() ||
       raw.detected_promos[0]?.snippet ||
       `Comercio perfilado en ${resolvedLandmark || raw.address_raw}. Contáctanos directo por WhatsApp.`,
@@ -684,7 +716,7 @@ export function buildBusinessInputFromRaw(
     sector: resolvedSector,
     custom_sector:
       resolvedSector === 'otro' ? overrides?.custom_sector || raw.sector_slug : overrides?.custom_sector,
-    tags,
+    tags: mergedTags,
     landmark_reference: resolvedLandmark,
     maps_url: raw.google_maps_url || undefined,
     gbp_place_id: raw.place_id || undefined,
@@ -692,13 +724,13 @@ export function buildBusinessInputFromRaw(
     latitude: raw.latitude,
     longitude: raw.longitude,
     whatsapp_phone: cleanPhone,
-    cover_image_url: allPhotoUrls[0] || undefined,
-    gallery_urls: allPhotoUrls.slice(1),
-    payment_methods: paymentMethods,
-    has_delivery: kws.has('delivery') || kws.has('envios'),
+    cover_image_url: resolvedCoverUrl,
+    gallery_urls: resolvedGalleryUrls,
+    payment_methods: mergedPaymentMethods,
+    has_delivery: overrides?.has_delivery ?? (kws.has('delivery') || kws.has('envios')),
     schedule: parseGbpScheduleToWeeklySchedule(raw.opening_hours_raw),
     welcome_message: `¡Hola! Gracias por escribirnos desde enCatia (${raw.name}). ¿En qué te ayudamos hoy?`,
-    plan: suggestedPlan === 'vip' || suggestedPlan === 'comercio' ? 'free' : suggestedPlan,
+    plan: suggestedPlan,
     is_verified: overrides?.is_verified ?? false,
     has_aipos_express: false,
     status: overrides?.status ?? 'active',
@@ -712,8 +744,9 @@ export function buildBusinessInputFromRaw(
         }
         : undefined,
     baseline_rating: raw.rating,
-    baseline_reviews_count: raw.reviews_count ?? 0,
-    google_reviews: raw.google_reviews ?? [],
+    baseline_reviews_count:
+      (raw.reviews_count ?? 0) + (overrides?.additional_reviews?.length ?? 0),
+    google_reviews: mergedReviews,
     google_reviews_per_rating: raw.reviews_per_rating ?? {},
     google_maps_reviews_url: raw.reviews_link,
     metadata: {
@@ -778,19 +811,21 @@ export function buildBusinessInputFromRaw(
         order_online: rawPayload.order_online,
         detected_keywords: raw.detected_keywords ?? [],
         detected_promos: raw.detected_promos ?? [],
+        ...(extraFeatures.length > 0 ? { extra_features: extraFeatures } : {}),
         lead_tier: raw.lead_tier,
         lead_score: raw.lead_score,
       },
       reviews_summary: {
         rating: raw.rating,
-        reviews_count: raw.reviews_count ?? 0,
+        reviews_count:
+          (raw.reviews_count ?? 0) + (overrides?.additional_reviews?.length ?? 0),
         reviews_per_rating: raw.reviews_per_rating ?? {},
         review_categories: reviewCategorySummary,
         reviews_link: raw.reviews_link,
       },
       media: {
-        cover_url: allPhotoUrls[0],
-        street_view_url: payloadMedia?.street_view_url,
+        cover_url: resolvedCoverUrl,
+        street_view_url: streetViewUrl,
         google_photos_url: payloadMedia?.google_photos_url || raw.google_maps_url,
         photos:
           payloadMedia?.photos && payloadMedia.photos.length > 0
