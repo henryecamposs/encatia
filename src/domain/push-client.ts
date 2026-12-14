@@ -8,6 +8,12 @@ import type {
 } from './push-types';
 
 const PRODUCTION_PUSH_ENGINE_URL = 'https://api.esmasbarato.com/push/v1';
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function filterValidUuids(ids?: string[] | null): string[] {
+  if (!Array.isArray(ids)) return [];
+  return ids.filter((id) => typeof id === 'string' && UUID_REGEX.test(id));
+}
 
 export function getPushEngineBaseUrl(): string {
   const envUrl =
@@ -82,6 +88,12 @@ export async function signPushContract(params: {
   const origin =
     typeof window !== 'undefined' ? window.location.origin : 'https://esmasbarato.com';
 
+  const validFavorites = filterValidUuids(params.favorites);
+  const safeMerchantBusinessId =
+    params.merchantBusinessId && UUID_REGEX.test(params.merchantBusinessId)
+      ? params.merchantBusinessId
+      : null;
+
   const res = await callPushEngineApi<SignPushContractResponse>('/contracts/sign', {
     method: 'POST',
     body: {
@@ -92,8 +104,8 @@ export async function signPushContract(params: {
       preferred_zone_id: params.preferredZoneId ?? null,
       preferred_sector_slug: params.preferredSectorSlug ?? null,
       subscriber_role: params.subscriberRole ?? 'visitor',
-      merchant_business_id: params.merchantBusinessId ?? null,
-      favorites: params.favorites ?? [],
+      merchant_business_id: safeMerchantBusinessId,
+      favorites: validFavorites,
       device_meta: params.deviceMeta ?? {},
     },
   });
@@ -129,10 +141,11 @@ export async function syncDeviceFavoritesToPushEngine(
 ): Promise<void> {
   if (typeof window === 'undefined' || import.meta.env.MODE === 'test') return;
   const resolvedId = deviceId || getOrCreateDeviceId();
+  const validIds = filterValidUuids(businessIds);
   try {
     await callPushEngineApi(`/devices/${encodeURIComponent(resolvedId)}/favorites`, {
       method: 'PUT',
-      body: { business_ids: businessIds },
+      body: { business_ids: validIds },
     });
   } catch {
     // Silencioso si el dispositivo aún no ha firmado contrato Push

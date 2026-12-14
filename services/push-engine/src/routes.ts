@@ -12,6 +12,8 @@ import {
 } from './rules.js';
 import type { PushWsHub, WsLike } from './ws-hub.js';
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const signContractSchema = z.object({
   device_id: z.string().min(6).max(128),
   origin: z.string().min(4).max(240).optional(),
@@ -25,8 +27,8 @@ const signContractSchema = z.object({
   preferred_zone_id: z.string().nullable().optional(),
   preferred_sector_slug: z.string().nullable().optional(),
   subscriber_role: z.enum(['visitor', 'merchant', 'admin']).default('visitor'),
-  merchant_business_id: z.string().uuid().nullable().optional(),
-  favorites: z.array(z.string().uuid()).max(200).optional(),
+  merchant_business_id: z.string().nullable().optional(),
+  favorites: z.array(z.string()).max(200).optional(),
   device_meta: z.record(z.unknown()).optional(),
 });
 
@@ -229,6 +231,11 @@ export function registerPushEngineRoutes(params: {
       return reply.code(400).send({ error: parsed.error.issues[0]?.message || 'Payload inválido' });
     }
     const input = parsed.data;
+    const validFavorites = (input.favorites ?? []).filter((id) => UUID_REGEX.test(id));
+    const safeMerchantBusinessId =
+      input.merchant_business_id && UUID_REGEX.test(input.merchant_business_id)
+        ? input.merchant_business_id
+        : null;
     const endpointHash = hashPushEndpoint(input.subscription.endpoint);
     const ua = String(
       input.device_meta?.user_agent || req.headers['user-agent'] || '',
@@ -298,7 +305,7 @@ export function registerPushEngineRoutes(params: {
         [
           canonicalDeviceId,
           input.subscriber_role,
-          input.merchant_business_id ?? null,
+          safeMerchantBusinessId,
           platform || null,
           browser,
           osName,
@@ -369,14 +376,14 @@ export function registerPushEngineRoutes(params: {
       );
       contractId = contractRes.rows[0]!.id;
 
-      if (input.favorites && input.favorites.length > 0) {
+      if (validFavorites.length > 0) {
         await client.query(
           `INSERT INTO public.device_favorites (canonical_device_id, business_id)
            SELECT $1, b.id
            FROM public.businesses b
            WHERE b.id = ANY($2::uuid[])
            ON CONFLICT DO NOTHING`,
-          [canonicalDeviceId, input.favorites],
+          [canonicalDeviceId, validFavorites],
         );
       }
 
@@ -451,7 +458,9 @@ export function registerPushEngineRoutes(params: {
   app.put('/push/v1/devices/:deviceId/favorites', async (req, reply) => {
     const { deviceId } = req.params as { deviceId: string };
     const body = (req.body || {}) as { business_ids?: string[] };
-    const businessIds = Array.isArray(body.business_ids) ? body.business_ids : [];
+    const businessIds = Array.isArray(body.business_ids)
+      ? body.business_ids.filter((id) => typeof id === 'string' && UUID_REGEX.test(id))
+      : [];
 
     const devCheck = await pool.query<{ id: string }>(
       `SELECT id FROM public.push_devices WHERE id = $1`,
