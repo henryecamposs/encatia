@@ -76,7 +76,7 @@ import { AdminAccessGate, RegisterAdminForm } from './AdminAccessGate';
 import { AdminBusinessDetailModal } from './AdminBusinessDetailModal';
 import { GeoScannerPanel } from './GeoScannerPanel';
 import { MessagingTemplatesPanel } from './MessagingTemplatesPanel';
-import { PushCampaignsPanel } from './PushCampaignsPanel';
+import { PushMonitoringCenter } from './PushMonitoringCenter';
 import { QuickFieldRegisterForm } from './QuickFieldRegisterForm';
 import { SeoAndGbpPanel } from './SeoAndGbpPanel';
 import { StickerQrPrinter } from './StickerQrPrinter';
@@ -1153,7 +1153,7 @@ export function AdminPage() {
         />
       )}
 
-      {tab === 'push-monitor' && <PushCampaignsPanel onToast={showToast} />}
+      {tab === 'push-monitor' && <PushMonitoringCenter onToast={showToast} />}
 
       {tab === 'zones' && <ZonesMasterPanel onSaved={showToast} />}
 

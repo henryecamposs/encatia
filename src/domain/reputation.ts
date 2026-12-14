@@ -1,5 +1,11 @@
 // Fecha y hora: 2026-12-01 18:01:30-04:00
 import { ENCATIA_SALES_WHATSAPP } from './constants';
+import {
+  DEVICE_ID_STORAGE_KEY,
+  generateCanonicalDeviceId,
+  getCanonicalDeviceIdSync,
+  persistCanonicalDeviceId,
+} from './device-identity';
 import { getDefaultMessageTemplate, renderProgrammedMessage } from './message-templates';
 import { getCaracasNow } from './time-caracas';
 import type {
@@ -10,7 +16,7 @@ import type {
   VisitorDeviceMetadata,
 } from './types';
 
-export const DEVICE_ID_STORAGE_KEY = 'encatia_device_id_v1';
+export { DEVICE_ID_STORAGE_KEY };
 
 export const DEFAULT_PUBLIC_VISIBILITY: BusinessPublicVisibility = {
   show_likes: true,
@@ -19,46 +25,20 @@ export const DEFAULT_PUBLIC_VISIBILITY: BusinessPublicVisibility = {
   show_registration_date: true,
 };
 
-let memoryDeviceId: string | null = null;
-
 /**
  * Generador determinístico/persistente de ID único de dispositivo (`dev_...`).
  * Siempre garantiza un identificador válido en navegador, SSR o pruebas.
  */
 export function generateUniqueDeviceId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return `dev_${crypto.randomUUID()}`;
-  }
-  const ts = Date.now().toString(36);
-  const randA = Math.random().toString(36).slice(2, 10);
-  const randB = Math.random().toString(36).slice(2, 10);
-  return `dev_${ts}_${randA}${randB}`;
+  return generateCanonicalDeviceId();
 }
 
 export function getOrCreateDeviceId(): string {
-  if (typeof window === 'undefined' || !window.localStorage) {
-    if (!memoryDeviceId) {
-      memoryDeviceId = generateUniqueDeviceId();
-    }
-    return memoryDeviceId;
-  }
+  return getCanonicalDeviceIdSync();
+}
 
-  try {
-    const existing = window.localStorage.getItem(DEVICE_ID_STORAGE_KEY);
-    if (existing && existing.startsWith('dev_') && existing.length >= 10) {
-      memoryDeviceId = existing;
-      return existing;
-    }
-    const created = generateUniqueDeviceId();
-    window.localStorage.setItem(DEVICE_ID_STORAGE_KEY, created);
-    memoryDeviceId = created;
-    return created;
-  } catch {
-    if (!memoryDeviceId) {
-      memoryDeviceId = generateUniqueDeviceId();
-    }
-    return memoryDeviceId;
-  }
+export function setCanonicalDeviceId(deviceId: string): void {
+  persistCanonicalDeviceId(deviceId);
 }
 
 /**

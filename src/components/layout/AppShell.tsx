@@ -29,6 +29,7 @@ import {
   activateSiteNotifications,
   getBrowserNotificationPermission,
   NOTIF_PROMPT_DISMISSED_SESSION_KEY,
+  pauseSiteNotifications,
   syncExistingPushSubscriptionSilently,
   trackUserActivity,
 } from '@/domain/user-analytics';
@@ -59,6 +60,7 @@ import {
 import { FavoritesDrawer } from '@/features/directory/FavoritesDrawer';
 import { ReviewModal } from '@/features/directory/ReviewModal';
 import { TermsAcceptanceGate } from '@/features/legal/TermsAcceptanceGate';
+import { usePushRealtime } from '@/features/push/usePushRealtime';
 
 interface AppShellProps {
   children: ReactNode;
@@ -116,6 +118,7 @@ export function AppShell({ children }: AppShellProps) {
   const setNotificationsOptIn = useAppStore((s) => s.setNotificationsOptIn);
   const welcomeSplashOpen = useAppStore((s) => s.welcomeSplashOpen);
   const [activatingNotifs, setActivatingNotifs] = useState(false);
+  const [notifFeedbackError, setNotifFeedbackError] = useState<string | null>(null);
   const openMyMessages = useAppStore((s) => s.openMyMessages);
   const openFavoritesDrawer = useAppStore((s) => s.openFavoritesDrawer);
   const favoriteBusinessIds = useAppStore((s) => s.favoriteBusinessIds);
@@ -143,6 +146,8 @@ export function AppShell({ children }: AppShellProps) {
   const isHome = location.pathname === '/';
   const unreadNotifCount = notifications.filter((n) => !n.read).length;
   const activeFilterCount = countActiveDirectoryFilters(filters);
+  const syncCanonicalDeviceId = useAppStore((s) => s.syncCanonicalDeviceId);
+  const { liveToast, dismissLiveToast, openLiveToast } = usePushRealtime();
 
   useEffect(() => {
     if (typeof document !== 'undefined' && activeZone?.name) {
@@ -210,6 +215,7 @@ export function AppShell({ children }: AppShellProps) {
 
   const handleActivateNotifications = async () => {
     setActivatingNotifs(true);
+    setNotifFeedbackError(null);
     try {
       const res = await activateSiteNotifications({
         preferredZoneId: activeZone.id || null,
@@ -219,16 +225,27 @@ export function AppShell({ children }: AppShellProps) {
         merchantBusinessId: merchantSession?.businessId ?? null,
         zoneName: activeZone.name,
       });
+      if (res.canonicalDeviceId) {
+        syncCanonicalDeviceId(res.canonicalDeviceId);
+      }
       setNotificationsOptIn(res.optedIn);
       if (res.optedIn) {
         addNotification({
           title: `🔥 ¡Listo! Avisos de ofertas activos en ${activeZone.short_name}`,
-          body: 'Desde ahora te avisaremos primero cuando salgan ofertas calientes, cupones y promociones cerca de ti.',
+          body: 'Desde ahora recibirás alertas de ofertas calientes incluso con el navegador cerrado.',
         });
+      } else if (res.failureMessage) {
+        setNotifFeedbackError(res.failureMessage);
       }
     } finally {
       setActivatingNotifs(false);
     }
+  };
+
+  const handlePauseNotifications = async () => {
+    setNotifFeedbackError(null);
+    setNotificationsOptIn(false);
+    await pauseSiteNotifications();
   };
 
   // Cierra los desplegables al hacer click fuera del modal en cualquier resolución o al presionar Escape
@@ -850,16 +867,21 @@ export function AppShell({ children }: AppShellProps) {
                     <BellRing className="h-3.5 w-3.5" />
                     {activatingNotifs ? 'Activando avisos...' : '¡Sí, avísame cuando haya nuevas ofertas!'}
                   </Button>
+                  {notifFeedbackError && (
+                    <p className="rounded-lg border border-accent-flash/35 bg-accent-flash/10 px-2.5 py-1.5 text-[11px] font-semibold leading-snug text-accent-flash">
+                      {notifFeedbackError}
+                    </p>
+                  )}
                 </div>
               ) : (
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="inline-flex items-center gap-1.5 font-extrabold text-success">
                     <BellRing className="h-3.5 w-3.5 shrink-0" />
-                    ¡Listo! Te avisamos de nuevas ofertas en {activeZone.short_name}
+                    ¡Listo! Te avisamos en {activeZone.short_name} (incluso con el navegador cerrado)
                   </span>
                   <button
                     type="button"
-                    onClick={() => setNotificationsOptIn(false)}
+                    onClick={() => void handlePauseNotifications()}
                     className="cursor-pointer rounded-md px-1.5 py-0.5 text-[10px] font-bold text-muted-foreground hover:bg-muted hover:text-foreground"
                   >
                     Pausar
@@ -1083,6 +1105,45 @@ export function AppShell({ children }: AppShellProps) {
       <CouponRevealModal />
       <AiposLeadModal />
       <TermsAcceptanceGate />
+
+      {/* Alerta Flotante en Vivo (WebSocket + Push Nativo) */}
+      {liveToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed right-4 bottom-20 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border-2 border-primary bg-card p-3.5 shadow-2xl sm:bottom-6 sm:right-20"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const url = liveToast.targetUrl || '/';
+                openLiveToast();
+                navigate(url);
+              }}
+              className="flex flex-1 cursor-pointer items-start gap-2.5 text-left"
+            >
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                <BellRing className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-black text-foreground">{liveToast.title}</p>
+                <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-muted-foreground">
+                  {liveToast.body}
+                </p>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={dismissLiveToast}
+              aria-label="Cerrar alerta"
+              className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

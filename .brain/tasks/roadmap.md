@@ -110,3 +110,16 @@
 - [x] Especificación SDD `specs/20-rediseno-filtros-imagenes-fichas-y-escaneo-rubro.spec.md` implementada y ampliada con pestañas Vitrina/Ofertas en `AdminBusinessDetailModal.tsx`, filtros completos + alertas en Ofertas `/admin` y respaldo `ADMIN_SETUP_MASTER_KEY` en `.env`.
 - [x] Migraciones `20261209044000` (RLS unificado `super_admin` + `data_loader` + `merchant_list_offers_pin_rpc`) y `20261209132000` (`block_offer_delivery_queue`, `evaluate_promo_delivery_rules`, `sync_device_block_offers_rpc`, `enqueue_block_offer_for_visitors_rpc`, fix `match_push_audience_rpc`) aplicadas en Linveo + orchestrator reconstruido.
 - [x] Seguridad en `/publicar` (sin auto-login; acceso requerido en `/mi-negocio`), orden VIP prioritario, logos de zona transparentes (`h-12`/`h-20`), UX amigable en avisos/radar y QA completo en verde (`22` archivos / `88` pruebas, `oxlint`, `tsc`, `vite build`).
+
+## Fase 2.19 — Sistema Push Profesional: Contratos Canónicos, Colas Zona/Dispositivo, WebSockets y Centro de Monitoreo (Completada en Código · 2026-12-09)
+- [x] Especificación SDD `specs/21-sistema-push-contratos-colas-zonas-websocket-y-monitoreo.spec.md` consensuada vía `/grill-me`.
+- [x] Migración `20261209172401_push_engine_canonical_queues_and_inbox.sql` (`push_engine_settings`, `push_devices`, `device_push_contracts`, `device_favorites`, `push_zone_queue_state`, `push_delivery_queue`, `device_notifications`) + saneamiento `Solo In-App`.
+- [x] Microservicio `services/push-engine/` (Fastify + WebSocket + BullMQ 2 niveles Zona/Dispositivo + `pg` + `web-push`) integrado en `docker-compose.yml`, `docker-compose.override.yml` y `nginx/default.conf`.
+- [x] Identidad canónica cross-subdomain (`device-identity.ts`), `public/sw.js` con ACK/Badge/BroadcastChannel, `usePushRealtime.ts` (WebSocket + buzón no vistas + toast), `RadarBanner.tsx` con GPS programable cada `3 min` y `PushMonitoringCenter.tsx` en `/admin` (`23` archivos / `91` pruebas `Vitest`, `oxlint`, `tsc`, `vite build` en verde).
+- [x] Desplegar `esmasbarato-push-engine`, aplicar migración `20261209172401` y recargar `esmasbarato-gateway` en VPS Linveo.
+
+## Fase 2.20 — Web Push PWA Confiable (Abierto/Cerrado), Hardening de Colas y Despliegue Vivo (Completada · 2026-12-14)
+- [x] Especificación SDD `specs/22-pwa-web-push-confiable-y-colas-hardening.spec.md` aprobada.
+- [x] Hardening en `services/push-engine/` (sweeper atómico `FOR UPDATE SKIP LOCKED`, recuperación de `processing`, backoff exponencial, `TTL: 86400` + `urgency: 'high'`, fan-out multi-contrato, `POST /push/v1/contracts/revoke`, JWT en `/events/offer-approved`, audiencia `zone_subscriber`) y desactivación del worker legacy en `esmasbarato-orchestrator`.
+- [x] Migración `20261214153246_push_zone_subscriber_source.sql` aplicada en Linveo junto con `20261209172401`, `esmasbarato-push-engine` activo (`vapid_configured: true`) y `wss://api.esmasbarato.com/push/v1/ws` validado en vivo.
+- [x] Frontend y `public/sw.js` endurecidos (`ensureServiceWorkerReady`, sync VAPID con servidor, rotación automática `applicationServerKey`, `pushsubscriptionchange`, feedback honesto sin falsos positivos, iOS PWA hint y `23` suites / `93` tests en verde).

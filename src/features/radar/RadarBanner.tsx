@@ -1,192 +1,169 @@
-// Fecha y hora: 2026-12-06 12:20:00-04:00 (America/Caracas)
-import { useEffect, useRef, useState } from 'react';
+// Fecha y hora: 2026-12-09 17:35:00-04:00 (America/Caracas)
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Flame, LocateFixed, MapPin, Navigation, Radio, X } from 'lucide-react';
 import {
-  canNotifyRadarBlock,
-  formatDistanceMeters,
-  markRadarBlockNotified,
-} from '@/domain/radar';
+  BellRing,
+  Clock,
+  Flame,
+  LocateFixed,
+  MapPin,
+  Navigation,
+  Radio,
+  RefreshCw,
+  X,
+} from 'lucide-react';
+import { sendLocationPingToPushEngine } from '@/domain/push-client';
+import { formatDistanceMeters } from '@/domain/radar';
 import { getOrCreateDeviceId } from '@/domain/reputation';
+import type { NearbyRadarResult } from '@/domain/types';
 import {
-  callPushOrchestratorApi,
-  recordDeviceVisitedPlace,
+  activateSiteNotifications,
+  getBrowserNotificationPermission,
   trackUserActivity,
 } from '@/domain/user-analytics';
-import type { NearbyRadarResult } from '@/domain/types';
 import { useNearbyBlockOffersMutation } from '@/data/queries';
-import { getSupabaseClient } from '@/data/supabase-client';
 import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+
+const GPS_INTERVAL_OPTIONS = [3, 5, 10, 15];
 
 export function RadarBanner() {
   const [active, setActive] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [radarData, setRadarData] = useState<NearbyRadarResult | null>(null);
+  const [hasPushContract, setHasPushContract] = useState(false);
+  const [lastPingAt, setLastPingAt] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const watchIdRef = useRef<number | null>(null);
-  const lastCoordsRef = useRef<{ lat: number; lng: number } | null>(null);
-  const nearbyMutation = useNearbyBlockOffersMutation();
-  const addNotification = useAppStore((s) => s.addNotification);
 
-  const stopRadar = () => {
-    if (
-      watchIdRef.current !== null &&
-      typeof navigator !== 'undefined' &&
-      navigator.geolocation
-    ) {
-      navigator.geolocation.clearWatch(watchIdRef.current);
-      watchIdRef.current = null;
+  const timerRef = useRef<number | null>(null);
+  const lastPingAtRef = useRef<number>(0);
+
+  const nearbyMutation = useNearbyBlockOffersMutation();
+  const gpsIntervalMinutes = useAppStore((s) => s.gpsIntervalMinutes);
+  const setGpsIntervalMinutes = useAppStore((s) => s.setGpsIntervalMinutes);
+  const setNotificationsOptIn = useAppStore((s) => s.setNotificationsOptIn);
+  const syncCanonicalDeviceId = useAppStore((s) => s.syncCanonicalDeviceId);
+  const favoriteBusinessIds = useAppStore((s) => s.favoriteBusinessIds);
+
+  const stopRadar = useCallback(() => {
+    if (timerRef.current !== null) {
+      window.clearInterval(timerRef.current);
+      timerRef.current = null;
     }
     setActive(false);
     setConnecting(false);
-  };
-
-  useEffect(() => {
-    return () => {
-      if (
-        watchIdRef.current !== null &&
-        typeof navigator !== 'undefined' &&
-        navigator.geolocation
-      ) {
-        navigator.geolocation.clearWatch(watchIdRef.current);
-      }
-    };
   }, []);
 
-  const showLocalBrowserNotification = async (title: string, body: string, url: string) => {
-    if (
-      typeof window === 'undefined' ||
-      !('Notification' in window) ||
-      window.Notification.permission !== 'granted'
-    ) {
-      return;
-    }
-    try {
-      if ('serviceWorker' in navigator) {
-        const reg = await navigator.serviceWorker.getRegistration();
-        if (reg && typeof reg.showNotification === 'function') {
-          await reg.showNotification(title, {
-            body,
-            icon: '/favicon-32x32.png',
-            badge: '/favicon-32x32.png',
-            data: { url },
-            tag: `block-offer-${url}`,
-          });
-          return;
-        }
-      }
-      new window.Notification(title, { body, icon: '/favicon-32x32.png' });
-    } catch {
-      // fallback silencioso a la campanita in-app
-    }
-  };
-
-  const queryNearby = async (lat: number, lng: number) => {
-    const deviceId = getOrCreateDeviceId();
-    try {
-      let result: NearbyRadarResult | null = null;
-
-      // 1. Vía principal: Orchestrator Linveo (registra visita + revisa duplicados + encola respetando reglas + despacha Web Push VAPID)
+  const pingLocationNow = useCallback(
+    async (lat: number, lng: number, accuracyM?: number) => {
+      const deviceId = getOrCreateDeviceId();
       try {
-        result = await callPushOrchestratorApi<NearbyRadarResult>('/push/sync-block-visit', {
-          device_id: deviceId,
-          latitude: lat,
-          longitude: lng,
-          radius_m: 500,
-          visit_source: 'radar_gps',
-        });
-      } catch {
-        // 2. Fallback directo al RPC PostgreSQL si el orchestrator no responde temporalmente
-        const supa = getSupabaseClient();
-        if (supa) {
-          const { data: rpcData, error: rpcErr } = await supa.rpc('sync_device_block_offers_rpc', {
-            p_payload: {
-              device_id: deviceId,
-              latitude: lat,
-              longitude: lng,
-              radius_m: 500,
-              visit_source: 'radar_gps',
+        let result: NearbyRadarResult | null = null;
+        try {
+          const pingRes = await sendLocationPingToPushEngine({
+            deviceId,
+            latitude: lat,
+            longitude: lng,
+            accuracyMeters: accuracyM,
+            radiusMeters: 500,
+            source: 'radar_gps',
+          });
+          setHasPushContract(pingRes.has_contract);
+          result = {
+            block: pingRes.block,
+            nearest_anchor: pingRes.nearest_anchor,
+            offers: pingRes.offers,
+            checked_at: pingRes.checked_at,
+            newly_enqueued_count: pingRes.enqueued_count,
+            deferred_count: pingRes.deferred_count,
+          };
+        } catch {
+          result = await nearbyMutation.mutateAsync({ lat, lng, radiusMeters: 500 });
+        }
+
+        lastPingAtRef.current = Date.now();
+        setLastPingAt(lastPingAtRef.current);
+        setRadarData(result);
+        setErrorMsg(null);
+
+        if (result.offers.length > 0 && result.block?.id) {
+          trackUserActivity({
+            eventType: 'radar_block_entered',
+            businessId: result.offers[0]!.business_id,
+            offerId: result.offers[0]!.offer_id,
+            metadata: {
+              block_id: result.block.id,
+              block_label: result.block.label,
+              offers_count: result.offers.length,
             },
           });
-          if (!rpcErr && rpcData) {
-            result = rpcData as NearbyRadarResult;
-          }
         }
+      } catch {
+        setErrorMsg('No se pudo consultar ofertas cercanas en este momento.');
       }
+    },
+    [nearbyMutation],
+  );
 
-      // 3. Último fallback (modo test/demo sin Supabase)
-      if (!result) {
-        result = await nearbyMutation.mutateAsync({ lat, lng, radiusMeters: 500 });
-        recordDeviceVisitedPlace({
-          zone_id: result.block?.zone_id ?? null,
-          sector_slug: result.block?.sector_slug ?? null,
-          block_id: result.block?.id ?? null,
-          latitude: lat,
-          longitude: lng,
-          visit_source: 'radar_gps',
-        });
-      }
-
-      setRadarData(result);
-      setErrorMsg(null);
-
-      // Ofertas nuevas listas para notificar al usuario (garantizando entrega in-app si no hubo Web Push VAPID)
-      const readyOffers =
-        result.ready_to_notify_offers && result.ready_to_notify_offers.length > 0
-          ? result.ready_to_notify_offers
-          : result.block?.id && result.offers.length > 0 && canNotifyRadarBlock(result.block.id)
-            ? [result.offers[0]!]
-            : [];
-
-      if (readyOffers.length > 0) {
-        const primary = readyOffers[0]!;
-        if (result.block?.id) {
-          markRadarBlockNotified(result.block.id);
-        }
-        trackUserActivity({
-          eventType: 'radar_block_entered',
-          businessId: primary.business_id,
-          offerId: primary.offer_id,
-          metadata: {
-            block_id: result.block?.id,
-            block_label: result.block?.label,
-            offers_count: result.offers.length,
-            delivered_count: readyOffers.length,
-          },
-        });
-
-        const notifTitle = `🔥 ${primary.discount_label} · ${primary.business_name}`;
-        const notifBody = `${primary.offer_title}${result.block?.label ? ` (${result.block.label})` : ''}`;
-        const notifUrl = `/comercio/${primary.business_slug}?src=radar_gps`;
-
-        addNotification({
-          title: notifTitle,
-          body: notifBody,
-          linkTo: notifUrl,
-        });
-
-        // Si el orchestrator no envió por Web Push VAPID, entregar vía notificación local + registrar entrega en BD para no repetir
-        const vapidSent = (result.dispatch?.dispatched_vapid ?? 0) > 0;
-        if (!vapidSent) {
-          void showLocalBrowserNotification(notifTitle, notifBody, notifUrl);
-          const supa = getSupabaseClient();
-          if (supa) {
-            void supa.rpc('mark_block_offer_delivered_rpc', {
-              p_device_id: deviceId,
-              p_offer_id: primary.offer_id,
-              p_channel: 'delivered_in_app',
-            });
-          }
-        }
-      }
-    } catch {
-      setErrorMsg('No se pudo consultar ofertas cercanas en este momento.');
+  const captureAndPingPosition = useCallback(() => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setErrorMsg('Tu navegador no soporta geolocalización.');
+      return;
     }
-  };
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setConnecting(false);
+        setActive(true);
+        void pingLocationNow(
+          pos.coords.latitude,
+          pos.coords.longitude,
+          pos.coords.accuracy,
+        );
+      },
+      (err) => {
+        setConnecting(false);
+        if (err.code === err.PERMISSION_DENIED) {
+          setErrorMsg('Permite el acceso al GPS para detectar ofertas en tu cuadra.');
+          stopRadar();
+        } else {
+          setErrorMsg('Señal GPS débil; intenta actualizar en unos segundos.');
+        }
+      },
+      { enableHighAccuracy: true, maximumAge: 60_000, timeout: 12_000 },
+    );
+  }, [pingLocationNow, stopRadar]);
 
-  const startRadar = () => {
+  useEffect(() => {
+    if (!active) return;
+    if (timerRef.current !== null) {
+      window.clearInterval(timerRef.current);
+    }
+    const intervalMs = Math.max(1, gpsIntervalMinutes) * 60_000;
+    timerRef.current = window.setInterval(() => {
+      captureAndPingPosition();
+    }, intervalMs);
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        const elapsed = Date.now() - lastPingAtRef.current;
+        if (elapsed >= intervalMs) {
+          captureAndPingPosition();
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [active, gpsIntervalMinutes, captureAndPingPosition]);
+
+  const startRadar = async () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       setErrorMsg('Tu navegador no soporta ubicación.');
       return;
@@ -194,34 +171,19 @@ export function RadarBanner() {
     setErrorMsg(null);
     setConnecting(true);
 
-    watchIdRef.current = navigator.geolocation.watchPosition(
-      (pos) => {
-        setConnecting(false);
-        setActive(true);
-        const lat = pos.coords.latitude;
-        const lng = pos.coords.longitude;
-        const prev = lastCoordsRef.current;
-        if (prev) {
-          const dLat = Math.abs(lat - prev.lat);
-          const dLng = Math.abs(lng - prev.lng);
-          // Evitar consultas repetidas si el desplazamiento es menor a ~40m
-          if (dLat < 0.00035 && dLng < 0.00035) {
-            return;
-          }
-        }
-        lastCoordsRef.current = { lat, lng };
-        void queryNearby(lat, lng);
-      },
-      (err) => {
-        if (err.code === err.PERMISSION_DENIED) {
-          setErrorMsg('Permite el acceso al GPS para detectar ofertas en tu cuadra.');
-          stopRadar();
-        } else {
-          setErrorMsg('Buscando señal GPS... muévete a un espacio abierto e intenta de nuevo.');
-        }
-      },
-      { enableHighAccuracy: true, maximumAge: 30_000, timeout: 12_000 },
-    );
+    // Si aún no ha firmado contrato Push, solicitar permiso y firmarlo en el mismo paso
+    if (getBrowserNotificationPermission() !== 'granted') {
+      const signed = await activateSiteNotifications({
+        favoriteBusinessIds,
+        zoneName: 'esmasbarato.com',
+      });
+      if (signed.canonicalDeviceId) {
+        syncCanonicalDeviceId(signed.canonicalDeviceId);
+      }
+      setNotificationsOptIn(signed.optedIn);
+    }
+
+    captureAndPingPosition();
   };
 
   if (!active) {
@@ -232,7 +194,7 @@ export function RadarBanner() {
           variant="outline"
           size="sm"
           disabled={connecting}
-          onClick={startRadar}
+          onClick={() => void startRadar()}
         >
           <LocateFixed className={`h-3.5 w-3.5 text-primary ${connecting ? 'animate-spin' : ''}`} />
           {connecting ? 'Activando ubicación...' : 'Recibir ofertas de la cuadra'}
@@ -244,14 +206,37 @@ export function RadarBanner() {
   return (
     <section className="rounded-xl border border-success/40 bg-success/5 px-3.5 py-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-start gap-2.5 min-w-0">
+        <div className="flex min-w-0 items-start gap-2.5">
           <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-success/15 text-success">
             <Radio className="h-3.5 w-3.5 animate-pulse" />
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-extrabold text-success">
-              ✓ Estás recibiendo ofertas de la cuadra
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs font-extrabold text-success">
+                ✓ Radar de cuadra activo (cada {gpsIntervalMinutes} min)
+              </p>
+              {hasPushContract ? (
+                <Badge variant="verified">Contrato Push activo</Badge>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() =>
+                    void activateSiteNotifications({
+                      favoriteBusinessIds,
+                      zoneName: 'esmasbarato.com',
+                    }).then((r) => {
+                      if (r.canonicalDeviceId) syncCanonicalDeviceId(r.canonicalDeviceId);
+                      setNotificationsOptIn(r.optedIn);
+                      if (r.permission === 'granted') setHasPushContract(true);
+                    })
+                  }
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-black text-primary hover:bg-primary/25"
+                >
+                  <BellRing className="h-3 w-3" />
+                  Activar Push con app cerrada
+                </button>
+              )}
+            </div>
             <p className="text-[11px] text-foreground">
               {radarData?.block
                 ? `Ubicado en ${radarData.block.label}${
@@ -259,17 +244,57 @@ export function RadarBanner() {
                       ? ` · A ${formatDistanceMeters(radarData.nearest_anchor.distance_m)} de ${radarData.nearest_anchor.name}`
                       : ''
                   }.`
-                : 'Te avisaremos al instante cuando pases cerca de promociones activas.'}
+                : 'Reportando posición programada para detectar ofertas nuevas en tu cuadra.'}
             </p>
-            <p className="mt-0.5 text-[10px] text-muted-foreground">
-              {radarData && (radarData.deferred_count ?? 0) > 0
-                ? `Tienes ${radarData.deferred_count} oferta(s) adicional(es) en cola programada para no saturarte.`
-                : 'Puedes seguir navegando tranquilo; las ofertas cercanas aparecerán aquí y en tu campanita.'}
+            <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1">
+                <Clock className="h-3 w-3" />
+                {lastPingAt
+                  ? `Último envío: ${new Date(lastPingAt).toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' })}`
+                  : 'Esperando GPS...'}
+              </span>
+              {(radarData?.deferred_count ?? 0) > 0 && (
+                <span>
+                  · {radarData?.deferred_count} oferta(s) adicional(es) en cola programada
+                </span>
+              )}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          <select
+            aria-label="Frecuencia de envío GPS"
+            value={GPS_INTERVAL_OPTIONS.includes(gpsIntervalMinutes) ? gpsIntervalMinutes : 'custom'}
+            onChange={(e) => {
+              const val = Number(e.target.value);
+              if (Number.isFinite(val) && val >= 1) {
+                setGpsIntervalMinutes(val, true);
+              }
+            }}
+            className="h-8 rounded-lg border border-border bg-card px-2 text-[11px] font-bold text-foreground focus:border-primary focus:outline-none"
+          >
+            {!GPS_INTERVAL_OPTIONS.includes(gpsIntervalMinutes) && (
+              <option value="custom">Cada {gpsIntervalMinutes} min</option>
+            )}
+            {GPS_INTERVAL_OPTIONS.map((m) => (
+              <option key={m} value={m}>
+                GPS cada {m} min
+              </option>
+            ))}
+          </select>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={captureAndPingPosition}
+            title="Enviar posición ahora"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Ahora
+          </Button>
+
           <Button type="button" variant="ghost" size="sm" onClick={stopRadar}>
             <X className="h-3.5 w-3.5" />
             Ocultar
@@ -287,7 +312,7 @@ export function RadarBanner() {
         <div className="mt-3 border-t border-border-subtle pt-3">
           {radarData.offers.length === 0 ? (
             <p className="text-xs text-muted-foreground">
-              No hay ofertas activas a menos de 250 m de tu posición actual. Prueba caminar hacia el bulevar o explora tu sector abajo.
+              No hay ofertas activas a menos de 500 m de tu posición actual.
             </p>
           ) : (
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">

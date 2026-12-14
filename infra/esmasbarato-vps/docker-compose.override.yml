@@ -53,6 +53,12 @@ services:
     pids_limit: 256
     logging: *default-logging
 
+  esmasbarato-push-engine:
+    cpus: "0.75"
+    mem_limit: "384m"
+    pids_limit: 192
+    logging: *default-logging
+
   esmasbarato-garage:
     cpus: "0.5"
     mem_limit: "256m"

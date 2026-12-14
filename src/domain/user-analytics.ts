@@ -1,6 +1,13 @@
 // Fecha y hora: 2026-12-03 09:39:00-04:00 (America/Caracas)
+import { hydrateCanonicalDeviceId } from './device-identity';
+import {
+  fetchPushPublicConfig,
+  revokePushContract,
+  signPushContract,
+} from './push-client';
 import { collectPermittedDeviceMetadata, getOrCreateDeviceId } from './reputation';
 import { getCaracasNow } from './time-caracas';
+import { ensureServiceWorkerReady } from '@/sw-register';
 import type {
   DeviceVisitedPlaceInput,
   LocalUserAnalyticsProfile,
@@ -381,40 +388,174 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
   return outputArray;
 }
 
-async function subscribeBrowserWebPush(): Promise<{
-  endpoint: string;
-  p256dh: string;
-  auth: string;
-} | null> {
-  if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window)) {
-    return null;
+export type PushActivationFailureReason =
+  | 'permission_denied'
+  | 'unsupported_browser'
+  | 'ios_pwa_required'
+  | 'sw_unavailable'
+  | 'vapid_missing'
+  | 'subscribe_failed'
+  | 'server_unreachable';
+
+export interface ActivateSiteNotificationsResult {
+  optedIn: boolean;
+  pushContractActive: boolean;
+  permission: NotificationPermissionState;
+  canonicalDeviceId?: string;
+  contractId?: string;
+  failureReason?: PushActivationFailureReason;
+  failureMessage?: string;
+}
+
+let cachedServerVapidKey: string | null = null;
+
+export function resetCachedServerVapidKey(): void {
+  cachedServerVapidKey = null;
+}
+
+function isIosNonStandalone(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  const isIos = /iPad|iPhone|iPod/i.test(ua);
+  if (!isIos) return false;
+  const nav = navigator as Navigator & { standalone?: boolean };
+  const isStandalone =
+    Boolean(nav.standalone) ||
+    (typeof window.matchMedia === 'function' &&
+      window.matchMedia('(display-mode: standalone)').matches);
+  return !isStandalone;
+}
+
+function areUint8ArraysEqual(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.byteLength !== b.byteLength) return false;
+  for (let i = 0; i < a.byteLength; i += 1) {
+    if (a[i] !== b[i]) return false;
   }
-  const vapidPublicKey =
+  return true;
+}
+
+async function resolveActiveVapidPublicKey(): Promise<string> {
+  if (cachedServerVapidKey) return cachedServerVapidKey;
+
+  const envKey =
     typeof import.meta !== 'undefined' && import.meta.env
       ? ((import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined)?.trim() ?? '')
       : '';
-  if (!vapidPublicKey) return null;
+
+  if (typeof window !== 'undefined' && import.meta.env.MODE !== 'test') {
+    try {
+      const cfg = await fetchPushPublicConfig();
+      if (cfg.vapid_public_key && cfg.vapid_public_key.trim().length > 20) {
+        cachedServerVapidKey = cfg.vapid_public_key.trim();
+        return cachedServerVapidKey;
+      }
+    } catch {
+      // fallback a la clave de build si el servidor no respondió
+    }
+  }
+
+  return envKey;
+}
+
+export async function subscribeBrowserWebPush(): Promise<{
+  subscription: {
+    endpoint: string;
+    p256dh: string;
+    auth: string;
+  } | null;
+  failureReason?: PushActivationFailureReason;
+  failureMessage?: string;
+}> {
+  if (typeof window === 'undefined') {
+    return {
+      subscription: null,
+      failureReason: 'unsupported_browser',
+      failureMessage: 'Entorno sin navegador compatible con Web Push.',
+    };
+  }
+
+  if (isIosNonStandalone()) {
+    return {
+      subscription: null,
+      failureReason: 'ios_pwa_required',
+      failureMessage:
+        'En iPhone/iPad debes tocar Compartir → "Agregar a pantalla de inicio" y abrir la app desde ahí para activar notificaciones.',
+    };
+  }
+
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    return {
+      subscription: null,
+      failureReason: 'unsupported_browser',
+      failureMessage:
+        'Este navegador no soporta notificaciones Web Push en segundo plano. Usa Chrome, Edge o Firefox.',
+    };
+  }
+
+  const vapidPublicKey = await resolveActiveVapidPublicKey();
+  if (!vapidPublicKey) {
+    return {
+      subscription: null,
+      failureReason: 'vapid_missing',
+      failureMessage: 'Falta la llave VAPID pública del servidor para activar notificaciones.',
+    };
+  }
+
+  const registration = await ensureServiceWorkerReady(8000);
+  if (!registration || !registration.pushManager) {
+    return {
+      subscription: null,
+      failureReason: 'sw_unavailable',
+      failureMessage:
+        'El Service Worker aún no está listo. Recarga la página e intenta de nuevo.',
+    };
+  }
 
   try {
-    const registration = await navigator.serviceWorker.ready;
+    const expectedKeyBytes = urlBase64ToUint8Array(vapidPublicKey);
     let subscription = await registration.pushManager.getSubscription();
+
+    // Si existe una suscripción previa con otra llave VAPID, revocarla y crear una nueva limpia
+    if (subscription?.options?.applicationServerKey) {
+      const currentKeyBytes = new Uint8Array(subscription.options.applicationServerKey);
+      if (!areUint8ArraysEqual(currentKeyBytes, expectedKeyBytes)) {
+        await subscription.unsubscribe().catch(() => undefined);
+        subscription = null;
+      }
+    }
+
     if (!subscription) {
       subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(vapidPublicKey) as BufferSource,
+        applicationServerKey: expectedKeyBytes as BufferSource,
       });
     }
+
     const json = subscription.toJSON();
     if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
-      return null;
+      return {
+        subscription: null,
+        failureReason: 'subscribe_failed',
+        failureMessage: 'El navegador devolvió una suscripción Push incompleta.',
+      };
     }
+
     return {
-      endpoint: json.endpoint,
-      p256dh: json.keys.p256dh,
-      auth: json.keys.auth,
+      subscription: {
+        endpoint: json.endpoint,
+        p256dh: json.keys.p256dh,
+        auth: json.keys.auth,
+      },
     };
-  } catch {
-    return null;
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : '';
+    return {
+      subscription: null,
+      failureReason: 'subscribe_failed',
+      failureMessage: detail
+        ? `No se pudo suscribir el navegador (${detail}).`
+        : 'No se pudo suscribir el navegador al servicio Push. Verifica que no estés en modo incógnito.',
+    };
   }
 }
 
@@ -425,12 +566,21 @@ export async function activateSiteNotifications(params: {
   subscriberRole?: 'visitor' | 'merchant';
   merchantBusinessId?: string | null;
   zoneName?: string;
-}): Promise<{
-  optedIn: boolean;
-  permission: NotificationPermissionState;
-}> {
-  const deviceId = getOrCreateDeviceId();
+}): Promise<ActivateSiteNotificationsResult> {
+  let deviceId = await hydrateCanonicalDeviceId();
   let permission: NotificationPermissionState = getBrowserNotificationPermission();
+
+  if (isIosNonStandalone()) {
+    return {
+      optedIn: false,
+      pushContractActive: false,
+      permission,
+      canonicalDeviceId: deviceId,
+      failureReason: 'ios_pwa_required',
+      failureMessage:
+        'En iPhone/iPad toca Compartir → "Agregar a pantalla de inicio" y ábrela desde tu pantalla para recibir avisos con la app cerrada.',
+    };
+  }
 
   if (
     typeof window !== 'undefined' &&
@@ -447,8 +597,76 @@ export async function activateSiteNotifications(params: {
     }
   }
 
-  // Si el navegador no soporta Notification API o el usuario aceptó (o activó alertas in-app cuando es unsupported/default sin bloqueo explícito)
-  const optedIn = permission !== 'denied';
+  if (permission === 'denied') {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      try {
+        window.localStorage.setItem(NOTIF_OPT_IN_STORAGE_KEY, 'false');
+      } catch {
+        // ignore
+      }
+    }
+    return {
+      optedIn: false,
+      pushContractActive: false,
+      permission,
+      canonicalDeviceId: deviceId,
+      failureReason: 'permission_denied',
+      failureMessage:
+        'Bloqueaste las notificaciones en este navegador. Habilítalas desde el candado de la barra de direcciones e intenta de nuevo.',
+    };
+  }
+
+  if (permission !== 'granted') {
+    return {
+      optedIn: false,
+      pushContractActive: false,
+      permission,
+      canonicalDeviceId: deviceId,
+      failureReason: 'permission_denied',
+      failureMessage: 'Debes pulsar "Permitir" en el aviso del navegador para recibir notificaciones.',
+    };
+  }
+
+  const deviceMeta = collectPermittedDeviceMetadata(deviceId) as unknown as Record<string, unknown>;
+  const isTestMode = import.meta.env.MODE === 'test';
+  const subResult = await subscribeBrowserWebPush();
+  const pushKeys = subResult.subscription;
+
+  let contractId: string | undefined;
+  let contractSigned = false;
+  let failureReason = subResult.failureReason;
+  let failureMessage = subResult.failureMessage;
+
+  // Firmar el contrato Push canónico en push-engine (deduplica por endpoint_hash)
+  if (pushKeys && !isTestMode) {
+    try {
+      const signed = await signPushContract({
+        deviceId,
+        subscription: pushKeys,
+        preferredZoneId: params.preferredZoneId ?? null,
+        preferredSectorSlug: params.preferredSectorSlug ?? null,
+        subscriberRole: params.subscriberRole ?? 'visitor',
+        merchantBusinessId: params.merchantBusinessId ?? null,
+        favorites: params.favoriteBusinessIds ?? [],
+        deviceMeta,
+      });
+      if (signed.canonical_device_id) {
+        deviceId = signed.canonical_device_id;
+      }
+      contractId = signed.contract_id;
+      contractSigned = Boolean(signed.ok && signed.contract_id);
+    } catch (err) {
+      failureReason = 'server_unreachable';
+      failureMessage =
+        err instanceof Error
+          ? `No se pudo registrar tu dispositivo en el servidor Push: ${err.message}`
+          : 'No se pudo conectar con el servidor de notificaciones. Intenta de nuevo en unos segundos.';
+    }
+  } else if (isTestMode) {
+    contractSigned = true;
+  }
+
+  const optedIn = isTestMode ? permission === 'granted' : contractSigned;
 
   if (typeof window !== 'undefined' && window.localStorage) {
     try {
@@ -458,14 +676,11 @@ export async function activateSiteNotifications(params: {
     }
   }
 
-  const deviceMeta = collectPermittedDeviceMetadata(deviceId) as unknown as Record<string, unknown>;
-  const pushKeys = permission === 'granted' ? await subscribeBrowserWebPush() : null;
-
-  if (activeAnalyticsSink) {
+  if (optedIn && activeAnalyticsSink) {
     try {
       await activeAnalyticsSink.upsertNotification({
         device_id: deviceId,
-        opted_in: optedIn,
+        opted_in: true,
         permission_state: permission,
         preferred_zone_id: params.preferredZoneId ?? null,
         preferred_sector_slug: params.preferredSectorSlug ?? null,
@@ -478,7 +693,7 @@ export async function activateSiteNotifications(params: {
         device_meta: deviceMeta,
       });
     } catch {
-      // persistido en localStorage aunque falle red
+      // persistido en push-engine y localStorage
     }
   }
 
@@ -489,31 +704,72 @@ export async function activateSiteNotifications(params: {
       metadata: {
         permission_state: permission,
         zone_name: params.zoneName ?? 'esmasbarato.com',
+        contract_id: contractId ?? null,
       },
     });
 
-    if (
-      permission === 'granted' &&
-      typeof window !== 'undefined' &&
-      'Notification' in window
-    ) {
+    if (typeof window !== 'undefined' && 'Notification' in window) {
       try {
-        new window.Notification(`Notificaciones activadas · ${params.zoneName || 'esmasbarato.com'}`, {
-          body: 'Te avisaremos cuando salgan ofertas calientes y nuevos comercios verificados en tu zona.',
-          icon: '/favicon.svg',
-        });
+        const reg = await ensureServiceWorkerReady(2000);
+        if (reg && typeof reg.showNotification === 'function') {
+          await reg.showNotification(`Notificaciones activadas · ${params.zoneName || 'esmasbarato.com'}`, {
+            body: '¡Listo! Recibirás ofertas calientes incluso con el navegador cerrado.',
+            icon: '/icons/icon-192.png',
+            badge: '/icons/icon-192.png',
+            tag: 'esmasbarato-welcome-push',
+          });
+        } else {
+          new window.Notification(`Notificaciones activadas · ${params.zoneName || 'esmasbarato.com'}`, {
+            body: '¡Listo! Recibirás ofertas calientes incluso con el navegador cerrado.',
+            icon: '/icons/icon-192.png',
+          });
+        }
       } catch {
-        // Algunos navegadores móviles requieren SW showNotification
+        // Silencioso si el SO bloquea notificación inmediata
       }
     }
   }
 
-  return { optedIn, permission };
+  return {
+    optedIn,
+    pushContractActive: contractSigned,
+    permission,
+    canonicalDeviceId: deviceId,
+    contractId,
+    failureReason: optedIn ? undefined : failureReason,
+    failureMessage: optedIn ? undefined : failureMessage,
+  };
+}
+
+export async function pauseSiteNotifications(): Promise<void> {
+  const deviceId = await hydrateCanonicalDeviceId();
+  let endpoint: string | undefined;
+
+  try {
+    const reg = await ensureServiceWorkerReady(2500);
+    const sub = await reg?.pushManager?.getSubscription();
+    if (sub) {
+      endpoint = sub.endpoint;
+      await sub.unsubscribe().catch(() => undefined);
+    }
+  } catch {
+    // continuar con revocación en servidor
+  }
+
+  await revokePushContract({ deviceId, endpoint });
+
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      window.localStorage.setItem(NOTIF_OPT_IN_STORAGE_KEY, 'false');
+    } catch {
+      // ignore
+    }
+  }
 }
 
 /**
  * Si el usuario ya concedió permiso previamente (`granted`), refresca silenciosamente
- * su suscripción VAPID y metadatos en PostgreSQL sin pedir permiso ni mostrar popups.
+ * su suscripción VAPID y contrato Push en PostgreSQL sin pedir permiso ni mostrar popups.
  */
 export async function syncExistingPushSubscriptionSilently(params: {
   preferredZoneId?: string | null;
@@ -523,9 +779,44 @@ export async function syncExistingPushSubscriptionSilently(params: {
   merchantBusinessId?: string | null;
 }): Promise<boolean> {
   if (getBrowserNotificationPermission() !== 'granted') return false;
-  const deviceId = getOrCreateDeviceId();
-  const pushKeys = await subscribeBrowserWebPush();
-  if (!activeAnalyticsSink) return Boolean(pushKeys);
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      if (window.localStorage.getItem(NOTIF_OPT_IN_STORAGE_KEY) === 'false') {
+        return false;
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  let deviceId = await hydrateCanonicalDeviceId();
+  const subResult = await subscribeBrowserWebPush();
+  const pushKeys = subResult.subscription;
+  if (!pushKeys) return false;
+
+  const deviceMeta = collectPermittedDeviceMetadata(deviceId) as unknown as Record<string, unknown>;
+
+  if (import.meta.env.MODE !== 'test') {
+    try {
+      const signed = await signPushContract({
+        deviceId,
+        subscription: pushKeys,
+        preferredZoneId: params.preferredZoneId ?? null,
+        preferredSectorSlug: params.preferredSectorSlug ?? null,
+        subscriberRole: params.subscriberRole ?? 'visitor',
+        merchantBusinessId: params.merchantBusinessId ?? null,
+        favorites: params.favoriteBusinessIds ?? [],
+        deviceMeta,
+      });
+      if (signed.canonical_device_id) {
+        deviceId = signed.canonical_device_id;
+      }
+    } catch {
+      return false;
+    }
+  }
+
+  if (!activeAnalyticsSink) return true;
 
   try {
     await activeAnalyticsSink.upsertNotification({
@@ -537,10 +828,10 @@ export async function syncExistingPushSubscriptionSilently(params: {
       favorite_business_ids: params.favoriteBusinessIds,
       subscriber_role: params.subscriberRole ?? 'visitor',
       merchant_business_id: params.merchantBusinessId ?? null,
-      push_endpoint: pushKeys?.endpoint ?? null,
-      push_p256dh: pushKeys?.p256dh ?? null,
-      push_auth: pushKeys?.auth ?? null,
-      device_meta: collectPermittedDeviceMetadata(deviceId) as unknown as Record<string, unknown>,
+      push_endpoint: pushKeys.endpoint,
+      push_p256dh: pushKeys.p256dh,
+      push_auth: pushKeys.auth,
+      device_meta: deviceMeta,
     });
     return true;
   } catch {

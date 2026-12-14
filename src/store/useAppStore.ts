@@ -12,7 +12,13 @@ import {
   saveCouponToWallet,
 } from '@/domain/coupon-wallet';
 import { SUGGESTED_BUSINESS_TAGS } from '@/domain/constants';
-import { getOrCreateDeviceId } from '@/domain/reputation';
+import type { DeviceInboxItem } from '@/domain/push-types';
+import {
+  ackNotificationsRead,
+  syncDeviceFavoritesToPushEngine,
+  updateAppBadgeCount,
+} from '@/domain/push-client';
+import { getOrCreateDeviceId, setCanonicalDeviceId } from '@/domain/reputation';
 import {
   NOTIF_OPT_IN_STORAGE_KEY,
   readNotificationsOptInFlag,
@@ -84,6 +90,7 @@ export interface AdminSessionInfo {
 
 export interface AppNotification {
   id: string;
+  serverNotificationId?: string;
   title: string;
   body: string;
   createdAt: string;
@@ -160,7 +167,11 @@ interface AppState {
   toggleAnchorFilter: (anchorId: string | 'all') => void;
   resetFilters: () => void;
   setVisitorIdentity: (name: string, phone: string) => void;
+  syncCanonicalDeviceId: (deviceId: string) => void;
+  gpsIntervalMinutes: number;
+  setGpsIntervalMinutes: (minutes: number, persistUserOverride?: boolean) => void;
   addNotification: (n: Omit<AppNotification, 'id' | 'createdAt' | 'read'>) => void;
+  syncServerInboxNotifications: (items: DeviceInboxItem[]) => void;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
   setActiveZoneSlug: (slug: string | null) => void;
@@ -196,6 +207,19 @@ const FAV_OFFERS_STORAGE_KEY = 'encatia_fav_offers_v1';
 const LIKED_BIZ_STORAGE_KEY = 'encatia_liked_businesses_v1';
 const REVEALED_OFFERS_STORAGE_KEY = 'encatia_revealed_offers_v1';
 const ADMIN_QUEUE_MODE_KEY = 'encatia_admin_queue_mode_v1';
+const GPS_INTERVAL_STORAGE_KEY = 'encatia_gps_interval_min_v1';
+
+function readInitialGpsIntervalMinutes(): number {
+  if (typeof window === 'undefined') return 3;
+  try {
+    const raw = window.localStorage.getItem(GPS_INTERVAL_STORAGE_KEY);
+    const num = raw ? Number(raw) : 3;
+    if (Number.isFinite(num) && num >= 1 && num <= 60) return Math.round(num);
+  } catch {
+    // ignore
+  }
+  return 3;
+}
 
 function readInitialAdminQueueMode(): boolean {
   if (typeof window === 'undefined') return true;
@@ -556,6 +580,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const next = exists ? current.filter((id) => id !== businessId) : [businessId, ...current];
     writeStringArray(FAV_BIZ_STORAGE_KEY, next);
     set({ favoriteBusinessIds: next });
+    void syncDeviceFavoritesToPushEngine(next, get().visitorIdentity.deviceId);
     trackUserActivity({
       eventType: 'business_favorited',
       businessId,
@@ -749,26 +774,95 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ visitorIdentity: updated });
   },
 
+  syncCanonicalDeviceId: (deviceId) => {
+    if (!deviceId || deviceId === get().visitorIdentity.deviceId) return;
+    setCanonicalDeviceId(deviceId);
+    const prev = get().visitorIdentity;
+    const updated = {
+      ...prev,
+      deviceId,
+      token: prev.token.startsWith('dev_') ? deviceId : prev.token,
+    };
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(VISITOR_STORAGE_KEY, JSON.stringify(updated));
+    }
+    set({ visitorIdentity: updated });
+  },
+
+  gpsIntervalMinutes: readInitialGpsIntervalMinutes(),
+  setGpsIntervalMinutes: (minutes, persistUserOverride = false) => {
+    const clamped = Math.max(1, Math.min(60, Math.round(minutes)));
+    if (persistUserOverride && typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(GPS_INTERVAL_STORAGE_KEY, String(clamped));
+      } catch {
+        // ignore
+      }
+    }
+    set({ gpsIntervalMinutes: clamped });
+  },
+
   addNotification: (n) => {
+    const current = get().notifications;
+    if (
+      n.serverNotificationId &&
+      current.some((item) => item.serverNotificationId === n.serverNotificationId)
+    ) {
+      return;
+    }
     const next: AppNotification = {
       ...n,
-      id: `notif-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+      id: n.serverNotificationId
+        ? `srv-${n.serverNotificationId}`
+        : `notif-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
       createdAt: new Date().toISOString(),
       read: false,
     };
-    const updated = [next, ...get().notifications].slice(0, 20);
+    const updated = [next, ...current].slice(0, 40);
     if (typeof window !== 'undefined') {
       window.localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(updated));
     }
+    updateAppBadgeCount(updated.filter((x) => !x.read).length);
     set({ notifications: updated });
   },
 
+  syncServerInboxNotifications: (items) => {
+    const existing = get().notifications;
+    const localOnly = existing.filter((n) => !n.serverNotificationId);
+    const serverMapped: AppNotification[] = items.map((item) => ({
+      id: `srv-${item.id}`,
+      serverNotificationId: item.id,
+      title: item.title,
+      body: item.body,
+      createdAt: item.created_at,
+      read: Boolean(item.is_read),
+      linkTo: item.target_url || '/',
+    }));
+    const merged = [...serverMapped, ...localOnly]
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+      .slice(0, 40);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(merged));
+    }
+    updateAppBadgeCount(merged.filter((x) => !x.read).length);
+    set({ notifications: merged });
+  },
+
   markNotificationRead: (id) => {
+    const target = get().notifications.find((n) => n.id === id);
     const updated = get().notifications.map((n) => (n.id === id ? { ...n, read: true } : n));
     if (typeof window !== 'undefined') {
       window.localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(updated));
     }
+    updateAppBadgeCount(updated.filter((x) => !x.read).length);
     set({ notifications: updated });
+    if (target?.serverNotificationId) {
+      void ackNotificationsRead({
+        deviceId: get().visitorIdentity.deviceId,
+        notificationIds: [target.serverNotificationId],
+        clicked: true,
+      });
+    }
   },
 
   markAllNotificationsRead: () => {
@@ -776,7 +870,12 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (typeof window !== 'undefined') {
       window.localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(updated));
     }
+    updateAppBadgeCount(0);
     set({ notifications: updated });
+    void ackNotificationsRead({
+      deviceId: get().visitorIdentity.deviceId,
+      markAll: true,
+    });
   },
 
   setActiveZoneSlug: (slug) => {

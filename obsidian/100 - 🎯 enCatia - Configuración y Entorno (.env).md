@@ -43,6 +43,7 @@ type: configuración
 | `VITE_ESMASBARATO_ANON_KEY` | `CHAN..._JWT` | ✅ Presente |
 | `VITE_MEDIA_UPLOAD_URL` | `https://api.esmasbarato.com/media/v1/upload` | ✅ Presente |
 | `VITE_SCANNER_API_URL` | `https://api.esmasbarato.com/scanner/v1` | ✅ Presente |
+| `VITE_PUSH_ENGINE_URL` | `https://api.esmasbarato.com/push/v1` | ✅ Presente |
 | `VITE_ENCATIA_SALES_WHATSAPP` | `584147462136` | ✅ Presente |
 | `VITE_MASTER_PIN` | `202699` | ✅ Presente |
 | `VITE_VAPID_PUBLIC_KEY` | `BOxg...U-_w` | ✅ Presente |
@@ -94,7 +95,7 @@ type: configuración
 
 ---
 ## 🤖 Análisis de la IA: Seguridad y Entornos
-* **Registro de Variables de Entorno**: Se han escaneado dinámicamente 29 variables de entorno. Se aplica una máscara de protección a credenciales sensibles para prevenir filtraciones en la documentación.
+* **Registro de Variables de Entorno**: Se han escaneado dinámicamente 30 variables de entorno. Se aplica una máscara de protección a credenciales sensibles para prevenir filtraciones en la documentación.
 * **Manejo de Rutas API**: La aplicación centraliza la conexión con APIs externas mediante clientes instanciados en `src/lib/` (ej. Supabase SDK) y hooks reactivos en `src/hooks/queries/`.
 * **Aislamiento de Entornos**: Asegurar que los archivos con credenciales reales (`.env.local`) permanezcan ignorados por Git y que únicamente las plantillas (`.env.example`) sean versionadas.
 

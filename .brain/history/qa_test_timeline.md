@@ -144,3 +144,32 @@
   - Reconstruido `esmasbarato-orchestrator` y validado `POST https://api.esmasbarato.com/scanner/v1/push/sync-block-visit` sobre `PS-M03 · Calle Maury` (`newly_enqueued_count: 2`, `1` inmediata + `1` escalonada `deferred_daily_cap`, `0` duplicados al reintentar) y `match_push_audience_rpc` (`4` dispositivos afines).
 - **Pruebas Recomendadas Posdespliegue:**
   - Validar en producción la activación de **Recibir ofertas de la cuadra** y gestión de **Cola de Ofertas por Cuadra** en `/admin` → **Monitoreo & Push** bajo reglas anti-spam (`07:30–21:00 VET`, `2/día`, cooldown `6h`), además de edición de fichas/vitrina/ofertas con rol `data_loader`.
+
+---
+
+### v0.9.21 (2026-12-09 · Sistema Push Profesional: Contratos Canónicos, Colas Zona/Dispositivo, WebSockets y Centro de Monitoreo — Spec 21)
+- **Compuerta QA Local (`2026-12-09 17:31 -04:00`):**
+  - `services/push-engine`: `npm run typecheck` (`tsc --noEmit`) y `npm run build` (`tsc`) con `0` errores.
+  - `npx oxlint src functions`: `0 warnings, 0 errors` en `129` archivos (`101` reglas).
+  - `npx tsc --noEmit`: `0` errores.
+  - `npx vitest run --pool=forks --poolOptions.forks.maxForks=2`: **`23` archivos / `91` pruebas en verde** (incluye `src/domain/__tests__/push-identity-and-inbox.test.ts` validando prioridad Cookie canónica `.esmasbarato.com`, deduplicación de buzón por `serverNotificationId` y scheduler GPS `3 min`).
+  - `npm run build` (`seo:sitemap && tsc --noEmit && vite build`): compilado en `7.07s` (`623` URLs base en `public/sitemap-base.xml`).
+- **Pruebas Recomendadas Posdespliegue en Linveo VPS:**
+  - Verificar migración `20261209172401`, contenedor `esmasbarato-push-engine` (`/push/v1/config` y `wss://api.esmasbarato.com/push/v1/ws`), unificación de un mismo móvil entre `esmasbarato.com` y `encatia.esmasbarato.com`, llegada de Push nativo con app cerrada + aparición como "no vista" al abrir, prioridad inmediata al aprobar oferta de comercio favorito, y envío manual/reenvío desde `/admin` → **Monitoreo & Push**.
+
+---
+
+### v0.9.22 (2026-12-14 · Web Push PWA Confiable, Hardening de Colas y Despliegue Vivo `esmasbarato-push-engine` — Spec 22)
+- **Compuerta QA Local (`2026-12-14 15:39 -04:00`):**
+  - `services/push-engine`: `tsc --noEmit` + `tsc` (`0` errores); `services/geo-scanner/orchestrator`: `tsc --noEmit` (`0` errores).
+  - `.\node_modules\.bin\oxlint.cmd src functions`: `0 warnings, 0 errors` (`129` archivos, `101` reglas).
+  - `npx tsc --noEmit`: `0` errores.
+  - `npx vitest run --pool=forks --poolOptions.forks.maxForks=2`: **`23` archivos / `93` pruebas en verde** (nuevas pruebas en `src/domain/__tests__/push-identity-and-inbox.test.ts` cubriendo fallo honesto ante permiso denegado y re-suscripción automática ante cambio de `applicationServerKey` VAPID).
+  - `npm run build`: compilado en `6.58s` (`623` URLs base en `public/sitemap-base.xml`).
+- **Verificación en Vivo VPS Linveo (`2026-12-14 15:42 -04:00`):**
+  - Aplicadas migraciones `20261209172401_push_engine_canonical_queues_and_inbox.sql` (`7` dispositivos + `7` contratos activos migrados, `110` filas *Solo In-App* eliminadas) y `20261214153246_push_zone_subscriber_source.sql`.
+  - Levantado `esmasbarato-push-engine` bajo proyecto `esmasbarato-stack` (`vapidConfigured: true`), recreado `esmasbarato-orchestrator` (`Worker Push legacy desactivado`) y recargado `esmasbarato-gateway` (`nginx -t` OK); `AIPOS` intacto (`HTTP 200`, `0` reinicios).
+  - Validados `GET https://api.esmasbarato.com/push/v1/config` (`200 OK`, `vapid_configured: true`, CORS `https://encatia.esmasbarato.com`), guardia JWT `POST /push/v1/events/offer-approved` (`HTTP 401` sin token) y WebSocket `wss://api.esmasbarato.com/push/v1/ws` (`client.hello`).
+- **Escenarios QA Posdespliegue (PC y Móvil PWA):**
+  - Activar notificaciones en 1 clic desde PC (Chrome/Edge) y móvil Android PWA, cerrar navegador completamente y disparar prueba manual desde `/admin` verificando notificación nativa del SO, `ACK` automático (`received`), buzón no visto al abrir y navegación al tocar la alerta.
+  - Aprobar oferta en `/admin` y comprobar recepción en dispositivos suscritos solo con clic (`zone_subscriber`), pausa/revocación (`POST /push/v1/contracts/revoke`) y mensaje iOS PWA en Safari no standalone.

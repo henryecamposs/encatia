@@ -238,15 +238,35 @@ self.addEventListener('fetch', (event) => {
 });
 
 // ============================================================================
-// Web Push VAPID & Notification Click
+// Web Push VAPID, ACK de Recepción, Badge PWA y Notification Click
 // ============================================================================
+const PUSH_API_BASE = 'https://api.esmasbarato.com/push/v1';
+
+function broadcastPushEvent(message) {
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel('esmb-push');
+      ch.postMessage(message);
+      ch.close();
+    }
+  } catch {
+    // ignore BroadcastChannel failures
+  }
+}
+
 self.addEventListener('push', (event) => {
   let payload = {
+    notification_id: null,
+    queue_id: null,
+    device_id: null,
     title: 'esmasbarato.com',
     body: 'Tienes nuevas ofertas calientes y novedades en tu zona.',
     url: '/',
     tag: 'esmasbarato-push',
     icon: '/icons/icon-192.png',
+    unread_count: null,
+    source: 'push',
+    created_at: new Date().toISOString(),
   };
 
   if (event.data) {
@@ -261,34 +281,191 @@ self.addEventListener('push', (event) => {
     }
   }
 
-  event.waitUntil(
-    self.registration.showNotification(payload.title, {
+  const showPromise = self.registration.showNotification(payload.title, {
+    body: payload.body,
+    icon: payload.icon || '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+    tag: payload.tag || payload.notification_id || 'esmasbarato-push',
+    renotify: true,
+    vibrate: [150, 80, 150],
+    timestamp: Date.now(),
+    data: {
+      url: payload.url || '/',
+      notification_id: payload.notification_id,
+      queue_id: payload.queue_id,
+      device_id: payload.device_id,
+    },
+  });
+
+  const badgePromise =
+    typeof payload.unread_count === 'number' &&
+    self.navigator &&
+    typeof self.navigator.setAppBadge === 'function'
+      ? self.navigator.setAppBadge(payload.unread_count).catch(() => undefined)
+      : Promise.resolve();
+
+  const ackPromise =
+    payload.notification_id || payload.queue_id
+      ? fetch(`${PUSH_API_BASE}/ack/received`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          keepalive: true,
+          body: JSON.stringify({
+            notification_id: payload.notification_id,
+            queue_id: payload.queue_id,
+            device_id: payload.device_id,
+          }),
+        }).catch(() => undefined)
+      : Promise.resolve();
+
+  broadcastPushEvent({
+    type: 'sw.push_received',
+    payload: {
+      id: payload.notification_id,
+      queue_id: payload.queue_id,
+      title: payload.title,
       body: payload.body,
-      icon: payload.icon || '/icons/icon-192.png',
-      badge: '/icons/icon-192.png',
-      tag: payload.tag || 'esmasbarato-push',
-      data: { url: payload.url || '/' },
-    }),
-  );
+      target_url: payload.url || '/',
+      source: payload.source || 'push',
+      unread_count: payload.unread_count,
+      created_at: payload.created_at,
+    },
+  });
+
+  event.waitUntil(Promise.all([showPromise, badgePromise, ackPromise]));
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl =
-    (event.notification.data && event.notification.data.url) || '/';
+  const data = event.notification.data || {};
+  const rawTargetUrl = data.url || '/';
+  let absoluteTargetUrl = self.location.origin + '/';
+  try {
+    absoluteTargetUrl = new URL(rawTargetUrl, self.location.origin).href;
+  } catch {
+    absoluteTargetUrl = self.location.origin + '/';
+  }
 
-  event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+  const readPromise =
+    data.device_id && data.notification_id
+      ? fetch(`${PUSH_API_BASE}/ack/read`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          keepalive: true,
+          body: JSON.stringify({
+            device_id: data.device_id,
+            notification_ids: [data.notification_id],
+            clicked: true,
+          }),
+        }).catch(() => undefined)
+      : Promise.resolve();
+
+  const navPromise = self.clients
+    .matchAll({ type: 'window', includeUncontrolled: true })
+    .then((clientList) => {
       for (const client of clientList) {
-        if ('focus' in client && client.url.includes(self.location.origin)) {
-          client.navigate(targetUrl);
-          return client.focus();
+        if ('focus' in client && client.url.startsWith(self.location.origin)) {
+          return client.navigate(absoluteTargetUrl).then(() => client.focus()).catch(() => client.focus());
         }
       }
       if (self.clients.openWindow) {
-        return self.clients.openWindow(targetUrl);
+        return self.clients.openWindow(absoluteTargetUrl);
       }
       return undefined;
-    }),
+    });
+
+  event.waitUntil(Promise.all([readPromise, navPromise]));
+});
+
+function readCanonicalDeviceIdFromIdb() {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open('esmb_push_idb', 1);
+      req.onsuccess = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('identity')) {
+          db.close();
+          resolve(null);
+          return;
+        }
+        const tx = db.transaction('identity', 'readonly');
+        const getReq = tx.objectStore('identity').get('canonical_device_id');
+        getReq.onsuccess = () => {
+          const val = typeof getReq.result === 'string' ? getReq.result : null;
+          db.close();
+          resolve(val);
+        };
+        getReq.onerror = () => {
+          db.close();
+          resolve(null);
+        };
+      };
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+function swUrlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; i += 1) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil(
+    (async () => {
+      try {
+        let appServerKey =
+          event.oldSubscription && event.oldSubscription.options
+            ? event.oldSubscription.options.applicationServerKey
+            : null;
+
+        if (!appServerKey) {
+          const cfgRes = await fetch(`${PUSH_API_BASE}/config`);
+          if (cfgRes.ok) {
+            const cfg = await cfgRes.json();
+            if (cfg && cfg.vapid_public_key) {
+              appServerKey = swUrlBase64ToUint8Array(cfg.vapid_public_key);
+            }
+          }
+        }
+        if (!appServerKey) return;
+
+        const newSub = await self.registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: appServerKey,
+        });
+        const json = newSub.toJSON();
+        if (!json.endpoint || !json.keys || !json.keys.p256dh || !json.keys.auth) return;
+
+        const deviceId = await readCanonicalDeviceIdFromIdb();
+        if (!deviceId) return;
+
+        await fetch(`${PUSH_API_BASE}/contracts/sign`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            device_id: deviceId,
+            origin: self.location.origin,
+            channel_type: 'web_push_vapid',
+            subscription: {
+              endpoint: json.endpoint,
+              p256dh: json.keys.p256dh,
+              auth: json.keys.auth,
+            },
+          }),
+        });
+      } catch {
+        // Silencioso en segundo plano; se reintentará al abrir la app
+      }
+    })(),
   );
 });

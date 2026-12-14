@@ -296,7 +296,11 @@ new Worker(
 const app = Fastify({ logger: true });
 
 registerPublicMerchantRoutes(app, supabase);
-registerPushWorkerAndRoutes({ app, supabase, redis });
+if (process.env.ENABLE_LEGACY_PUSH_WORKER === 'true') {
+  registerPushWorkerAndRoutes({ app, supabase, redis });
+} else {
+  app.log.info('Worker Push legacy desactivado (delegado a esmasbarato-push-engine).');
+}
 
 app.get('/health', async () => ({
   status: 'ok',

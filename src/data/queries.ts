@@ -39,10 +39,10 @@ import type {
 import { getSupabaseClient } from './supabase-client';
 import { SupabaseRepository } from './supabase-repository';
 import {
-  callPushOrchestratorApi,
   registerAnalyticsSink,
   trackUserActivity,
 } from '@/domain/user-analytics';
+import { notifyOfferApprovedToPushEngine } from '@/domain/push-client';
 
 let activeRepo: EnCatiaRepository | null = null;
 
@@ -626,15 +626,17 @@ export function useUpdateOfferMutation() {
         queryKey: queryKeys.businessOffers(updated.business_id),
       });
       notifyServiceWorkerInvalidateCache();
-      // Al aprobar una oferta, encolar en block_offer_delivery_queue para todos los visitantes de la cuadra/cercanía y despachar Push
+      // Al aprobar una oferta, notificar al Push Engine (Favoritos P10 + Cuadra P5 + Suscriptores Zona P3)
       if (vars.input.moderation_status === 'approved' && updated.is_active) {
-        void callPushOrchestratorApi('/push/enqueue-offer-visitors', {
-          offer_id: updated.id,
-          radius_m: 500,
-          trigger_source: 'offer_approved',
-        }).catch(() => {
-          // best-effort sin bloquear moderación
-        });
+        void (async () => {
+          const supa = getSupabaseClient();
+          const { data } = supa ? await supa.auth.getSession() : { data: { session: null } };
+          await notifyOfferApprovedToPushEngine(
+            updated.id,
+            500,
+            data.session?.access_token ?? null,
+          );
+        })();
       }
     },
   });

@@ -42,7 +42,7 @@ import {
   DEFAULT_PUBLIC_VISIBILITY,
   formatFollowersWithPlus,
 } from '@/domain/reputation';
-import { recordDeviceVisitedPlace, trackUserActivity } from '@/domain/user-analytics';
+import { getBrowserNotificationPermission, recordDeviceVisitedPlace, trackUserActivity } from '@/domain/user-analytics';
 import { ZoneCrosshairLogo } from '@/components/brand/ZoneCrosshairLogo';
 import { SeoHead } from '@/components/seo/SeoHead';
 import { buildBusinessSeo, CANONICAL_ROOT_DOMAIN, slugifySeoTag } from '@/domain/seo';
@@ -129,16 +129,19 @@ export function BusinessDetailPage() {
         deviceId: visitorIdentity.deviceId,
         trafficSource,
       });
-      recordDeviceVisitedPlace({
-        zone_id: business.zone_id ?? activeZone.id ?? null,
-        sector_slug: business.sector,
-        block_id: business.block_id ?? null,
-        business_id: business.id,
-        category: business.category,
-        latitude: business.latitude ?? null,
-        longitude: business.longitude ?? null,
-        visit_source: trafficSource,
-      });
+      // Registrar afinidad geográfica solo si el dispositivo ya concedió permiso Push (evita contaminar listas con visitantes anónimos)
+      if (getBrowserNotificationPermission() === 'granted') {
+        recordDeviceVisitedPlace({
+          zone_id: business.zone_id ?? activeZone.id ?? null,
+          sector_slug: business.sector,
+          block_id: business.block_id ?? null,
+          business_id: business.id,
+          category: business.category,
+          latitude: business.latitude ?? null,
+          longitude: business.longitude ?? null,
+          visit_source: trafficSource,
+        });
+      }
       if (trafficSource === 'qr_fachada') {
         trackUserActivity({
           eventType: 'qr_fachada_scanned',

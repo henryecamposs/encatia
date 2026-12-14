@@ -152,6 +152,31 @@ services:
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:ventas@esmasbarato.com}
+      ENABLE_LEGACY_PUSH_WORKER: ${ENABLE_LEGACY_PUSH_WORKER:-false}
+    networks:
+      - esmasbarato-internal
+
+  esmasbarato-push-engine:
+    build:
+      context: ../../services/push-engine
+      dockerfile: Dockerfile
+    container_name: esmasbarato-push-engine
+    restart: unless-stopped
+    depends_on:
+      esmasbarato-postgis:
+        condition: service_healthy
+      esmasbarato-redis:
+        condition: service_healthy
+    environment:
+      TZ: America/Caracas
+      PORT: 3060
+      REDIS_URL: redis://esmasbarato-redis:6379/2
+      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@esmasbarato-postgis:5432/${POSTGRES_DB:-esmasbarato}
+      JWT_SECRET: ${JWT_SECRET}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:ventas@esmasbarato.com}
+      ENABLE_LEGACY_PUSH_WORKER: ${ENABLE_LEGACY_PUSH_WORKER:-false}
     networks:
       - esmasbarato-internal
 
@@ -200,6 +225,7 @@ services:
       - esmasbarato-postgrest
       - esmasbarato-auth
       - esmasbarato-orchestrator
+      - esmasbarato-push-engine
       - esmasbarato-media
     volumes:
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
