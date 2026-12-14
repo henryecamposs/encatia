@@ -1,9 +1,8 @@
-// Fecha y hora: 2026-12-09 17:35:00-04:00 (America/Caracas)
+// Fecha y hora: 2026-12-14 16:10:00-04:00 (America/Caracas)
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   BellRing,
-  Clock,
   Flame,
   LocateFixed,
   MapPin,
@@ -12,6 +11,7 @@ import {
   RefreshCw,
   X,
 } from 'lucide-react';
+import { EMPTY_ZONE_PLACEHOLDER } from '@/domain/constants';
 import { sendLocationPingToPushEngine } from '@/domain/push-client';
 import { formatDistanceMeters } from '@/domain/radar';
 import { getOrCreateDeviceId } from '@/domain/reputation';
@@ -21,30 +21,44 @@ import {
   getBrowserNotificationPermission,
   trackUserActivity,
 } from '@/domain/user-analytics';
-import { useNearbyBlockOffersMutation } from '@/data/queries';
+import { useNearbyBlockOffersMutation, useResolvedZone } from '@/data/queries';
 import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 
-const GPS_INTERVAL_OPTIONS = [3, 5, 10, 15];
+const GPS_PROMPT_DISMISSED_SESSION_KEY = 'encatia_gps_prompt_dismissed_v1';
 
 export function RadarBanner() {
   const [active, setActive] = useState(false);
   const [connecting, setConnecting] = useState(false);
+  const [activatingPush, setActivatingPush] = useState(false);
+  const [showGpsPrompt, setShowGpsPrompt] = useState(false);
   const [radarData, setRadarData] = useState<NearbyRadarResult | null>(null);
   const [hasPushContract, setHasPushContract] = useState(false);
-  const [lastPingAt, setLastPingAt] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const timerRef = useRef<number | null>(null);
   const lastPingAtRef = useRef<number>(0);
+  const lastCoordsRef = useRef<{ lat: number; lng: number; accuracy?: number } | null>(null);
 
   const nearbyMutation = useNearbyBlockOffersMutation();
   const gpsIntervalMinutes = useAppStore((s) => s.gpsIntervalMinutes);
-  const setGpsIntervalMinutes = useAppStore((s) => s.setGpsIntervalMinutes);
+  const notificationsOptIn = useAppStore((s) => s.notificationsOptIn);
   const setNotificationsOptIn = useAppStore((s) => s.setNotificationsOptIn);
   const syncCanonicalDeviceId = useAppStore((s) => s.syncCanonicalDeviceId);
   const favoriteBusinessIds = useAppStore((s) => s.favoriteBusinessIds);
+  const welcomeSplashOpen = useAppStore((s) => s.welcomeSplashOpen);
+  const activeZoneSlug = useAppStore((s) => s.activeZoneSlug);
+  const filters = useAppStore((s) => s.filters);
+  const merchantSession = useAppStore((s) => s.merchantSession);
+  const { data: activeZone = EMPTY_ZONE_PLACEHOLDER } = useResolvedZone(activeZoneSlug);
+
+  // Sincronizar estado visual del contrato Push si ya se activó desde la campanita superior
+  useEffect(() => {
+    if (notificationsOptIn && getBrowserNotificationPermission() === 'granted') {
+      setHasPushContract(true);
+    }
+  }, [notificationsOptIn]);
 
   const stopRadar = useCallback(() => {
     if (timerRef.current !== null) {
@@ -58,6 +72,7 @@ export function RadarBanner() {
   const pingLocationNow = useCallback(
     async (lat: number, lng: number, accuracyM?: number) => {
       const deviceId = getOrCreateDeviceId();
+      lastCoordsRef.current = { lat, lng, accuracy: accuracyM };
       try {
         let result: NearbyRadarResult | null = null;
         try {
@@ -83,7 +98,6 @@ export function RadarBanner() {
         }
 
         lastPingAtRef.current = Date.now();
-        setLastPingAt(lastPingAtRef.current);
         setRadarData(result);
         setErrorMsg(null);
 
@@ -108,13 +122,16 @@ export function RadarBanner() {
 
   const captureAndPingPosition = useCallback(() => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setConnecting(false);
       setErrorMsg('Tu navegador no soporta geolocalización.');
       return;
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setConnecting(false);
+        setShowGpsPrompt(false);
         setActive(true);
+        setErrorMsg(null);
         void pingLocationNow(
           pos.coords.latitude,
           pos.coords.longitude,
@@ -124,16 +141,66 @@ export function RadarBanner() {
       (err) => {
         setConnecting(false);
         if (err.code === err.PERMISSION_DENIED) {
-          setErrorMsg('Permite el acceso al GPS para detectar ofertas en tu cuadra.');
+          setErrorMsg(
+            'Permiso de ubicación bloqueado. Habilítalo desde el candado de la barra de direcciones e intenta de nuevo.',
+          );
           stopRadar();
         } else {
-          setErrorMsg('Señal GPS débil; intenta actualizar en unos segundos.');
+          setErrorMsg('No pudimos obtener tu ubicación en este momento; intenta de nuevo.');
         }
       },
       { enableHighAccuracy: true, maximumAge: 60_000, timeout: 12_000 },
     );
   }, [pingLocationNow, stopRadar]);
 
+  // Al abrir la app: si el GPS ya está autorizado se activa automáticamente; si no está activo, pedir que se active
+  useEffect(() => {
+    if (typeof window === 'undefined' || import.meta.env.MODE === 'test') return;
+    if (welcomeSplashOpen || active) return;
+    if (!('geolocation' in navigator)) return;
+
+    let cancelled = false;
+    const isDismissedInSession = () => {
+      try {
+        return window.sessionStorage.getItem(GPS_PROMPT_DISMISSED_SESSION_KEY) === '1';
+      } catch {
+        return false;
+      }
+    };
+
+    const checkGpsPermission = async () => {
+      try {
+        if (navigator.permissions && typeof navigator.permissions.query === 'function') {
+          const status = await navigator.permissions.query({
+            name: 'geolocation' as PermissionName,
+          });
+          if (cancelled) return;
+          if (status.state === 'granted') {
+            setShowGpsPrompt(false);
+            captureAndPingPosition();
+            return;
+          }
+          if (status.state === 'prompt' && !isDismissedInSession()) {
+            setShowGpsPrompt(true);
+          }
+          return;
+        }
+      } catch {
+        // Fallback si el navegador no soporta navigator.permissions.query('geolocation')
+      }
+
+      if (!cancelled && !isDismissedInSession()) {
+        setShowGpsPrompt(true);
+      }
+    };
+
+    void checkGpsPermission();
+    return () => {
+      cancelled = true;
+    };
+  }, [welcomeSplashOpen, active, captureAndPingPosition]);
+
+  // Scheduler interno silencioso controlado desde /admin (sin mostrar intervalo al usuario)
   useEffect(() => {
     if (!active) return;
     if (timerRef.current !== null) {
@@ -163,42 +230,129 @@ export function RadarBanner() {
     };
   }, [active, gpsIntervalMinutes, captureAndPingPosition]);
 
-  const startRadar = async () => {
+  const startRadar = () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       setErrorMsg('Tu navegador no soporta ubicación.');
       return;
     }
     setErrorMsg(null);
     setConnecting(true);
-
-    // Si aún no ha firmado contrato Push, solicitar permiso y firmarlo en el mismo paso
-    if (getBrowserNotificationPermission() !== 'granted') {
-      const signed = await activateSiteNotifications({
-        favoriteBusinessIds,
-        zoneName: 'esmasbarato.com',
-      });
-      if (signed.canonicalDeviceId) {
-        syncCanonicalDeviceId(signed.canonicalDeviceId);
-      }
-      setNotificationsOptIn(signed.optedIn);
-    }
-
+    // Invocar geolocalización directamente en el gesto de clic para garantizar diálogo nativo en PC y móvil
     captureAndPingPosition();
   };
 
+  const dismissGpsPrompt = () => {
+    setShowGpsPrompt(false);
+    try {
+      window.sessionStorage.setItem(GPS_PROMPT_DISMISSED_SESSION_KEY, '1');
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleActivatePush = async () => {
+    setActivatingPush(true);
+    setErrorMsg(null);
+    try {
+      const r = await activateSiteNotifications({
+        preferredZoneId: activeZone.id || null,
+        preferredSectorSlug: filters.sector !== 'all' ? filters.sector : null,
+        favoriteBusinessIds,
+        subscriberRole: merchantSession ? 'merchant' : 'visitor',
+        merchantBusinessId: merchantSession?.businessId ?? null,
+        zoneName: activeZone.name || 'esmasbarato.com',
+      });
+      if (r.canonicalDeviceId) {
+        syncCanonicalDeviceId(r.canonicalDeviceId);
+      }
+      setNotificationsOptIn(r.optedIn);
+      if (r.pushContractActive) {
+        setHasPushContract(true);
+        setErrorMsg(null);
+        if (lastCoordsRef.current) {
+          void pingLocationNow(
+            lastCoordsRef.current.lat,
+            lastCoordsRef.current.lng,
+            lastCoordsRef.current.accuracy,
+          );
+        }
+      } else {
+        setHasPushContract(false);
+        setErrorMsg(
+          r.failureMessage ||
+            'No se pudo activar las notificaciones Push en este navegador. Verifica los permisos del sitio.',
+        );
+      }
+    } finally {
+      setActivatingPush(false);
+    }
+  };
+
+  // Cuando el GPS NO está activo: pedir activación al abrir la app (o botón discreto si fue descartado)
   if (!active) {
+    if (showGpsPrompt) {
+      return (
+        <section className="rounded-xl border border-primary/35 bg-primary/5 px-3.5 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
+                <LocateFixed className={`h-4 w-4 ${connecting ? 'animate-spin' : ''}`} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold text-foreground">
+                  Activa tu ubicación GPS para ver ofertas en tu cuadra
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  Te mostraremos promociones cercanas y comercios activos a tu alrededor.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1.5">
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                disabled={connecting}
+                onClick={startRadar}
+              >
+                <LocateFixed className={`h-3.5 w-3.5 ${connecting ? 'animate-spin' : ''}`} />
+                {connecting ? 'Activando GPS...' : 'Activar ubicación'}
+              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={dismissGpsPrompt}>
+                <X className="h-3.5 w-3.5" />
+                Ahora no
+              </Button>
+            </div>
+          </div>
+          {errorMsg && (
+            <p className="mt-2 rounded-lg bg-accent-flash/10 px-3 py-1.5 text-xs font-semibold text-accent-flash">
+              {errorMsg}
+            </p>
+          )}
+        </section>
+      );
+    }
+
     return (
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={connecting}
-          onClick={() => void startRadar()}
-        >
-          <LocateFixed className={`h-3.5 w-3.5 text-primary ${connecting ? 'animate-spin' : ''}`} />
-          {connecting ? 'Activando ubicación...' : 'Recibir ofertas de la cuadra'}
-        </Button>
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={connecting}
+            onClick={startRadar}
+          >
+            <LocateFixed className={`h-3.5 w-3.5 text-primary ${connecting ? 'animate-spin' : ''}`} />
+            {connecting ? 'Activando ubicación...' : 'Activar ubicación GPS'}
+          </Button>
+        </div>
+        {errorMsg && (
+          <p className="rounded-lg bg-accent-flash/10 px-3 py-1.5 text-xs font-semibold text-accent-flash">
+            {errorMsg}
+          </p>
+        )}
       </div>
     );
   }
@@ -213,27 +367,19 @@ export function RadarBanner() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-xs font-extrabold text-success">
-                ✓ Radar de cuadra activo (cada {gpsIntervalMinutes} min)
+                ✓ Radar de cuadra activo
               </p>
               {hasPushContract ? (
-                <Badge variant="verified">Contrato Push activo</Badge>
+                <Badge variant="verified">Notificaciones Push activas</Badge>
               ) : (
                 <button
                   type="button"
-                  onClick={() =>
-                    void activateSiteNotifications({
-                      favoriteBusinessIds,
-                      zoneName: 'esmasbarato.com',
-                    }).then((r) => {
-                      if (r.canonicalDeviceId) syncCanonicalDeviceId(r.canonicalDeviceId);
-                      setNotificationsOptIn(r.optedIn);
-                      if (r.permission === 'granted') setHasPushContract(true);
-                    })
-                  }
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-black text-primary hover:bg-primary/25"
+                  disabled={activatingPush}
+                  onClick={() => void handleActivatePush()}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-primary/15 px-2.5 py-0.5 text-[10px] font-black text-primary hover:bg-primary/25 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  <BellRing className="h-3 w-3" />
-                  Activar Push con app cerrada
+                  <BellRing className={`h-3 w-3 ${activatingPush ? 'animate-pulse' : ''}`} />
+                  {activatingPush ? 'Activando notificaciones...' : 'Activar Push con app cerrada'}
                 </button>
               )}
             </div>
@@ -244,55 +390,21 @@ export function RadarBanner() {
                       ? ` · A ${formatDistanceMeters(radarData.nearest_anchor.distance_m)} de ${radarData.nearest_anchor.name}`
                       : ''
                   }.`
-                : 'Reportando posición programada para detectar ofertas nuevas en tu cuadra.'}
-            </p>
-            <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground">
-              <span className="inline-flex items-center gap-1">
-                <Clock className="h-3 w-3" />
-                {lastPingAt
-                  ? `Último envío: ${new Date(lastPingAt).toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' })}`
-                  : 'Esperando GPS...'}
-              </span>
-              {(radarData?.deferred_count ?? 0) > 0 && (
-                <span>
-                  · {radarData?.deferred_count} oferta(s) adicional(es) en cola programada
-                </span>
-              )}
+                : 'Detectando comercios y ofertas activas cerca de tu ubicación.'}
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-          <select
-            aria-label="Frecuencia de envío GPS"
-            value={GPS_INTERVAL_OPTIONS.includes(gpsIntervalMinutes) ? gpsIntervalMinutes : 'custom'}
-            onChange={(e) => {
-              const val = Number(e.target.value);
-              if (Number.isFinite(val) && val >= 1) {
-                setGpsIntervalMinutes(val, true);
-              }
-            }}
-            className="h-8 rounded-lg border border-border bg-card px-2 text-[11px] font-bold text-foreground focus:border-primary focus:outline-none"
-          >
-            {!GPS_INTERVAL_OPTIONS.includes(gpsIntervalMinutes) && (
-              <option value="custom">Cada {gpsIntervalMinutes} min</option>
-            )}
-            {GPS_INTERVAL_OPTIONS.map((m) => (
-              <option key={m} value={m}>
-                GPS cada {m} min
-              </option>
-            ))}
-          </select>
-
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={captureAndPingPosition}
-            title="Enviar posición ahora"
+            title="Actualizar ubicación ahora"
           >
             <RefreshCw className="h-3.5 w-3.5" />
-            Ahora
+            Actualizar
           </Button>
 
           <Button type="button" variant="ghost" size="sm" onClick={stopRadar}>

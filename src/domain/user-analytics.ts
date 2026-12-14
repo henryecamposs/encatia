@@ -507,12 +507,11 @@ export async function subscribeBrowserWebPush(): Promise<{
       subscription: null,
       failureReason: 'sw_unavailable',
       failureMessage:
-        'El Service Worker aún no está listo. Recarga la página e intenta de nuevo.',
+        'El Service Worker aún no está activo. Recarga la página con Ctrl+F5 e intenta de nuevo.',
     };
   }
 
-  try {
-    const expectedKeyBytes = urlBase64ToUint8Array(vapidPublicKey);
+  const attemptSubscribe = async (expectedKeyBytes: Uint8Array) => {
     let subscription = await registration.pushManager.getSubscription();
 
     // Si existe una suscripción previa con otra llave VAPID, revocarla y crear una nueva limpia
@@ -525,6 +524,25 @@ export async function subscribeBrowserWebPush(): Promise<{
     }
 
     if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: expectedKeyBytes as BufferSource,
+      });
+    }
+    return subscription;
+  };
+
+  try {
+    const expectedKeyBytes = urlBase64ToUint8Array(vapidPublicKey);
+    let subscription: PushSubscription;
+    try {
+      subscription = await attemptSubscribe(expectedKeyBytes);
+    } catch {
+      // Reintento limpio eliminando cualquier suscripción corrupta previa
+      const stale = await registration.pushManager.getSubscription().catch(() => null);
+      if (stale) {
+        await stale.unsubscribe().catch(() => undefined);
+      }
       subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: expectedKeyBytes as BufferSource,
@@ -548,13 +566,18 @@ export async function subscribeBrowserWebPush(): Promise<{
       },
     };
   } catch (err) {
+    const errName = err instanceof Error ? err.name : '';
     const detail = err instanceof Error ? err.message : '';
+    const isPushServiceBlocked =
+      errName === 'AbortError' || /push service error|registration failed/i.test(detail);
     return {
       subscription: null,
       failureReason: 'subscribe_failed',
-      failureMessage: detail
-        ? `No se pudo suscribir el navegador (${detail}).`
-        : 'No se pudo suscribir el navegador al servicio Push. Verifica que no estés en modo incógnito.',
+      failureMessage: isPushServiceBlocked
+        ? 'Tu navegador bloqueó el servicio Push de Google (ocurre en modo incógnito, VPN/firewall o en Brave si no activas "Servicios de Google para mensajería push" en brave://settings/privacy).'
+        : detail
+          ? `No se pudo suscribir el navegador (${detail}).`
+          : 'No se pudo suscribir el navegador al servicio Push. Verifica que no estés en modo incógnito.',
     };
   }
 }
@@ -567,10 +590,10 @@ export async function activateSiteNotifications(params: {
   merchantBusinessId?: string | null;
   zoneName?: string;
 }): Promise<ActivateSiteNotificationsResult> {
-  let deviceId = await hydrateCanonicalDeviceId();
   let permission: NotificationPermissionState = getBrowserNotificationPermission();
 
   if (isIosNonStandalone()) {
+    const deviceId = await hydrateCanonicalDeviceId();
     return {
       optedIn: false,
       pushContractActive: false,
@@ -582,7 +605,9 @@ export async function activateSiteNotifications(params: {
     };
   }
 
+  // IMPORTANTE: Solicitar permiso ANTES de cualquier await (IndexedDB/fetch) para preservar el gesto de clic en PC
   if (
+    permission !== 'granted' &&
     typeof window !== 'undefined' &&
     'Notification' in window &&
     typeof window.Notification?.requestPermission === 'function'
@@ -596,6 +621,8 @@ export async function activateSiteNotifications(params: {
       // mantener estado actual
     }
   }
+
+  let deviceId = await hydrateCanonicalDeviceId();
 
   if (permission === 'denied') {
     if (typeof window !== 'undefined' && window.localStorage) {

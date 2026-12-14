@@ -84,6 +84,10 @@ export async function ensureServiceWorkerReady(
       return existing;
     }
 
+    if (existing?.waiting) {
+      existing.waiting.postMessage({ type: 'SKIP_WAITING' });
+    }
+
     const ready = await Promise.race<ServiceWorkerRegistration | null>([
       navigator.serviceWorker.ready.then((reg) => reg),
       new Promise<null>((resolve) => {
@@ -91,7 +95,10 @@ export async function ensureServiceWorkerReady(
       }),
     ]);
 
-    return ready ?? existing ?? null;
+    if (ready?.active) {
+      return ready;
+    }
+    return existing?.active ? existing : ready;
   } catch {
     return null;
   }
