@@ -313,9 +313,9 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
         token,
         body: {
           device_id: targetDeviceId,
-          title: '🔔 Prueba en vivo · Push Engine',
-          body: 'Contrato canónico + Web Push VAPID + WebSocket operando correctamente en este dispositivo.',
-          target_url: '/admin',
+          title: '🔥 Ofertas cerca de ti · Catia',
+          body: 'Tu dispositivo ya está listo para recibir avisos de comercios y ofertas en Catia.',
+          target_url: '/',
           force_override: true,
         },
       });

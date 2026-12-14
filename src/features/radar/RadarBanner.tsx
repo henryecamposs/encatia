@@ -375,10 +375,10 @@ export function RadarBanner() {
             </span>
             <div className="min-w-0">
               <p className="text-xs font-extrabold text-foreground">
-                Conecta tus notificaciones para recibir ofertas incluso con la app cerrada
+                Activa tus avisos para recibir ofertas de comercios en {activeZone.short_name || 'tu zona'}
               </p>
               <p className="text-[11px] text-muted-foreground">
-                Tu GPS ya está activo; solo falta autorizar las alertas Push en este dispositivo.
+                Tu ubicación ya está activa; solo falta permitir los avisos de ofertas cercanas.
               </p>
             </div>
           </div>
@@ -391,7 +391,7 @@ export function RadarBanner() {
             onClick={() => void handleActivatePush()}
           >
             <BellRing className={`h-3.5 w-3.5 ${activatingPush ? 'animate-pulse' : ''}`} />
-            {activatingPush ? 'Conectando...' : 'Activar notificaciones Push'}
+            {activatingPush ? 'Activando...' : 'Activar avisos de ofertas'}
           </Button>
         </div>
         {errorMsg && (

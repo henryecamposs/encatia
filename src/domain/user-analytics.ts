@@ -739,15 +739,15 @@ export async function activateSiteNotifications(params: {
       try {
         const reg = await ensureServiceWorkerReady(2000);
         if (reg && typeof reg.showNotification === 'function') {
-          await reg.showNotification(`Notificaciones activadas · ${params.zoneName || 'esmasbarato.com'}`, {
-            body: '¡Listo! Recibirás ofertas calientes incluso con el navegador cerrado.',
+          await reg.showNotification(`Avisos activos en ${params.zoneName || 'esmasbarato.com'}`, {
+            body: `Te avisaremos cuando los comercios de ${params.zoneName || 'tu zona'} publiquen nuevas ofertas y descuentos.`,
             icon: '/icons/icon-192.png',
             badge: '/icons/icon-192.png',
             tag: 'esmasbarato-welcome-push',
           });
         } else {
-          new window.Notification(`Notificaciones activadas · ${params.zoneName || 'esmasbarato.com'}`, {
-            body: '¡Listo! Recibirás ofertas calientes incluso con el navegador cerrado.',
+          new window.Notification(`Avisos activos en ${params.zoneName || 'esmasbarato.com'}`, {
+            body: `Te avisaremos cuando los comercios de ${params.zoneName || 'tu zona'} publiquen nuevas ofertas y descuentos.`,
             icon: '/icons/icon-192.png',
           });
         }

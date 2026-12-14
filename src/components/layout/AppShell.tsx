@@ -231,8 +231,8 @@ export function AppShell({ children }: AppShellProps) {
       setNotificationsOptIn(res.optedIn);
       if (res.optedIn) {
         addNotification({
-          title: `🔥 ¡Listo! Avisos de ofertas activos en ${activeZone.short_name}`,
-          body: 'Desde ahora recibirás alertas de ofertas calientes incluso con el navegador cerrado.',
+          title: `🔥 Avisos activos en ${activeZone.short_name}`,
+          body: `Te avisaremos cuando los comercios de ${activeZone.short_name} publiquen ofertas calientes y cupones.`,
         });
       } else if (res.failureMessage) {
         setNotifFeedbackError(res.failureMessage);
@@ -877,7 +877,7 @@ export function AppShell({ children }: AppShellProps) {
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="inline-flex items-center gap-1.5 font-extrabold text-success">
                     <BellRing className="h-3.5 w-3.5 shrink-0" />
-                    ¡Listo! Te avisamos en {activeZone.short_name} (incluso con el navegador cerrado)
+                    ¡Listo! Te avisamos de ofertas en {activeZone.short_name}
                   </span>
                   <button
                     type="button"

@@ -1060,12 +1060,67 @@ export function registerPushEngineRoutes(params: {
       type: 'notification.read',
       payload: { mark_all: Boolean(body.mark_all), notification_ids: body.notification_ids ?? [] },
     });
+
+    // Si el cliente ya vio sus notificaciones y tiene ofertas pendientes diferidas en cola,
+    // evaluar y liberar inmediatamente la siguiente oferta elegible.
+    const deferredRes = await pool.query<{
+      id: string;
+      zone_id: string;
+      sector_slug: string | null;
+      business_id: string | null;
+      priority: number;
+    }>(
+      `SELECT id, zone_id, sector_slug, business_id, priority
+       FROM public.push_delivery_queue
+       WHERE canonical_device_id = $1
+         AND status IN ('deferred_business_cooldown', 'deferred_business_cap', 'deferred_daily_cap')
+       ORDER BY priority DESC, created_at ASC
+       LIMIT 5`,
+      [deviceId],
+    );
+
+    let unlockedCount = 0;
+    for (const pending of deferredRes.rows) {
+      const ruleRes = await pool.query<{
+        evaluate_push_device_rules: {
+          allowed: boolean;
+          status: string;
+          reason: string;
+          scheduled_after: string;
+        };
+      }>(`SELECT public.evaluate_push_device_rules($1, $2, now())`, [
+        deviceId,
+        pending.business_id,
+      ]);
+      const rule = ruleRes.rows[0]?.evaluate_push_device_rules;
+      if (rule?.allowed) {
+        await pool.query(
+          `UPDATE public.push_delivery_queue
+           SET status = 'queued',
+               scheduled_after = now(),
+               reason = 'Desbloqueada automáticamente al ver notificaciones anteriores',
+               updated_at = now()
+           WHERE id = $1`,
+          [pending.id],
+        );
+        await queueEngine.enqueueQueueItem({
+          queueId: pending.id,
+          zoneId: pending.zone_id,
+          sectorSlug: pending.sector_slug,
+          deviceId,
+          priority: pending.priority,
+        });
+        unlockedCount += 1;
+        break; // Liberar de a 1 oferta pendiente por lectura para no saturar
+      }
+    }
+
     wsHub.broadcastToAdmins({
       type: 'monitor.queue_updated',
-      payload: { reason: 'ack_read', device_id: deviceId },
+      payload: { reason: 'ack_read', device_id: deviceId, unlocked_count: unlockedCount },
     });
 
-    return { ok: true };
+    return { ok: true, unlocked_count: unlockedCount };
   });
 
   // --------------------------------------------------------------------------
