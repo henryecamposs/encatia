@@ -58,6 +58,48 @@
   </head>
   <body class="bg-background text-foreground antialiased selection:bg-primary selection:text-primary-foreground">
     <div id="root"></div>
+    <script>
+      (function () {
+        var RELOAD_KEY = 'esmb_chunk_reload_once_v1';
+        window.addEventListener(
+          'error',
+          function (ev) {
+            var target = ev && ev.target;
+            var isAssetScript =
+              target &&
+              target.tagName === 'SCRIPT' &&
+              typeof target.src === 'string' &&
+              target.src.indexOf('/assets/') !== -1;
+            if (!isAssetScript) return;
+            try {
+              if (sessionStorage.getItem(RELOAD_KEY) === '1') return;
+              sessionStorage.setItem(RELOAD_KEY, '1');
+            } catch (_) {}
+            if ('caches' in window) {
+              caches
+                .keys()
+                .then(function (keys) {
+                  return Promise.all(
+                    keys
+                      .filter(function (k) {
+                        return k.indexOf('encatia-shell-') === 0;
+                      })
+                      .map(function (k) {
+                        return caches.delete(k);
+                      }),
+                  );
+                })
+                .finally(function () {
+                  window.location.reload();
+                });
+            } else {
+              window.location.reload();
+            }
+          },
+          true,
+        );
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

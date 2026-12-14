@@ -1034,6 +1034,13 @@ async function resolveEdgeSeo(url: URL, env: Env): Promise<EdgeSeoPayload> {
   };
 }
 
+function isBotOrCrawlerUserAgent(uaRaw: string | null): boolean {
+  if (!uaRaw) return false;
+  return /googlebot|bingbot|yandex|baiduspider|duckduckbot|slurp|applebot|facebookexternalhit|facebot|whatsapp|telegrambot|twitterbot|linkedinbot|slackbot|discordbot|pinterest|gptbot|oai-searchbot|chatgpt-user|claudebot|anthropic-ai|perplexitybot|bytespider|ahrefsbot|semrushbot|mj12bot|lighthouse|chrome-lighthouse/i.test(
+    uaRaw,
+  );
+}
+
 export const onRequest = async (context: {
   request: Request;
   env: Env;
@@ -1041,6 +1048,22 @@ export const onRequest = async (context: {
 }): Promise<Response> => {
   const { request, env, next } = context;
   const url = new URL(request.url);
+
+  // Evitar que un asset JS/CSS inexistente (hash de deploy anterior) devuelva index.html con MIME text/html
+  if (url.pathname.startsWith('/assets/')) {
+    const assetRes = await next();
+    const assetType = (assetRes.headers.get('content-type') || '').toLowerCase();
+    if (assetType.includes('text/html')) {
+      return new Response('Chunk desactualizado', {
+        status: 404,
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'no-store',
+        },
+      });
+    }
+    return assetRes;
+  }
 
   // Dejar pasar endpoints API y recursos no-HTML (.js, .css, .xml, .txt, .md, .json, imágenes, etc.)
   if (
@@ -1138,7 +1161,8 @@ export const onRequest = async (context: {
       },
     });
 
-  if (seo.ssrBodyHtml) {
+  const isBot = isBotOrCrawlerUserAgent(request.headers.get('user-agent'));
+  if (seo.ssrBodyHtml && isBot) {
     rewriter = rewriter.on('div#root', {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       element(el: any) {
@@ -1148,11 +1172,10 @@ export const onRequest = async (context: {
   }
 
   const transformed = rewriter.transform(response);
-  if (seo.statusCode && seo.statusCode !== response.status) {
-    return new Response(transformed.body, {
-      status: seo.statusCode,
-      headers: transformed.headers,
-    });
-  }
-  return transformed;
+  const outHeaders = new Headers(transformed.headers);
+  outHeaders.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+  return new Response(transformed.body, {
+    status: seo.statusCode && seo.statusCode !== response.status ? seo.statusCode : response.status,
+    headers: outHeaders,
+  });
 };

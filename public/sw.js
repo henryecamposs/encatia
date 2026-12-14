@@ -192,7 +192,11 @@ async function handleStaticAssetCacheFirst(request, url) {
   const contentType = (netResponse.headers.get('content-type') || '').toLowerCase();
   const isScriptOrStyle = /\.(js|mjs|css)(\?|$)/i.test(url.pathname);
   if (isScriptOrStyle && contentType.includes('text/html')) {
-    return new Response('Chunk desactualizado', { status: 404 });
+    await caches.delete(SHELL_CACHE);
+    return new Response('Chunk desactualizado', {
+      status: 404,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+    });
   }
   if (netResponse && netResponse.ok) {
     await cache.put(request, netResponse.clone());
