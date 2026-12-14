@@ -51,7 +51,13 @@ export function parseDeviceLabel(userAgent?: string | null, platform?: string | 
 export function verifySupabaseJwt(
   token: string | undefined,
   secret: string,
-): { sub?: string; email?: string; role?: string } | null {
+): {
+  sub?: string;
+  email?: string;
+  role?: string;
+  user_metadata?: { admin_role?: string };
+  app_metadata?: { admin_role?: string };
+} | null {
   if (!token || !secret) return null;
   const clean = token.replace(/^Bearer\s+/i, '').trim();
   const parts = clean.split('.');
@@ -74,7 +80,14 @@ export function verifySupabaseJwt(
   try {
     const payload = JSON.parse(
       Buffer.from(payloadB64, 'base64url').toString('utf-8'),
-    ) as { sub?: string; email?: string; role?: string; exp?: number };
+    ) as {
+      sub?: string;
+      email?: string;
+      role?: string;
+      exp?: number;
+      user_metadata?: { admin_role?: string };
+      app_metadata?: { admin_role?: string };
+    };
     if (payload.exp && Date.now() / 1000 > payload.exp) {
       return null;
     }

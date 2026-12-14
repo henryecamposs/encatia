@@ -98,6 +98,8 @@ async function getEngineSettings(pool: Pool): Promise<PushEngineSettingsRow> {
   );
 }
 
+const ADMIN_ROLES = new Set(['super_admin', 'admin', 'data_loader']);
+
 async function verifyAdminAccess(
   pool: Pool,
   token: string | undefined,
@@ -107,17 +109,22 @@ async function verifyAdminAccess(
   if (claims.role === 'service_role') {
     return { authorized: true, actor: 'service_role' };
   }
-  if (!claims.sub && !claims.email) return { authorized: false };
-  const adminRes = await pool.query<{ email: string; role: string }>(
-    `SELECT email, role
-     FROM public.admin_users
-     WHERE is_active = true
-       AND (auth_user_id::text = $1 OR lower(email) = lower($2))
+  const metaRole =
+    claims.user_metadata?.admin_role || claims.app_metadata?.admin_role || '';
+  if (ADMIN_ROLES.has(metaRole)) {
+    return { authorized: true, actor: claims.email || claims.sub || metaRole };
+  }
+  if (!claims.sub) return { authorized: false };
+  const adminRes = await pool.query<{ id: string; role: string }>(
+    `SELECT id::text AS id, role
+     FROM public.profiles
+     WHERE id::text = $1
+       AND role IN ('super_admin', 'admin', 'data_loader')
      LIMIT 1`,
-    [claims.sub ?? '', claims.email ?? ''],
+    [claims.sub],
   );
   if (adminRes.rows.length === 0) return { authorized: false };
-  return { authorized: true, actor: adminRes.rows[0]!.email };
+  return { authorized: true, actor: claims.email || adminRes.rows[0]!.id };
 }
 
 export function registerPushEngineRoutes(params: {
