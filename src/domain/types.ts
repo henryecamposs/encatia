@@ -752,6 +752,7 @@ export interface MigrateRawBusinessOverrides {
   additional_reviews?: GoogleBusinessReview[];
   payment_methods?: PaymentMethod[];
   has_delivery?: boolean;
+  allowWithoutPhone?: boolean;
 }
 
 export interface RunScanJobInput {

@@ -531,16 +531,21 @@ export class SupabaseRepository implements EnCatiaRepository {
 
     const raw = rawData as RawBusiness;
     const bizInput = buildBusinessInputFromRaw(raw, overrides);
-    if (!bizInput.whatsapp_phone || bizInput.whatsapp_phone.length < 12) {
+    const hasValidPhone = Boolean(bizInput.whatsapp_phone && bizInput.whatsapp_phone.length >= 12);
+    if (!hasValidPhone && !overrides?.allowWithoutPhone) {
       throw new Error('Ingresa un número WhatsApp venezolano válido para migrar.');
+    }
+    if (!hasValidPhone) {
+      bizInput.whatsapp_phone = '';
+      bizInput.is_verified = false;
     }
 
     const createdBiz = await this.createBusiness(bizInput);
     const { data: updatedRaw, error: updErr } = await this.client
       .from('raw_businesses')
       .update({
-        whatsapp_e164: bizInput.whatsapp_phone,
-        whatsapp_verified: true,
+        whatsapp_e164: hasValidPhone ? bizInput.whatsapp_phone : null,
+        whatsapp_verified: hasValidPhone,
         status: 'MIGRATED',
         migrated_business_id: createdBiz.id,
         migrated_at: new Date().toISOString(),

@@ -123,3 +123,7 @@
 - [x] Hardening en `services/push-engine/` (sweeper atómico `FOR UPDATE SKIP LOCKED`, recuperación de `processing`, backoff exponencial, `TTL: 86400` + `urgency: 'high'`, fan-out multi-contrato, `POST /push/v1/contracts/revoke`, JWT en `/events/offer-approved`, audiencia `zone_subscriber`) y desactivación del worker legacy en `esmasbarato-orchestrator`.
 - [x] Migración `20261214153246_push_zone_subscriber_source.sql` aplicada en Linveo junto con `20261209172401`, `esmasbarato-push-engine` activo (`vapid_configured: true`) y `wss://api.esmasbarato.com/push/v1/ws` validado en vivo.
 - [x] Frontend y `public/sw.js` endurecidos (`ensureServiceWorkerReady`, sync VAPID con servidor, rotación automática `applicationServerKey`, `pushsubscriptionchange`, feedback honesto sin falsos positivos, iOS PWA hint y `23` suites / `93` tests en verde).
+
+## Fase 2.21 — Imagen de Ofertas en Vitrina y Publicación Masiva de Prospectos Listos (Completada · 2026-12-14)
+- [x] Especificación SDD `specs/23-imagen-en-ofertas-y-publicacion-masiva-prospectos.spec.md` aprobada.
+- [x] Miniatura `offer.image_url` con zoom en *OFERTAS ACTIVAS HOY* (`BusinessDetailPage.tsx`) y botón `Publicar todos los listos (N)` por cuadra/sector en `GeoScannerPanel.tsx` (`allowWithoutPhone: true` en `supabase-repository.ts` y `demo-repository.ts`, `23` suites / `94` tests en verde).

@@ -753,8 +753,13 @@ export class DemoLocalRepository implements EnCatiaRepository {
     }
 
     const bizInput = buildBusinessInputFromRaw(raw, overrides);
-    if (!bizInput.whatsapp_phone || bizInput.whatsapp_phone.length < 12) {
+    const hasValidPhone = Boolean(bizInput.whatsapp_phone && bizInput.whatsapp_phone.length >= 12);
+    if (!hasValidPhone && !overrides?.allowWithoutPhone) {
       throw new Error('Ingresa un número WhatsApp venezolano válido para completar la migración.');
+    }
+    if (!hasValidPhone) {
+      bizInput.whatsapp_phone = '';
+      bizInput.is_verified = false;
     }
 
     const createdBiz = await this.createBusiness(bizInput);
@@ -764,8 +769,8 @@ export class DemoLocalRepository implements EnCatiaRepository {
     const nowIso = getCaracasNow().isoCaracas;
     const updatedRaw: RawBusiness = {
       ...raw,
-      whatsapp_e164: bizInput.whatsapp_phone,
-      whatsapp_verified: true,
+      whatsapp_e164: hasValidPhone ? bizInput.whatsapp_phone : undefined,
+      whatsapp_verified: hasValidPhone,
       status: 'MIGRATED',
       migrated_business_id: createdBiz.id,
       migrated_at: nowIso,

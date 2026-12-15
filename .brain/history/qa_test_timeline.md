@@ -173,3 +173,14 @@
 - **Escenarios QA Posdespliegue (PC y Móvil PWA):**
   - Activar notificaciones en 1 clic desde PC (Chrome/Edge) y móvil Android PWA, cerrar navegador completamente y disparar prueba manual desde `/admin` verificando notificación nativa del SO, `ACK` automático (`received`), buzón no visto al abrir y navegación al tocar la alerta.
   - Aprobar oferta en `/admin` y comprobar recepción en dispositivos suscritos solo con clic (`zone_subscriber`), pausa/revocación (`POST /push/v1/contracts/revoke`) y mensaje iOS PWA en Safari no standalone.
+
+---
+
+### v0.9.23 (2026-12-14 · Imagen en Cards de Ofertas de Vitrina + Publicación Masiva de Prospectos Listos — Spec 23)
+- **Compuerta QA Local (`2026-12-14 21:00 -04:00`):**
+  - `.\node_modules\.bin\oxlint.cmd src functions`: `0 warnings, 0 errors` (`129` archivos, `101` reglas).
+  - `npx tsc --noEmit`: `0` errores.
+  - `npx vitest run --pool=forks --poolOptions.forks.maxForks=2`: **`23` archivos / `94` pruebas en verde** (añadida prueba unitaria `allowWithoutPhone` en `src/data/__tests__/demo-repository.test.ts`).
+  - `npm run build`: compilado en `11.16s` (`623` URLs base).
+- **Escenarios QA Posdespliegue:**
+  - Confirmar miniatura con zoom en *OFERTAS ACTIVAS HOY* de `/comercio/:slug` y publicación masiva `Publicar todos los listos (N)` en `/admin` → **Búsqueda & Prospectos** por cuadra y por sector.

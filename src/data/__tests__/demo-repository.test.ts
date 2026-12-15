@@ -136,4 +136,19 @@ describe('DemoLocalRepository', () => {
     expect(business.whatsapp_phone).toMatch(/^58\d{10}$/);
     expect(business.landmark_reference.length).toBeGreaterThan(8);
   });
+
+  it('permite publicación masiva de prospectos Listos sin teléfono cuando allowWithoutPhone es true', async () => {
+    const allRaw = await repo.listRawBusinesses();
+    const noPhoneRaw = allRaw.find((r) => !r.whatsapp_e164 && r.status !== 'MIGRATED')!;
+    expect(noPhoneRaw).toBeDefined();
+
+    await expect(repo.migrateRawBusiness(noPhoneRaw.id)).rejects.toThrow(/WhatsApp/i);
+
+    const migrated = await repo.migrateRawBusiness(noPhoneRaw.id, {
+      allowWithoutPhone: true,
+    });
+    expect(migrated.rawBusiness.status).toBe('MIGRATED');
+    expect(migrated.business.is_verified).toBe(false);
+    expect(migrated.business.whatsapp_phone).toBe('');
+  });
 });

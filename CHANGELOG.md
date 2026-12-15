@@ -2,6 +2,17 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.23] - 2026-12-14 (`America/Caracas`, `UTC-4`)
+
+### Añadido
+- **Imagen de Ofertas en Vitrina + Publicación Masiva de Prospectos Listos por Cuadra/Sector ([`specs/23-imagen-en-ofertas-y-publicacion-masiva-prospectos.spec.md`](specs/23-imagen-en-ofertas-y-publicacion-masiva-prospectos.spec.md)):**
+  - **Miniatura en Tarjetas de Ofertas ([`BusinessDetailPage.tsx`](src/features/directory/BusinessDetailPage.tsx)):** Cada tarjeta en *OFERTAS ACTIVAS HOY* muestra la imagen de la oferta (`offer.image_url`, con respaldo en `business.cover_image_url`) y permite ampliarla en `ImageViewerModal` al hacer clic.
+  - **Botón `Publicar todos los listos (N)` ([`GeoScannerPanel.tsx`](src/features/admin/GeoScannerPanel.tsx), [`types.ts`](src/domain/types.ts), [`supabase-repository.ts`](src/data/supabase-repository.ts), [`demo-repository.ts`](src/data/demo-repository.ts)):** Publica en 1 clic todos los prospectos en estado `Listo` (`ENRICHED`) de la cuadra o sector filtrado, mostrando confirmación y progreso en vivo (`Publicando i/N...`). Incluye `allowWithoutPhone: true` para publicar también locales sin WhatsApp registrado como fichas comunitarias reclamables.
+
+### Recomendaciones y Pruebas de QA
+- **Compuerta Técnica Ejecutada (`2026-12-14 21:00 -04:00`):** `oxlint src functions` (`0` errores en `129` archivos), `tsc --noEmit` (`0` errores), `vitest run` (**`23` archivos / `94` pruebas en verde**, incluyendo prueba de publicación masiva `allowWithoutPhone` en [`demo-repository.test.ts`](src/data/__tests__/demo-repository.test.ts)) y `npm run build` (`11.16s`).
+- **Escenarios QA Posdespliegue:** En `/admin` → **Búsqueda & Prospectos**, seleccionar una cuadra/sector con locales en estado `Listo`, pulsar `Publicar todos los listos (N)` y confirmar que pasan a `Publicado` y aparecen en el directorio público; en `/comercio/:slug`, verificar que las ofertas activas muestran su foto y amplían en el visor.
+
 ## [0.9.22] - 2026-12-14 (`America/Caracas`, `UTC-4`)
 
 ### Añadido

@@ -1043,46 +1043,60 @@ export function BusinessDetailPage() {
                 <div className="space-y-3">
                   {visibleOffers.map((offer) => {
                     const isRevealed = revealedOfferIds.includes(offer.id);
+                    const offerImage = (offer.image_url || business.cover_image_url || '').trim();
                     return (
                       <div
                         key={offer.id}
                         className="urban-card-sm flex flex-col justify-between gap-3 rounded-xl p-4 sm:flex-row sm:items-center"
                       >
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Badge variant="flash">{offer.badge_label}</Badge>
-                            {offer.price_label && (
-                              <span className="font-display text-lg font-black text-primary">
-                                {offer.price_label}
-                              </span>
-                            )}
-                          </div>
-                          <h3 className="text-base font-extrabold text-foreground">
-                            {offer.title}
-                          </h3>
-                          <p className="text-xs text-muted-foreground">{offer.description}</p>
-                          <div className="pt-1">
-                            {isRevealed ? (
-                              <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-foreground">
-                                <Ticket className="h-3.5 w-3.5 text-accent-flash" />
-                                Código en tienda: {offer.coupon_code}
-                              </span>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleRevealDetailOffer(
-                                    offer.id,
-                                    offer.coupon_code,
-                                    offer.title,
-                                  )
-                                }
-                                className="inline-flex cursor-pointer items-center gap-1 font-mono text-xs font-extrabold text-primary underline-offset-2 hover:underline"
-                              >
-                                <Eye className="h-3.5 w-3.5" />
-                                Descubrir código promocional
-                              </button>
-                            )}
+                        <div className="flex min-w-0 items-start gap-3.5">
+                          {offerImage && (
+                            <img
+                              src={offerImage}
+                              alt={offer.title}
+                              loading="lazy"
+                              referrerPolicy="no-referrer"
+                              onClick={() => openImageViewer(offerImage, offer.title)}
+                              title="Clic para ampliar imagen de la oferta"
+                              className="h-20 w-20 shrink-0 cursor-zoom-in rounded-xl border border-border-subtle object-cover transition-transform hover:scale-105 sm:h-24 sm:w-24"
+                            />
+                          )}
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Badge variant="flash">{offer.badge_label}</Badge>
+                              {offer.price_label && (
+                                <span className="font-display text-lg font-black text-primary">
+                                  {offer.price_label}
+                                </span>
+                              )}
+                            </div>
+                            <h3 className="text-base font-extrabold text-foreground">
+                              {offer.title}
+                            </h3>
+                            <p className="text-xs text-muted-foreground">{offer.description}</p>
+                            <div className="pt-1">
+                              {isRevealed ? (
+                                <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-foreground">
+                                  <Ticket className="h-3.5 w-3.5 text-accent-flash" />
+                                  Código en tienda: {offer.coupon_code}
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleRevealDetailOffer(
+                                      offer.id,
+                                      offer.coupon_code,
+                                      offer.title,
+                                    )
+                                  }
+                                  className="inline-flex cursor-pointer items-center gap-1 font-mono text-xs font-extrabold text-primary underline-offset-2 hover:underline"
+                                >
+                                  <Eye className="h-3.5 w-3.5" />
+                                  Descubrir código promocional
+                                </button>
+                              )}
+                            </div>
                           </div>
                         </div>
                         <Button

@@ -131,6 +131,12 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
     pin: string;
     queuedItem?: OutboundMessageQueueItem;
   } | null>(null);
+  const [bulkPublishConfirmOpen, setBulkPublishConfirmOpen] = useState(false);
+  const [bulkPublishProgress, setBulkPublishProgress] = useState<{
+    running: boolean;
+    done: number;
+    total: number;
+  } | null>(null);
 
   const adminQueueMode = useAppStore((s) => s.adminQueueMode);
   const setAdminQueueMode = useAppStore((s) => s.setAdminQueueMode);
@@ -410,6 +416,53 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
     }, 3000);
     return () => window.clearInterval(timer);
   }, [pollingJobId, queryClient]);
+
+  const readyProspects = useMemo(
+    () => prospects.filter((p) => p.status === 'ENRICHED'),
+    [prospects],
+  );
+
+  const handleBulkPublishReady = async () => {
+    if (readyProspects.length === 0) return;
+    setBulkPublishConfirmOpen(false);
+    setBulkPublishProgress({ running: true, done: 0, total: readyProspects.length });
+
+    let publishedCount = 0;
+    let errorCount = 0;
+
+    for (let i = 0; i < readyProspects.length; i += 1) {
+      const raw = readyProspects[i]!;
+      try {
+        const { business } = await migrateProspect.mutateAsync({
+          rawId: raw.id,
+          overrides: { allowWithoutPhone: true },
+        });
+        if (business.whatsapp_phone && business.whatsapp_phone.length >= 12) {
+          await notifyApprovedBusiness(raw, business);
+        }
+        publishedCount += 1;
+      } catch {
+        errorCount += 1;
+      }
+      setBulkPublishProgress({
+        running: true,
+        done: i + 1,
+        total: readyProspects.length,
+      });
+    }
+
+    setBulkPublishProgress(null);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['raw-businesses'] }),
+      queryClient.invalidateQueries({ queryKey: ['businesses'] }),
+    ]);
+
+    onToast(
+      errorCount > 0
+        ? `Publicación masiva completada: ${publishedCount} publicados en directorio, ${errorCount} con error.`
+        : `✓ ${publishedCount} comercio(s) publicados en el directorio.`,
+    );
+  };
 
   useEffect(() => {
     if (!pollingJobId) return;
@@ -1229,6 +1282,22 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
               Sin reclamar
             </button>
 
+            {readyProspects.length > 0 && (
+              <Button
+                type="button"
+                variant="success"
+                size="sm"
+                disabled={Boolean(bulkPublishProgress?.running)}
+                onClick={() => setBulkPublishConfirmOpen(true)}
+                title={`Publicar en directorio todos los comercios en estado Listo de ${selectedBlockId ? 'esta cuadra' : 'este sector'}`}
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                {bulkPublishProgress?.running
+                  ? `Publicando ${bulkPublishProgress.done}/${bulkPublishProgress.total}...`
+                  : `Publicar todos los listos (${readyProspects.length})`}
+              </Button>
+            )}
+
             <div className="relative">
               <button
                 type="button"
@@ -1412,6 +1481,49 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
             </Button>
           </div>
         </form>
+      </Dialog>
+
+      {/* Confirmación de Publicación Masiva en Directorio */}
+      <Dialog
+        open={bulkPublishConfirmOpen}
+        onClose={() => setBulkPublishConfirmOpen(false)}
+        title="Publicar todos los prospectos listos"
+        subtitle={
+          selectedBlockId
+            ? `Cuadra activa: ${activeBlock?.label ?? 'Seleccionada'}`
+            : `Sector activo: ${activeSector?.name ?? 'Seleccionado'}`
+        }
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-foreground">
+            Se publicarán en el directorio{' '}
+            <strong className="text-primary">{readyProspects.length} comercio(s)</strong>{' '}
+            que están en estado <strong>Listo</strong> dentro del filtro actual.
+          </p>
+          <p className="rounded-xl border border-border-subtle bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+            Los locales que aún no tienen WhatsApp registrado se publicarán como fichas
+            comunitarias para que sus dueños puedan verificarlos y reclamarlos desde la vitrina.
+          </p>
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setBulkPublishConfirmOpen(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => void handleBulkPublishReady()}
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              Publicar {readyProspects.length} ahora
+            </Button>
+          </div>
+        </div>
       </Dialog>
     </div>
   );
