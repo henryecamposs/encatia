@@ -6,6 +6,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import {
   AlertTriangle,
   ArrowRightCircle,
+  Bot,
   CheckCircle2,
   Crosshair,
   ExternalLink,
@@ -140,6 +141,8 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
 
   const adminQueueMode = useAppStore((s) => s.adminQueueMode);
   const setAdminQueueMode = useAppStore((s) => s.setAdminQueueMode);
+  const outboundDeliveryChannel = useAppStore((s) => s.outboundDeliveryChannel);
+  const setOutboundDeliveryChannel = useAppStore((s) => s.setOutboundDeliveryChannel);
   const {
     dispatchMessage,
     enqueueMessage,
@@ -1015,6 +1018,32 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
               <Smartphone className="h-3.5 w-3.5 text-warning" />
               <span>Cola móvil</span>
             </label>
+            <button
+              type="button"
+              onClick={() => {
+                const next =
+                  outboundDeliveryChannel === 'botdpanasoft' ? 'whatsapp_web' : 'botdpanasoft';
+                setOutboundDeliveryChannel(next);
+                onToast(
+                  next === 'botdpanasoft'
+                    ? 'Canal activo: Bot dPanaSoft (Cloud API · sistema EsMasBarato).'
+                    : 'Canal activo: WhatsApp Web (wa.me).',
+                );
+              }}
+              className={`inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 text-[11px] font-bold transition ${
+                outboundDeliveryChannel === 'botdpanasoft'
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-asphalt-foreground/25 bg-white/10 text-asphalt-foreground hover:bg-white/15'
+              }`}
+              title="Alternar canal de envío entre Bot dPanaSoft API y WhatsApp Web"
+            >
+              <Bot className="h-3.5 w-3.5" />
+              <span>
+                {outboundDeliveryChannel === 'botdpanasoft'
+                  ? 'Canal: Bot dPanaSoft'
+                  : 'Canal: WhatsApp Web'}
+              </span>
+            </button>
           </div>
         </div>
 

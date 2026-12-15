@@ -2,6 +2,7 @@
 import { Link } from 'react-router-dom';
 import { ExternalLink, Heart, MapPin, MessageCircle, Trash2, X } from 'lucide-react';
 import { getCategoryShortLabel, getSectorShortLabel } from '@/domain/constants';
+import { stripSystemGeoCodes } from '@/domain/geo-scanner';
 import { useBusinesses, useRankedOffers } from '@/data/queries';
 import { useAppStore } from '@/store/useAppStore';
 import { Badge } from '@/components/ui/Badge';
@@ -99,7 +100,7 @@ export function FavoritesDrawer() {
                         </Link>
                         <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-muted-foreground">
                           <MapPin className="h-3 w-3 shrink-0 text-accent-flash" />
-                          <span className="truncate">{biz.landmark_reference}</span>
+                          <span className="truncate">{stripSystemGeoCodes(biz.landmark_reference) || 'Ubicación local'}</span>
                         </p>
                       </div>
 

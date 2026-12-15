@@ -1247,3 +1247,33 @@ export interface LocalUserAnalyticsProfile {
   recent_searches: string[];
   recent_operations: UserActivityEventInput[];
 }
+
+export type OutboundDeliveryChannel = 'whatsapp_web' | 'botdpanasoft';
+
+export interface BotDpanaSoftSendResult {
+  ok: boolean;
+  deliveryMode?: 'free_text_24h' | 'meta_template';
+  deduplicated?: boolean;
+  conversationId?: string | null;
+  waMessageId?: string | null;
+  sourceSystem?: string;
+  sourceDomain?: string;
+  dailySentCount?: number;
+  dailyLimit?: number;
+  code?: string;
+  error?: string;
+  canFallbackToWaMe?: boolean;
+}
+
+export interface BotDpanaSoftStatus {
+  ok: boolean;
+  configured: boolean;
+  systemKey: string;
+  displayName?: string;
+  dailySentCount: number;
+  dailyLimit: number;
+  hasMetaTemplate: boolean;
+  metaTemplateName: string | null;
+  metaTemplateLang?: string;
+  error?: string;
+}

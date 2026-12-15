@@ -12,6 +12,7 @@ import {
   useMapEvents,
 } from 'react-leaflet';
 import { ChevronDown, ChevronUp, Crosshair, MapPin } from 'lucide-react';
+import { stripSystemGeoCodes } from '@/domain/geo-scanner';
 import type { GeoAnchor, ZoneConfig } from '@/domain/types';
 import { useGeoAnchors } from '@/data/queries';
 
@@ -222,7 +223,7 @@ export function ZoneMapPicker({
                 >
                   <Tooltip direction="top" offset={[0, -4]}>
                     <span className="text-[11px] font-bold">
-                      {anchor.name}
+                      {stripSystemGeoCodes(anchor.name)}
                       {anchor.is_popular ? ' ★' : ''}
                     </span>
                   </Tooltip>

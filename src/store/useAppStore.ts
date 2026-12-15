@@ -182,6 +182,8 @@ interface AppState {
   closeWelcomeSplash: () => void;
   adminQueueMode: boolean;
   setAdminQueueMode: (enabled: boolean) => void;
+  outboundDeliveryChannel: 'whatsapp_web' | 'botdpanasoft';
+  setOutboundDeliveryChannel: (channel: 'whatsapp_web' | 'botdpanasoft') => void;
   siteFavorited: boolean;
   toggleSiteFavorite: (zoneId?: string | null, zoneName?: string) => boolean;
   notificationsOptIn: boolean;
@@ -207,6 +209,7 @@ const FAV_OFFERS_STORAGE_KEY = 'encatia_fav_offers_v1';
 const LIKED_BIZ_STORAGE_KEY = 'encatia_liked_businesses_v1';
 const REVEALED_OFFERS_STORAGE_KEY = 'encatia_revealed_offers_v1';
 const ADMIN_QUEUE_MODE_KEY = 'encatia_admin_queue_mode_v1';
+const OUTBOUND_CHANNEL_KEY = 'encatia_outbound_channel_v1';
 const GPS_INTERVAL_STORAGE_KEY = 'encatia_gps_interval_min_v1';
 
 function readInitialGpsIntervalMinutes(): number {
@@ -226,6 +229,12 @@ function readInitialAdminQueueMode(): boolean {
   const saved = window.localStorage.getItem(ADMIN_QUEUE_MODE_KEY);
   if (saved === 'false') return false;
   return true;
+}
+
+function readInitialOutboundChannel(): 'whatsapp_web' | 'botdpanasoft' {
+  if (typeof window === 'undefined') return 'whatsapp_web';
+  const saved = window.localStorage.getItem(OUTBOUND_CHANNEL_KEY);
+  return saved === 'botdpanasoft' ? 'botdpanasoft' : 'whatsapp_web';
 }
 
 function readStringArray(key: string): string[] {
@@ -926,6 +935,13 @@ export const useAppStore = create<AppState>((set, get) => ({
       window.localStorage.setItem(ADMIN_QUEUE_MODE_KEY, enabled ? 'true' : 'false');
     }
     set({ adminQueueMode: enabled });
+  },
+  outboundDeliveryChannel: readInitialOutboundChannel(),
+  setOutboundDeliveryChannel: (channel) => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(OUTBOUND_CHANNEL_KEY, channel);
+    }
+    set({ outboundDeliveryChannel: channel });
   },
 
   siteFavorited: readSiteFavoritedFlag(),

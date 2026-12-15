@@ -127,3 +127,8 @@
 ## Fase 2.21 — Imagen de Ofertas en Vitrina y Publicación Masiva de Prospectos Listos (Completada · 2026-12-14)
 - [x] Especificación SDD `specs/23-imagen-en-ofertas-y-publicacion-masiva-prospectos.spec.md` aprobada.
 - [x] Miniatura `offer.image_url` con zoom en *OFERTAS ACTIVAS HOY* (`BusinessDetailPage.tsx`) y botón `Publicar todos los listos (N)` por cuadra/sector en `GeoScannerPanel.tsx` (`allowWithoutPhone: true` en `supabase-repository.ts` y `demo-repository.ts`, `23` suites / `94` tests en verde).
+
+## Fase 2.22 — Saneamiento de Códigos Internos Geo en Frontend/SEO/DB y Fallback Teléfono Comunitario (Completada · 2026-12-14)
+- [x] Helper `stripSystemGeoCodes` (`src/domain/geo-scanner.ts`) integrado en `BusinessDetailPage.tsx`, `BusinessCard.tsx`, `CompactBusinessCard.tsx`, `FavoritesDrawer.tsx`, `AiposFooterBanner.tsx`, `ExploreVenezuelaPage.tsx`, `HomePage.tsx`, `ZoneMapPicker.tsx`, `src/domain/seo.ts`, `functions/_middleware.ts` y `supabase-repository.ts`.
+- [x] Corrección de botones `tel:` vacíos (`📞 +`) cuando `whatsapp_phone` está vacío en locales comunitarios (`BusinessDetailPage.tsx` y `CompactBusinessCard.tsx`).
+- [x] Migración `20261214235447_strip_system_geo_codes_public_texts.sql` aplicada y verificada en Linveo (`244` anclas + `1277` bloques + `169` comercios + `563` prospectos limpios; `0` residuos, conservando `geo_blocks.code`).

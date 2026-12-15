@@ -19,7 +19,7 @@ import {
   getCategoryLabel,
   SUGGESTED_BUSINESS_TAGS,
 } from '@/domain/constants';
-import { haversineMeters, resolveZoneRedirectUrl } from '@/domain/geo-scanner';
+import { haversineMeters, resolveZoneRedirectUrl, stripSystemGeoCodes } from '@/domain/geo-scanner';
 import { appendUtmToUrl } from '@/domain/message-templates';
 import {
   buildAnchorSeo,
@@ -512,7 +512,7 @@ export function ExploreVenezuelaPage() {
         {resolvedContext.anchor && (
           <>
             <ChevronRight className="h-3.5 w-3.5 opacity-60" />
-            <span className="text-foreground">{resolvedContext.anchor.name}</span>
+            <span className="text-foreground">{stripSystemGeoCodes(resolvedContext.anchor.name)}</span>
           </>
         )}
         {resolvedContext.category && (
@@ -621,8 +621,10 @@ export function ExploreVenezuelaPage() {
               </p>
               {resolvedContext.block && (
                 <p className="mt-1 text-xs font-semibold text-muted-foreground">
-                  Cuadra asociada: <span className="text-foreground">{resolvedContext.block.code}</span> —{' '}
-                  {resolvedContext.block.label}
+                  Sector / Cuadra:{' '}
+                  <span className="text-foreground">
+                    {stripSystemGeoCodes(resolvedContext.block.label) || 'Cuadra comercial local'}
+                  </span>
                 </p>
               )}
             </div>
@@ -803,14 +805,13 @@ export function ExploreVenezuelaPage() {
                 return (
                   <div key={blk.id} className="rounded-xl border border-border bg-card p-3.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-extrabold text-primary">
-                        {blk.code}
-                      </span>
-                      <span className="text-[11px] text-muted-foreground">
+                      <p className="text-sm font-bold text-foreground">
+                        {stripSystemGeoCodes(blk.label) || 'Corredor comercial'}
+                      </p>
+                      <span className="shrink-0 text-[11px] text-muted-foreground">
                         Radio {blk.radius_m}m
                       </span>
                     </div>
-                    <p className="mt-1 text-sm font-bold text-foreground">{blk.label}</p>
                     {blkAnchors.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1">
                         {blkAnchors.map((a) => (
@@ -820,7 +821,7 @@ export function ExploreVenezuelaPage() {
                             className="inline-flex items-center gap-1 rounded-md bg-background px-2 py-0.5 text-[11px] font-semibold text-primary hover:underline"
                           >
                             <MapPin className="h-3 w-3" />
-                            {a.name}
+                            {stripSystemGeoCodes(a.name)}
                           </Link>
                         ))}
                       </div>
@@ -1068,7 +1069,7 @@ export function ExploreVenezuelaPage() {
               <option value="all">Todas las cuadras</option>
               {availableBlocksInSelector.map((blk) => (
                 <option key={blk.id} value={blk.id}>
-                  {blk.code} · {blk.label}
+                  {stripSystemGeoCodes(blk.label) || 'Cuadra comercial'}
                 </option>
               ))}
             </select>
@@ -1099,7 +1100,7 @@ export function ExploreVenezuelaPage() {
                 className="flex items-start justify-between gap-2 rounded-xl border border-border-subtle bg-background p-3 hover:border-primary"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-extrabold text-foreground">{anc.name}</p>
+                  <p className="truncate text-xs font-extrabold text-foreground">{stripSystemGeoCodes(anc.name)}</p>
                   <p className="truncate text-[11px] text-muted-foreground">{anc.address_short}</p>
                   <p className="mt-1 text-[10px] font-bold text-primary">
                     {GEO_ANCHOR_TYPE_LABELS[anc.anchor_type]} {z ? `· ${z.short_name}, ${z.city}` : ''}

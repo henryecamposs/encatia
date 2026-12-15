@@ -259,6 +259,22 @@ export function isCoordinateWithinRadius(
   };
 }
 
+/**
+ * Elimina códigos internos de sistema (cuadras, anclas, sectores o zonas como
+ * `(GN-C01)`, `(AOA-C02)`, `PS-M04 · `, `Cuadra EC-R14-C03 · `) de textos públicos.
+ */
+export function stripSystemGeoCodes(raw?: string | null): string {
+  const input = (raw ?? '').trim();
+  if (!input) return '';
+  return input
+    .replace(/\s*\([A-Z]{1,6}(?:-[A-Z0-9]+)+\)/g, '')
+    .replace(/^(?:Cuadra\s+)?[A-Z]{1,6}(?:-[A-Z0-9]+)+\s*[·•:-]\s*/i, '')
+    .replace(/\s*\[(?:[A-Z]{1,6}(?:-[A-Z0-9]+)+)\]/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([,.)])/g, '$1')
+    .trim();
+}
+
 export function computeNearestAnchorsLocal(
   lat: number,
   lng: number,
@@ -270,7 +286,7 @@ export function computeNearestAnchorsLocal(
     .filter((a) => a.is_active)
     .map((a) => ({
       anchor_id: a.id,
-      name: a.name,
+      name: stripSystemGeoCodes(a.name) || a.name,
       anchor_type: a.anchor_type,
       distance_m: Math.round(haversineMeters(lat, lng, a.latitude, a.longitude)),
     }))
@@ -309,7 +325,7 @@ export function formatHumanAddress(rawAddress?: string | null): string {
 
   // Quitar Plus Code al inicio si hay dirección real después (ej. "G379+GR2, Av. Sucre" -> "Av. Sucre")
   const withoutPlusCode = text.replace(/^[A-Z0-9]{4}\+[A-Z0-9]{2,4}[\s,]+/i, '').trim();
-  return withoutPlusCode || text;
+  return stripSystemGeoCodes(withoutPlusCode || text);
 }
 
 export function buildLandmarkReferenceFromAnchors(
@@ -317,11 +333,14 @@ export function buildLandmarkReferenceFromAnchors(
   sectorSlug: string,
   addressRaw?: string,
 ): string {
-  if (anchors.length >= 2) {
-    return `A ${anchors[0]!.distance_m}m de ${anchors[0]!.name} y a ${anchors[1]!.distance_m}m de ${anchors[1]!.name}`;
+  const cleanAnchors = anchors
+    .map((a) => ({ ...a, name: stripSystemGeoCodes(a.name) }))
+    .filter((a) => Boolean(a.name));
+  if (cleanAnchors.length >= 2) {
+    return `A ${cleanAnchors[0]!.distance_m}m de ${cleanAnchors[0]!.name} y a ${cleanAnchors[1]!.distance_m}m de ${cleanAnchors[1]!.name}`;
   }
-  if (anchors.length === 1) {
-    return `Cerca de ${anchors[0]!.name} (a ${anchors[0]!.distance_m}m)`;
+  if (cleanAnchors.length === 1) {
+    return `Cerca de ${cleanAnchors[0]!.name} (a ${cleanAnchors[0]!.distance_m}m)`;
   }
   const cleanAddress = formatHumanAddress(addressRaw);
   if (cleanAddress) {
@@ -637,10 +656,11 @@ export function buildBusinessInputFromRaw(
   const cleanPhone = normalizeVenezuelanPhone(
     overrides?.whatsapp_phone || raw.whatsapp_e164 || raw.phone_raw || '',
   );
-  const resolvedLandmark =
+  const resolvedLandmark = stripSystemGeoCodes(
     overrides?.landmark_reference?.trim() ||
-    raw.landmark_reference ||
-    buildLandmarkReferenceFromAnchors(raw.nearest_anchors, raw.sector_slug, raw.address_raw);
+      raw.landmark_reference ||
+      buildLandmarkReferenceFromAnchors(raw.nearest_anchors, raw.sector_slug, raw.address_raw),
+  );
 
   const rawPayload = raw.raw_payload ?? {};
   const payloadMedia =

@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Phone, ShieldAlert, Sparkles } from 'lucide-react';
 import { ENCATIA_SALES_WHATSAPP, getCategoryShortLabel, getSectorShortLabel } from '@/domain/constants';
+import { stripSystemGeoCodes } from '@/domain/geo-scanner';
 import { collectPermittedDeviceMetadata } from '@/domain/reputation';
 import type { Business } from '@/domain/types';
 import { useCaptureLeadMutation, useZones } from '@/data/queries';
@@ -119,20 +120,27 @@ export function CompactBusinessCard({
 
           <div className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
             <MapPin className="h-3 w-3 shrink-0 text-muted-foreground/80" />
-            <span className="line-clamp-1">{business.landmark_reference || 'Ubicación local'}</span>
+            <span className="line-clamp-1">{stripSystemGeoCodes(business.landmark_reference) || 'Ubicación local'}</span>
           </div>
         </div>
 
         <div className="space-y-1 border-t border-border-subtle/60 pt-1">
           <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <a
-              href={`tel:${business.whatsapp_phone}`}
-              className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-background-elevated px-2 py-0.5 font-mono text-[11px] font-extrabold text-foreground transition-colors hover:border-primary hover:text-primary"
-              title="Llamar directamente por teléfono"
-            >
-              <Phone className="h-3 w-3 text-primary" />
-              <span>{business.whatsapp_phone}</span>
-            </a>
+            {business.whatsapp_phone.trim().length >= 7 ? (
+              <a
+                href={`tel:${business.whatsapp_phone}`}
+                className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-background-elevated px-2 py-0.5 font-mono text-[11px] font-extrabold text-foreground transition-colors hover:border-primary hover:text-primary"
+                title="Llamar directamente por teléfono"
+              >
+                <Phone className="h-3 w-3 text-primary" />
+                <span>{business.whatsapp_phone}</span>
+              </a>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-muted/60 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                <Phone className="h-3 w-3 text-muted-foreground" />
+                <span>Por verificar</span>
+              </span>
+            )}
 
             <Link
               to={`/publicar?verificar=${encodeURIComponent(business.slug)}`}

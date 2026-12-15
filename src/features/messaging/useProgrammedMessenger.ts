@@ -14,9 +14,12 @@ import {
 } from '@/domain/message-templates';
 import { getCaracasNow } from '@/domain/time-caracas';
 import type {
+  BotDpanaSoftSendResult,
+  BotDpanaSoftStatus,
   MessageActorRole,
   MessageTemplate,
   MessageTemplateKey,
+  OutboundDeliveryChannel,
   OutboundMessageQueueItem,
 } from '@/domain/types';
 import { useAppStore } from '@/store/useAppStore';
@@ -34,11 +37,14 @@ export interface DispatchMessageOptions {
   copyToClipboard?: boolean;
   useNativeShare?: boolean;
   skipOpen?: boolean;
+  deliveryChannelOverride?: OutboundDeliveryChannel;
 }
 
 export interface DispatchMessageResult extends RenderedProgrammedMessage {
   copiedToClipboard: boolean;
   opened: boolean;
+  deliveryChannelUsed: OutboundDeliveryChannel;
+  botResult?: BotDpanaSoftSendResult;
 }
 
 export interface EnqueueAdminMessageOptions {
@@ -89,6 +95,83 @@ export function useProgrammedMessenger() {
   const merchantSession = useAppStore((s) => s.merchantSession);
   const visitorIdentity = useAppStore((s) => s.visitorIdentity);
   const adminQueueMode = useAppStore((s) => s.adminQueueMode);
+  const outboundDeliveryChannel = useAppStore((s) => s.outboundDeliveryChannel);
+
+  const fetchBotDpanaSoftStatus = useCallback(async (): Promise<BotDpanaSoftStatus> => {
+    try {
+      const res = await fetch('/api/bot-send?action=status&system=esmasbarato');
+      const data = (await res.json().catch(() => null)) as BotDpanaSoftStatus | null;
+      if (data && typeof data.dailyLimit === 'number') return data;
+    } catch {
+      // ignore network error
+    }
+    return {
+      ok: false,
+      configured: false,
+      systemKey: 'esmasbarato',
+      dailySentCount: 0,
+      dailyLimit: 200,
+      hasMetaTemplate: false,
+      metaTemplateName: null,
+    };
+  }, []);
+
+  const sendViaBotDpanaSoft = useCallback(
+    async (params: {
+      recipientPhone: string;
+      recipientName?: string | null;
+      text: string;
+      sourceContext: string;
+      templateKey?: MessageTemplateKey;
+      idempotencyKey?: string;
+    }): Promise<BotDpanaSoftSendResult> => {
+      try {
+        const hostname =
+          typeof window !== 'undefined' && window.location?.hostname
+            ? window.location.hostname
+            : 'encatia.esmasbarato.com';
+        const res = await fetch('/api/bot-send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            recipientPhone: params.recipientPhone,
+            recipientName: params.recipientName ?? undefined,
+            text: params.text,
+            sourceSystem: 'esmasbarato',
+            sourceDomain: hostname,
+            sourceContext: params.sourceContext,
+            templateKey: params.templateKey,
+            metaTemplateParams: params.recipientName ? [params.recipientName] : undefined,
+            preferTemplateIfOutside24h: true,
+            idempotencyKey: params.idempotencyKey,
+          }),
+        });
+        const data = (await res.json().catch(() => ({}))) as BotDpanaSoftSendResult;
+        if (!res.ok || !data.ok) {
+          return {
+            ok: false,
+            code: data.code || `HTTP_${res.status}`,
+            error: data.error || `Bot dPanaSoft respondió con error (${res.status}).`,
+            canFallbackToWaMe: data.canFallbackToWaMe !== false,
+            dailySentCount: data.dailySentCount,
+            dailyLimit: data.dailyLimit,
+          };
+        }
+        return data;
+      } catch (err) {
+        return {
+          ok: false,
+          code: 'NETWORK_ERROR',
+          error:
+            err instanceof Error
+              ? err.message
+              : 'No se pudo conectar con /api/bot-send (botdpanasoft).',
+          canFallbackToWaMe: true,
+        };
+      }
+    },
+    [],
+  );
 
   const templateMap = useMemo(() => {
     const map = new Map<MessageTemplateKey, MessageTemplate>();
@@ -149,6 +232,49 @@ export function useProgrammedMessenger() {
         ? await safeCopyClipboard(rendered.renderedBody)
         : false;
 
+      const effectiveChannel: OutboundDeliveryChannel =
+        rendered.channel === 'whatsapp' && actorRole !== 'visitor' && actorRole !== 'merchant'
+          ? (options.deliveryChannelOverride ?? outboundDeliveryChannel)
+          : 'whatsapp_web';
+
+      // Envío directo vía Bot dPanaSoft (WhatsApp Cloud API) cuando el canal seleccionado es botdpanasoft
+      if (effectiveChannel === 'botdpanasoft' && rendered.channel === 'whatsapp' && !options.skipOpen) {
+        const botResult = await sendViaBotDpanaSoft({
+          recipientPhone: rendered.recipientTarget,
+          recipientName: options.recipientLabel ?? null,
+          text: rendered.renderedBody,
+          sourceContext: options.sourceContext,
+          templateKey: rendered.templateKey,
+        });
+
+        logMutation.mutate({
+          template_key: rendered.templateKey,
+          channel: 'whatsapp',
+          direction: rendered.direction,
+          recipient_target: rendered.recipientTarget,
+          recipient_label: options.recipientLabel ?? null,
+          business_id: options.businessId ?? null,
+          offer_id: options.offerId ?? null,
+          raw_business_id: options.rawBusinessId ?? null,
+          rendered_subject: rendered.renderedSubject,
+          rendered_body: rendered.renderedBody,
+          target_url: rendered.targetUrl,
+          source_context: botResult.ok
+            ? `botdpanasoft_${botResult.deliveryMode ?? 'api'}:${options.sourceContext}`
+            : `botdpanasoft_failed_${botResult.code ?? 'err'}:${options.sourceContext}`,
+          actor_role: actorRole,
+          device_id: visitorIdentity.deviceId || 'unknown',
+        });
+
+        return {
+          ...rendered,
+          copiedToClipboard,
+          opened: botResult.ok,
+          deliveryChannelUsed: 'botdpanasoft',
+          botResult,
+        };
+      }
+
       // Registrar de inmediato en bitácora del navegador (no bloqueante ante fallas transitorias)
       logMutation.mutate({
         template_key: rendered.templateKey,
@@ -184,7 +310,7 @@ export function useProgrammedMessenger() {
               url: options.shareUrl || String(options.variables.url_sitio || ''),
             });
             opened = true;
-            return { ...rendered, copiedToClipboard, opened };
+            return { ...rendered, copiedToClipboard, opened, deliveryChannelUsed: 'whatsapp_web' };
           } catch {
             // Si cancela o el navegador no soporta navigator.share, continúa al fallback WhatsApp
           }
@@ -192,9 +318,16 @@ export function useProgrammedMessenger() {
         opened = safeOpenUrl(rendered.targetUrl, rendered.channel);
       }
 
-      return { ...rendered, copiedToClipboard, opened };
+      return { ...rendered, copiedToClipboard, opened, deliveryChannelUsed: 'whatsapp_web' };
     },
-    [actorRole, getTemplate, logMutation, visitorIdentity.deviceId],
+    [
+      actorRole,
+      getTemplate,
+      logMutation,
+      outboundDeliveryChannel,
+      sendViaBotDpanaSoft,
+      visitorIdentity.deviceId,
+    ],
   );
 
   const enqueueMessage = useCallback(
@@ -271,7 +404,17 @@ export function useProgrammedMessenger() {
   );
 
   const sendQueuedMessageNow = useCallback(
-    async (item: OutboundMessageQueueItem, editedBody?: string, openWhatsApp = true) => {
+    async (
+      item: OutboundMessageQueueItem,
+      editedBody?: string,
+      openWhatsApp = true,
+      deliveryChannelOverride?: OutboundDeliveryChannel,
+    ): Promise<{
+      updated: OutboundMessageQueueItem | null;
+      targetUrl: string;
+      deliveryChannelUsed: OutboundDeliveryChannel;
+      botResult?: BotDpanaSoftSendResult;
+    }> => {
       const finalBody = (editedBody ?? item.rendered_body).trim();
       const targetUrl = buildChannelTargetUrl({
         channel: 'whatsapp',
@@ -280,6 +423,58 @@ export function useProgrammedMessenger() {
       });
 
       const template = getTemplate(item.template_key);
+      const effectiveChannel: OutboundDeliveryChannel =
+        openWhatsApp ? (deliveryChannelOverride ?? outboundDeliveryChannel) : 'whatsapp_web';
+
+      if (effectiveChannel === 'botdpanasoft' && openWhatsApp) {
+        const botResult = await sendViaBotDpanaSoft({
+          recipientPhone: item.recipient_phone,
+          recipientName: item.recipient_name,
+          text: finalBody,
+          sourceContext: `queue_botdpanasoft:${item.source_context}`,
+          templateKey: item.template_key,
+          idempotencyKey: `queue:${item.id}`,
+        });
+
+        logMutation.mutate({
+          template_key: item.template_key,
+          channel: 'whatsapp',
+          direction: template.direction,
+          recipient_target: item.recipient_phone,
+          recipient_label: item.recipient_name,
+          business_id: item.business_id ?? null,
+          offer_id: item.offer_id ?? null,
+          raw_business_id: item.raw_business_id ?? null,
+          rendered_subject: null,
+          rendered_body: finalBody,
+          target_url: targetUrl,
+          source_context: botResult.ok
+            ? `botdpanasoft_${botResult.deliveryMode ?? 'api'}:${item.source_context}`
+            : `botdpanasoft_failed_${botResult.code ?? 'err'}:${item.source_context}`,
+          actor_role: actorRole,
+          device_id: visitorIdentity.deviceId || 'unknown',
+        });
+
+        if (!botResult.ok) {
+          return {
+            updated: null,
+            targetUrl,
+            deliveryChannelUsed: 'botdpanasoft',
+            botResult,
+          };
+        }
+
+        const updated = await updateQueueMutation.mutateAsync({
+          id: item.id,
+          patch: {
+            status: 'sent',
+            rendered_body: finalBody,
+            sent_at: getCaracasNow().isoCaracas,
+          },
+        });
+
+        return { updated, targetUrl, deliveryChannelUsed: 'botdpanasoft', botResult };
+      }
 
       logMutation.mutate({
         template_key: item.template_key,
@@ -311,9 +506,17 @@ export function useProgrammedMessenger() {
         safeOpenUrl(targetUrl, 'whatsapp');
       }
 
-      return { updated, targetUrl };
+      return { updated, targetUrl, deliveryChannelUsed: 'whatsapp_web' };
     },
-    [actorRole, getTemplate, logMutation, updateQueueMutation, visitorIdentity.deviceId],
+    [
+      actorRole,
+      getTemplate,
+      logMutation,
+      outboundDeliveryChannel,
+      sendViaBotDpanaSoft,
+      updateQueueMutation,
+      visitorIdentity.deviceId,
+    ],
   );
 
   return {
@@ -324,6 +527,9 @@ export function useProgrammedMessenger() {
     enqueueMessage,
     dispatchOrEnqueueAdminMessage,
     sendQueuedMessageNow,
+    sendViaBotDpanaSoft,
+    fetchBotDpanaSoftStatus,
     adminQueueMode,
+    outboundDeliveryChannel,
   };
 }

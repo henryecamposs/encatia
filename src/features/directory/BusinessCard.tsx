@@ -14,6 +14,7 @@ import {
   getPaymentLabel,
   getSectorShortLabel,
 } from '@/domain/constants';
+import { stripSystemGeoCodes } from '@/domain/geo-scanner';
 import { slugifySeoTag } from '@/domain/seo';
 import {
   calculateGlobalBusinessScore,
@@ -199,7 +200,7 @@ export function BusinessCard({ business }: BusinessCardProps) {
 
           <p className="mt-1 flex items-start gap-1 text-[11px] font-medium text-foreground/90">
             <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-accent-flash" />
-            <span className="line-clamp-2">{business.landmark_reference}</span>
+            <span className="line-clamp-2">{stripSystemGeoCodes(business.landmark_reference) || 'Ubicación local'}</span>
           </p>
 
           {business.tags && business.tags.length > 0 && (

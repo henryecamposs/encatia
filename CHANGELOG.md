@@ -2,6 +2,16 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.24] - 2026-12-15 (`America/Caracas`, `UTC-4`)
+
+### Corregido y Optimizado
+- **Eliminación Total de Códigos Internos Geo en Frontend, SEO, Edge SSR y Base de Datos ([`geo-scanner.ts`](src/domain/geo-scanner.ts), [`20261214235447_strip_system_geo_codes_public_texts.sql`](supabase/migrations/20261214235447_strip_system_geo_codes_public_texts.sql)):**
+  - Nuevo helper `stripSystemGeoCodes()` en [`geo-scanner.ts`](src/domain/geo-scanner.ts) que elimina cualquier código interno (`(GN-C01)`, `(GN-C02)`, `(AOA-C02)`, `[PB-C01]`, `PS-M04 · `, `Cuadra EC-R14-C03 · `) de `computeNearestAnchorsLocal`, `formatHumanAddress`, `buildLandmarkReferenceFromAnchors` y `buildBusinessInputFromRaw`.
+  - Aplicado en toda la interfaz pública y metadatos: [`BusinessDetailPage.tsx`](src/features/directory/BusinessDetailPage.tsx), [`BusinessCard.tsx`](src/features/directory/BusinessCard.tsx), [`CompactBusinessCard.tsx`](src/features/directory/CompactBusinessCard.tsx), [`FavoritesDrawer.tsx`](src/features/directory/FavoritesDrawer.tsx), [`AiposFooterBanner.tsx`](src/components/layout/AiposFooterBanner.tsx), [`ExploreVenezuelaPage.tsx`](src/features/directory/ExploreVenezuelaPage.tsx) (migas de pan, tarjetas de cuadra sin `blk.code`, selector de cuadras y referencias), [`HomePage.tsx`](src/features/directory/HomePage.tsx), [`ZoneMapPicker.tsx`](src/components/ui/ZoneMapPicker.tsx), [`seo.ts`](src/domain/seo.ts), [`_middleware.ts`](functions/_middleware.ts) (`stripSystemGeoCodesEdge`) y [`supabase-repository.ts`](src/data/supabase-repository.ts).
+  - Migración [`20261214235447_strip_system_geo_codes_public_texts.sql`](supabase/migrations/20261214235447_strip_system_geo_codes_public_texts.sql) aplicada en vivo en PostgreSQL Linveo (`244` anclas, `1277` bloques, `169` comercios y `563` prospectos saneados; `0` residuos), manteniendo intacta la columna interna `geo_blocks.code`.
+- **Fallback Limpio Cuando un Comercio Comunitario No Tiene Teléfono ([`BusinessDetailPage.tsx`](src/features/directory/BusinessDetailPage.tsx), [`CompactBusinessCard.tsx`](src/features/directory/CompactBusinessCard.tsx)):**
+  - Evita mostrar enlaces `tel:` vacíos (`📞 +`) cuando `whatsapp_phone` tiene menos de 7 dígitos, mostrando *Sin teléfono público · Consultar en el local o dejar consulta en buzón* (detalle) y *Por verificar* (tarjeta compacta).
+
 ## [0.9.23] - 2026-12-14 (`America/Caracas`, `UTC-4`)
 
 ### Añadido

@@ -17,6 +17,7 @@ import {
   parseGbpScheduleToWeeklySchedule,
   resolveSmartBusinessCategory,
   resolveTenantContext,
+  stripSystemGeoCodes,
 } from '../geo-scanner';
 import { DemoLocalRepository } from '@/data/demo-repository';
 import { collectBusinessImageUrls } from '@/components/ui/SmartBusinessImage';
@@ -477,5 +478,65 @@ describe('Geo-Scanner Domain (Señales VE, Scoring, Anclas <300m, Dedup y Subdom
       'https://lh3.googleusercontent.com/real-photo=w1280-h960-no',
       'https://lh3.googleusercontent.com/review-photo=w1280-h960-no',
     ]);
+  });
+
+  it('strips internal system geo codes from anchors, blocks, and landmark references', () => {
+    expect(
+      stripSystemGeoCodes(
+        'A 100m de Punto Central Gato Negro (GN-C01) y a 115m de Esquina Comercial Norte Gato Negro (GN-C02)',
+      ),
+    ).toBe('A 100m de Punto Central Gato Negro y a 115m de Esquina Comercial Norte Gato Negro');
+
+    expect(stripSystemGeoCodes('PS-M04 · Estación Metro Plaza Sucre')).toBe(
+      'Estación Metro Plaza Sucre',
+    );
+    expect(stripSystemGeoCodes('Cuadra EC-R14-C03 · Bulevar del cafetal')).toBe(
+      'Bulevar del cafetal',
+    );
+    expect(stripSystemGeoCodes('Esquina Comercial [PB-C01] (AOA-C02)')).toBe('Esquina Comercial');
+
+    const anchorWithCode: GeoAnchor = {
+      id: 'anc-gn-1',
+      zone_id: 'zone-catia',
+      name: 'Punto Central Gato Negro (GN-C01)',
+      slug: 'punto-central-gato-negro',
+      anchor_type: 'LANDMARK',
+      address_short: 'Av. Sucre, Gato Negro',
+      latitude: 10.517,
+      longitude: -66.942,
+      is_active: true,
+      created_at: '2026-12-14T23:54:00-04:00',
+    };
+
+    const nearest = computeNearestAnchorsLocal(10.517, -66.942, [anchorWithCode], 300, 3);
+    expect(nearest[0]?.name).toBe('Punto Central Gato Negro');
+
+    const rawLead: RawBusiness = {
+      id: 'raw-clean-1',
+      place_id: null,
+      state_id: 'state-distrito-capital',
+      zone_id: 'zone-catia',
+      sector_slug: 'gato-negro',
+      name: 'Panadería Flor de Cutira',
+      category: 'Panadería',
+      suggested_category: 'comida',
+      whatsapp_verified: false,
+      address_raw: 'Av. Sucre, Gato Negro, Catia',
+      latitude: 10.517,
+      longitude: -66.942,
+      reviews_count: 0,
+      landmark_reference: 'A 100m de Punto Central Gato Negro (GN-C01)',
+      nearest_anchors: [],
+      detected_keywords: [],
+      detected_promos: [],
+      lead_tier: 'C',
+      lead_score: 0,
+      status: 'RAW',
+      source_engine: 'gosom_maps',
+      created_at: '2026-12-14T23:54:00-04:00',
+    };
+
+    const input = buildBusinessInputFromRaw(rawLead);
+    expect(input.landmark_reference).toBe('A 100m de Punto Central Gato Negro');
   });
 });

@@ -12,6 +12,7 @@ import {
   computeEffectiveSearchRadius,
   generateSectorGridBlocks,
   resolveTenantContext,
+  stripSystemGeoCodes,
 } from '@/domain/geo-scanner';
 import {
   createUniqueSlug,
@@ -730,7 +731,7 @@ export class SupabaseRepository implements EnCatiaRepository {
         sector: input.sector,
         custom_sector: input.custom_sector?.trim() || null,
         tags: input.tags ?? [],
-        landmark_reference: input.landmark_reference.trim(),
+        landmark_reference: stripSystemGeoCodes(input.landmark_reference) || input.landmark_reference.trim(),
         maps_url: input.maps_url?.trim() || null,
         gbp_place_id:
           input.gbp_place_id?.trim() ||
@@ -775,6 +776,10 @@ export class SupabaseRepository implements EnCatiaRepository {
   async updateBusiness(id: string, input: UpdateBusinessInput): Promise<Business> {
     const payload: Record<string, unknown> = { ...input };
     delete payload.services;
+    if (typeof input.landmark_reference === 'string') {
+      payload.landmark_reference =
+        stripSystemGeoCodes(input.landmark_reference) || input.landmark_reference.trim();
+    }
     if (input.whatsapp_phone) {
       payload.whatsapp_phone = normalizeVenezuelanPhone(input.whatsapp_phone);
     }

@@ -34,6 +34,7 @@ import {
   getPaymentLabel,
   getSectorLabel,
 } from '@/domain/constants';
+import { stripSystemGeoCodes } from '@/domain/geo-scanner';
 import { appendUtmToUrl } from '@/domain/message-templates';
 import { detectTrafficSourceFromLocation } from '@/domain/radar';
 import {
@@ -430,7 +431,7 @@ export function BusinessDetailPage() {
                   <div>
                     <p className="font-bold">Dirección / Referencia</p>
                     <p className="mt-0.5 text-muted-foreground">
-                      {business.landmark_reference || 'Sector local registrado'}
+                      {stripSystemGeoCodes(business.landmark_reference) || 'Sector local registrado'}
                     </p>
                     {business.maps_url && (
                       <a
@@ -450,13 +451,19 @@ export function BusinessDetailPage() {
                   <Phone className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                   <div>
                     <p className="font-bold">Teléfono registrado</p>
-                    <a
-                      href={`tel:${business.whatsapp_phone}`}
-                      className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 font-mono text-xs font-extrabold text-foreground hover:border-primary hover:text-primary"
-                    >
-                      <Phone className="h-3.5 w-3.5 text-primary" />
-                      +{business.whatsapp_phone}
-                    </a>
+                    {business.whatsapp_phone.trim().length >= 7 ? (
+                      <a
+                        href={`tel:${business.whatsapp_phone}`}
+                        className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 font-mono text-xs font-extrabold text-foreground hover:border-primary hover:text-primary"
+                      >
+                        <Phone className="h-3.5 w-3.5 text-primary" />
+                        +{business.whatsapp_phone}
+                      </a>
+                    ) : (
+                      <p className="mt-0.5 text-muted-foreground">
+                        Sin teléfono público · Consultar en el local o dejar consulta en buzón
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1630,7 +1637,7 @@ export function BusinessDetailPage() {
               <div className="border-t border-border-subtle pt-3">
                 <p className="flex items-start gap-2 text-xs font-semibold text-foreground">
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent-flash" />
-                  <span>{business.landmark_reference}</span>
+                  <span>{stripSystemGeoCodes(business.landmark_reference) || 'Ubicación local'}</span>
                 </p>
                 {(business.metadata?.location?.nearest_anchors?.length ?? 0) > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1.5">
@@ -1639,7 +1646,7 @@ export function BusinessDetailPage() {
                         key={anc.anchor_id}
                         className="rounded-md bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground"
                       >
-                        A {anc.distance_m}m de {anc.name}
+                        A {anc.distance_m}m de {stripSystemGeoCodes(anc.name)}
                       </span>
                     ))}
                   </div>

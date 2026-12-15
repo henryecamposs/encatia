@@ -184,3 +184,16 @@
   - `npm run build`: compilado en `11.16s` (`623` URLs base).
 - **Escenarios QA Posdespliegue:**
   - Confirmar miniatura con zoom en *OFERTAS ACTIVAS HOY* de `/comercio/:slug` y publicación masiva `Publicar todos los listos (N)` en `/admin` → **Búsqueda & Prospectos** por cuadra y por sector.
+
+---
+
+### v0.9.24 (2026-12-15 · Saneamiento de Códigos Internos Geo en Frontend/SEO/DB y Fallback Teléfono Comunitario)
+- **Compuerta QA Local (`2026-12-15 00:04 -04:00`):**
+  - `.\node_modules\.bin\oxlint.cmd src functions`: `0 warnings, 0 errors` (`129` archivos, `101` reglas).
+  - `npx tsc --noEmit`: `0` errores.
+  - `npx vitest run --pool=forks --poolOptions.forks.maxForks=2`: **`23` archivos / `95` pruebas en verde** (`68.40s`, incluyendo prueba unitaria de `stripSystemGeoCodes`, `computeNearestAnchorsLocal` y `buildBusinessInputFromRaw` en `src/domain/__tests__/geo-scanner.test.ts`).
+  - `npm run build` (`seo:sitemap && tsc --noEmit && vite build`): compilado en `15.10s` (`623` URLs base).
+- **Verificación en Vivo VPS Linveo (`2026-12-14 23:57 -04:00`):**
+  - Aplicada migración `20261214235447_strip_system_geo_codes_public_texts.sql` en `esmasbarato-postgis` (`244` anclas + `1277` bloques + `169` comercios + `563` prospectos saneados; verificación posterior `remaining_biz = 0`, `remaining_anchors = 0`, `remaining_blocks = 0`).
+- **Escenarios QA Posdespliegue:**
+  - Verificar en `/`, `/comercio/:slug`, `/explorar`, `/referencia/:slug`, tarjetas favoritas, footer y Edge SSR que ningún código interno (`(GN-C01)`, `(GN-C02)`, `PS-M04 · `) aparezca visible y que los locales sin teléfono muestren *Sin teléfono público · Consultar en el local o dejar consulta en buzón* / *Por verificar* en lugar de `📞 +`.

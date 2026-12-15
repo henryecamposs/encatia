@@ -139,6 +139,16 @@ function humanizeSlug(slug: string): string {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+function stripSystemGeoCodesEdge(raw?: string | null): string {
+  if (!raw) return '';
+  return raw
+    .replace(/\s*\([A-Z]{1,6}(?:-[A-Z0-9]+)+\)/g, '')
+    .replace(/\s*\[[A-Z]{1,6}(?:-[A-Z0-9]+)+\]/g, '')
+    .replace(/(?:^|·\s*)(?:Cuadra\s+)?[A-Z]{1,5}-[A-Z0-9]{2,6}\s*·\s*/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
 function buildOrgGraphNode(): Record<string, unknown> {
   return {
     '@type': 'Organization',
@@ -220,7 +230,8 @@ function renderBusinessListHtml(
   const lis = items.slice(0, 20).map((b) => {
     const bSlug = b.slug ? encodeURIComponent(b.slug) : '';
     const catLabel = b.category ? (CATEGORY_LABELS[b.category] ?? b.category) : '';
-    const locTxt = [b.zone_short_name, b.city, b.landmark_reference].filter(Boolean).join(' · ');
+    const cleanLandmark = stripSystemGeoCodesEdge(b.landmark_reference);
+    const locTxt = [b.zone_short_name, b.city, cleanLandmark].filter(Boolean).join(' · ');
     const tagLinks = (b.tags ?? [])
       .slice(0, 4)
       .map((t) => {
@@ -368,11 +379,12 @@ async function resolveEdgeSeo(url: URL, env: Env): Promise<EdgeSeoPayload> {
 
     const cleanTags = (biz.tags ?? []).map((t) => t.trim().replace(/^#+/, '')).filter(Boolean);
     const paymentsList = (biz.payment_methods ?? []).map((p) => humanizeSlug(p));
+    const cleanLandmark = stripSystemGeoCodesEdge(biz.landmark_reference) || sectorText;
     const descBase =
       biz.tagline ||
       biz.description ||
-      `${catLabel} en ${sectorText}, ${zone.short_name} (${biz.landmark_reference}).`;
-    const metaDesc = `${biz.name} — ${descBase} Ubicado en ${sectorText}, ${zone.short_name}, ${zone.city} (${biz.landmark_reference}). Contacto directo en esmasbarato.com.`.slice(
+      `${catLabel} en ${sectorText}, ${zone.short_name} (${cleanLandmark}).`;
+    const metaDesc = `${biz.name} — ${descBase} Ubicado en ${sectorText}, ${zone.short_name}, ${zone.city} (${cleanLandmark}). Contacto directo en esmasbarato.com.`.slice(
       0,
       160,
     );
@@ -438,7 +450,7 @@ async function resolveEdgeSeo(url: URL, env: Env): Promise<EdgeSeoPayload> {
       priceRange: '$$',
       address: {
         '@type': 'PostalAddress',
-        streetAddress: `${sectorText} — ${biz.landmark_reference}`,
+        streetAddress: `${sectorText} — ${cleanLandmark}`,
         addressLocality: zone.city,
         addressRegion: zone.state,
         addressCountry: 'VE',
@@ -521,7 +533,7 @@ async function resolveEdgeSeo(url: URL, env: Env): Promise<EdgeSeoPayload> {
       `<h1>${escapeHtml(biz.name)}</h1>`,
       `<p><strong>${escapeHtml(biz.tagline)}</strong></p>`,
       biz.description ? `<p>${escapeHtml(biz.description)}</p>` : '',
-      `<p>Categoría: <a href="${ROOT_URL}/categoria/${encodeURIComponent(biz.category)}">${escapeHtml(catLabel)}</a> · Ubicación: ${escapeHtml(sectorText)}, ${escapeHtml(zone.short_name)}, ${escapeHtml(zone.city)} (${escapeHtml(biz.landmark_reference)})${biz.has_delivery ? ' · Con servicio de delivery' : ''}.</p>`,
+      `<p>Categoría: <a href="${ROOT_URL}/categoria/${encodeURIComponent(biz.category)}">${escapeHtml(catLabel)}</a> · Ubicación: ${escapeHtml(sectorText)}, ${escapeHtml(zone.short_name)}, ${escapeHtml(zone.city)} (${escapeHtml(cleanLandmark)})${biz.has_delivery ? ' · Con servicio de delivery' : ''}.</p>`,
       paymentsList.length > 0 ? `<p>Métodos de pago: ${escapeHtml(paymentsList.join(', '))}.</p>` : '',
       tagLinksHtml,
       servicesHtml,
@@ -787,25 +799,26 @@ async function resolveEdgeSeo(url: URL, env: Env): Promise<EdgeSeoPayload> {
       rpcZone ??
       (staticAnc ? geoLibrary.zones.find((item) => item.id === staticAnc.zone_id) : undefined);
     const cityLabel = z ? `${z.short_name}, ${z.city}` : 'Venezuela';
+    const cleanAncName = stripSystemGeoCodesEdge(anc.name) || anc.name;
     const canonicalUrl = `${ROOT_URL}/referencia/${encodeURIComponent(anc.slug ?? slug)}`;
     const nearbyBiz = (rpc?.businesses as Array<Record<string, unknown>>) ?? [];
 
     return {
-      title: `Comercios y Ofertas cerca de ${anc.name} (${cityLabel}) | esmasbarato.com`,
-      description: `Encuentra comercios verificados, talleres, Cashea y ofertas hoy cerca de ${anc.name} (${anc.address_short}, ${cityLabel}).`.slice(
+      title: `Comercios y Ofertas cerca de ${cleanAncName} (${cityLabel}) | esmasbarato.com`,
+      description: `Encuentra comercios verificados, talleres, Cashea y ofertas hoy cerca de ${cleanAncName} (${anc.address_short}, ${cityLabel}).`.slice(
         0,
         160,
       ),
       keywords: [
-        `cerca de ${anc.name.toLowerCase()}`,
-        anc.name.toLowerCase(),
+        `cerca de ${cleanAncName.toLowerCase()}`,
+        cleanAncName.toLowerCase(),
         ...(anc.seo_aliases ?? []).map((a) => a.toLowerCase()),
       ],
       canonicalUrl,
       ogImage: DEFAULT_OG,
       ogType: 'place',
       isoRegion: z?.iso_region || 'VE',
-      placename: `${anc.name}, ${cityLabel}`,
+      placename: `${cleanAncName}, ${cityLabel}`,
       lat: anc.latitude,
       lng: anc.longitude,
       jsonLd: {
@@ -815,7 +828,7 @@ async function resolveEdgeSeo(url: URL, env: Env): Promise<EdgeSeoPayload> {
           {
             '@type': 'Place',
             '@id': `${canonicalUrl}#place`,
-            name: anc.name,
+            name: cleanAncName,
             address: anc.address_short,
             geo: { '@type': 'GeoCoordinates', latitude: anc.latitude, longitude: anc.longitude },
           },
@@ -823,11 +836,11 @@ async function resolveEdgeSeo(url: URL, env: Env): Promise<EdgeSeoPayload> {
             { name: 'esmasbarato.com', url: `${ROOT_URL}/` },
             { name: 'Explorar Venezuela', url: `${ROOT_URL}/explorar` },
             ...(z ? [{ name: z.short_name, url: `${ROOT_URL}/zona/${z.slug}` }] : []),
-            { name: anc.name, url: canonicalUrl },
+            { name: cleanAncName, url: canonicalUrl },
           ]),
         ],
       },
-      ssrBodyHtml: `<main data-edge-ssr="anchor" class="mx-auto max-w-4xl px-4 py-8"><h1>Comercios y Ofertas cerca de ${escapeHtml(anc.name)}</h1><p>Ubicación: ${escapeHtml(anc.address_short)}, ${escapeHtml(cityLabel)}. Directorio hiperlocal de locales verificados a pocos metros en esmasbarato.com.</p>${renderBusinessListHtml(nearbyBiz as Array<{ slug?: string; name?: string; tagline?: string; category?: string; landmark_reference?: string }>)}${renderCategoryLinksHtml()}</main>`,
+      ssrBodyHtml: `<main data-edge-ssr="anchor" class="mx-auto max-w-4xl px-4 py-8"><h1>Comercios y Ofertas cerca de ${escapeHtml(cleanAncName)}</h1><p>Ubicación: ${escapeHtml(anc.address_short)}, ${escapeHtml(cityLabel)}. Directorio hiperlocal de locales verificados a pocos metros en esmasbarato.com.</p>${renderBusinessListHtml(nearbyBiz as Array<{ slug?: string; name?: string; tagline?: string; category?: string; landmark_reference?: string }>)}${renderCategoryLinksHtml()}</main>`,
     };
   }
 

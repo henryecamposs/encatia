@@ -14,7 +14,7 @@ import {
   getPaymentLabel,
   getSectorLabel,
 } from '@/domain/constants';
-import { haversineMeters, resolveZoneRedirectUrl } from '@/domain/geo-scanner';
+import { haversineMeters, resolveZoneRedirectUrl, stripSystemGeoCodes } from '@/domain/geo-scanner';
 import {
   findNearbyZoneSemanticMatches,
   matchesOfferSemanticQuery,
@@ -217,7 +217,7 @@ export function HomePage() {
       if (selectedAnchors.length > 0) {
         const refLower = (offer.business.landmark_reference ?? '').toLowerCase();
         const matchesAnyAnchor = selectedAnchors.some((anchor) =>
-          refLower.includes(anchor.name.toLowerCase()),
+          refLower.includes(stripSystemGeoCodes(anchor.name).toLowerCase()),
         );
         if (!matchesAnyAnchor) return false;
       }
@@ -238,7 +238,7 @@ export function HomePage() {
       if (selectedAnchors.length > 0) {
         const refLower = (biz.landmark_reference ?? '').toLowerCase();
         const matchesAnyAnchor = selectedAnchors.some((anchor) => {
-          const refMatch = refLower.includes(anchor.name.toLowerCase());
+          const refMatch = refLower.includes(stripSystemGeoCodes(anchor.name).toLowerCase());
           const distMatch =
             typeof biz.latitude === 'number' &&
             typeof biz.longitude === 'number' &&
@@ -352,8 +352,7 @@ export function HomePage() {
     filters.onlyVerified ||
     filters.onlyDelivery;
 
-  const stripAnchorCode = (name: string) =>
-    name.replace(/\s*\([A-Z]{2,5}-[A-Z0-9]+\)\s*$/i, '').trim();
+  const stripAnchorCode = (name: string) => stripSystemGeoCodes(name);
 
   const activeFilterDetails = useMemo(() => {
     const parts: string[] = [];

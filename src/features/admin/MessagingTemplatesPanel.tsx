@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { ColumnDef } from '@tanstack/react-table';
 import {
+  Bot,
   Check,
   CheckCircle2,
   Clock,
@@ -18,6 +19,7 @@ import {
   RotateCcw,
   Send,
   Share2,
+  ShieldCheck,
   SkipForward,
   Smartphone,
   Trash2,
@@ -49,10 +51,12 @@ import {
 } from '@/domain/schemas';
 import { formatCaracasShortDate } from '@/domain/time-caracas';
 import type {
+  BotDpanaSoftStatus,
   MessageChannel,
   MessageDirection,
   MessageQueueStatus,
   MessageTemplate,
+  OutboundDeliveryChannel,
   OutboundMessageLog,
   OutboundMessageQueueItem,
 } from '@/domain/types';
@@ -96,6 +100,18 @@ export function MessagingTemplatesPanel({
 
   const adminQueueMode = useAppStore((s) => s.adminQueueMode);
   const setAdminQueueMode = useAppStore((s) => s.setAdminQueueMode);
+  const outboundDeliveryChannel = useAppStore((s) => s.outboundDeliveryChannel);
+  const setOutboundDeliveryChannel = useAppStore((s) => s.setOutboundDeliveryChannel);
+
+  const [botStatus, setBotStatus] = useState<BotDpanaSoftStatus | null>(null);
+  const [sendingViaBot, setSendingViaBot] = useState(false);
+  const [botFallbackBanner, setBotFallbackBanner] = useState<{
+    recipientName: string;
+    reason: string;
+    targetUrl: string;
+    queueItem?: OutboundMessageQueueItem;
+    body?: string;
+  } | null>(null);
 
   const {
     data: allQueueItems = [],
@@ -117,7 +133,16 @@ export function MessagingTemplatesPanel({
   const resetTemplate = useResetMessageTemplateMutation();
   const updateQueue = useUpdateMessageQueueMutation();
   const deleteQueue = useDeleteMessageQueueMutation();
-  const { dispatchMessage, enqueueMessage, sendQueuedMessageNow } = useProgrammedMessenger();
+  const {
+    dispatchMessage,
+    enqueueMessage,
+    sendQueuedMessageNow,
+    fetchBotDpanaSoftStatus,
+  } = useProgrammedMessenger();
+
+  useEffect(() => {
+    void fetchBotDpanaSoftStatus().then(setBotStatus);
+  }, [fetchBotDpanaSoftStatus]);
 
   const pendingQueueItems = useMemo(
     () => allQueueItems.filter((item) => item.status === 'queued'),
@@ -296,15 +321,62 @@ export function MessagingTemplatesPanel({
     setEditTarget(null);
   };
 
-  const handleSendNextInQueue = async (openWa: boolean) => {
+  const handleSendNextInQueue = async (
+    openWa: boolean,
+    channelOverride?: OutboundDeliveryChannel,
+  ) => {
     if (!activePendingItem) return;
-    await sendQueuedMessageNow(activePendingItem, draftBody, openWa);
-    onToast(
-      openWa
-        ? `WhatsApp abierto para ${activePendingItem.recipient_name} y marcado como enviado.`
-        : `${activePendingItem.recipient_name} marcado como enviado.`,
-    );
-    setCursorIndex(0);
+    setBotFallbackBanner(null);
+    const chosenChannel = openWa ? (channelOverride ?? outboundDeliveryChannel) : 'whatsapp_web';
+    if (chosenChannel === 'botdpanasoft') setSendingViaBot(true);
+    try {
+      const res = await sendQueuedMessageNow(
+        activePendingItem,
+        draftBody,
+        openWa,
+        channelOverride,
+      );
+      if (res.deliveryChannelUsed === 'botdpanasoft') {
+        if (res.botResult?.ok) {
+          onToast(
+            `Enviado vía Bot dPanaSoft (${res.botResult.deliveryMode === 'meta_template' ? 'Plantilla Meta' : 'Ventana 24h'}) a ${activePendingItem.recipient_name}.`,
+          );
+          if (typeof res.botResult.dailySentCount === 'number' && typeof res.botResult.dailyLimit === 'number') {
+            setBotStatus((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    dailySentCount: res.botResult!.dailySentCount!,
+                    dailyLimit: res.botResult!.dailyLimit!,
+                  }
+                : prev,
+            );
+          }
+          setCursorIndex(0);
+        } else {
+          const reason =
+            res.botResult?.error || 'Bot dPanaSoft no pudo completar el envío por API.';
+          setBotFallbackBanner({
+            recipientName: activePendingItem.recipient_name,
+            reason,
+            targetUrl: res.targetUrl,
+            queueItem: activePendingItem,
+            body: draftBody,
+          });
+          onToast(reason);
+        }
+        return;
+      }
+
+      onToast(
+        openWa
+          ? `WhatsApp abierto para ${activePendingItem.recipient_name} y marcado como enviado.`
+          : `${activePendingItem.recipient_name} marcado como enviado.`,
+      );
+      setCursorIndex(0);
+    } finally {
+      setSendingViaBot(false);
+    }
   };
 
   const handleCancelQueueItem = async (item: OutboundMessageQueueItem) => {
@@ -371,11 +443,34 @@ export function MessagingTemplatesPanel({
 
   const queueActions: RowActionItem<OutboundMessageQueueItem>[] = [
     {
-      label: 'Abrir WhatsApp y Marcar Enviado',
+      label: 'Enviar por Bot dPanaSoft (API)',
+      icon: <Bot className="h-3.5 w-3.5 text-primary" />,
+      hidden: (q) => q.status !== 'queued',
+      onClick: (q) => {
+        setBotFallbackBanner(null);
+        void sendQueuedMessageNow(q, q.rendered_body, true, 'botdpanasoft').then((res) => {
+          if (res.botResult?.ok) {
+            onToast(`Enviado por Bot dPanaSoft a ${q.recipient_name} y registrado en AIPosts.`);
+          } else {
+            const reason = res.botResult?.error || 'No se pudo enviar vía Bot dPanaSoft.';
+            setBotFallbackBanner({
+              recipientName: q.recipient_name,
+              reason,
+              targetUrl: res.targetUrl,
+              queueItem: q,
+              body: q.rendered_body,
+            });
+            onToast(reason);
+          }
+        });
+      },
+    },
+    {
+      label: 'Abrir WhatsApp Web (wa.me) y Marcar Enviado',
       icon: <Send className="h-3.5 w-3.5 text-success" />,
       hidden: (q) => q.status !== 'queued',
       onClick: (q) => {
-        void sendQueuedMessageNow(q, q.rendered_body, true).then(() => {
+        void sendQueuedMessageNow(q, q.rendered_body, true, 'whatsapp_web').then(() => {
           onToast(`WhatsApp abierto para ${q.recipient_name} y marcado enviado.`);
         });
       },
@@ -591,32 +686,116 @@ export function MessagingTemplatesPanel({
           </p>
         </div>
 
-        <label className="flex shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border border-asphalt-foreground/20 bg-white/10 px-3.5 py-2.5 text-xs">
-          <input
-            type="checkbox"
-            checked={adminQueueMode}
-            onChange={(e) => {
-              setAdminQueueMode(e.target.checked);
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Botón Switch de Canal de Envío: Bot dPanaSoft vs WhatsApp Web */}
+          <button
+            type="button"
+            onClick={() => {
+              const next: OutboundDeliveryChannel =
+                outboundDeliveryChannel === 'botdpanasoft' ? 'whatsapp_web' : 'botdpanasoft';
+              setOutboundDeliveryChannel(next);
               onToast(
-                e.target.checked
-                  ? 'Modo PC activo: los envíos Admin irán a la Cola de Envíos para tu móvil.'
-                  : 'Modo Envío Directo activo: Admin abrirá WhatsApp al instante.',
+                next === 'botdpanasoft'
+                  ? 'Canal activo: Bot dPanaSoft (Cloud API). Los envíos saldrán desde botdpanasoft y quedarán etiquetados en AIPosts como EsMasBarato.'
+                  : 'Canal activo: WhatsApp Web (wa.me). Los envíos abrirán tu WhatsApp.',
               );
             }}
-            className="h-4 w-4 accent-primary"
-          />
-          <div>
-            <span className="block font-extrabold text-asphalt-foreground">
-              Modo PC (Encolar para móvil)
-            </span>
-            <span className="block text-[10px] text-asphalt-foreground/75">
-              {adminQueueMode
-                ? 'Activo: guarda mensajes sin abrir WhatsApp en PC'
-                : 'Desactivado: abre WhatsApp directo'}
-            </span>
-          </div>
-        </label>
+            className={`flex shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-xs transition ${
+              outboundDeliveryChannel === 'botdpanasoft'
+                ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+                : 'border-asphalt-foreground/20 bg-white/10 text-asphalt-foreground hover:bg-white/15'
+            }`}
+          >
+            <Bot className="h-4 w-4 shrink-0" />
+            <div>
+              <span className="block font-extrabold">
+                Canal: {outboundDeliveryChannel === 'botdpanasoft' ? 'Bot dPanaSoft (API)' : 'WhatsApp Web'}
+              </span>
+              <span className="block text-[10px] opacity-85">
+                {botStatus
+                  ? `${botStatus.dailySentCount}/${botStatus.dailyLimit} hoy · ${botStatus.hasMetaTemplate ? `Plantilla: ${botStatus.metaTemplateName}` : 'Ventana 24h / fallback wa.me'}`
+                  : 'Toca para alternar canal de envío'}
+              </span>
+            </div>
+          </button>
+
+          <label className="flex shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border border-asphalt-foreground/20 bg-white/10 px-3.5 py-2.5 text-xs">
+            <input
+              type="checkbox"
+              checked={adminQueueMode}
+              onChange={(e) => {
+                setAdminQueueMode(e.target.checked);
+                onToast(
+                  e.target.checked
+                    ? 'Modo PC activo: los envíos Admin irán a la Cola de Envíos para tu móvil.'
+                    : 'Modo Envío Directo activo: Admin despachará al instante según el canal elegido.',
+                );
+              }}
+              className="h-4 w-4 accent-primary"
+            />
+            <div>
+              <span className="block font-extrabold text-asphalt-foreground">
+                Modo PC (Encolar para móvil)
+              </span>
+              <span className="block text-[10px] text-asphalt-foreground/75">
+                {adminQueueMode
+                  ? 'Activo: guarda mensajes en la cola'
+                  : 'Desactivado: envía directo'}
+              </span>
+            </div>
+          </label>
+        </div>
       </div>
+
+      {/* Aviso de fallback a wa.me cuando Meta requiere plantilla fuera de 24h */}
+      {botFallbackBanner && (
+        <div
+          role="alert"
+          className="urban-card-sm flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-warning bg-warning/10 px-4 py-3 text-xs text-foreground"
+        >
+          <div className="space-y-0.5 max-w-2xl">
+            <p className="inline-flex items-center gap-1.5 font-black text-foreground uppercase">
+              <ShieldCheck className="h-4 w-4 text-warning" />
+              Bot dPanaSoft · Protección Meta 24h ({botFallbackBanner.recipientName})
+            </p>
+            <p className="text-muted-foreground">{botFallbackBanner.reason}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="success"
+              size="sm"
+              onClick={() => {
+                if (botFallbackBanner.queueItem) {
+                  void sendQueuedMessageNow(
+                    botFallbackBanner.queueItem,
+                    botFallbackBanner.body,
+                    true,
+                    'whatsapp_web',
+                  ).then(() => {
+                    onToast(`Abierto en WhatsApp Web para ${botFallbackBanner.recipientName}.`);
+                    setBotFallbackBanner(null);
+                  });
+                } else {
+                  window.open(botFallbackBanner.targetUrl, '_blank', 'noopener,noreferrer');
+                  setBotFallbackBanner(null);
+                }
+              }}
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              Abrir en WhatsApp Web (wa.me)
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setBotFallbackBanner(null)}
+            >
+              Cerrar
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Aviso explícito si falta migración SQL o falla el API */}
       {(queueError || templatesError || logsError) && (
@@ -774,13 +953,25 @@ export function MessagingTemplatesPanel({
               <div className="flex flex-wrap items-center gap-2.5">
                 <Button
                   type="button"
+                  variant="primary"
+                  size="lg"
+                  disabled={sendingViaBot}
+                  className="flex-1 sm:flex-none"
+                  onClick={() => void handleSendNextInQueue(true, 'botdpanasoft')}
+                >
+                  <Bot className="h-4 w-4" />
+                  {sendingViaBot ? 'Enviando vía Bot...' : 'Enviar por Bot dPanaSoft (API)'}
+                </Button>
+
+                <Button
+                  type="button"
                   variant="success"
                   size="lg"
                   className="flex-1 sm:flex-none"
-                  onClick={() => void handleSendNextInQueue(true)}
+                  onClick={() => void handleSendNextInQueue(true, 'whatsapp_web')}
                 >
                   <Send className="h-4 w-4" />
-                  Abrir WhatsApp y Marcar Enviado ✓
+                  Abrir WhatsApp Web ✓
                 </Button>
 
                 <Button

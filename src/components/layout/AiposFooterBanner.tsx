@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Compass, Headphones, Mail, Receipt } from 'lucide-react';
 import { ENCATIA_SALES_WHATSAPP } from '@/domain/constants';
+import { stripSystemGeoCodes } from '@/domain/geo-scanner';
 import { OFFICIAL_SALES_EMAIL } from '@/domain/message-templates';
 import { useGeoAnchors, useResolvedZone } from '@/data/queries';
 import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
@@ -124,7 +125,7 @@ export function AiposFooterBanner() {
               to={`/referencia/${anchor.slug || anchor.id}`}
               className="hover:text-primary hover:underline"
             >
-              Cerca de {anchor.name}
+              Cerca de {stripSystemGeoCodes(anchor.name)}
             </Link>
           ))}
         </div>

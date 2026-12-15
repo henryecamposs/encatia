@@ -9,7 +9,7 @@ import {
   getPaymentLabel,
   getSectorLabel,
 } from './constants';
-import { stripAccentsLower } from './geo-scanner';
+import { stripAccentsLower, stripSystemGeoCodes } from './geo-scanner';
 import type {
   Business,
   BusinessCategory,
@@ -430,25 +430,26 @@ export function buildAnchorSeo(params: {
   nearbyBusinessesCount: number;
 }): GeoSeoMetadata {
   const { anchor, state, zone, sector, nearbyBusinessesCount } = params;
+  const cleanAnchorName = stripSystemGeoCodes(anchor.name) || anchor.name;
   const slug = anchor.slug ?? anchor.id;
   const canonicalUrl = `${CANONICAL_ROOT_DOMAIN}/referencia/${slug}`;
   const cityLabel = zone ? `${zone.short_name}, ${zone.city}` : state?.display_city ?? 'Venezuela';
   const typeLabel = GEO_ANCHOR_TYPE_LABELS[anchor.anchor_type] ?? 'Punto de Referencia';
 
   return {
-    title: `Comercios y Ofertas cerca de ${anchor.name} (${cityLabel}) | esmasbarato.com`,
-    description: `Ubica ${nearbyBusinessesCount}+ comercios, talleres, tiendas con Cashea y ofertas hoy cerca de ${anchor.name} (${anchor.address_short}, ${cityLabel}).`,
+    title: `Comercios y Ofertas cerca de ${cleanAnchorName} (${cityLabel}) | esmasbarato.com`,
+    description: `Ubica ${nearbyBusinessesCount}+ comercios, talleres, tiendas con Cashea y ofertas hoy cerca de ${cleanAnchorName} (${anchor.address_short}, ${cityLabel}).`,
     canonicalUrl,
-    h1: `Comercios y Ofertas cerca de ${anchor.name}`,
-    answerSummary: `${anchor.name} (${typeLabel} en ${anchor.address_short}, ${cityLabel}) es un punto de referencia comercial registrado en esmasbarato.com para encontrar locales verificados, talleres, farmacias y promociones del día a menos de 300 metros.`,
+    h1: `Comercios y Ofertas cerca de ${cleanAnchorName}`,
+    answerSummary: `${cleanAnchorName} (${typeLabel} en ${anchor.address_short}, ${cityLabel}) es un punto de referencia comercial registrado en esmasbarato.com para encontrar locales verificados, talleres, farmacias y promociones del día a menos de 300 metros.`,
     keywords: [
-      `cerca de ${anchor.name.toLowerCase()}`,
-      anchor.name.toLowerCase(),
+      `cerca de ${cleanAnchorName.toLowerCase()}`,
+      cleanAnchorName.toLowerCase(),
       ...(anchor.seo_aliases ?? []),
       zone?.name.toLowerCase() ?? 'esmasbarato',
     ],
     isoRegion: zone?.iso_region ?? state?.iso_region ?? 'VE',
-    placename: `${anchor.name}, ${cityLabel}`,
+    placename: `${cleanAnchorName}, ${cityLabel}`,
     latitude: anchor.latitude,
     longitude: anchor.longitude,
     ogImage: DEFAULT_OG_IMAGE,
@@ -458,7 +459,7 @@ export function buildAnchorSeo(params: {
       {
         '@type': 'Place',
         '@id': `${canonicalUrl}#place`,
-        name: anchor.name,
+        name: cleanAnchorName,
         description: `${typeLabel} ubicado en ${anchor.address_short}, ${cityLabel}.`,
         address: {
           '@type': 'PostalAddress',
@@ -480,7 +481,7 @@ export function buildAnchorSeo(params: {
         ...(zone && sector
           ? [{ name: sector.name, url: `${CANONICAL_ROOT_DOMAIN}/zona/${zone.slug}/sector/${sector.slug}` }]
           : []),
-        { name: anchor.name, url: canonicalUrl },
+        { name: cleanAnchorName, url: canonicalUrl },
       ]),
     ],
   };
@@ -497,6 +498,8 @@ export function buildBusinessSeo(params: {
   const sectorLabel = getSectorLabel(business.sector, business.custom_sector);
   const categoryLabel = getCategoryLabel(business.category);
   const paymentsText = (business.payment_methods ?? []).slice(0, 3).map(getPaymentLabel).join(', ');
+
+  const cleanLandmark = stripSystemGeoCodes(business.landmark_reference) || sectorLabel;
 
   const schedule = business.schedule ?? {};
   const openingHoursSpecification = DAY_ORDER.filter((d) => schedule[d] && !schedule[d].closed).map(
@@ -534,7 +537,7 @@ export function buildBusinessSeo(params: {
     paymentAccepted: (business.payment_methods ?? []).map(getPaymentLabel).join(', '),
     address: {
       '@type': 'PostalAddress',
-      streetAddress: `${sectorLabel} — ${business.landmark_reference}`,
+      streetAddress: `${sectorLabel} — ${cleanLandmark}`,
       addressLocality: zone.city,
       addressRegion: zone.state,
       addressCountry: 'VE',
@@ -592,13 +595,13 @@ export function buildBusinessSeo(params: {
 
   return {
     title: `${business.name} en ${sectorLabel}, ${zone.short_name} | ${zone.name}`,
-    description: `${business.tagline || categoryLabel} en ${sectorLabel} (${business.landmark_reference}). ${paymentsText ? `Acepta ${paymentsText}. ` : ''}${business.has_delivery ? 'Con delivery. ' : ''}Contacto directo en ${zone.name}.`.slice(
+    description: `${business.tagline || categoryLabel} en ${sectorLabel} (${cleanLandmark}). ${paymentsText ? `Acepta ${paymentsText}. ` : ''}${business.has_delivery ? 'Con delivery. ' : ''}Contacto directo en ${zone.name}.`.slice(
       0,
       160,
     ),
     canonicalUrl,
     h1: business.name,
-    answerSummary: `${business.name} (${categoryLabel}) está ubicado en ${sectorLabel}, ${zone.short_name}, ${zone.city} (${business.landmark_reference}). ${business.tagline}`,
+    answerSummary: `${business.name} (${categoryLabel}) está ubicado en ${sectorLabel}, ${zone.short_name}, ${zone.city} (${cleanLandmark}). ${business.tagline}`,
     keywords: [
       business.name.toLowerCase(),
       `${categoryLabel.toLowerCase()} en ${sectorLabel.toLowerCase()}`,
@@ -952,11 +955,12 @@ export function buildGoogleBusinessBulkCsv(
   for (const b of businesses) {
     const z = zoneMap.get(b.zone_id ?? 'zone-catia') ?? zones[0];
     const sectorName = getSectorLabel(b.sector, b.custom_sector);
+    const cleanLandmark = stripSystemGeoCodes(b.landmark_reference) || sectorName;
     const webUrl = `${CANONICAL_ROOT_DOMAIN}/comercio/${b.slug}?utm_source=google&utm_medium=gbp&utm_campaign=${b.slug}`;
     rows.push([
       `EMB-${b.slug.slice(0, 28).toUpperCase()}`,
       b.name,
-      `${sectorName}, ${b.landmark_reference}`,
+      `${sectorName}, ${cleanLandmark}`,
       z?.short_name ?? 'Catia',
       z?.city ?? 'Caracas',
       z?.state ?? 'Distrito Capital',

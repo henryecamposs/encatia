@@ -117,6 +117,10 @@ type: changelog
 - **Suscripción 1-Clic Real sin Falsos Positivos (`sw-register.ts`, `user-analytics.ts`, `RadarBanner.tsx`, `sw.js`):** Registro inmediato del Service Worker (`ensureServiceWorkerReady` + `SKIP_WAITING`), invocación de `Notification.requestPermission()` antes de cualquier `await` para preservar el gesto de usuario en PC, sincronización de clave VAPID directo desde `GET /push/v1/config`, reintento limpio ante suscripciones corruptas/obsoletas, listener `pushsubscriptionchange`, revocación real `POST /push/v1/contracts/revoke`, feedback de error visible en `RadarBanner` y `AppShell`, y eliminación del selector de minutos GPS en la UI pública (solicitando activar GPS al abrir la app solo si no está activo).
 - **Colas Endurecidas + Audiencia `zone_subscriber` + Desbloqueo al Leer (`queues.ts`, `routes.ts`, `20261214183800`):** Sweeper atómico `FOR UPDATE SKIP LOCKED` con recuperación de `processing` colgados, backoff exponencial (`attempts: 3`), `{ TTL: 86400, urgency: 'high' }`, fan-out a todos los contratos activos del dispositivo canónico, JWT Admin en `/events/offer-approved`, soporte para suscriptores de zona (`P3`), liberación automática de la siguiente oferta pendiente en `POST /push/v1/ack/read` cuando el cliente ya vio las notificaciones previas (`v_biz_unread = 0` / `v_global_unread = 0`), y lenguaje 100% comercial sin tecnicismos al cliente.
 
+## 2026-12-14 23:59 (-04:00) — Saneamiento Total de Códigos Internos Geo en Frontend/SEO/DB + Respaldo Sin Teléfono Público
+- **Saneamiento integral de códigos de sistema (`stripSystemGeoCodes` + migración `20261214235447`):** Los códigos internos de anclas y cuadras (`(GN-C01)`, `(GN-C02)`, `(AOA-C02)`, `[PB-C01]`, `PS-M04 · `, `Cuadra EC-R14-C03 · `) se eliminan de todas las vistas públicas, tarjetas, migas de pan, pie de página, SEO/JSON-LD, Edge SSR (`functions/_middleware.ts`), repositorios de escritura y base de datos (`geo_anchors.name`, `geo_blocks.label`, `businesses.landmark_reference`, `businesses.metadata.location.nearest_anchors`, `raw_businesses.landmark_reference`, colas push), conservando intacta la columna interna `geo_blocks.code` para el escáner en `/admin`.
+- **Fallback limpio para locales comunitarios sin teléfono (`BusinessDetailPage.tsx`, `CompactBusinessCard.tsx`):** Cuando `whatsapp_phone` tiene menos de 7 dígitos, se evita renderizar enlaces `tel:` rotos (`📞 +`) mostrando el texto informativo *Sin teléfono público · Consultar en el local o dejar consulta en buzón* (detalle) y *Por verificar* (tarjeta compacta).
+
 
 ---
 
@@ -124,6 +128,16 @@ type: changelog
 # Changelog — `enCatia` / Hub `esmasbarato.com`
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
+
+## [0.9.24] - 2026-12-15 (`America/Caracas`, `UTC-4`)
+
+### Corregido y Optimizado
+- **Eliminación Total de Códigos Internos Geo en Frontend, SEO, Edge SSR y Base de Datos ([`geo-scanner.ts`](src/domain/geo-scanner.ts), [`20261214235447_strip_system_geo_codes_public_texts.sql`](supabase/migrations/20261214235447_strip_system_geo_codes_public_texts.sql)):**
+  - Nuevo helper `stripSystemGeoCodes()` en [`geo-scanner.ts`](src/domain/geo-scanner.ts) que elimina cualquier código interno (`(GN-C01)`, `(GN-C02)`, `(AOA-C02)`, `[PB-C01]`, `PS-M04 · `, `Cuadra EC-R14-C03 · `) de `computeNearestAnchorsLocal`, `formatHumanAddress`, `buildLandmarkReferenceFromAnchors` y `buildBusinessInputFromRaw`.
+  - Aplicado en toda la interfaz pública y metadatos: [`BusinessDetailPage.tsx`](src/features/directory/BusinessDetailPage.tsx), [`BusinessCard.tsx`](src/features/directory/BusinessCard.tsx), [`CompactBusinessCard.tsx`](src/features/directory/CompactBusinessCard.tsx), [`FavoritesDrawer.tsx`](src/features/directory/FavoritesDrawer.tsx), [`AiposFooterBanner.tsx`](src/components/layout/AiposFooterBanner.tsx), [`ExploreVenezuelaPage.tsx`](src/features/directory/ExploreVenezuelaPage.tsx) (migas de pan, tarjetas de cuadra sin `blk.code`, selector de cuadras y referencias), [`HomePage.tsx`](src/features/directory/HomePage.tsx), [`ZoneMapPicker.tsx`](src/components/ui/ZoneMapPicker.tsx), [`seo.ts`](src/domain/seo.ts), [`_middleware.ts`](functions/_middleware.ts) (`stripSystemGeoCodesEdge`) y [`supabase-repository.ts`](src/data/supabase-repository.ts).
+  - Migración [`20261214235447_strip_system_geo_codes_public_texts.sql`](supabase/migrations/20261214235447_strip_system_geo_codes_public_texts.sql) aplicada en vivo en PostgreSQL Linveo (`244` anclas, `1277` bloques, `169` comercios y `563` prospectos saneados; `0` residuos), manteniendo intacta la columna interna `geo_blocks.code`.
+- **Fallback Limpio Cuando un Comercio Comunitario No Tiene Teléfono ([`BusinessDetailPage.tsx`](src/features/directory/BusinessDetailPage.tsx), [`CompactBusinessCard.tsx`](src/features/directory/CompactBusinessCard.tsx)):**
+  - Evita mostrar enlaces `tel:` vacíos (`📞 +`) cuando `whatsapp_phone` tiene menos de 7 dígitos, mostrando *Sin teléfono público · Consultar en el local o dejar consulta en buzón* (detalle) y *Por verificar* (tarjeta compacta).
 
 ## [0.9.23] - 2026-12-14 (`America/Caracas`, `UTC-4`)
 
