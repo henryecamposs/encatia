@@ -447,7 +447,7 @@ Por formar parte de nuestro directorio tienes *tarifa preferencial exclusiva* en
       'Mensaje listo para reenviar una vitrina o promoción en grupos vecinales y estados de WhatsApp.',
     channel: 'whatsapp',
     direction: 'social_share',
-    body_template: `🔥📲 *¡Mira esta promo en {{nombre_sector}} ({{nombre_zona}})!*\n\n🏪 *{{nombre_comercio}}* presenta: *{{titulo_oferta}}*\n🎟️ Cupón: *{{codigo_cupon}}*\n📍 Mira la ubicación, fotos y escríbeles directo aquí:\n👉 {{url_publicacion}}`,
+    body_template: `🔥📲 *¡Mira esta promo en {{nombre_sector}} ({{nombre_zona}})!*\n\n🏪 *{{nombre_comercio}}* presenta: *{{titulo_oferta}}*\n🎫 Cupón: *{{codigo_cupon}}*\n📍 Mira la ubicación, fotos y escríbeles directo aquí:\n👉 {{url_publicacion}}`,
     available_variables: [
       'nombre_sector',
       'nombre_zona',
@@ -522,6 +522,8 @@ export function interpolateTemplateText(
       const k = key.trim();
       return normalizedVars[k] ?? '';
     })
+    .replace(/\uFFFD/g, '')
+    .replace(/\uFE0F/g, '')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();

@@ -54,7 +54,7 @@ export function BusinessStatsCards({
     <div
       className={
         compact
-          ? 'grid grid-cols-2 gap-2.5 sm:grid-cols-5'
+          ? 'grid grid-cols-2 gap-2'
           : 'grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4'
       }
     >
@@ -65,17 +65,23 @@ export function BusinessStatsCards({
             key={kpi.label}
             className={
               compact
-                ? 'rounded-xl border border-border-subtle bg-background-elevated p-3'
+                ? 'rounded-xl border border-border-subtle bg-background-elevated p-2.5'
                 : 'urban-card rounded-2xl p-4'
             }
           >
-            <div className="flex items-center justify-between gap-1.5">
-              <span className="text-[11px] font-bold text-muted-foreground">{kpi.label}</span>
-              <Icon className={`h-4 w-4 shrink-0 ${kpi.accent}`} />
+            <div className="flex items-start justify-between gap-1.5">
+              <span
+                className={`font-bold text-muted-foreground ${
+                  compact ? 'text-[11px] leading-tight' : 'text-xs'
+                }`}
+              >
+                {kpi.label}
+              </span>
+              <Icon className={`${compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} shrink-0 ${kpi.accent}`} />
             </div>
             <p
-              className={`mt-1.5 font-mono font-black text-foreground ${
-                compact ? 'text-xl' : 'mt-2 text-3xl'
+              className={`font-mono font-black text-foreground ${
+                compact ? 'mt-1 text-lg' : 'mt-2 text-3xl'
               }`}
             >
               {isLoading ? '—' : kpi.value}
