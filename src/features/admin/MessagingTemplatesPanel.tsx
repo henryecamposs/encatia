@@ -971,7 +971,7 @@ export function MessagingTemplatesPanel({
                   onClick={() => void handleSendNextInQueue(true, 'whatsapp_web')}
                 >
                   <Send className="h-4 w-4" />
-                  Abrir WhatsApp Web ✓
+                  Abrir WhatsApp y Marcar Enviado ✓
                 </Button>
 
                 <Button

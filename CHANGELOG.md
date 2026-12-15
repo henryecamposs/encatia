@@ -2,6 +2,17 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.25] - 2026-12-15 (`America/Caracas`, `UTC-4`)
+
+### Añadido
+- **Canal de Envío Saliente por `botdpanasoft` (`specs/24-botdpanasoft-outbound-channel.spec.md`):**
+  - Nuevo proxy Edge seguro [`functions/api/bot-send.ts`](functions/api/bot-send.ts) (`GET /api/bot-send?action=status` y `POST /api/bot-send`) conectado a `botdpanasoft` con secreto `BOTDPANASOFT_API_KEY` en Cloudflare Pages (nunca expuesto en navegador).
+  - Switch global **`Canal: Bot dPanaSoft (API)` vs `WhatsApp Web`** en [`MessagingTemplatesPanel.tsx`](src/features/admin/MessagingTemplatesPanel.tsx) (con contador diario anti-ban en vivo) y [`GeoScannerPanel.tsx`](src/features/admin/GeoScannerPanel.tsx), más botón rápido por mensaje en la Cola de Envíos y banner de respaldo en 1 clic hacia `wa.me` cuando Meta exige plantilla fuera de ventana 24h.
+  - Estado persistido `outboundDeliveryChannel` en [`useAppStore.ts`](src/store/useAppStore.ts) y soporte integrado en [`useProgrammedMessenger.ts`](src/features/messaging/useProgrammedMessenger.ts), registrando cada envío en AIPosts CRM bajo la etiqueta de sistema `esmasbarato`.
+
+### Verificación QA
+- `tsc --noEmit` (`0` errores), `npm run build` en verde (`12.89s`) y `vitest run src/features/admin/__tests__/MessagingTemplatesPanel.test.tsx` (`3/3` pruebas en verde).
+
 ## [0.9.24] - 2026-12-15 (`America/Caracas`, `UTC-4`)
 
 ### Corregido y Optimizado
