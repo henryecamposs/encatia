@@ -8,6 +8,8 @@ import {
   Crosshair,
   Crown,
   Eye,
+  FileSpreadsheet,
+  FileText,
   Flame,
   Globe,
   KeyRound,
@@ -40,6 +42,12 @@ import {
   getSectorShortLabel,
 } from '@/domain/constants';
 import { buildMerchantLinks } from '@/domain/message-templates';
+import {
+  downloadBusinessesCsv,
+  exportBusinessesPdf,
+  mapBusinessToExportRow,
+} from '@/domain/business-export';
+import { stripSystemGeoCodes } from '@/domain/geo-scanner';
 import { formatCaracasShortDate, isExpiredTimestamp } from '@/domain/time-caracas';
 import type {
   AiposLead,
@@ -54,6 +62,8 @@ import {
   useAllOffers,
   useBusinesses,
   useBusinessMetrics,
+  useGeoBlocks,
+  useGeoSectors,
   useMessageQueue,
   useRawBusinesses,
   useRotatePinMutation,
@@ -107,6 +117,10 @@ export function AdminPage() {
     'all' | 'pending' | 'approved' | 'paused' | 'expiring' | 'expired'
   >('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'pending' | 'paused'>('all');
+  const [bizZoneFilter, setBizZoneFilter] = useState<string>('all');
+  const [bizSectorFilter, setBizSectorFilter] = useState<string>('all');
+  const [bizBlockFilter, setBizBlockFilter] = useState<string>('all');
+  const [exportingBizPdf, setExportingBizPdf] = useState(false);
   const [offerCreateBiz, setOfferCreateBiz] = useState<Business | null>(null);
   const [statsBiz, setStatsBiz] = useState<Business | null>(null);
   const [detailBiz, setDetailBiz] = useState<Business | null>(null);
@@ -124,6 +138,11 @@ export function AdminPage() {
   const { data: rawProspects = [] } = useRawBusinesses();
   const { data: pendingQueueItems = [] } = useMessageQueue('queued');
   const { data: zones = [] } = useZones();
+  const { data: allSectors = [] } = useGeoSectors(bizZoneFilter !== 'all' ? bizZoneFilter : undefined);
+  const { data: allBlocks = [] } = useGeoBlocks(
+    bizSectorFilter !== 'all' ? bizSectorFilter : undefined,
+    bizZoneFilter !== 'all' ? bizZoneFilter : undefined,
+  );
 
   const { dispatchMessage, enqueueMessage, dispatchOrEnqueueAdminMessage } =
     useProgrammedMessenger();
@@ -180,10 +199,38 @@ export function AdminPage() {
     return map;
   }, [businesses]);
 
+  const zoneNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const z of zones) map.set(z.id, z.short_name || z.name);
+    return map;
+  }, [zones]);
+
+  const blockLabelById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const b of allBlocks) map.set(b.id, stripSystemGeoCodes(b.label) || b.label);
+    return map;
+  }, [allBlocks]);
+
+  const selectedBizSectorObj = useMemo(
+    () => allSectors.find((s) => s.id === bizSectorFilter || s.slug === bizSectorFilter) ?? null,
+    [allSectors, bizSectorFilter],
+  );
+
   const filteredBusinesses = useMemo(() => {
-    if (statusFilter === 'all') return businesses;
-    return businesses.filter((b) => b.status === statusFilter);
-  }, [businesses, statusFilter]);
+    return businesses.filter((b) => {
+      if (statusFilter !== 'all' && b.status !== statusFilter) return false;
+      if (bizZoneFilter !== 'all' && (b.zone_id ?? 'zone-catia') !== bizZoneFilter) return false;
+      if (bizSectorFilter !== 'all') {
+        const matchesId = b.sector_id === bizSectorFilter;
+        const matchesSlug = selectedBizSectorObj
+          ? b.sector === selectedBizSectorObj.slug
+          : b.sector === bizSectorFilter;
+        if (!matchesId && !matchesSlug) return false;
+      }
+      if (bizBlockFilter !== 'all' && b.block_id !== bizBlockFilter) return false;
+      return true;
+    });
+  }, [businesses, statusFilter, bizZoneFilter, bizSectorFilter, bizBlockFilter, selectedBizSectorObj]);
 
   const isExpiringSoon = (iso: string) => {
     const ms = Date.parse(iso);
@@ -986,6 +1033,55 @@ export function AdminPage() {
           searchPlaceholder="Buscar por nombre, sector, WhatsApp..."
           filterSlot={
             <div className="flex flex-wrap items-center gap-1.5">
+              <select
+                aria-label="Filtrar comercios por zona"
+                value={bizZoneFilter}
+                onChange={(e) => {
+                  setBizZoneFilter(e.target.value);
+                  setBizSectorFilter('all');
+                  setBizBlockFilter('all');
+                }}
+                className="h-8 rounded-lg border border-border-subtle bg-card px-2 text-xs font-bold text-foreground"
+              >
+                <option value="all">Todas las zonas</option>
+                {zones.map((z) => (
+                  <option key={z.id} value={z.id}>
+                    {z.short_name} ({z.city})
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filtrar comercios por sector"
+                value={bizSectorFilter}
+                onChange={(e) => {
+                  setBizSectorFilter(e.target.value);
+                  setBizBlockFilter('all');
+                }}
+                className="h-8 rounded-lg border border-border-subtle bg-card px-2 text-xs font-bold text-foreground"
+              >
+                <option value="all">Todos los sectores</option>
+                {allSectors.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filtrar comercios por cuadra"
+                value={bizBlockFilter}
+                onChange={(e) => setBizBlockFilter(e.target.value)}
+                className="h-8 max-w-[200px] truncate rounded-lg border border-border-subtle bg-card px-2 text-xs font-bold text-foreground"
+              >
+                <option value="all">Todas las cuadras</option>
+                {allBlocks.map((blk) => (
+                  <option key={blk.id} value={blk.id}>
+                    {stripSystemGeoCodes(blk.label) || blk.code}
+                  </option>
+                ))}
+              </select>
+
               {(['all', 'active', 'pending', 'paused'] as const).map((st) => (
                 <button
                   key={st}
@@ -1008,6 +1104,58 @@ export function AdminPage() {
               ))}
             </div>
           }
+          renderFooterActions={(rows) => {
+            const scope = {
+              sourceLabel: 'Comercios' as const,
+              zoneLabel:
+                bizZoneFilter !== 'all' ? zoneNameById.get(bizZoneFilter) : undefined,
+              sectorLabel: selectedBizSectorObj?.name,
+              blockLabel:
+                bizBlockFilter !== 'all' ? blockLabelById.get(bizBlockFilter) : undefined,
+            };
+            const exportRows = rows.map((b) =>
+              mapBusinessToExportRow(b, { zoneNameById, blockLabelById }),
+            );
+            return (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={exportRows.length === 0}
+                  onClick={() => {
+                    const fileName = downloadBusinessesCsv(exportRows, scope);
+                    showToast(`CSV exportado (${exportRows.length} comercios): ${fileName}`);
+                  }}
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5 text-success" />
+                  Exportar CSV
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={exportRows.length === 0 || exportingBizPdf}
+                  onClick={() => {
+                    setExportingBizPdf(true);
+                    void exportBusinessesPdf(exportRows, scope)
+                      .then((fileName) => {
+                        showToast(`PDF exportado (${exportRows.length} comercios): ${fileName}`);
+                      })
+                      .catch((err) => {
+                        showToast(
+                          err instanceof Error ? err.message : 'Error generando el PDF.',
+                        );
+                      })
+                      .finally(() => setExportingBizPdf(false));
+                  }}
+                >
+                  <FileText className="h-3.5 w-3.5 text-primary" />
+                  {exportingBizPdf ? 'Generando PDF...' : 'Exportar PDF'}
+                </Button>
+              </>
+            );
+          }}
         />
       )}
 

@@ -125,6 +125,10 @@ type: changelog
 - **Buscador y anti-duplicados de Zonas (`filterZonesByQuery`, `findDuplicateZone`):** Centralizados en `src/domain/geo-scanner.ts` y conectados en `ZonesMasterPanel.tsx` + `upsertZone` (`supabase-repository.ts` y `demo-repository.ts`) para buscar por nombre, descripción, dominio, ciudad/estado, sectores y disponibilidad, e impedir duplicados ignorando tildes, mayúsculas y prefijo `en`.
 - **Área configurable al dividir en cuadras (`generateSectorGridBlocks` + `GeoTreeSelector.tsx`):** Se habilita `stepMeters` (`100`, `150`, `200`, `250`, `300`, `500` metros; rango seguro `50–1000m`) con previsualización en vivo en Leaflet dentro del modal **Dividir en cuadras**.
 
+## 2026-12-17 20:32 (-04:00) — Exportador de Listas de Negocios por Zona, Sector y Cuadra en PDF y CSV (Spec 26)
+- **Generación Client-Side Desacoplada (`business-export.ts` + `jspdf` / `jspdf-autotable`):** Se implementa descarga directa de CSV UTF-8 BOM y PDF horizontal (`landscape`) con carga dinámica (`import('jspdf')`, `import('jspdf-autotable')`) para no penalizar el bundle inicial del portal público, limpiando referencias mediante `stripSystemGeoCodes`.
+- **Botones al Final de la Lista Filtrada (`DataTable.tsx` + `AdminPage.tsx` + `GeoScannerPanel.tsx`):** `DataTable` recibe `renderFooterActions(filteredRows)` y expone **Exportar CSV** y **Exportar PDF** al pie de la lista filtrada tanto en `/admin` → **Comercios** (con filtros en cascada por Zona, Sector y Cuadra) como en **Búsqueda & Prospectos**.
+
 
 ---
 
@@ -132,6 +136,14 @@ type: changelog
 # Changelog — `enCatia` / Hub `esmasbarato.com`
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
+
+## [0.9.27] - 2026-12-17 (`America/Caracas`, `UTC-4`)
+
+### Añadido
+- **Exportador de Listas de Negocios por Zona, Sector y Cuadra en PDF y CSV ([`specs/26-exportador-negocios-pdf-csv.spec.md`](specs/26-exportador-negocios-pdf-csv.spec.md)):**
+  - Nuevo módulo [`business-export.ts`](src/domain/business-export.ts) con generación CSV UTF-8 BOM (`buildBusinessesCsv` / `downloadBusinessesCsv`) y PDF horizontal paginado (`exportBusinessesPdf`) usando `jspdf` + `jspdf-autotable` mediante carga dinámica (`import()`) sin afectar el bundle público.
+  - Nuevo prop `renderFooterActions` en [`DataTable.tsx`](src/components/ui/DataTable.tsx) que ubica los botones **Exportar CSV** y **Exportar PDF** al final de la lista filtrada activa.
+  - Integrado en `/admin` → **Comercios** ([`AdminPage.tsx`](src/features/admin/AdminPage.tsx), sumando filtros en cascada por **Zona**, **Sector** y **Cuadra**) y en `/admin` → **Búsqueda & Prospectos** ([`GeoScannerPanel.tsx`](src/features/admin/GeoScannerPanel.tsx)).
 
 ## [0.9.26] - 2026-12-17 (`America/Caracas`, `UTC-4`)
 

@@ -209,3 +209,15 @@
 - **Escenarios QA Posdespliegue:**
   - En `/admin` → **Maestro de Zonas**, buscar zonas por nombre, descripción, dominio o disponibilidad (`en espera`), intentar crear una zona con nombre repetido y confirmar el bloqueo con mensaje de error.
   - En `/admin` → **Búsqueda & Prospectos** → **Dividir en cuadras**, alternar entre `100m × 100m`, `150m × 150m` y `200m × 200m` y verificar la actualización de celdas en el mapa antes de crear.
+
+---
+
+### v0.9.27 (2026-12-17 · Exportador de Listas de Negocios por Zona, Sector y Cuadra en PDF y CSV — Spec 26)
+- **Compuerta QA Local (`2026-12-17 20:32 -04:00`):**
+  - `.\node_modules\.bin\oxlint.cmd src functions`: `0 warnings, 0 errors` (`132` archivos, `101` reglas).
+  - `npx tsc --noEmit`: `0` errores.
+  - `npx vitest run --pool=forks --poolOptions.forks.maxForks=2`: **`24` archivos / `99` pruebas en verde** (`53.98s`, incluyendo `src/domain/__tests__/business-export.test.ts` validando CSV RFC-4180, limpieza de códigos internos y nombres de archivo por alcance territorial).
+  - `npm run build` (`seo:sitemap && tsc --noEmit && vite build`): compilado en `12.64s`, con `jspdf.es.min` (`128.93 kB` gzip) y `jspdf.plugin.autotable` (`10.06 kB` gzip) aislados en chunks dinámicos.
+- **Escenarios QA Posdespliegue:**
+  - En `/admin` → **Comercios**, filtrar por **Zona**, **Sector** y **Cuadra** (y buscador) y pulsar **Exportar CSV** y **Exportar PDF** al pie de la tabla para comprobar descarga correcta.
+  - En `/admin` → **Búsqueda & Prospectos**, filtrar por **Cuadra** / **Sector** / **Cashea** y validar que **Exportar CSV** / **Exportar PDF** exporte exactamente las filas filtradas.

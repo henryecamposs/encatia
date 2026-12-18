@@ -2,6 +2,14 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.27] - 2026-12-17 (`America/Caracas`, `UTC-4`)
+
+### Añadido
+- **Exportador de Listas de Negocios por Zona, Sector y Cuadra en PDF y CSV ([`specs/26-exportador-negocios-pdf-csv.spec.md`](specs/26-exportador-negocios-pdf-csv.spec.md)):**
+  - Nuevo módulo [`business-export.ts`](src/domain/business-export.ts) con generación CSV UTF-8 BOM (`buildBusinessesCsv` / `downloadBusinessesCsv`) y PDF horizontal paginado (`exportBusinessesPdf`) usando `jspdf` + `jspdf-autotable` mediante carga dinámica (`import()`) sin afectar el bundle público.
+  - Nuevo prop `renderFooterActions` en [`DataTable.tsx`](src/components/ui/DataTable.tsx) que ubica los botones **Exportar CSV** y **Exportar PDF** al final de la lista filtrada activa.
+  - Integrado en `/admin` → **Comercios** ([`AdminPage.tsx`](src/features/admin/AdminPage.tsx), sumando filtros en cascada por **Zona**, **Sector** y **Cuadra**) y en `/admin` → **Búsqueda & Prospectos** ([`GeoScannerPanel.tsx`](src/features/admin/GeoScannerPanel.tsx)).
+
 ## [0.9.26] - 2026-12-17 (`America/Caracas`, `UTC-4`)
 
 ### Añadido

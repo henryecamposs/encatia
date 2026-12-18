@@ -137,3 +137,8 @@
 - [x] Especificación SDD `specs/25-buscador-zonas-y-validacion-duplicados.spec.md` completada.
 - [x] Buscador multifactor en `ZonesMasterPanel.tsx` (`filterZonesByQuery`) y validación anti-duplicados (`findDuplicateZone`) en UI y repositorios (`supabase-repository.ts`, `demo-repository.ts`).
 - [x] Selector de área de cuadras (`100×100m`, `150×150m`, `200×200m`, `250×250m`, `300×300m`, `500×500m`) en `GeoTreeSelector.tsx` + `generateSectorGridBlocks` (`23` suites / `97` pruebas en verde).
+
+## Fase 2.24 — Exportador de Listas de Negocios por Zona, Sector y Cuadra en PDF y CSV (Completada · 2026-12-17)
+- [x] Especificación SDD `specs/26-exportador-negocios-pdf-csv.spec.md` aprobada.
+- [x] Módulo `src/domain/business-export.ts` (CSV UTF-8 BOM + PDF `jspdf` / `jspdf-autotable` en carga dinámica) y prop `renderFooterActions` en `DataTable.tsx`.
+- [x] Integrado al pie de las listas filtradas en `/admin` → **Comercios** (con filtros en cascada Zona → Sector → Cuadra) y **Búsqueda & Prospectos** (`24` suites / `99` pruebas en verde).

@@ -11,6 +11,8 @@ import {
   Crosshair,
   ExternalLink,
   Eye,
+  FileSpreadsheet,
+  FileText,
   History,
   MapPin,
   Phone,
@@ -36,7 +38,13 @@ import {
   haversineMeters,
   isCoordinateWithinRadius,
   resolveSmartBusinessCategory,
+  stripSystemGeoCodes,
 } from '@/domain/geo-scanner';
+import {
+  downloadBusinessesCsv,
+  exportBusinessesPdf,
+  mapRawBusinessToExportRow,
+} from '@/domain/business-export';
 import { buildMerchantLinks } from '@/domain/message-templates';
 import { formatFollowersWithPlus } from '@/domain/reputation';
 import {
@@ -133,6 +141,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
     queuedItem?: OutboundMessageQueueItem;
   } | null>(null);
   const [bulkPublishConfirmOpen, setBulkPublishConfirmOpen] = useState(false);
+  const [exportingProspectsPdf, setExportingProspectsPdf] = useState(false);
   const [bulkPublishProgress, setBulkPublishProgress] = useState<{
     running: boolean;
     done: number;
@@ -1370,6 +1379,60 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
             </div>
           </div>
         }
+        renderFooterActions={(rows) => {
+          const zoneNameById = new Map(zones.map((z) => [z.id, z.short_name || z.name]));
+          const sectorNameById = new Map(allSectors.map((s) => [s.id, s.name]));
+          const blockLabelById = new Map(
+            blocks.map((b) => [b.id, stripSystemGeoCodes(b.label) || b.label]),
+          );
+          const scope = {
+            sourceLabel: 'Prospectos' as const,
+            zoneLabel: zoneNameById.get(selectedZoneId),
+            sectorLabel: activeSector?.name,
+            blockLabel:
+              selectedBlockId !== 'all' ? blockLabelById.get(selectedBlockId) : undefined,
+          };
+          const exportRows = rows.map((r) =>
+            mapRawBusinessToExportRow(r, { zoneNameById, sectorNameById, blockLabelById }),
+          );
+          return (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={exportRows.length === 0}
+                onClick={() => {
+                  const fileName = downloadBusinessesCsv(exportRows, scope);
+                  onToast(`CSV exportado (${exportRows.length} registros): ${fileName}`);
+                }}
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5 text-success" />
+                Exportar CSV
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={exportRows.length === 0 || exportingProspectsPdf}
+                onClick={() => {
+                  setExportingProspectsPdf(true);
+                  void exportBusinessesPdf(exportRows, scope)
+                    .then((fileName) => {
+                      onToast(`PDF exportado (${exportRows.length} registros): ${fileName}`);
+                    })
+                    .catch((err) => {
+                      onToast(err instanceof Error ? err.message : 'Error generando el PDF.');
+                    })
+                    .finally(() => setExportingProspectsPdf(false));
+                }}
+              >
+                <FileText className="h-3.5 w-3.5 text-primary" />
+                {exportingProspectsPdf ? 'Generando PDF...' : 'Exportar PDF'}
+              </Button>
+            </>
+          );
+        }}
       />
 
       {/* Modal Edición Completa en Área de Escaneo + Mapa con Puntos de Referencia */}

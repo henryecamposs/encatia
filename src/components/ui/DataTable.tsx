@@ -28,6 +28,7 @@ interface DataTableProps<T> {
   filterSlot?: ReactNode;
   emptyMessage?: string;
   initialPageSize?: number;
+  renderFooterActions?: (filteredRows: T[]) => ReactNode;
 }
 
 function RowActionsMenu<T>({
@@ -225,6 +226,7 @@ export function DataTable<T>({
   filterSlot,
   emptyMessage = 'No hay registros que coincidan con tu búsqueda.',
   initialPageSize = 8,
+  renderFooterActions,
 }: DataTableProps<T>) {
   const [globalFilter, setGlobalFilter] = useState('');
 
@@ -256,7 +258,8 @@ export function DataTable<T>({
     },
   });
 
-  const filteredCount = table.getFilteredRowModel().rows.length;
+  const filteredRows = table.getFilteredRowModel().rows;
+  const filteredCount = filteredRows.length;
 
   return (
     <div className="w-full max-w-full min-w-0 space-y-3">
@@ -333,7 +336,8 @@ export function DataTable<T>({
             de <strong className="text-foreground">{Math.max(1, table.getPageCount())}</strong>
           </span>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {renderFooterActions?.(filteredRows.map((r) => r.original))}
             <Button
               variant="outline"
               size="sm"
