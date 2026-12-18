@@ -18,8 +18,10 @@ import {
   Plus,
   Save,
   Search,
+  X,
 } from 'lucide-react';
 import { DEFAULT_HUB_PAYMENT_INFO, EMPTY_STATE_PLACEHOLDER } from '@/domain/constants';
+import { filterZonesByQuery, findDuplicateZone } from '@/domain/geo-scanner';
 import type { ZoneBounds, ZoneConfig } from '@/domain/types';
 import { useGeoStates, useUpsertZoneMutation, useZones } from '@/data/queries';
 import { Badge } from '@/components/ui/Badge';
@@ -158,7 +160,9 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
   const upsertZone = useUpsertZoneMutation();
 
   const [selectedStateFilter, setSelectedStateFilter] = useState<string>('all');
+  const [zoneListSearch, setZoneListSearch] = useState<string>('');
   const [editingZone, setEditingZone] = useState<ZoneConfig | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [showFenceMap, setShowFenceMap] = useState<boolean>(true);
   const [twoClickMode, setTwoClickMode] = useState<boolean>(false);
   const [zoneSearchQuery, setZoneSearchQuery] = useState<string>('');
@@ -176,12 +180,20 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
   const nwIcon = useMemo(() => createCornerHandleIcon('NO'), []);
   const seIcon = useMemo(() => createCornerHandleIcon('SE'), []);
 
-  const visibleZones =
-    selectedStateFilter === 'all'
-      ? zones
-      : zones.filter(
-        (z) => (z.state_id ?? 'state-distrito-capital') === selectedStateFilter,
-      );
+  const visibleZones = useMemo(() => {
+    const byState =
+      selectedStateFilter === 'all'
+        ? zones
+        : zones.filter(
+            (z) => (z.state_id ?? 'state-distrito-capital') === selectedStateFilter,
+          );
+    return filterZonesByQuery(byState, zoneListSearch);
+  }, [zones, selectedStateFilter, zoneListSearch]);
+
+  const duplicateZoneMatch = useMemo(() => {
+    if (!editingZone) return null;
+    return findDuplicateZone(editingZone, zones);
+  }, [editingZone, zones]);
 
   const applyBoundsToEditingZone = (nextBounds: ZoneBounds) => {
     setEditingZone((prev) => {
@@ -251,6 +263,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
   const handleCreateNewZone = () => {
     const parentState =
       states.find((s) => s.id === selectedStateFilter) ?? states[0] ?? EMPTY_STATE_PLACEHOLDER;
+    setSaveError(null);
     setEditingZone({
       id: `zone-${Date.now().toString(36)}`,
       state_id: parentState.id,
@@ -276,13 +289,30 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
       payment_info: { ...DEFAULT_HUB_PAYMENT_INFO },
     });
     setShowFenceMap(true);
+    scrollToConfigurator();
   };
 
   const handleSave = async () => {
     if (!editingZone) return;
-    await upsertZone.mutateAsync(editingZone);
-    onSaved?.(`Zona "${editingZone.name}" actualizada correctamente.`);
-    setEditingZone(null);
+    setSaveError(null);
+    const trimmedShort = editingZone.short_name.trim();
+    if (!trimmedShort) {
+      setSaveError('Debes ingresar un nombre para la zona.');
+      return;
+    }
+    if (duplicateZoneMatch) {
+      setSaveError(
+        `Ya existe una zona llamada "${duplicateZoneMatch.short_name}" (${duplicateZoneMatch.name}, ${duplicateZoneMatch.city}). Usa otro nombre.`,
+      );
+      return;
+    }
+    try {
+      await upsertZone.mutateAsync(editingZone);
+      onSaved?.(`Zona "${editingZone.name}" actualizada correctamente.`);
+      setEditingZone(null);
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'No se pudo guardar la zona.');
+    }
   };
 
   return (
@@ -298,6 +328,27 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-[230px] flex-1 sm:w-72 sm:flex-initial">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="search"
+                aria-label="Buscar zonas creadas"
+                value={zoneListSearch}
+                onChange={(e) => setZoneListSearch(e.target.value)}
+                placeholder="Buscar por nombre, dominio, descripción..."
+                className="h-9 w-full rounded-xl border-2 border-border bg-card pr-8 pl-8 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+              />
+              {zoneListSearch && (
+                <button
+                  type="button"
+                  aria-label="Limpiar búsqueda de zonas"
+                  onClick={() => setZoneListSearch('')}
+                  className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
             <select
               aria-label="Filtrar zonas por Estado"
               value={selectedStateFilter}
@@ -319,7 +370,27 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
         </div>
 
         <div className="mt-4 grid max-h-[400px] gap-3 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleZones.map((z) => (
+          {visibleZones.length === 0 ? (
+            <div className="col-span-full flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-background-elevated p-6 text-center">
+              <p className="text-xs font-bold text-foreground">
+                No se encontraron zonas que coincidan con "{zoneListSearch || 'el filtro seleccionado'}".
+              </p>
+              {(zoneListSearch || selectedStateFilter !== 'all') && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setZoneListSearch('');
+                    setSelectedStateFilter('all');
+                  }}
+                >
+                  Limpiar filtros
+                </Button>
+              )}
+            </div>
+          ) : (
+            visibleZones.map((z) => (
             <div
               key={z.id}
               className="urban-card-sm flex flex-col justify-between gap-3 rounded-2xl bg-background-elevated p-4"
@@ -363,6 +434,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
                 variant="outline"
                 size="sm"
                 onClick={() => {
+                  setSaveError(null);
                   setEditingZone(structuredClone(z));
                   setZoneSearchQuery(`${z.short_name}, ${z.city}`);
                   setShowFenceMap(true);
@@ -372,7 +444,8 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
                 Configurar zona, cerco y pagos
               </Button>
             </div>
-          ))}
+          ))
+          )}
         </div>
       </div>
 
@@ -432,6 +505,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
                     .toLowerCase()
                     .replace(/[^a-z0-9]+/g, '-')
                     .replace(/^-+|-+$/g, '');
+                  setSaveError(null);
                   setEditingZone({
                     ...editingZone,
                     short_name: shortName,
@@ -439,8 +513,16 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
                     slug: cleanSlug || editingZone.slug,
                   });
                 }}
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground"
+                className={`h-10 w-full rounded-xl border-2 bg-card px-3 text-xs text-foreground ${
+                  duplicateZoneMatch ? 'border-destructive' : 'border-border'
+                }`}
               />
+              {duplicateZoneMatch && (
+                <p className="mt-1 text-[11px] font-bold text-destructive">
+                  Ya existe la zona "{duplicateZoneMatch.short_name}" ({duplicateZoneMatch.name},{' '}
+                  {duplicateZoneMatch.city}). Usa otro nombre.
+                </p>
+              )}
             </div>
 
             <div>
@@ -826,10 +908,22 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
             </div>
           </div>
 
+          {saveError && (
+            <div className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs font-bold text-destructive">
+              {saveError}
+            </div>
+          )}
+
           <div className="flex justify-end">
-            <Button type="button" variant="primary" size="md" onClick={() => void handleSave()}>
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              disabled={Boolean(duplicateZoneMatch) || upsertZone.isPending}
+              onClick={() => void handleSave()}
+            >
               <Save className="h-4 w-4" />
-              Guardar configuración de zona
+              {upsertZone.isPending ? 'Guardando...' : 'Guardar configuración de zona'}
             </Button>
           </div>
         </div>

@@ -444,9 +444,10 @@ export function generateSectorGridBlocks(
   stepMeters = 100,
   anchors: GeoAnchor[] = [],
 ): GeoBlock[] {
-  // Always enforce 100m x 100m non-overlapping square cells
-  void stepMeters;
-  const safeStep = 100;
+  const numericStep = Number(stepMeters);
+  const safeStep = Number.isFinite(numericStep)
+    ? Math.max(50, Math.min(1000, Math.round(numericStep)))
+    : 100;
   const midLatRad = (((sector.bounds.north + sector.bounds.south) / 2) * Math.PI) / 180;
   const latStep = safeStep / 110_574;
   const lngStep = safeStep / (111_320 * Math.max(0.25, Math.cos(midLatRad)));
@@ -985,4 +986,85 @@ export function resolveZoneRedirectUrl(
 
   const safePath = currentPathname && currentPathname !== '/' ? currentPathname : '';
   return `https://${targetDomain}${safePath}`;
+}
+
+function normalizeZoneKey(raw?: string | null): string {
+  return stripAccentsLower(raw ?? '').replace(/\s+/g, ' ').trim();
+}
+
+function buildZoneSearchHaystack(zone: ZoneConfig): string {
+  const statusLabel =
+    zone.status === 'active'
+      ? 'activa activo'
+      : zone.status === 'pending'
+        ? 'en espera pendiente'
+        : 'inactiva inactivo';
+
+  const sectorTexts = (zone.sectors ?? []).flatMap((sec) => [
+    sec.label,
+    sec.shortLabel,
+    sec.value,
+  ]);
+
+  return stripAccentsLower(
+    [
+      zone.name,
+      zone.short_name,
+      zone.slug,
+      zone.domain,
+      ...(zone.alt_domains ?? []),
+      zone.city,
+      zone.state,
+      zone.iso_region ?? '',
+      zone.badge_count_label,
+      zone.seo_description ?? '',
+      ...(zone.seo_keywords ?? []),
+      statusLabel,
+      ...sectorTexts,
+    ]
+      .filter(Boolean)
+      .join(' '),
+  );
+}
+
+/**
+ * Filtra zonas comerciales por múltiples términos (nombre, descripción, dominio, ciudad, estado, sectores, disponibilidad).
+ */
+export function filterZonesByQuery(zones: ZoneConfig[], query: string): ZoneConfig[] {
+  const tokens = stripAccentsLower(query)
+    .split(/\s+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  if (tokens.length === 0) return zones;
+
+  return zones.filter((zone) => {
+    const haystack = buildZoneSearchHaystack(zone);
+    return tokens.every((token) => haystack.includes(token));
+  });
+}
+
+/**
+ * Detecta si una zona candidata duplica el nombre, nombre completo (`en...`) o slug de otra zona existente.
+ */
+export function findDuplicateZone(
+  candidate: Pick<ZoneConfig, 'id' | 'name' | 'short_name' | 'slug'>,
+  existingZones: ZoneConfig[],
+): ZoneConfig | null {
+  const candShort = normalizeZoneKey(candidate.short_name);
+  const candName = normalizeZoneKey(candidate.name);
+  const candSlug = normalizeZoneKey(candidate.slug);
+  const candCompactShort = candShort.replace(/\s+/g, '');
+  const candPrefixed = candCompactShort ? `en${candCompactShort}` : '';
+
+  for (const z of existingZones) {
+    if (z.id === candidate.id) continue;
+    const zShort = normalizeZoneKey(z.short_name);
+    const zName = normalizeZoneKey(z.name);
+    const zSlug = normalizeZoneKey(z.slug);
+
+    if (candShort && (zShort === candShort || zName === candPrefixed)) return z;
+    if (candName && (zName === candName || zName === `en${candName.replace(/^en/, '')}`)) return z;
+    if (candSlug && zSlug === candSlug) return z;
+  }
+  return null;
 }

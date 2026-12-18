@@ -197,3 +197,15 @@
   - Aplicada migración `20261214235447_strip_system_geo_codes_public_texts.sql` en `esmasbarato-postgis` (`244` anclas + `1277` bloques + `169` comercios + `563` prospectos saneados; verificación posterior `remaining_biz = 0`, `remaining_anchors = 0`, `remaining_blocks = 0`).
 - **Escenarios QA Posdespliegue:**
   - Verificar en `/`, `/comercio/:slug`, `/explorar`, `/referencia/:slug`, tarjetas favoritas, footer y Edge SSR que ningún código interno (`(GN-C01)`, `(GN-C02)`, `PS-M04 · `) aparezca visible y que los locales sin teléfono muestren *Sin teléfono público · Consultar en el local o dejar consulta en buzón* / *Por verificar* en lugar de `📞 +`.
+
+---
+
+### v0.9.26 (2026-12-17 · Buscador de Zonas, Validación Anti-Duplicados y Área Seleccionable en Dividir Cuadras — Spec 25)
+- **Compuerta QA Local (`2026-12-17 20:21 -04:00`):**
+  - `.\node_modules\.bin\oxlint.cmd src functions`: `0 warnings, 0 errors` (`130` archivos, `101` reglas).
+  - `npx tsc --noEmit`: `0` errores.
+  - `npx vitest run --pool=forks --poolOptions.forks.maxForks=2`: **`23` archivos / `97` pruebas en verde** (`54.25s`, incluyendo nuevas pruebas para `filterZonesByQuery`, `findDuplicateZone` y `generateSectorGridBlocks` con `stepMeters = 150` en `src/domain/__tests__/geo-scanner.test.ts`).
+  - `npm run build` (`seo:sitemap && tsc --noEmit && vite build`): compilado en `10.36s` (`623` URLs base).
+- **Escenarios QA Posdespliegue:**
+  - En `/admin` → **Maestro de Zonas**, buscar zonas por nombre, descripción, dominio o disponibilidad (`en espera`), intentar crear una zona con nombre repetido y confirmar el bloqueo con mensaje de error.
+  - En `/admin` → **Búsqueda & Prospectos** → **Dividir en cuadras**, alternar entre `100m × 100m`, `150m × 150m` y `200m × 200m` y verificar la actualización de celdas en el mapa antes de crear.

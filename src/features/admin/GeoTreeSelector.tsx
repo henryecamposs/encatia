@@ -750,8 +750,9 @@ export function GeoTreeSelector({
   const [sectorActiveAnchor, setSectorActiveAnchor] = useState<GeoAnchor | null>(null);
   const [sectorRelocateMode, setSectorRelocateMode] = useState(false);
 
-  // Modal previsualización Dividir en cuadras (100m x 100m)
+  // Modal previsualización Dividir en cuadras (tamaño seleccionable, por defecto 100m × 100m)
   const [splitDialogOpen, setSplitDialogOpen] = useState(false);
+  const [splitStepMeters, setSplitStepMeters] = useState<number>(100);
   const [excludedSplitCodes, setExcludedSplitCodes] = useState<string[]>([]);
 
   const generateBlocks = useGenerateSectorBlocksMutation();
@@ -1308,10 +1309,10 @@ export function GeoTreeSelector({
 
   const proposedSplitBlocks = useMemo(() => {
     if (!activeSector || !splitDialogOpen) return [];
-    return generateSectorGridBlocks(activeSector, 100, anchors).filter(
+    return generateSectorGridBlocks(activeSector, splitStepMeters, anchors).filter(
       (b) => !existingBlockCodes.has(b.code),
     );
-  }, [activeSector, splitDialogOpen, anchors, existingBlockCodes]);
+  }, [activeSector, splitDialogOpen, splitStepMeters, anchors, existingBlockCodes]);
 
   const includedSplitBlocks = useMemo(() => {
     const excludedSet = new Set(excludedSplitCodes);
@@ -1329,12 +1330,12 @@ export function GeoTreeSelector({
     const allExcluded = Array.from(new Set(excludedSplitCodes));
     const updated = await generateBlocks.mutateAsync({
       sectorId: activeSector.id,
-      stepMeters: 100,
+      stepMeters: splitStepMeters,
       excludeCodes: allExcluded,
     });
     setSplitDialogOpen(false);
     onToast?.(
-      `Cuadras de 100m × 100m actualizadas para ${activeSector.name}: ${includedSplitBlocks.length} nuevas agregadas (${updated.length} bloques en total).`,
+      `Cuadras de ${splitStepMeters}m × ${splitStepMeters}m actualizadas para ${activeSector.name}: ${includedSplitBlocks.length} nuevas agregadas (${updated.length} bloques en total).`,
     );
   };
 
@@ -2301,14 +2302,37 @@ export function GeoTreeSelector({
         </div>
       </Dialog>
 
-      {/* Modal Previsualización: Dividir sector en cuadras 100m × 100m y descartar las que no van */}
+      {/* Modal Previsualización: Dividir sector en cuadras con área configurable */}
       <Dialog
         open={splitDialogOpen}
         onClose={() => setSplitDialogOpen(false)}
-        title={`Dividir ${activeSector?.name ?? 'sector'} en cuadras (100m × 100m)`}
-        subtitle="Haz clic sobre cualquier cuadra naranja nueva en el mapa para quitarla antes de guardar."
+        title={`Dividir ${activeSector?.name ?? 'sector'} en cuadras (${splitStepMeters}m × ${splitStepMeters}m)`}
+        subtitle="Elige el tamaño de cada cuadra y haz clic sobre cualquier cuadra naranja en el mapa para quitarla antes de guardar."
       >
         <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-background-elevated px-3 py-2 text-xs">
+            <span className="font-bold text-foreground">Área de cada cuadra:</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[100, 150, 200, 250, 300, 500].map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  onClick={() => {
+                    setSplitStepMeters(size);
+                    setExcludedSplitCodes([]);
+                  }}
+                  className={`cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-extrabold transition-colors ${
+                    splitStepMeters === size
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border bg-card text-foreground hover:border-primary'
+                  }`}
+                >
+                  {size}m × {size}m
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-background-elevated px-3 py-2 text-xs">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="primary">{includedSplitBlocks.length} nuevas por crear</Badge>

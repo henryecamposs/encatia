@@ -159,6 +159,11 @@ type: notas-personales
 - [x] Corrección de botones `tel:` vacíos (`📞 +`) cuando `whatsapp_phone` está vacío en locales comunitarios (`BusinessDetailPage.tsx` y `CompactBusinessCard.tsx`).
 - [x] Migración `20261214235447_strip_system_geo_codes_public_texts.sql` aplicada y verificada en Linveo (`244` anclas + `1277` bloques + `169` comercios + `563` prospectos limpios; `0` residuos, conservando `geo_blocks.code`).
 
+## Fase 2.23 — Buscador de Zonas, Validación Anti-Duplicados y Área Seleccionable en Dividir Cuadras (Completada · 2026-12-17)
+- [x] Especificación SDD `specs/25-buscador-zonas-y-validacion-duplicados.spec.md` completada.
+- [x] Buscador multifactor en `ZonesMasterPanel.tsx` (`filterZonesByQuery`) y validación anti-duplicados (`findDuplicateZone`) en UI y repositorios (`supabase-repository.ts`, `demo-repository.ts`).
+- [x] Selector de área de cuadras (`100×100m`, `150×150m`, `200×200m`, `250×250m`, `300×300m`, `500×500m`) en `GeoTreeSelector.tsx` + `generateSectorGridBlocks` (`23` suites / `97` pruebas en verde).
+
 
 ---
 ## 🤖 Análisis de la IA: Plan de Acción Sugerido

@@ -10,6 +10,7 @@ import {
   buildBusinessInputFromRaw,
   computeBoundsRadiusMeters,
   computeEffectiveSearchRadius,
+  findDuplicateZone,
   generateSectorGridBlocks,
   resolveTenantContext,
   stripSystemGeoCodes,
@@ -119,6 +120,13 @@ export class SupabaseRepository implements EnCatiaRepository {
   }
 
   async upsertZone(zone: ZoneConfig): Promise<ZoneConfig> {
+    const existingZones = await this.listZones();
+    const duplicate = findDuplicateZone(zone, existingZones);
+    if (duplicate) {
+      throw new Error(
+        `Ya existe una zona llamada "${duplicate.short_name}" (${duplicate.name}, ${duplicate.city}). Usa otro nombre.`,
+      );
+    }
     const { data, error } = await this.client
       .from('zones')
       .upsert(zone, { onConflict: 'id' })

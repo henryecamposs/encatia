@@ -121,6 +121,10 @@ type: changelog
 - **Saneamiento integral de códigos de sistema (`stripSystemGeoCodes` + migración `20261214235447`):** Los códigos internos de anclas y cuadras (`(GN-C01)`, `(GN-C02)`, `(AOA-C02)`, `[PB-C01]`, `PS-M04 · `, `Cuadra EC-R14-C03 · `) se eliminan de todas las vistas públicas, tarjetas, migas de pan, pie de página, SEO/JSON-LD, Edge SSR (`functions/_middleware.ts`), repositorios de escritura y base de datos (`geo_anchors.name`, `geo_blocks.label`, `businesses.landmark_reference`, `businesses.metadata.location.nearest_anchors`, `raw_businesses.landmark_reference`, colas push), conservando intacta la columna interna `geo_blocks.code` para el escáner en `/admin`.
 - **Fallback limpio para locales comunitarios sin teléfono (`BusinessDetailPage.tsx`, `CompactBusinessCard.tsx`):** Cuando `whatsapp_phone` tiene menos de 7 dígitos, se evita renderizar enlaces `tel:` rotos (`📞 +`) mostrando el texto informativo *Sin teléfono público · Consultar en el local o dejar consulta en buzón* (detalle) y *Por verificar* (tarjeta compacta).
 
+## 2026-12-17 20:20 (-04:00) — Buscador de Zonas, Validación Anti-Duplicados y Área Seleccionable en Dividir Cuadras (Spec 25)
+- **Buscador y anti-duplicados de Zonas (`filterZonesByQuery`, `findDuplicateZone`):** Centralizados en `src/domain/geo-scanner.ts` y conectados en `ZonesMasterPanel.tsx` + `upsertZone` (`supabase-repository.ts` y `demo-repository.ts`) para buscar por nombre, descripción, dominio, ciudad/estado, sectores y disponibilidad, e impedir duplicados ignorando tildes, mayúsculas y prefijo `en`.
+- **Área configurable al dividir en cuadras (`generateSectorGridBlocks` + `GeoTreeSelector.tsx`):** Se habilita `stepMeters` (`100`, `150`, `200`, `250`, `300`, `500` metros; rango seguro `50–1000m`) con previsualización en vivo en Leaflet dentro del modal **Dividir en cuadras**.
+
 
 ---
 
@@ -128,6 +132,25 @@ type: changelog
 # Changelog — `enCatia` / Hub `esmasbarato.com`
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
+
+## [0.9.26] - 2026-12-17 (`America/Caracas`, `UTC-4`)
+
+### Añadido
+- **Buscador de Zonas Comerciales + Validación de Nombre Duplicado + Área Seleccionable en Dividir Cuadras ([`specs/25-buscador-zonas-y-validacion-duplicados.spec.md`](specs/25-buscador-zonas-y-validacion-duplicados.spec.md)):**
+  - **Buscador Multifactor en [`ZonesMasterPanel.tsx`](src/features/admin/ZonesMasterPanel.tsx) (`filterZonesByQuery` en [`geo-scanner.ts`](src/domain/geo-scanner.ts)):** Permite filtrar en vivo las zonas creadas por nombre (`name`, `short_name`), dominio/subdominio, descripción (`seo_description`), palabras clave, ciudad, estado, sectores asociados y disponibilidad (`activa`, `en espera`, `inactiva`), en conjunto con el filtro de Estado y botón rápido para limpiar (`X`).
+  - **Validación de Nombre Duplicado (`findDuplicateZone`):** Bloquea en tiempo real desde [`ZonesMasterPanel.tsx`](src/features/admin/ZonesMasterPanel.tsx) y de forma defensiva en `upsertZone` ([`supabase-repository.ts`](src/data/supabase-repository.ts), [`demo-repository.ts`](src/data/demo-repository.ts)) la creación de una zona cuyo nombre normalizado (`short_name`, `name` con/sin prefijo `en`, o `slug`) ya exista en otro registro.
+  - **Área Configurable al Dividir en Cuadras ([`GeoTreeSelector.tsx`](src/features/admin/GeoTreeSelector.tsx), [`geo-scanner.ts`](src/domain/geo-scanner.ts)):** `generateSectorGridBlocks` respeta ahora el parámetro `stepMeters` (`50m` a `1000m`), y el modal **Dividir en cuadras** incorpora selector rápido de área (`100m × 100m`, `150m × 150m`, `200m × 200m`, `250m × 250m`, `300m × 300m`, `500m × 500m`) con recálculo inmediato de la cuadrícula en el mapa.
+
+## [0.9.25] - 2026-12-15 (`America/Caracas`, `UTC-4`)
+
+### Añadido
+- **Canal de Envío Saliente por `botdpanasoft` (`specs/24-botdpanasoft-outbound-channel.spec.md`):**
+  - Nuevo proxy Edge seguro [`functions/api/bot-send.ts`](functions/api/bot-send.ts) (`GET /api/bot-send?action=status` y `POST /api/bot-send`) conectado a `botdpanasoft` con secreto `BOTDPANASOFT_API_KEY` en Cloudflare Pages (nunca expuesto en navegador).
+  - Switch global **`Canal: Bot dPanaSoft (API)` vs `WhatsApp Web`** en [`MessagingTemplatesPanel.tsx`](src/features/admin/MessagingTemplatesPanel.tsx) (con contador diario anti-ban en vivo) y [`GeoScannerPanel.tsx`](src/features/admin/GeoScannerPanel.tsx), más botón rápido por mensaje en la Cola de Envíos y banner de respaldo en 1 clic hacia `wa.me` cuando Meta exige plantilla fuera de ventana 24h.
+  - Estado persistido `outboundDeliveryChannel` en [`useAppStore.ts`](src/store/useAppStore.ts) y soporte integrado en [`useProgrammedMessenger.ts`](src/features/messaging/useProgrammedMessenger.ts), registrando cada envío en AIPosts CRM bajo la etiqueta de sistema `esmasbarato`.
+
+### Verificación QA
+- `tsc --noEmit` (`0` errores), `npm run build` en verde (`12.89s`) y `vitest run src/features/admin/__tests__/MessagingTemplatesPanel.test.tsx` (`3/3` pruebas en verde).
 
 ## [0.9.24] - 2026-12-15 (`America/Caracas`, `UTC-4`)
 

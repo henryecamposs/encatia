@@ -10,6 +10,8 @@ import {
   computeEffectiveSearchRadius,
   computeNearestAnchorsLocal,
   extractCommercialSignals,
+  filterZonesByQuery,
+  findDuplicateZone,
   generateSectorGridBlocks,
   haversineMeters,
   hasOwnWebsiteDomain,
@@ -190,7 +192,7 @@ describe('Geo-Scanner Domain (Señales VE, Scoring, Anclas <300m, Dedup y Subdom
     };
     const blocks = generateSectorGridBlocks(sector, 200, [anchorInside]);
     expect(blocks.length).toBeGreaterThanOrEqual(16);
-    expect(blocks[0]!.radius_m).toBe(100);
+    expect(blocks[0]!.radius_m).toBe(200);
     expect(blocks.some((b) => b.label.includes('Banco Banesco Plaza Sucre'))).toBe(true);
 
     const raw: RawBusiness = {
@@ -538,5 +540,79 @@ describe('Geo-Scanner Domain (Señales VE, Scoring, Anclas <300m, Dedup y Subdom
 
     const input = buildBusinessInputFromRaw(rawLead);
     expect(input.landmark_reference).toBe('A 100m de Punto Central Gato Negro');
+  });
+
+  it('filters created zones by name, description, domain, city, sector, or status and detects duplicate names', () => {
+    const sampleZones = [
+      {
+        ...DEFAULT_ZONES[0]!,
+        id: 'zone-valencia',
+        state_id: 'state-carabobo',
+        slug: 'valencia',
+        domain: 'envalencia.esmasbarato.com',
+        name: 'enValencia',
+        short_name: 'Valencia',
+        city: 'Valencia',
+        state: 'Carabobo',
+        status: 'active' as const,
+        seo_description: 'Directorio comercial del centro de Valencia y Av. Bolívar Norte',
+        sectors: [{ value: 'avenida-bolivar', label: 'Av. Bolívar Norte', shortLabel: 'Bolívar' }],
+      },
+      {
+        ...DEFAULT_ZONES[0]!,
+        id: 'zone-san-diego',
+        state_id: 'state-carabobo',
+        slug: 'san-diego',
+        domain: 'ensandiego.esmasbarato.com',
+        name: 'enSanDiego',
+        short_name: 'San Diego',
+        city: 'Valencia',
+        state: 'Carabobo',
+        status: 'pending' as const,
+        seo_description: 'Zona industrial y comercial de San Diego',
+        sectors: [{ value: 'la-esmeralda', label: 'La Esmeralda', shortLabel: 'Esmeralda' }],
+      },
+    ];
+
+    expect(filterZonesByQuery(sampleZones, 'bolivar norte')).toHaveLength(1);
+    expect(filterZonesByQuery(sampleZones, 'bolivar norte')[0]?.id).toBe('zone-valencia');
+    expect(filterZonesByQuery(sampleZones, 'industrial')).toHaveLength(1);
+    expect(filterZonesByQuery(sampleZones, 'industrial')[0]?.id).toBe('zone-san-diego');
+    expect(filterZonesByQuery(sampleZones, 'en espera')[0]?.id).toBe('zone-san-diego');
+    expect(filterZonesByQuery(sampleZones, 'esmeralda')[0]?.id).toBe('zone-san-diego');
+    expect(filterZonesByQuery(sampleZones, '')).toHaveLength(2);
+
+    // Detecta duplicado al crear (otro id) ignorando tildes y mayúsculas
+    const dup = findDuplicateZone(
+      { id: 'zone-new', name: 'enSanDiego', short_name: 'san diego', slug: 'san-diego' },
+      sampleZones,
+    );
+    expect(dup?.id).toBe('zone-san-diego');
+
+    // No marca duplicado si es la misma zona editándose
+    const selfEdit = findDuplicateZone(
+      { id: 'zone-san-diego', name: 'enSanDiego', short_name: 'San Diego', slug: 'san-diego' },
+      sampleZones,
+    );
+    expect(selfEdit).toBeNull();
+  });
+
+  it('generates sector grid blocks respecting selectable stepMeters (e.g. 150m x 150m)', () => {
+    const sector: GeoSector = {
+      id: 'sec-test-grid',
+      zone_id: 'zone-catia',
+      slug: 'san-diego',
+      name: 'San Diego',
+      short_label: 'San Diego',
+      center_lat: 10.2519,
+      center_lng: -67.9538,
+      bounds: { north: 10.255, south: 10.249, east: -67.95, west: -67.957 },
+      is_active: true,
+    };
+    const blocks150 = generateSectorGridBlocks(sector, 150, []);
+    const blocks100 = generateSectorGridBlocks(sector, 100, []);
+    expect(blocks150.length).toBeGreaterThan(0);
+    expect(blocks150.length).toBeLessThan(blocks100.length);
+    expect(blocks150[0]?.radius_m).toBe(150);
   });
 });

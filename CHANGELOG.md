@@ -2,6 +2,14 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.26] - 2026-12-17 (`America/Caracas`, `UTC-4`)
+
+### Añadido
+- **Buscador de Zonas Comerciales + Validación de Nombre Duplicado + Área Seleccionable en Dividir Cuadras ([`specs/25-buscador-zonas-y-validacion-duplicados.spec.md`](specs/25-buscador-zonas-y-validacion-duplicados.spec.md)):**
+  - **Buscador Multifactor en [`ZonesMasterPanel.tsx`](src/features/admin/ZonesMasterPanel.tsx) (`filterZonesByQuery` en [`geo-scanner.ts`](src/domain/geo-scanner.ts)):** Permite filtrar en vivo las zonas creadas por nombre (`name`, `short_name`), dominio/subdominio, descripción (`seo_description`), palabras clave, ciudad, estado, sectores asociados y disponibilidad (`activa`, `en espera`, `inactiva`), en conjunto con el filtro de Estado y botón rápido para limpiar (`X`).
+  - **Validación de Nombre Duplicado (`findDuplicateZone`):** Bloquea en tiempo real desde [`ZonesMasterPanel.tsx`](src/features/admin/ZonesMasterPanel.tsx) y de forma defensiva en `upsertZone` ([`supabase-repository.ts`](src/data/supabase-repository.ts), [`demo-repository.ts`](src/data/demo-repository.ts)) la creación de una zona cuyo nombre normalizado (`short_name`, `name` con/sin prefijo `en`, o `slug`) ya exista en otro registro.
+  - **Área Configurable al Dividir en Cuadras ([`GeoTreeSelector.tsx`](src/features/admin/GeoTreeSelector.tsx), [`geo-scanner.ts`](src/domain/geo-scanner.ts)):** `generateSectorGridBlocks` respeta ahora el parámetro `stepMeters` (`50m` a `1000m`), y el modal **Dividir en cuadras** incorpora selector rápido de área (`100m × 100m`, `150m × 150m`, `200m × 200m`, `250m × 250m`, `300m × 300m`, `500m × 500m`) con recálculo inmediato de la cuadrícula en el mapa.
+
 ## [0.9.25] - 2026-12-15 (`America/Caracas`, `UTC-4`)
 
 ### Añadido

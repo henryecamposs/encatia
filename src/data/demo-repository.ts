@@ -17,6 +17,7 @@ import {
   areRawBusinessesDuplicate,
   buildBusinessInputFromRaw,
   computeEffectiveSearchRadius,
+  findDuplicateZone,
   generateSectorGridBlocks,
   isCoordinateWithinRadius,
   resolveTenantContext,
@@ -238,11 +239,17 @@ export class DemoLocalRepository implements EnCatiaRepository {
   async upsertZone(zone: ZoneConfig): Promise<ZoneConfig> {
     const db = this.load();
     const zones = [...(db.zones && db.zones.length > 0 ? db.zones : DEFAULT_ZONES)];
+    const duplicate = findDuplicateZone(zone, zones);
+    if (duplicate) {
+      throw new Error(
+        `Ya existe una zona llamada "${duplicate.short_name}" (${duplicate.name}, ${duplicate.city}). Usa otro nombre.`,
+      );
+    }
     const normalized: ZoneConfig = {
       ...zone,
       state_id: zone.state_id ?? 'state-distrito-capital',
     };
-    const idx = zones.findIndex((z) => z.id === normalized.id || z.slug === normalized.slug);
+    const idx = zones.findIndex((z) => z.id === normalized.id);
     if (idx === -1) {
       zones.push(normalized);
     } else {
