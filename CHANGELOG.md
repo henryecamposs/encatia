@@ -2,6 +2,13 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.28] - 2026-12-17 (`America/Caracas`, `UTC-4`)
+
+### Añadido
+- **Archivo Automático de Notificaciones Vistas (+7 Días) ([`specs/27-archivo-automatico-notificaciones-7d.spec.md`](specs/27-archivo-automatico-notificaciones-7d.spec.md)):**
+  - Trazabilidad `readAt` en [`useAppStore.ts`](src/store/useAppStore.ts) (`syncServerInboxNotifications`, `markNotificationRead`, `markAllNotificationsRead`) y helper puro `partitionNotificationsByArchiveAge` (`NOTIFICATION_ARCHIVE_AFTER_MS = 7 días`).
+  - En el popover de la campanita ([`AppShell.tsx`](src/components/layout/AppShell.tsx)), las notificaciones vistas hace más de 7 días se contraen automáticamente dentro de un desplegable **`Archivadas (N) · +7 días vistas`** (contraído por defecto), manteniendo visibles arriba las notificaciones no leídas y recientes.
+
 ## [0.9.27] - 2026-12-17 (`America/Caracas`, `UTC-4`)
 
 ### Añadido

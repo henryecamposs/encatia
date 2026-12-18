@@ -95,8 +95,36 @@ export interface AppNotification {
   body: string;
   createdAt: string;
   read: boolean;
+  readAt?: string | null;
   linkTo?: string;
   chatTarget?: ChatTarget;
+}
+
+export const NOTIFICATION_ARCHIVE_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function isNotificationArchived(
+  notification: Pick<AppNotification, 'read' | 'readAt' | 'createdAt'>,
+  nowMs: number = Date.now(),
+): boolean {
+  if (!notification.read) return false;
+  const referenceMs = Date.parse(notification.readAt || notification.createdAt);
+  if (!Number.isFinite(referenceMs)) return false;
+  return nowMs - referenceMs >= NOTIFICATION_ARCHIVE_AFTER_MS;
+}
+
+export function partitionNotificationsByArchiveAge<
+  T extends Pick<AppNotification, 'read' | 'readAt' | 'createdAt'>,
+>(items: T[], nowMs: number = Date.now()): { active: T[]; archived: T[] } {
+  const active: T[] = [];
+  const archived: T[] = [];
+  for (const item of items) {
+    if (isNotificationArchived(item, nowMs)) {
+      archived.push(item);
+    } else {
+      active.push(item);
+    }
+  }
+  return { active, archived };
 }
 
 interface AppState {
@@ -845,6 +873,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       body: item.body,
       createdAt: item.created_at,
       read: Boolean(item.is_read),
+      readAt: item.read_at ?? (item.is_read ? item.created_at : null),
       linkTo: item.target_url || '/',
     }));
     const merged = [...serverMapped, ...localOnly]
@@ -859,7 +888,10 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   markNotificationRead: (id) => {
     const target = get().notifications.find((n) => n.id === id);
-    const updated = get().notifications.map((n) => (n.id === id ? { ...n, read: true } : n));
+    const nowIso = new Date().toISOString();
+    const updated = get().notifications.map((n) =>
+      n.id === id ? { ...n, read: true, readAt: n.readAt ?? nowIso } : n,
+    );
     if (typeof window !== 'undefined') {
       window.localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(updated));
     }
@@ -875,7 +907,12 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   markAllNotificationsRead: () => {
-    const updated = get().notifications.map((n) => ({ ...n, read: true }));
+    const nowIso = new Date().toISOString();
+    const updated = get().notifications.map((n) => ({
+      ...n,
+      read: true,
+      readAt: n.readAt ?? nowIso,
+    }));
     if (typeof window !== 'undefined') {
       window.localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(updated));
     }

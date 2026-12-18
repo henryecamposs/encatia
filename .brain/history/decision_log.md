@@ -118,3 +118,6 @@
 ## 2026-12-17 20:32 (-04:00) — Exportador de Listas de Negocios por Zona, Sector y Cuadra en PDF y CSV (Spec 26)
 - **Generación Client-Side Desacoplada (`business-export.ts` + `jspdf` / `jspdf-autotable`):** Se implementa descarga directa de CSV UTF-8 BOM y PDF horizontal (`landscape`) con carga dinámica (`import('jspdf')`, `import('jspdf-autotable')`) para no penalizar el bundle inicial del portal público, limpiando referencias mediante `stripSystemGeoCodes`.
 - **Botones al Final de la Lista Filtrada (`DataTable.tsx` + `AdminPage.tsx` + `GeoScannerPanel.tsx`):** `DataTable` recibe `renderFooterActions(filteredRows)` y expone **Exportar CSV** y **Exportar PDF** al pie de la lista filtrada tanto en `/admin` → **Comercios** (con filtros en cascada por Zona, Sector y Cuadra) como en **Búsqueda & Prospectos**.
+
+## 2026-12-17 20:45 (-04:00) — Archivo Automático de Notificaciones Vistas (+7 Días) (Spec 27)
+- **Trazabilidad `readAt` + Partición por Antigüedad (`useAppStore.ts`, `AppShell.tsx`):** Las notificaciones leídas (`read === true`) con más de 7 días desde `readAt` (o `createdAt` como respaldo) pasan automáticamente al bloque colapsable **`Archivadas (N) · +7 días vistas`**, contraído por defecto; las no leídas y vistas hace menos de 7 días permanecen arriba.

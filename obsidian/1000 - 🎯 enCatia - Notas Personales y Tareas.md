@@ -169,6 +169,10 @@ type: notas-personales
 - [x] Módulo `src/domain/business-export.ts` (CSV UTF-8 BOM + PDF `jspdf` / `jspdf-autotable` en carga dinámica) y prop `renderFooterActions` en `DataTable.tsx`.
 - [x] Integrado al pie de las listas filtradas en `/admin` → **Comercios** (con filtros en cascada Zona → Sector → Cuadra) y **Búsqueda & Prospectos** (`24` suites / `99` pruebas en verde).
 
+## Fase 2.25 — Archivo Automático de Notificaciones Vistas (+7 Días) (Completada · 2026-12-17)
+- [x] Especificación SDD `specs/27-archivo-automatico-notificaciones-7d.spec.md` aprobada.
+- [x] Trazabilidad `readAt` + `partitionNotificationsByArchiveAge` en `src/store/useAppStore.ts` y sección colapsable **`Archivadas (N) · +7 días vistas`** en `src/components/layout/AppShell.tsx` (`24` suites / `100` pruebas en verde).
+
 
 ---
 ## 🤖 Análisis de la IA: Plan de Acción Sugerido

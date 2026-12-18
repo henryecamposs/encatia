@@ -12,7 +12,7 @@ import {
   resetCachedServerVapidKey,
   subscribeBrowserWebPush,
 } from '@/domain/user-analytics';
-import { useAppStore } from '@/store/useAppStore';
+import { NOTIFICATION_ARCHIVE_AFTER_MS, partitionNotificationsByArchiveAge, useAppStore } from '@/store/useAppStore';
 
 describe('Identidad canónica de dispositivo y buzón Push', () => {
   beforeEach(() => {
@@ -144,5 +144,22 @@ describe('Identidad canónica de dispositivo y buzón Push', () => {
     expect(subscribe).toHaveBeenCalledTimes(1);
     expect(subRes.subscription?.endpoint).toBe('https://fcm.googleapis.com/fcm/send/fresh-token-123');
     expect(subRes.subscription?.p256dh).toBe('fresh_p256dh_key');
+  });
+
+  it('archiva automáticamente notificaciones con más de 7 días vistas manteniendo activas las recientes y no leídas', () => {
+    const nowMs = Date.parse('2026-12-17T20:00:00-04:00');
+    const eightDaysAgoIso = new Date(nowMs - NOTIFICATION_ARCHIVE_AFTER_MS - 86_400_000).toISOString();
+    const twoDaysAgoIso = new Date(nowMs - 2 * 86_400_000).toISOString();
+
+    const items = [
+      { id: 'unread-old', read: false, readAt: null, createdAt: eightDaysAgoIso },
+      { id: 'read-recent', read: true, readAt: twoDaysAgoIso, createdAt: eightDaysAgoIso },
+      { id: 'read-old-explicit', read: true, readAt: eightDaysAgoIso, createdAt: eightDaysAgoIso },
+      { id: 'read-old-fallback', read: true, readAt: null, createdAt: eightDaysAgoIso },
+    ];
+
+    const { active, archived } = partitionNotificationsByArchiveAge(items, nowMs);
+    expect(active.map((i) => i.id)).toEqual(['unread-old', 'read-recent']);
+    expect(archived.map((i) => i.id)).toEqual(['read-old-explicit', 'read-old-fallback']);
   });
 });

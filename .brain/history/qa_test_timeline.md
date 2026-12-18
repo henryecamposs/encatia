@@ -221,3 +221,14 @@
 - **Escenarios QA Posdespliegue:**
   - En `/admin` → **Comercios**, filtrar por **Zona**, **Sector** y **Cuadra** (y buscador) y pulsar **Exportar CSV** y **Exportar PDF** al pie de la tabla para comprobar descarga correcta.
   - En `/admin` → **Búsqueda & Prospectos**, filtrar por **Cuadra** / **Sector** / **Cashea** y validar que **Exportar CSV** / **Exportar PDF** exporte exactamente las filas filtradas.
+
+---
+
+### v0.9.28 (2026-12-17 · Archivo Automático de Notificaciones Vistas +7 Días — Spec 27)
+- **Compuerta QA Local (`2026-12-17 20:45 -04:00`):**
+  - `.\node_modules\.bin\oxlint.cmd src functions`: `0 warnings, 0 errors` (`132` archivos, `101` reglas).
+  - `npx tsc --noEmit`: `0` errores.
+  - `npx vitest run --pool=forks --poolOptions.forks.maxForks=2`: **`24` archivos / `100` pruebas en verde** (nueva prueba en `src/domain/__tests__/push-identity-and-inbox.test.ts` validando partición por 7 días vistas y preservación de no leídas).
+  - `npm run build`: compilado en `1m 15s` (`623` URLs base).
+- **Escenarios QA Posdespliegue:**
+  - Abrir la campanita de notificaciones con elementos vistos hace más de 7 días y confirmar que aparecen contraídos en **`Archivadas (N) · +7 días vistas`**, expandiéndose con clic.

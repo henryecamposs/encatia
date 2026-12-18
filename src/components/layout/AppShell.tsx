@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell,
   BellRing,
   CheckCheck,
+  ChevronDown,
+  ChevronRight,
   Compass,
   Globe,
   Heart,
@@ -41,7 +43,7 @@ import {
   useVisitorConversations,
 } from '@/data/queries';
 import { getSupabaseClient } from '@/data/supabase-client';
-import { useAppStore } from '@/store/useAppStore';
+import { partitionNotificationsByArchiveAge, useAppStore } from '@/store/useAppStore';
 import { EsMasBaratoLogo } from '@/components/brand/EsMasBaratoLogo';
 import { ZoneCrosshairLogo } from '@/components/brand/ZoneCrosshairLogo';
 import { Button } from '@/components/ui/Button';
@@ -145,6 +147,11 @@ export function AppShell({ children }: AppShellProps) {
   const { dispatchMessage } = useProgrammedMessenger();
   const isHome = location.pathname === '/';
   const unreadNotifCount = notifications.filter((n) => !n.read).length;
+  const { active: activeNotifications, archived: archivedNotifications } = useMemo(
+    () => partitionNotificationsByArchiveAge(notifications),
+    [notifications],
+  );
+  const [archivedNotifsOpen, setArchivedNotifsOpen] = useState(false);
   const activeFilterCount = countActiveDirectoryFilters(filters);
   const syncCanonicalDeviceId = useAppStore((s) => s.syncCanonicalDeviceId);
   const { liveToast, dismissLiveToast, openLiveToast } = usePushRealtime();
@@ -896,34 +903,90 @@ export function AppShell({ children }: AppShellProps) {
                   No tienes notificaciones nuevas.
                 </p>
               ) : (
-                notifications.map((n) => (
-                  <button
-                    key={n.id}
-                    type="button"
-                    onClick={() => {
-                      markNotificationRead(n.id);
-                      setNotifOpen(false);
-                      if (n.chatTarget) {
-                        openChat(n.chatTarget);
-                      } else if (n.linkTo) {
-                        navigate(n.linkTo);
-                      }
-                    }}
-                    className={`w-full cursor-pointer rounded-xl border p-2.5 text-left transition-colors ${
-                      n.read
-                        ? 'border-border-subtle bg-background-elevated/50 opacity-80 hover:bg-muted'
-                        : 'border-primary/40 bg-primary/5 hover:bg-primary/10'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-xs font-extrabold text-foreground">{n.title}</span>
-                      {!n.read && (
-                        <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-accent-flash" />
+                <>
+                  {activeNotifications.length === 0 ? (
+                    <p className="py-3 text-center text-xs text-muted-foreground">
+                      No tienes notificaciones recientes.
+                    </p>
+                  ) : (
+                    activeNotifications.map((n) => (
+                      <button
+                        key={n.id}
+                        type="button"
+                        onClick={() => {
+                          markNotificationRead(n.id);
+                          setNotifOpen(false);
+                          if (n.chatTarget) {
+                            openChat(n.chatTarget);
+                          } else if (n.linkTo) {
+                            navigate(n.linkTo);
+                          }
+                        }}
+                        className={`w-full cursor-pointer rounded-xl border p-2.5 text-left transition-colors ${
+                          n.read
+                            ? 'border-border-subtle bg-background-elevated/50 opacity-80 hover:bg-muted'
+                            : 'border-primary/40 bg-primary/5 hover:bg-primary/10'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="text-xs font-extrabold text-foreground">{n.title}</span>
+                          {!n.read && (
+                            <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-accent-flash" />
+                          )}
+                        </div>
+                        <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{n.body}</p>
+                      </button>
+                    ))
+                  )}
+
+                  {archivedNotifications.length > 0 && (
+                    <div className="border-t border-border-subtle pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setArchivedNotifsOpen((prev) => !prev)}
+                        aria-expanded={archivedNotifsOpen}
+                        className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-border-subtle bg-muted/50 px-2.5 py-2 text-[11px] font-bold text-muted-foreground hover:bg-muted hover:text-foreground"
+                      >
+                        <span>
+                          Archivadas ({archivedNotifications.length}) · +7 días vistas
+                        </span>
+                        {archivedNotifsOpen ? (
+                          <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+                        ) : (
+                          <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                        )}
+                      </button>
+
+                      {archivedNotifsOpen && (
+                        <div className="mt-1.5 space-y-1.5">
+                          {archivedNotifications.map((n) => (
+                            <button
+                              key={n.id}
+                              type="button"
+                              onClick={() => {
+                                markNotificationRead(n.id);
+                                setNotifOpen(false);
+                                if (n.chatTarget) {
+                                  openChat(n.chatTarget);
+                                } else if (n.linkTo) {
+                                  navigate(n.linkTo);
+                                }
+                              }}
+                              className="w-full cursor-pointer rounded-xl border border-border-subtle bg-background-elevated/40 p-2 text-left opacity-70 transition-colors hover:bg-muted hover:opacity-100"
+                            >
+                              <span className="block text-[11px] font-bold text-foreground">
+                                {n.title}
+                              </span>
+                              <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">
+                                {n.body}
+                              </p>
+                            </button>
+                          ))}
+                        </div>
                       )}
                     </div>
-                    <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{n.body}</p>
-                  </button>
-                ))
+                  )}
+                </>
               )}
             </div>
           </div>

@@ -129,6 +129,9 @@ type: changelog
 - **Generación Client-Side Desacoplada (`business-export.ts` + `jspdf` / `jspdf-autotable`):** Se implementa descarga directa de CSV UTF-8 BOM y PDF horizontal (`landscape`) con carga dinámica (`import('jspdf')`, `import('jspdf-autotable')`) para no penalizar el bundle inicial del portal público, limpiando referencias mediante `stripSystemGeoCodes`.
 - **Botones al Final de la Lista Filtrada (`DataTable.tsx` + `AdminPage.tsx` + `GeoScannerPanel.tsx`):** `DataTable` recibe `renderFooterActions(filteredRows)` y expone **Exportar CSV** y **Exportar PDF** al pie de la lista filtrada tanto en `/admin` → **Comercios** (con filtros en cascada por Zona, Sector y Cuadra) como en **Búsqueda & Prospectos**.
 
+## 2026-12-17 20:45 (-04:00) — Archivo Automático de Notificaciones Vistas (+7 Días) (Spec 27)
+- **Trazabilidad `readAt` + Partición por Antigüedad (`useAppStore.ts`, `AppShell.tsx`):** Las notificaciones leídas (`read === true`) con más de 7 días desde `readAt` (o `createdAt` como respaldo) pasan automáticamente al bloque colapsable **`Archivadas (N) · +7 días vistas`**, contraído por defecto; las no leídas y vistas hace menos de 7 días permanecen arriba.
+
 
 ---
 
@@ -136,6 +139,13 @@ type: changelog
 # Changelog — `enCatia` / Hub `esmasbarato.com`
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
+
+## [0.9.28] - 2026-12-17 (`America/Caracas`, `UTC-4`)
+
+### Añadido
+- **Archivo Automático de Notificaciones Vistas (+7 Días) ([`specs/27-archivo-automatico-notificaciones-7d.spec.md`](specs/27-archivo-automatico-notificaciones-7d.spec.md)):**
+  - Trazabilidad `readAt` en [`useAppStore.ts`](src/store/useAppStore.ts) (`syncServerInboxNotifications`, `markNotificationRead`, `markAllNotificationsRead`) y helper puro `partitionNotificationsByArchiveAge` (`NOTIFICATION_ARCHIVE_AFTER_MS = 7 días`).
+  - En el popover de la campanita ([`AppShell.tsx`](src/components/layout/AppShell.tsx)), las notificaciones vistas hace más de 7 días se contraen automáticamente dentro de un desplegable **`Archivadas (N) · +7 días vistas`** (contraído por defecto), manteniendo visibles arriba las notificaciones no leídas y recientes.
 
 ## [0.9.27] - 2026-12-17 (`America/Caracas`, `UTC-4`)
 
