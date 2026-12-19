@@ -1,5 +1,9 @@
 # Decision Log — `enCatia`
 
+## 2026-12-19 (`America/Caracas`, `UTC-4`) — Importador Google fuera del Formulario en `/publicar`
+
+32. **Separación de Alta Nueva vs Reclamo en `/publicar`:** El bloque `GoogleBusinessImportBox` se ubica fuera y encima de la tarjeta del formulario únicamente para registros nuevos (`!verifyingBusiness`).
+
 ## 2026-12-19 (`America/Caracas`, `UTC-4`) — Carga Rápida por Lotes, Navegación Móvil, Precios y Explorador Inline
 
 28. **Flujo de Carga en Lotes y Optimización de `listRankedOffers`:** Se desacopla `listRankedOffers` de `listBusinesses(false)` consultando solo los comercios con ofertas activas, y se ejecuta la carga escalonada: Publicidad → Ofertas → Comercios Verificados → Comercios por Reclamar.

@@ -2,6 +2,14 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.33] - 2026-12-19 (`America/Caracas`, `UTC-4`)
+
+### Modificado
+- **Ubicación del Importador Google en `/publicar` ([`PublishBusinessPage.tsx`](src/features/onboarding/PublishBusinessPage.tsx)):** Movido `<GoogleBusinessImportBox />` fuera y encima del cuadro del formulario de activación, mostrándolo exclusivamente para comercios nuevos fuera del directorio (`!verifyingBusiness`) y ocultándolo al reclamar una ficha existente (`?verificar=...`).
+
+### Recomendaciones y Pruebas de QA
+- **Flujo de Alta Nueva vs Reclamo:** Validar `/publicar` (muestra el importador de Google encima del formulario) frente a `/publicar?verificar=<slug>` (oculta el importador y muestra directamente el formulario de reclamo como dueño).
+
 ## [0.9.32] - 2026-12-19 (`America/Caracas`, `UTC-4`)
 
 ### Añadido y Optimizado

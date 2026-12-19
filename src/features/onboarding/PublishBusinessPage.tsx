@@ -742,6 +742,11 @@ export function PublishBusinessPage() {
         </div>
       </section>
 
+      {/* Importador 1-clic desde Google (solo para comercios nuevos fuera del directorio, encima del formulario) */}
+      {!createdBiz && !verifyingBusiness && !loadingVerifyTarget && (
+        <GoogleBusinessImportBox onImported={handleGoogleImport} />
+      )}
+
       {/* Formulario Directo de Activación */}
       <section ref={formSectionRef} className="urban-card min-w-0 w-full overflow-hidden rounded-2xl p-5 sm:p-6">
         {createdBiz ? (
@@ -910,8 +915,6 @@ export function PublishBusinessPage() {
                 </p>
               </div>
             )}
-
-            <GoogleBusinessImportBox onImported={handleGoogleImport} />
 
             <div className="grid min-w-0 gap-4 sm:grid-cols-2">
               <div>
