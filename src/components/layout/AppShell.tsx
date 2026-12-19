@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import {
   Bell,
   BellRing,
@@ -91,6 +91,7 @@ export function AppShell({ children }: AppShellProps) {
 
   const location = useLocation();
   const navigate = useNavigate();
+  const navigationType = useNavigationType();
   const theme = useAppStore((s) => s.theme);
   const toggleTheme = useAppStore((s) => s.toggleTheme);
   const filters = useAppStore((s) => s.filters);
@@ -333,9 +334,188 @@ export function AppShell({ children }: AppShellProps) {
   }, [menuOpen, notifOpen, mobileFiltersOpen]);
 
   // Permite hacer scroll horizontal con la rueda del mouse al colocarse encima de cualquier carrusel en modo web
+  const scrollPositionsRef = useRef<Map<string, number>>(new Map());
+  const currentScrollKeyRef = useRef<string>(location.key || `${location.pathname}${location.search}`);
+  const lastBackAtRef = useRef<number>(0);
+  const allowExitRef = useRef<boolean>(false);
+  const overlayGuardPushedRef = useRef<boolean>(false);
+  const [exitToastVisible, setExitToastVisible] = useState(false);
+
+  const chatTarget = useAppStore((s) => s.chatTarget);
+  const closeChat = useAppStore((s) => s.closeChat);
+  const myMessagesOpen = useAppStore((s) => s.myMessagesOpen);
+  const closeMyMessages = useAppStore((s) => s.closeMyMessages);
+  const favoritesDrawerOpen = useAppStore((s) => s.favoritesDrawerOpen);
+  const closeFavoritesDrawer = useAppStore((s) => s.closeFavoritesDrawer);
+  const radarDrawerOpen = useAppStore((s) => s.radarDrawerOpen);
+  const closeRadarDrawer = useAppStore((s) => s.closeRadarDrawer);
+  const reviewModalTarget = useAppStore((s) => s.reviewModalTarget);
+  const closeReviewModal = useAppStore((s) => s.closeReviewModal);
+  const couponLeadModalTarget = useAppStore((s) => s.couponLeadModalTarget);
+  const closeCouponLeadModal = useAppStore((s) => s.closeCouponLeadModal);
+  const aiposModalOpen = useAppStore((s) => s.aiposModalOpen);
+  const closeAiposModal = useAppStore((s) => s.closeAiposModal);
+  const imageViewerOpen = useAppStore((s) => s.imageViewer.isOpen);
+  const closeImageViewer = useAppStore((s) => s.closeImageViewer);
+  const closeWelcomeSplash = useAppStore((s) => s.closeWelcomeSplash);
+
+  const hasOpenOverlay =
+    imageViewerOpen ||
+    Boolean(reviewModalTarget) ||
+    Boolean(couponLeadModalTarget) ||
+    aiposModalOpen ||
+    Boolean(chatTarget) ||
+    myMessagesOpen ||
+    favoritesDrawerOpen ||
+    radarDrawerOpen ||
+    mobileFiltersOpen ||
+    notifOpen ||
+    menuOpen ||
+    welcomeSplashOpen;
+
+  const closeTopmostOverlayRef = useRef<() => boolean>(() => false);
+  closeTopmostOverlayRef.current = () => {
+    if (imageViewerOpen) {
+      closeImageViewer();
+      return true;
+    }
+    if (reviewModalTarget) {
+      closeReviewModal();
+      return true;
+    }
+    if (couponLeadModalTarget) {
+      closeCouponLeadModal();
+      return true;
+    }
+    if (aiposModalOpen) {
+      closeAiposModal();
+      return true;
+    }
+    if (chatTarget) {
+      closeChat();
+      return true;
+    }
+    if (myMessagesOpen) {
+      closeMyMessages();
+      return true;
+    }
+    if (favoritesDrawerOpen) {
+      closeFavoritesDrawer();
+      return true;
+    }
+    if (radarDrawerOpen) {
+      closeRadarDrawer();
+      return true;
+    }
+    if (mobileFiltersOpen) {
+      setMobileFiltersOpen(false);
+      return true;
+    }
+    if (notifOpen) {
+      setNotifOpen(false);
+      return true;
+    }
+    if (menuOpen) {
+      setMenuOpen(false);
+      return true;
+    }
+    if (welcomeSplashOpen) {
+      closeWelcomeSplash();
+      return true;
+    }
+    return false;
+  };
+
+  // Guardar posición de scroll continua por clave de historial
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const key = location.key || `${location.pathname}${location.search}`;
+    currentScrollKeyRef.current = key;
+    const onScroll = () => {
+      scrollPositionsRef.current.set(currentScrollKeyRef.current, window.scrollY);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [location.key, location.pathname, location.search]);
+
+  // Restaurar scroll en navegación POP (Atrás) y subir al inicio en PUSH/REPLACE
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const key = location.key || `${location.pathname}${location.search}`;
+    if (navigationType === 'POP') {
+      const savedY = scrollPositionsRef.current.get(key);
+      if (typeof savedY === 'number' && savedY > 0) {
+        let attempts = 0;
+        const tryRestore = () => {
+          window.scrollTo({ top: savedY, behavior: 'auto' });
+          attempts += 1;
+          if (attempts < 4 && document.documentElement.scrollHeight < savedY + 120) {
+            window.setTimeout(tryRestore, 75);
+          }
+        };
+        window.requestAnimationFrame(tryRestore);
+        return;
+      }
+    }
     window.scrollTo({ top: 0, behavior: 'auto' });
-  }, [location.pathname, location.search]);
+  }, [location.key, location.pathname, location.search, navigationType]);
+
+  // Interceptar botón físico/gesto Atrás en móvil:
+  // 1) Si hay un modal/drawer abierto, lo cierra en lugar de salir.
+  // 2) En la raíz (/), exige doble pulsación de Atrás dentro de 2.2s para cerrar la app.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (hasOpenOverlay && !overlayGuardPushedRef.current) {
+      window.history.pushState({ ...window.history.state, encOverlayGuard: true }, '');
+      overlayGuardPushedRef.current = true;
+    } else if (!hasOpenOverlay) {
+      overlayGuardPushedRef.current = false;
+    }
+  }, [hasOpenOverlay]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const isMobileOrStandalone =
+      window.innerWidth < 640 ||
+      Boolean(window.matchMedia?.('(display-mode: standalone)').matches);
+
+    if (isMobileOrStandalone && location.pathname === '/' && !window.history.state?.encRootGuard) {
+      window.history.pushState({ ...window.history.state, encRootGuard: true }, '');
+    }
+
+    const onPopState = () => {
+      if (closeTopmostOverlayRef.current()) {
+        overlayGuardPushedRef.current = false;
+        return;
+      }
+
+      if (allowExitRef.current) {
+        allowExitRef.current = false;
+        return;
+      }
+
+      const mobileNow =
+        window.innerWidth < 640 ||
+        Boolean(window.matchMedia?.('(display-mode: standalone)').matches);
+
+      if (mobileNow && window.location.pathname === '/') {
+        const now = Date.now();
+        if (now - lastBackAtRef.current < 2200) {
+          allowExitRef.current = true;
+          setExitToastVisible(false);
+          window.history.back();
+          return;
+        }
+        lastBackAtRef.current = now;
+        setExitToastVisible(true);
+        window.setTimeout(() => setExitToastVisible(false), 2200);
+        window.history.pushState({ ...window.history.state, encRootGuard: true }, '');
+      }
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [location.pathname]);
 
   useEffect(() => {
     const handleWheel = (e: WheelEvent) => {
@@ -1131,6 +1311,17 @@ export function AppShell({ children }: AppShellProps) {
       <main className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-3.5 py-3 sm:px-4 sm:py-6">{children}</main>
 
       <AiposFooterBanner />
+
+      {/* Toast móvil de doble pulsación Atrás para salir */}
+      {exitToastVisible && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-full border border-border bg-foreground px-4 py-2 text-xs font-extrabold whitespace-nowrap text-background shadow-lg sm:hidden"
+        >
+          Presiona atrás de nuevo para salir
+        </div>
+      )}
 
       {/* Desplegable de filtros en modo móvil al tocar el botón flotante Buscar */}
       {mobileFiltersOpen && (

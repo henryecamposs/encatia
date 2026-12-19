@@ -640,7 +640,7 @@ export function PublishBusinessPage() {
               Elige y activa tu plan
             </h2>
             <p className="text-xs text-muted-foreground">
-              Ahorra hasta un 38% pagando anual. Activas hoy mismo y publicas al instante.
+              Desde $3.90/mes y $7.90/mes por 3 meses (luego $5 y $15/mes) o ahorra pagando anual. Activas hoy mismo y publicas al instante.
             </p>
           </div>
 
@@ -828,12 +828,12 @@ export function PublishBusinessPage() {
                 <div>
                   <h2 className="font-display text-2xl font-black uppercase text-foreground">
                     {verifyingBusiness
-                      ? `Verificar Comercio: ${verifyingBusiness.name}`
+                      ? `Reclamar como dueño: ${verifyingBusiness.name}`
                       : `Activa tu cuenta · Plan ${BUSINESS_PLANS[selectedPlan].label}`}
                   </h2>
                   <p className="text-xs text-muted-foreground">
                     {verifyingBusiness
-                      ? 'Cargamos los datos actuales del local. Valida la cédula de contacto al final y confirma tu teléfono y correo reales.'
+                      ? 'Estás reclamando este comercio como su dueño. Valida tu cédula de identidad al final y confirma tu teléfono y correo reales.'
                       : 'Crea tu usuario, define tu PIN de 4 dígitos y publica de inmediato por 3 días mientras aprobamos tu registro.'}
                   </p>
                 </div>
@@ -1372,7 +1372,7 @@ export function PublishBusinessPage() {
                 {isSubmitting
                   ? 'Activando cuenta...'
                   : verifyingBusiness
-                    ? `Verificar comercio (${BUSINESS_PLANS[selectedPlan].label})`
+                    ? `Reclamar como dueño (${BUSINESS_PLANS[selectedPlan].label})`
                     : `Activar Plan ${BUSINESS_PLANS[selectedPlan].label} y publicar`}
               </Button>
             </div>

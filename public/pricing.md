@@ -11,7 +11,7 @@
   - Recepción de mensajes en buzón de plataforma
 
 ## 2. Plan Comercio (Verificado)
-- **Precio:** ~~$5/mes~~ **$2.50 / mes** (3 primeros meses, luego $5/mes) | ~~$60/año~~ **$49 / año** (paga anual antes de 3 meses y conserva el descuento de lanzamiento)
+- **Precio:** ~~$5/mes~~ **$3.90 / mes** (3 primeros meses, luego $5/mes) | ~~$60/año~~ **$49 / año** (paga anual y asegura tarifa fija)
 - **Límites:** Hasta 4 ofertas activas simultáneas
 - **Incluye:**
   - Sello de Comercio Verificado en persona o documentalmente
@@ -22,7 +22,7 @@
   - Tarifa preferencial para facturación e inventario con **AIPOS Express**
 
 ## 3. Plan VIP (Máxima Visibilidad Zonal)
-- **Precio:** ~~$15/mes~~ **$5 / mes** (3 primeros meses, luego $15/mes) | ~~$180/año~~ **$149 / año** (paga anual antes de 3 meses y ahorra con la promo)
+- **Precio:** ~~$15/mes~~ **$7.90 / mes** (3 primeros meses, luego $15/mes) | ~~$180/año~~ **$149 / año** (paga anual y ahorra sobre la tarifa de $15/mes)
 - **Límites:** Hasta 25 ofertas activas simultáneas
 - **Incluye:**
   - Todo lo incluido en el Plan Comercio Verificado

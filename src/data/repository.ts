@@ -193,6 +193,7 @@ export interface EnCatiaRepository {
     fallbackImage?: string,
   ): Promise<DynamicBusinessCategory>;
   listBusinesses(includeAll?: boolean, zoneId?: string): Promise<Business[]>;
+  listVerifiedBusinesses?(zoneId?: string): Promise<Business[]>;
   getBusinessBySlug(slug: string): Promise<Business | null>;
   getBusinessById(id: string): Promise<Business | null>;
   createBusiness(input: CreateBusinessInput): Promise<Business>;

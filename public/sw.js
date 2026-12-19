@@ -91,8 +91,12 @@ function isImageRequest(request, url) {
 
 function isApiDataRequest(request, url) {
   if (request.method !== 'GET') return false;
-  if (url.hostname !== 'api.esmasbarato.com') return false;
   if (url.pathname.startsWith('/auth/')) return false;
+  const isKnownApiHost =
+    url.hostname === 'api.esmasbarato.com' ||
+    url.hostname.endsWith('.supabase.co') ||
+    url.origin !== self.location.origin;
+  if (!isKnownApiHost) return false;
   return (
     url.pathname.startsWith('/rest/v1/') ||
     url.pathname.startsWith('/scanner/v1/public/')
@@ -166,7 +170,7 @@ async function fetchAndCacheApiData(request) {
 
 async function handleApiDataCacheFirst(request, event) {
   const cache = await caches.open(DATA_CACHE);
-  const cached = await cache.match(request);
+  const cached = await cache.match(request, { ignoreVary: true });
   if (cached) {
     const age = getCachedAgeMs(cached);
     if (age <= DATA_MAX_AGE_MS) {

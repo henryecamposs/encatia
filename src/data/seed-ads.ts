@@ -672,8 +672,8 @@ export function createDefaultSectionBanners(): Record<PortalSectionKey, PortalSe
     otros_comercios: {
       section_key: 'otros_comercios',
       title: 'OTROS COMERCIOS EN LA ZONA',
-      subtitle: 'Directorio comunitario por sector · verifica tu negocio para destacar',
-      badge_text: 'SIN CONFIRMAR',
+      subtitle: 'Directorio comunitario por sector · reclama tu negocio para destacar',
+      badge_text: '',
       bg_image_url: SEED_AD_IMAGES.inlineFeed,
       bg_color: '#2a2f38',
       text_color: '#ffffff',

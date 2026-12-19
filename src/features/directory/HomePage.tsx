@@ -1,6 +1,6 @@
 // Fecha y hora: 2026-12-19 04:54:27-04:00 (America/Caracas)
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigationType } from 'react-router-dom';
 import {
   ArrowUp,
   Bell,
@@ -56,7 +56,7 @@ import {
   promptInstallOrBookmarkSite,
   trackUserActivity,
 } from '@/domain/user-analytics';
-import type { BusinessCategory } from '@/domain/types';
+import type { Business, BusinessCategory } from '@/domain/types';
 import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import { isBusinessOpenNow } from '@/domain/time-caracas';
 import { buildHomeSeo } from '@/domain/seo';
@@ -69,16 +69,21 @@ import {
   useResolvedTenant,
   useResolvedZone,
   useSectionBanners,
+  useVerifiedBusinesses,
   useZones,
 } from '@/data/queries';
 import {
   buildRowAlignedCommunityEntries,
   createDefaultSectionBanners,
   filterActivePublicidades,
+  resolvePublicidadBusiness,
 } from '@/data/seed-ads';
+import {
+  loadLastSavedDeviceLocation,
+  saveDeviceLocationIfStale,
+} from '@/domain/location-storage';
 import { type SearchSortMode, useAppStore } from '@/store/useAppStore';
 import { Button } from '@/components/ui/Button';
-import { SectionPagination } from '@/components/ui/SectionPagination';
 import { AdHeroCarousel } from './AdHeroCarousel';
 import { BusinessCard } from './BusinessCard';
 import { CompactBusinessCard } from './CompactBusinessCard';
@@ -98,7 +103,9 @@ import { SectionHeaderBanner } from './SectionHeaderBanner';
 import { RadarBanner } from '@/features/radar/RadarBanner';
 
 const OFFERS_PAGE_SIZE = 25;
+const OFFERS_AUTO_BATCH_CAP = 50;
 const VERIFIED_PAGE_SIZE = 25;
+const VERIFIED_AUTO_BATCH_CAP = 50;
 const COMMUNITY_PAGE_SIZE = 25;
 const COMMUNITY_AUTO_BATCH_CAP = 100;
 const SEARCH_BATCH_SIZE = 25;
@@ -115,10 +122,16 @@ const VERIFIED_CATEGORY_PHRASES: Record<BusinessCategory | 'all', string> = {
   'comercio-general': 'tiendas verificadas',
 };
 
+const EXPLORE_VIRTUAL_CATEGORY_KEYWORDS: Record<string, string> = {
+  transporte: 'transporte',
+  malls: 'centro comercial',
+  gasolina: 'gasolinera',
+  ocio: 'recreacion',
+};
+
 const EXPLORE_CATEGORY_TILES: Array<{
   id: string;
-  category?: BusinessCategory;
-  searchQuery?: string;
+  category: BusinessCategory;
   label: string;
   fullTitle: string;
   icon: typeof UtensilsCrossed;
@@ -133,12 +146,29 @@ const EXPLORE_CATEGORY_TILES: Array<{
   { id: 'tiendas', category: 'comercio-general', label: 'Tiendas', fullTitle: 'Comercio y tiendas', icon: ShoppingBag, bg: 'bg-[#d8f0f2]', color: 'text-[#0b6670]' },
   { id: 'servicios', category: 'tecnicos-reparacion', label: 'Servicios', fullTitle: 'Técnicos y servicios', icon: Wrench, bg: 'bg-[#ece4ff]', color: 'text-[#5b21b6]' },
   { id: 'repuestos', category: 'repuestos', label: 'Repuestos', fullTitle: 'Repuestos y ferretería', icon: Cog, bg: 'bg-[#ffebd6]', color: 'text-[#9a3412]' },
-  { id: 'transporte', searchQuery: 'transporte', label: 'Transp.', fullTitle: 'Transporte, fletes y grúas', icon: Bus, bg: 'bg-[#ddf0ff]', color: 'text-[#0369a1]' },
-  { id: 'malls', searchQuery: 'centro comercial', label: 'Malls', fullTitle: 'Centros comerciales', icon: Building2, bg: 'bg-[#ffe5ea]', color: 'text-[#9f1239]' },
-  { id: 'gasolina', searchQuery: 'gasolinera', label: 'Gasolina', fullTitle: 'Estaciones de servicio', icon: Fuel, bg: 'bg-[#e3f6d5]', color: 'text-[#3f6212]' },
-  { id: 'ocio', searchQuery: 'recreacion', label: 'Ocio', fullTitle: 'Recreación y entretenimiento', icon: Gamepad2, bg: 'bg-[#fff3d6]', color: 'text-[#a16207]' },
+  { id: 'transporte', category: 'transporte', label: 'Transp.', fullTitle: 'Transporte, fletes y grúas', icon: Bus, bg: 'bg-[#ddf0ff]', color: 'text-[#0369a1]' },
+  { id: 'malls', category: 'malls', label: 'Malls', fullTitle: 'Centros comerciales', icon: Building2, bg: 'bg-[#ffe5ea]', color: 'text-[#9f1239]' },
+  { id: 'gasolina', category: 'gasolina', label: 'Gasolina', fullTitle: 'Estaciones de servicio', icon: Fuel, bg: 'bg-[#e3f6d5]', color: 'text-[#3f6212]' },
+  { id: 'ocio', category: 'ocio', label: 'Ocio', fullTitle: 'Recreación y entretenimiento', icon: Gamepad2, bg: 'bg-[#fff3d6]', color: 'text-[#a16207]' },
   { id: 'otros', category: 'otros', label: 'Otros', fullTitle: 'Otros comercios y rubros', icon: LayoutGrid, bg: 'bg-[#edece8]', color: 'text-[#475569]' },
 ];
+
+function matchesExploreCategorySet(
+  biz: Pick<Business, 'name' | 'category' | 'sector' | 'landmark_reference'> &
+    Partial<Pick<Business, 'tags' | 'tagline' | 'description' | 'services'>>,
+  catSet: Set<string>,
+): boolean {
+  if (catSet.size === 0) return true;
+  if (catSet.has(biz.category)) return true;
+  if (catSet.has('otros') && !CORE_EXPLORE_CATEGORY_SLUGS.has(biz.category)) return true;
+  for (const catKey of catSet) {
+    const kw = EXPLORE_VIRTUAL_CATEGORY_KEYWORDS[catKey];
+    if (kw && scoreBusinessSemanticMatch({ description: '', tagline: '', ...biz } as Business, kw) > 0) {
+      return true;
+    }
+  }
+  return false;
+}
 
 const CORE_EXPLORE_CATEGORY_SLUGS = new Set<string>([
   'comida',
@@ -192,6 +222,8 @@ export function HomePage() {
     );
   }, [isAllZonesMode, isStateHubMode, stateHeaderZoneFilter, tenant?.availableZonesInScope, activeZone]);
 
+  const zoneFilterId = isAllZonesMode || isStateHubMode ? undefined : activeZone.id || undefined;
+  const { data: allPublicidades = [] } = usePublicidades(zoneFilterId);
   const {
     data: rankedOffers = [],
     isLoading: loadingOffers,
@@ -199,37 +231,20 @@ export function HomePage() {
     refetch: refetchOffers,
   } = useRankedOffers();
   const {
-    data: businesses = [],
-    isLoading: loadingBusinesses,
+    data: verifiedBusinessesFast = [],
+    isLoading: loadingVerified,
+  } = useVerifiedBusinesses(zoneFilterId);
+  const {
+    data: fullBusinesses = [],
+    isLoading: loadingFullBusinesses,
     isError: errorBusinesses,
     refetch: refetchBusinesses,
-  } = useBusinesses(false, isAllZonesMode || isStateHubMode ? undefined : activeZone.id || undefined);
-  const { data: allPublicidades = [] } = usePublicidades(
-    isAllZonesMode || isStateHubMode ? undefined : activeZone.id || undefined,
+  } = useBusinesses(false, zoneFilterId, !loadingOffers && !loadingVerified);
+  const loadingBusinesses = loadingVerified || (loadingFullBusinesses && fullBusinesses.length === 0);
+  const businesses = useMemo(
+    () => (fullBusinesses.length > 0 ? fullBusinesses : verifiedBusinessesFast),
+    [fullBusinesses, verifiedBusinessesFast],
   );
-  const heroAds = useMemo(
-    () =>
-      filterActivePublicidades(
-        allPublicidades,
-        isAllZonesMode || isStateHubMode ? undefined : activeZone.id || undefined,
-        'hero',
-      ),
-    [allPublicidades, isAllZonesMode, isStateHubMode, activeZone.id],
-  );
-  const inlineAds = useMemo(
-    () =>
-      filterActivePublicidades(
-        allPublicidades,
-        isAllZonesMode || isStateHubMode ? undefined : activeZone.id || undefined,
-        'inline',
-      ),
-    [allPublicidades, isAllZonesMode, isStateHubMode, activeZone.id],
-  );
-  const twoColSectionAds = useMemo(() => {
-    const preferred = inlineAds.filter((a) => (a.col_span ?? 4) === 2);
-    const pool = preferred.length >= 2 ? preferred : inlineAds;
-    return pool.slice(0, 2);
-  }, [inlineAds]);
   const { data: sectionBannersList = [] } = useSectionBanners();
   const sectionBanners = useMemo(() => {
     const defaults = createDefaultSectionBanners();
@@ -242,7 +257,10 @@ export function HomePage() {
   const [siteFavNotice, setSiteFavNotice] = useState<string | null>(null);
   const siteFavTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [mobileQuery, setMobileQuery] = useState(filters.query);
-  const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(() => {
+    const saved = loadLastSavedDeviceLocation();
+    return saved ? { lat: saved.lat, lng: saved.lng } : null;
+  });
   const mobileSearchInputRef = useRef<HTMLInputElement>(null);
   const lastExternalQueryRef = useRef(filters.query);
   const mobileDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -262,12 +280,48 @@ export function HomePage() {
   }, []);
 
   useEffect(() => {
+    if (typeof window === 'undefined' || typeof navigator === 'undefined' || !navigator.geolocation) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const readLocation = () => {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const next = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+            setUserCoords(next);
+            saveDeviceLocationIfStale(next.lat, next.lng);
+          },
+          () => {
+            // Mantiene la última ubicación guardada en storage o centro de zona
+          },
+          { enableHighAccuracy: false, maximumAge: 15 * 60 * 1000, timeout: 6000 },
+        );
+      };
+
+      if (navigator.permissions?.query) {
+        navigator.permissions
+          .query({ name: 'geolocation' })
+          .then((status) => {
+            if (status.state === 'granted') readLocation();
+          })
+          .catch(() => undefined);
+      }
+    }, 1600);
+
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
     if (!filters.nearMe) return;
     if (typeof navigator === 'undefined' || !navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
-      (pos) => setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      (pos) => {
+        const next = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setUserCoords(next);
+        saveDeviceLocationIfStale(next.lat, next.lng, true);
+      },
       () => {
-        // Fallback al centro de la zona activa
+        // Fallback a la última ubicación guardada o centro de la zona activa
       },
       { enableHighAccuracy: false, maximumAge: 120_000, timeout: 8000 },
     );
@@ -283,6 +337,54 @@ export function HomePage() {
     }
     return null;
   }, [userCoords, activeZone.center_lat, activeZone.center_lng]);
+
+  const sortAdsByNearest = (adsList: typeof allPublicidades) => {
+    if (!originCoords) return adsList;
+    return [...adsList].sort((a, b) => {
+      const bizA = resolvePublicidadBusiness(a, businesses);
+      const bizB = resolvePublicidadBusiness(b, businesses);
+      const distA =
+        bizA && typeof bizA.latitude === 'number' && typeof bizA.longitude === 'number'
+          ? haversineMeters(originCoords.lat, originCoords.lng, bizA.latitude, bizA.longitude)
+          : Number.POSITIVE_INFINITY;
+      const distB =
+        bizB && typeof bizB.latitude === 'number' && typeof bizB.longitude === 'number'
+          ? haversineMeters(originCoords.lat, originCoords.lng, bizB.latitude, bizB.longitude)
+          : Number.POSITIVE_INFINITY;
+      if (distA !== distB) return distA - distB;
+      return b.priority_weight - a.priority_weight;
+    });
+  };
+
+  const heroAds = useMemo(
+    () =>
+      sortAdsByNearest(
+        filterActivePublicidades(
+          allPublicidades,
+          isAllZonesMode || isStateHubMode ? undefined : activeZone.id || undefined,
+          'hero',
+        ),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allPublicidades, isAllZonesMode, isStateHubMode, activeZone.id, originCoords, businesses],
+  );
+  const inlineAds = useMemo(
+    () =>
+      sortAdsByNearest(
+        filterActivePublicidades(
+          allPublicidades,
+          isAllZonesMode || isStateHubMode ? undefined : activeZone.id || undefined,
+          'inline',
+        ),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allPublicidades, isAllZonesMode, isStateHubMode, activeZone.id, originCoords, businesses],
+  );
+  const twoColSectionAds = useMemo(() => {
+    const preferred = inlineAds.filter((a) => (a.col_span ?? 4) === 2);
+    const pool = preferred.length >= 2 ? preferred : inlineAds;
+    return pool.slice(0, 2);
+  }, [inlineAds]);
 
   const distanceTo = (lat?: number, lng?: number): number | null => {
     if (!originCoords || typeof lat !== 'number' || typeof lng !== 'number') return null;
@@ -381,24 +483,72 @@ export function HomePage() {
   const verifiedSectionRef = useRef<HTMLElement>(null);
   const communitySectionRef = useRef<HTMLElement>(null);
 
-  const [offersPage, setOffersPage] = useState(1);
-  const [verifiedPage, setVerifiedPage] = useState(1);
-  const [communityVisibleCount, setCommunityVisibleCount] = useState(COMMUNITY_PAGE_SIZE);
-  const [communityAutoCap, setCommunityAutoCap] = useState(COMMUNITY_AUTO_BATCH_CAP);
+  const navigationType = useNavigationType();
+  const [offersVisibleCount, setOffersVisibleCount] = useState(OFFERS_PAGE_SIZE);
+  const [offersAutoCap, setOffersAutoCap] = useState(OFFERS_AUTO_BATCH_CAP);
+  const [verifiedVisibleCount, setVerifiedVisibleCount] = useState(VERIFIED_PAGE_SIZE);
+  const [verifiedAutoCap, setVerifiedAutoCap] = useState(VERIFIED_AUTO_BATCH_CAP);
+  const offersSentinelRef = useRef<HTMLDivElement>(null);
+  const verifiedSentinelRef = useRef<HTMLDivElement>(null);
+  const [communityVisibleCount, setCommunityVisibleCount] = useState(() => {
+    if (typeof window === 'undefined' || !window.sessionStorage) return COMMUNITY_PAGE_SIZE;
+    try {
+      const raw = window.sessionStorage.getItem('encatia_home_community_state_v1');
+      if (!raw) return COMMUNITY_PAGE_SIZE;
+      const parsed = JSON.parse(raw) as { visible?: number };
+      return typeof parsed.visible === 'number' && parsed.visible >= COMMUNITY_PAGE_SIZE
+        ? parsed.visible
+        : COMMUNITY_PAGE_SIZE;
+    } catch {
+      return COMMUNITY_PAGE_SIZE;
+    }
+  });
+  const [communityAutoCap, setCommunityAutoCap] = useState(() => {
+    if (typeof window === 'undefined' || !window.sessionStorage) return COMMUNITY_AUTO_BATCH_CAP;
+    try {
+      const raw = window.sessionStorage.getItem('encatia_home_community_state_v1');
+      if (!raw) return COMMUNITY_AUTO_BATCH_CAP;
+      const parsed = JSON.parse(raw) as { cap?: number };
+      return typeof parsed.cap === 'number' && parsed.cap >= COMMUNITY_AUTO_BATCH_CAP
+        ? parsed.cap
+        : COMMUNITY_AUTO_BATCH_CAP;
+    } catch {
+      return COMMUNITY_AUTO_BATCH_CAP;
+    }
+  });
   const [searchVisibleCount, setSearchVisibleCount] = useState(SEARCH_BATCH_SIZE);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const communitySentinelRef = useRef<HTMLDivElement>(null);
+  const isFirstFilterEffectRef = useRef(true);
 
   useEffect(() => {
-    setOffersPage(1);
-    setVerifiedPage(1);
+    if (typeof window === 'undefined' || !window.sessionStorage) return;
+    try {
+      window.sessionStorage.setItem(
+        'encatia_home_community_state_v1',
+        JSON.stringify({ visible: communityVisibleCount, cap: communityAutoCap }),
+      );
+    } catch {
+      // ignore storage restrictions
+    }
+  }, [communityVisibleCount, communityAutoCap]);
+
+  useEffect(() => {
+    if (isFirstFilterEffectRef.current) {
+      isFirstFilterEffectRef.current = false;
+      if (navigationType === 'POP') return;
+    }
+    setOffersVisibleCount(OFFERS_PAGE_SIZE);
+    setOffersAutoCap(OFFERS_AUTO_BATCH_CAP);
+    setVerifiedVisibleCount(VERIFIED_PAGE_SIZE);
+    setVerifiedAutoCap(VERIFIED_AUTO_BATCH_CAP);
     setCommunityVisibleCount(COMMUNITY_PAGE_SIZE);
     setCommunityAutoCap(COMMUNITY_AUTO_BATCH_CAP);
     setSearchVisibleCount(SEARCH_BATCH_SIZE);
     if (filters.query.trim().length > 0) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-  }, [filters, activeZone.id]);
+  }, [filters, activeZone.id, navigationType]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -407,20 +557,6 @@ export function HomePage() {
     onScroll();
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-
-  const handleOffersPageChange = (page: number) => {
-    setOffersPage(page);
-    window.setTimeout(() => {
-      offersSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 40);
-  };
-
-  const handleVerifiedPageChange = (page: number) => {
-    setVerifiedPage(page);
-    window.setTimeout(() => {
-      verifiedSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 40);
-  };
 
   const activeZoneLogoUrl = activeZone?.logo_url
     ? theme === 'dark'
@@ -435,14 +571,10 @@ export function HomePage() {
   const isSearchFocusedView = hasSemanticQuery || searchViewMode;
   const activeExploreTile = useMemo(
     () =>
-      EXPLORE_CATEGORY_TILES.find((t) =>
-        t.searchQuery
-          ? t.searchQuery.toLowerCase() === normalizedQuery.toLowerCase()
-          : t.category
-            ? selectedCategoryIds.length === 1 && selectedCategoryIds[0] === t.category
-            : false,
+      EXPLORE_CATEGORY_TILES.find(
+        (t) => selectedCategoryIds.length === 1 && selectedCategoryIds[0] === t.category,
       ) ?? null,
-    [normalizedQuery, selectedCategoryIds],
+    [selectedCategoryIds],
   );
 
   const { data: allHubBusinesses = [] } = useBusinesses(false, undefined);
@@ -456,7 +588,7 @@ export function HomePage() {
       if (filters.sector !== 'all' && offer.business.sector !== filters.sector) {
         return false;
       }
-      if (catSet.size > 0 && !catSet.has(offer.business.category)) {
+      if (catSet.size > 0 && !matchesExploreCategorySet(offer.business, catSet)) {
         return false;
       }
       if (selectedAnchors.length > 0) {
@@ -516,8 +648,16 @@ export function HomePage() {
         (a, b) =>
           (b.business.baseline_rating ?? 0) - (a.business.baseline_rating ?? 0),
       );
-    } else if ((filters.nearMe || searchSort === 'nearest') && originCoords) {
-      list.sort((a, b) => distanceOf(a) - distanceOf(b));
+    } else if (originCoords) {
+      list.sort((a, b) => {
+        const boostDiff = (b.is_boosted ? 1 : 0) - (a.is_boosted ? 1 : 0);
+        if (!filters.nearMe && searchSort !== 'nearest' && boostDiff !== 0) {
+          return boostDiff;
+        }
+        const distDiff = distanceOf(a) - distanceOf(b);
+        if (distDiff !== 0) return distDiff;
+        return (b.priority_weight ?? 0) - (a.priority_weight ?? 0);
+      });
     }
 
     return list;
@@ -558,12 +698,7 @@ export function HomePage() {
       }
       if (filters.onlyWithPhone && !biz.is_verified && !businessHasValidPhone(biz)) continue;
       if (filters.sector !== 'all' && biz.sector !== filters.sector) continue;
-      if (catSet.size > 0) {
-        const matchesCat =
-          catSet.has(biz.category) ||
-          (catSet.has('otros') && !CORE_EXPLORE_CATEGORY_SLUGS.has(biz.category));
-        if (!matchesCat) continue;
-      }
+      if (catSet.size > 0 && !matchesExploreCategorySet(biz, catSet)) continue;
       if (selectedAnchors.length > 0) {
         const refLower = (biz.landmark_reference ?? '').toLowerCase();
         const matchesAnyAnchor = selectedAnchors.some((anchor) => {
@@ -721,16 +856,8 @@ export function HomePage() {
     }
 
     for (const tile of EXPLORE_CATEGORY_TILES) {
-      if (tile.id === 'otros') {
-        counts[tile.id] = baseMatched.filter(
-          (b) => b.category === 'otros' || !CORE_EXPLORE_CATEGORY_SLUGS.has(b.category),
-        ).length;
-      } else if (tile.category) {
-        counts[tile.id] = baseMatched.filter((b) => b.category === tile.category).length;
-      } else if (tile.searchQuery) {
-        const sq = tile.searchQuery;
-        counts[tile.id] = baseMatched.filter((b) => scoreBusinessSemanticMatch(b, sq) > 0).length;
-      }
+      const tileSet = new Set([tile.category]);
+      counts[tile.id] = baseMatched.filter((b) => matchesExploreCategorySet(b, tileSet)).length;
     }
     return counts;
   }, [
@@ -798,10 +925,21 @@ export function HomePage() {
         }),
     [filteredBusinesses],
   );
-  const unverifiedBusinesses = useMemo(
-    () => filteredBusinesses.filter((b) => !b.is_verified),
-    [filteredBusinesses],
-  );
+  const unverifiedBusinesses = useMemo(() => {
+    const list = filteredBusinesses.filter((b) => !b.is_verified);
+    if (!originCoords || searchSort === 'rating') return list;
+    return [...list].sort((a, b) => {
+      const distA =
+        typeof a.latitude === 'number' && typeof a.longitude === 'number'
+          ? haversineMeters(originCoords.lat, originCoords.lng, a.latitude, a.longitude)
+          : Number.POSITIVE_INFINITY;
+      const distB =
+        typeof b.latitude === 'number' && typeof b.longitude === 'number'
+          ? haversineMeters(originCoords.lat, originCoords.lng, b.latitude, b.longitude)
+          : Number.POSITIVE_INFINITY;
+      return distA - distB;
+    });
+  }, [filteredBusinesses, originCoords, searchSort]);
 
   const activeOffersCountByBiz = useMemo(() => {
     const map = new Map<string, number>();
@@ -811,12 +949,30 @@ export function HomePage() {
     return map;
   }, [rankedOffers]);
 
-  const totalOffersPages = Math.max(1, Math.ceil(filteredOffers.length / OFFERS_PAGE_SIZE));
-  const safeOffersPage = Math.min(offersPage, totalOffersPages);
-  const visibleOffers = useMemo(() => {
-    const start = (safeOffersPage - 1) * OFFERS_PAGE_SIZE;
-    return filteredOffers.slice(start, start + OFFERS_PAGE_SIZE);
-  }, [filteredOffers, safeOffersPage]);
+  const visibleOffers = useMemo(
+    () => filteredOffers.slice(0, offersVisibleCount),
+    [filteredOffers, offersVisibleCount],
+  );
+  const hasMoreOffers = visibleOffers.length < filteredOffers.length;
+  const isAtOffersAutoCap = offersVisibleCount >= offersAutoCap;
+
+  useEffect(() => {
+    if (!hasMoreOffers || isAtOffersAutoCap) return;
+    const node = offersSentinelRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setOffersVisibleCount((prev) =>
+            Math.min(prev + OFFERS_PAGE_SIZE, offersAutoCap, filteredOffers.length),
+          );
+        }
+      },
+      { rootMargin: '240px 0px' },
+    );
+    io.observe(node);
+    return () => io.disconnect();
+  }, [hasMoreOffers, isAtOffersAutoCap, offersAutoCap, filteredOffers.length]);
 
   const relatedSuggestions = useMemo(
     () =>
@@ -829,12 +985,30 @@ export function HomePage() {
     [filteredBusinesses, businesses, normalizedQuery, searchIntent.suggestedChips],
   );
 
-  const totalVerifiedPages = Math.max(1, Math.ceil(verifiedBusinesses.length / VERIFIED_PAGE_SIZE));
-  const safeVerifiedPage = Math.min(verifiedPage, totalVerifiedPages);
-  const visibleVerified = useMemo(() => {
-    const start = (safeVerifiedPage - 1) * VERIFIED_PAGE_SIZE;
-    return verifiedBusinesses.slice(start, start + VERIFIED_PAGE_SIZE);
-  }, [verifiedBusinesses, safeVerifiedPage]);
+  const visibleVerified = useMemo(
+    () => verifiedBusinesses.slice(0, verifiedVisibleCount),
+    [verifiedBusinesses, verifiedVisibleCount],
+  );
+  const hasMoreVerified = visibleVerified.length < verifiedBusinesses.length;
+  const isAtVerifiedAutoCap = verifiedVisibleCount >= verifiedAutoCap;
+
+  useEffect(() => {
+    if (!hasMoreVerified || isAtVerifiedAutoCap) return;
+    const node = verifiedSentinelRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVerifiedVisibleCount((prev) =>
+            Math.min(prev + VERIFIED_PAGE_SIZE, verifiedAutoCap, verifiedBusinesses.length),
+          );
+        }
+      },
+      { rootMargin: '240px 0px' },
+    );
+    io.observe(node);
+    return () => io.disconnect();
+  }, [hasMoreVerified, isAtVerifiedAutoCap, verifiedAutoCap, verifiedBusinesses.length]);
 
   const visibleCommunity = useMemo(
     () => unverifiedBusinesses.slice(0, communityVisibleCount),
@@ -1833,17 +2007,39 @@ export function HomePage() {
               ))}
             </div>
 
-            {totalOffersPages > 1 && (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3 text-xs">
-                <span className="font-semibold text-muted-foreground">
-                  {filteredOffers.length} ofertas · Página {safeOffersPage} de {totalOffersPages}
-                </span>
-                <SectionPagination
-                  currentPage={safeOffersPage}
-                  totalPages={totalOffersPages}
-                  onPageChange={handleOffersPageChange}
-                  variant="footer"
-                />
+            {hasMoreOffers && (
+              <div ref={offersSentinelRef} className="space-y-3 pt-2">
+                {isAtOffersAutoCap ? (
+                  <div className="flex justify-center">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextCap = offersAutoCap + OFFERS_AUTO_BATCH_CAP;
+                        setOffersAutoCap(nextCap);
+                        setOffersVisibleCount((prev) =>
+                          Math.min(prev + OFFERS_PAGE_SIZE, nextCap, filteredOffers.length),
+                        );
+                      }}
+                      className="enc-cta h-10 px-5 text-xs"
+                    >
+                      Cargar 50 más ({visibleOffers.length} de {filteredOffers.length})
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex justify-center">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOffersVisibleCount((prev) =>
+                          Math.min(prev + OFFERS_PAGE_SIZE, offersAutoCap, filteredOffers.length),
+                        )
+                      }
+                      className="hard-pill"
+                    >
+                      Mostrar 25 más ({visibleOffers.length} de {filteredOffers.length})
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -1884,10 +2080,8 @@ export function HomePage() {
           }
         />
         <div className="-mx-3.5 flex gap-2.5 overflow-x-auto px-3.5 pt-1 pb-1 no-scrollbar sm:mx-0 sm:px-0 lg:grid lg:grid-cols-[repeat(13,minmax(0,1fr))] lg:gap-1.5 lg:overflow-visible">
-          {EXPLORE_CATEGORY_TILES.map(({ id, category, searchQuery, label, fullTitle, icon: Icon, bg, color }) => {
-            const active = category
-              ? selectedCategoryIds.includes(category)
-              : Boolean(searchQuery && normalizedQuery.toLowerCase() === searchQuery.toLowerCase());
+          {EXPLORE_CATEGORY_TILES.map(({ id, category, label, fullTitle, icon: Icon, bg, color }) => {
+            const active = selectedCategoryIds.includes(category);
             const tileCount = exploreTileCounts[id] ?? 0;
             return (
               <button
@@ -1895,15 +2089,7 @@ export function HomePage() {
                 type="button"
                 aria-pressed={active}
                 title={fullTitle}
-                onClick={() => {
-                  if (active && searchQuery) {
-                    clearSearch();
-                  } else if (category) {
-                    toggleCategoryFilter(category);
-                  } else if (searchQuery) {
-                    applySuggestion(searchQuery);
-                  }
-                }}
+                onClick={() => toggleCategoryFilter(category)}
                 className="flex w-[64px] shrink-0 cursor-pointer flex-col items-center gap-1.5 lg:w-auto"
               >
                 <span
@@ -1971,7 +2157,7 @@ export function HomePage() {
           className="space-y-3 scroll-mt-20 sm:space-y-4"
         >
 
-          {loadingBusinesses ? (
+          {loadingVerified ? (
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {[1, 2, 3].map((n) => (
                 <OfferCardSkeleton key={n} />
@@ -2005,17 +2191,47 @@ export function HomePage() {
                 ))}
               </div>
 
-              {totalVerifiedPages > 1 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3 text-xs">
-                  <span className="font-semibold text-muted-foreground">
-                    {verifiedBusinesses.length} comercios verificados · Página {safeVerifiedPage} de {totalVerifiedPages}
-                  </span>
-                  <SectionPagination
-                    currentPage={safeVerifiedPage}
-                    totalPages={totalVerifiedPages}
-                    onPageChange={handleVerifiedPageChange}
-                    variant="footer"
-                  />
+              {hasMoreVerified && (
+                <div ref={verifiedSentinelRef} className="space-y-3 pt-2">
+                  {isAtVerifiedAutoCap ? (
+                    <div className="flex justify-center">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextCap = verifiedAutoCap + VERIFIED_AUTO_BATCH_CAP;
+                          setVerifiedAutoCap(nextCap);
+                          setVerifiedVisibleCount((prev) =>
+                            Math.min(
+                              prev + VERIFIED_PAGE_SIZE,
+                              nextCap,
+                              verifiedBusinesses.length,
+                            ),
+                          );
+                        }}
+                        className="enc-cta h-10 px-5 text-xs"
+                      >
+                        Cargar 50 más ({visibleVerified.length} de {verifiedBusinesses.length})
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex justify-center">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setVerifiedVisibleCount((prev) =>
+                            Math.min(
+                              prev + VERIFIED_PAGE_SIZE,
+                              verifiedAutoCap,
+                              verifiedBusinesses.length,
+                            ),
+                          )
+                        }
+                        className="hard-pill"
+                      >
+                        Mostrar 25 más ({visibleVerified.length} de {verifiedBusinesses.length})
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -2065,14 +2281,9 @@ export function HomePage() {
             titleOverride={
               sectionBanners.otros_comercios.title || `Otros negocios en ${activeZone.short_name}`
             }
-            rightSlot={
-              <span className="inline-flex h-6 items-center rounded-md border border-white/30 bg-black/40 px-2.5 text-[10px] font-extrabold text-white uppercase">
-                Sin confirmar
-              </span>
-            }
           />
 
-          {loadingBusinesses ? (
+          {loadingVerified ? (
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
                 <CompactBusinessCardSkeleton key={n} />

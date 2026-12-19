@@ -1399,7 +1399,7 @@ export function BusinessDetailPage() {
                 <Link to={`/publicar?verificar=${encodeURIComponent(business.slug)}`}>
                   <Button variant="primary" size="sm">
                     <Sparkles className="h-3.5 w-3.5" />
-                    Verificar comercio
+                    Soy el dueño
                   </Button>
                 </Link>
                 <button

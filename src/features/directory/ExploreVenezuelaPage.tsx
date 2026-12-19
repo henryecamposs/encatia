@@ -820,9 +820,6 @@ export function ExploreVenezuelaPage() {
                 <h3 className="enc-display text-[19px] font-black text-muted-foreground">
                   Otros comercios ({communityBiz.length})
                 </h3>
-                <span className="rounded-[6px] border border-border-subtle bg-muted px-2 py-0.5 text-[9.5px] font-extrabold text-muted-foreground uppercase">
-                  Sin confirmar
-                </span>
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 {(() => {

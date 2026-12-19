@@ -63,8 +63,8 @@ VALUES
   (
     'otros_comercios',
     'OTROS COMERCIOS EN LA ZONA',
-    'Directorio comunitario por sector · verifica tu negocio para destacar',
-    'DIRECTORIO',
+    'Directorio comunitario por sector · reclama tu negocio para destacar',
+    '',
     '/ads/inline-ad-seed.jpg',
     '#2a2f38',
     '#ffffff',

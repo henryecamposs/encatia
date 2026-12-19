@@ -2,6 +2,29 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.32] - 2026-12-19 (`America/Caracas`, `UTC-4`)
+
+### Añadido y Optimizado
+- **Carga Rápida en Lotes y Eliminación de Cuello de Botella 7 s ([`supabase-repository.ts`](src/data/supabase-repository.ts), [`queries.ts`](src/data/queries.ts), [`HomePage.tsx`](src/features/directory/HomePage.tsx)):**
+  - `listRankedOffers` ahora consulta únicamente los comercios con ofertas activas (`.in('id', offerBizIds)`) en lugar de descargar todo el directorio (`1,363+` locales).
+  - Flujo de carga por prioridad: **1. Publicidad → 2. Ofertas → 3. Comercios verificados (`useVerifiedBusinesses`) → 4. Comercios por reclamar**.
+  - Service Worker ([`sw.js`](public/sw.js)) con `ignoreVary: true` y cobertura ampliada para endpoints `/rest/v1/` Cache-First hasta 8 horas con revalidación en segundo plano.
+- **Paginación Progresiva con Tope 50 en Ofertas y Comercios Verificados ([`HomePage.tsx`](src/features/directory/HomePage.tsx)):** Carga de 25 en 25 con botón centrado **`Cargar 50 más`** cada 50 registros en móvil y web.
+- **Ubicación Guardada cada 15 min y Ordenamiento por Cercanía ([`location-storage.ts`](src/domain/location-storage.ts), [`RadarBanner.tsx`](src/features/radar/RadarBanner.tsx), [`HomePage.tsx`](src/features/directory/HomePage.tsx)):** Persistencia en `localStorage` cada 15 min y ordenamiento automático por cercanía para ofertas, otros comercios y publicidades.
+- **Navegación Móvil y Restauración de Scroll ([`AppShell.tsx`](src/components/layout/AppShell.tsx), [`HomePage.tsx`](src/features/directory/HomePage.tsx)):** Restauración exacta de `scrollY` y cantidad cargada al volver (`POP`); botón Atrás en móvil cierra modales/drawers y exige doble Atrás en `/` para salir.
+
+### Modificado
+- **Reclamo como Dueño ([`CompactBusinessCard.tsx`](src/features/directory/CompactBusinessCard.tsx), [`BusinessDetailPage.tsx`](src/features/directory/BusinessDetailPage.tsx), [`PublishBusinessPage.tsx`](src/features/onboarding/PublishBusinessPage.tsx)):** Etiqueta **`Sin reclamar`** en cards (eliminado `Sin confirmar` de cards y encabezados) y enlace naranja **`Soy el dueño`** hacia `/publicar?verificar=...` con copy explícito de reclamo.
+- **Reajuste de Precios de Suscripción ([`constants.ts`](src/domain/constants.ts), [`pricing.md`](public/pricing.md), [`PublishBusinessPage.tsx`](src/features/onboarding/PublishBusinessPage.tsx)):** Plan Comercio **`$3.90 / mes`** (3 primeros meses, luego `$5/mes`) y Plan VIP **`$7.90 / mes`** (3 primeros meses, luego `$15/mes`).
+
+### Corregido
+- **Filtrado Inline en Explorador ([`HomePage.tsx`](src/features/directory/HomePage.tsx)):** `Transp.`, `Malls`, `Gasolina` y `Ocio` ahora filtran directamente mediante `toggleCategoryFilter` y `matchesExploreCategorySet` igual que `Comida`, `Salud` y `Belleza`, sin escribir en el buscador ni redirigir a la vista de búsqueda.
+
+### Recomendaciones y Pruebas de QA
+- **Regresión Móvil / PWA:** Probar en dispositivo móvil que al abrir una ficha desde la fila 60+ de `Otros negocios` y pulsar Atrás, restaure exactamente el scroll y la cantidad cargada; verificar el toast de doble Atrás en `/`.
+- **Filtrado Inline:** Validar que pulsar `Transp.`, `Malls`, `Gasolina` u `Ocio` no altere `#buscador-encatia` y que un segundo clic restaure todos los comercios.
+- **Precios y Reclamo:** Confirmar en `/publicar?verificar=<slug>` los montos `$3.90/mes` y `$7.90/mes` (topes `$5` y `$15`) y el encabezado de reclamo como dueño.
+
 ## [0.9.31] - 2026-12-19 (`America/Caracas`, `UTC-4`)
 
 ### Añadido

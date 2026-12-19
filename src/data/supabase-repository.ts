@@ -688,6 +688,22 @@ export class SupabaseRepository implements EnCatiaRepository {
     return includeAll ? all : all.filter((b) => isBusinessVisiblePublicly(b));
   }
 
+  async listVerifiedBusinesses(zoneId?: string): Promise<Business[]> {
+    let query = this.client
+      .from('businesses')
+      .select('*, services:business_services(*)')
+      .eq('is_verified', true)
+      .order('created_at', { ascending: false });
+
+    if (zoneId) {
+      query = query.eq('zone_id', zoneId);
+    }
+
+    const { data, error } = await query;
+    if (error) throw new Error(error.message);
+    return ((data ?? []) as Business[]).filter((b) => isBusinessVisiblePublicly(b));
+  }
+
   async getBusinessBySlug(slug: string): Promise<Business | null> {
     const { data, error } = await this.client
       .from('businesses')
@@ -927,10 +943,17 @@ export class SupabaseRepository implements EnCatiaRepository {
   }
 
   async listRankedOffers(now: Date = new Date()): Promise<RankedOffer[]> {
-    const [offers, businesses] = await Promise.all([
-      this.listAllOffers(),
-      this.listBusinesses(false),
-    ]);
+    const offers = await this.listAllOffers();
+    const offerBizIds = [...new Set(offers.map((o) => o.business_id).filter(Boolean))];
+    if (offerBizIds.length === 0) return [];
+
+    const { data, error } = await this.client
+      .from('businesses')
+      .select('*, services:business_services(*)')
+      .in('id', offerBizIds);
+
+    if (error) throw new Error(error.message);
+    const businesses = ((data ?? []) as Business[]).filter((b) => isBusinessVisiblePublicly(b));
     return rankActiveOffers(offers, businesses, now);
   }
 

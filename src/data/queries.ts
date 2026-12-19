@@ -121,6 +121,8 @@ export const queryKeys = {
   geoAnchorBySlug: (slug?: string) => ['geo-anchor-slug', slug ?? ''] as const,
   geoLibrary: ['venezuela-geo-library'] as const,
   rawBusinesses: (filters?: RawBusinessFilters) => ['raw-businesses', filters ?? {}] as const,
+  verifiedBusinesses: (zoneId?: string) =>
+    ['verified-businesses', zoneId ?? 'all'] as const,
   businesses: (includeAll = false, zoneId?: string) =>
     ['businesses', includeAll, zoneId ?? 'all'] as const,
   businessBySlug: (slug: string) => ['business', 'slug', slug] as const,
@@ -459,10 +461,26 @@ export function useUpdateRawBusinessMutation() {
   });
 }
 
-export function useBusinesses(includeAll = false, zoneId?: string) {
+export function useVerifiedBusinesses(zoneId?: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.verifiedBusinesses(zoneId),
+    queryFn: async () => {
+      const repo = getRepository();
+      if (repo.listVerifiedBusinesses) {
+        return repo.listVerifiedBusinesses(zoneId);
+      }
+      const all = await repo.listBusinesses(false, zoneId);
+      return all.filter((b) => b.is_verified);
+    },
+    enabled,
+  });
+}
+
+export function useBusinesses(includeAll = false, zoneId?: string, enabled = true) {
   return useQuery({
     queryKey: queryKeys.businesses(includeAll, zoneId),
     queryFn: () => getRepository().listBusinesses(includeAll, zoneId),
+    enabled,
   });
 }
 

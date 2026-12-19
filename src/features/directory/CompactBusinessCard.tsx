@@ -63,7 +63,7 @@ export function CompactBusinessCard({
               <span className="enc-chip-type-biz shrink-0">NEGOCIO</span>
             ) : (
               <span className="shrink-0 rounded-[5px] bg-muted px-1.5 py-0.5 text-[8.5px] font-bold text-muted-foreground uppercase">
-                Sin confirmar
+                Sin reclamar
               </span>
             )}
           </div>
@@ -85,10 +85,10 @@ export function CompactBusinessCard({
       <div className="flex items-center justify-between gap-2 border-t border-border-subtle/40 pt-1.5">
         <Link
           to={`/publicar?verificar=${encodeURIComponent(business.slug)}`}
-          className="text-[10px] font-semibold whitespace-nowrap text-muted-foreground underline-offset-2 hover:text-primary hover:underline"
-          title="Verificar titularidad de este comercio"
+          className="text-[10.5px] font-extrabold whitespace-nowrap text-primary underline-offset-2 hover:underline"
+          title="Reclamar titularidad de este comercio como dueño"
         >
-          Verificar comercio
+          Soy el dueño
         </Link>
         <Link
           to={`/comercio/${business.slug}`}

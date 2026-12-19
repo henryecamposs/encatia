@@ -1,5 +1,12 @@
 # Decision Log — `enCatia`
 
+## 2026-12-19 (`America/Caracas`, `UTC-4`) — Carga Rápida por Lotes, Navegación Móvil, Precios y Explorador Inline
+
+28. **Flujo de Carga en Lotes y Optimización de `listRankedOffers`:** Se desacopla `listRankedOffers` de `listBusinesses(false)` consultando solo los comercios con ofertas activas, y se ejecuta la carga escalonada: Publicidad → Ofertas → Comercios Verificados → Comercios por Reclamar.
+29. **Restauración de Scroll y Doble-Back en Móvil (`AppShell.tsx`):** Se guarda `scrollY` por `location.key` para restaurar al volver (`POP`) y se intercepta `popstate` en móvil/PWA para cerrar modales/drawers primero y exigir doble pulsación de Atrás en `/` para salir.
+30. **Explorador Unificado sin Salto a Búsqueda (`matchesExploreCategorySet`):** Todos los íconos (`Transp.`, `Malls`, `Gasolina`, `Ocio`, `Otros` y categorías base) filtran inline sin modificar `filters.query`.
+31. **Reajuste de Precios Promocionales:** Plan Comercio `$3.90/mes` (3 meses, luego `$5/mes`) y Plan VIP `$7.90/mes` (3 meses, luego `$15/mes`).
+
 ## 2026-12-19 (`America/Caracas`, `UTC-4`) — Contáctanos, Boletines, Cache-First 8h y UTF-8 DB
 
 25. **Caché 8h Cache-First + Revalidación en Segundo Plano:** `sw.js` y `query-persister.ts` retienen datos por 8 horas sirviendo al instante desde caché/storage y actualizando en background (`event.waitUntil`).

@@ -1,6 +1,7 @@
 // Fecha y hora: 2026-12-19 04:54:27-04:00 (America/Caracas)
 import { useCallback, useEffect, useRef } from 'react';
 import { sendLocationPingToPushEngine } from '@/domain/push-client';
+import { saveDeviceLocationIfStale } from '@/domain/location-storage';
 import { getOrCreateDeviceId } from '@/domain/reputation';
 import { trackUserActivity } from '@/domain/user-analytics';
 import { useNearbyBlockOffersMutation } from '@/data/queries';
@@ -20,6 +21,7 @@ export function RadarBanner() {
 
   const pingLocationNow = useCallback(
     async (lat: number, lng: number, accuracyM?: number) => {
+      saveDeviceLocationIfStale(lat, lng);
       const deviceId = getOrCreateDeviceId();
       try {
         let blockId: string | undefined;
