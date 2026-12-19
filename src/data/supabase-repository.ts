@@ -36,6 +36,7 @@ import type {
   ChatMessage,
   CreateMessageQueueInput,
   CreateOutboundLogInput,
+  CreatePublicidadInput,
   DynamicBusinessCategory,
   GeoAnchor,
   GeoAnchorFilters,
@@ -51,8 +52,10 @@ import type {
   Offer,
   OutboundMessageLog,
   OutboundMessageQueueItem,
+  PortalSectionBanner,
   PreloadGeoLibraryResult,
   PreloadGeoLibrarySelection,
+  PublicidadAd,
   RankedOffer,
   RawBusiness,
   RawBusinessFilters,
@@ -63,8 +66,10 @@ import type {
   ScanJobResult,
   UpdateMessageQueueInput,
   UpdateMessageTemplateInput,
+  UpdatePublicidadInput,
   ZoneConfig,
 } from '@/domain/types';
+import { createDefaultSectionBanners, createSeedPublicidades } from './seed-ads';
 import type {
   CreateAiposLeadInput,
   CreateBusinessInput,
@@ -1629,5 +1634,278 @@ export class SupabaseRepository implements EnCatiaRepository {
     });
     if (error) throw new Error(error.message);
     return data as import('@/domain/types').UserAnalyticsSummary;
+  }
+
+  private loadLocalPublicidades(): PublicidadAd[] {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return createSeedPublicidades();
+    }
+    try {
+      const raw = window.localStorage.getItem('encatia_publicidades_local_v1');
+      if (!raw) {
+        const seeded = createSeedPublicidades();
+        window.localStorage.setItem('encatia_publicidades_local_v1', JSON.stringify(seeded));
+        return seeded;
+      }
+      const parsed = JSON.parse(raw) as PublicidadAd[];
+      return Array.isArray(parsed) && parsed.length > 0 ? parsed : createSeedPublicidades();
+    } catch {
+      return createSeedPublicidades();
+    }
+  }
+
+  private saveLocalPublicidades(items: PublicidadAd[]): void {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    try {
+      window.localStorage.setItem('encatia_publicidades_local_v1', JSON.stringify(items));
+    } catch {
+      // ignore storage quota
+    }
+  }
+
+  private isMissingPublicidadesTableError(err: { code?: string; message?: string } | null): boolean {
+    if (!err) return false;
+    const msg = (err.message ?? '').toLowerCase();
+    return err.code === 'PGRST205' || err.code === '42P01' || msg.includes('publicidades');
+  }
+
+  async listPublicidades(zoneId?: string): Promise<PublicidadAd[]> {
+    let query = this.client
+      .from('publicidades')
+      .select('*')
+      .order('priority_weight', { ascending: false })
+      .order('created_at', { ascending: false });
+    if (zoneId && zoneId !== 'all') {
+      query = query.or(`zone_id.eq.${zoneId},zone_id.eq.all`);
+    }
+    const { data, error } = await query;
+    if (error) {
+      if (this.isMissingPublicidadesTableError(error)) {
+        const local = this.loadLocalPublicidades();
+        return zoneId && zoneId !== 'all'
+          ? local.filter((a) => a.zone_id === zoneId || a.zone_id === 'all')
+          : local;
+      }
+      throw new Error(error.message);
+    }
+    const rows = (data ?? []) as Array<Record<string, unknown>>;
+    if (rows.length === 0) {
+      const local = this.loadLocalPublicidades();
+      return zoneId && zoneId !== 'all'
+        ? local.filter((a) => a.zone_id === zoneId || a.zone_id === 'all')
+        : local;
+    }
+    return rows.map((r) => ({
+      id: String(r.id),
+      business_id: (r.business_id as string | null) ?? null,
+      business_name: String(r.business_name ?? ''),
+      business_slug: String(r.business_slug ?? ''),
+      zone_id: String(r.zone_id ?? 'zone-catia'),
+      title: String(r.title ?? ''),
+      subtitle: String(r.subtitle ?? ''),
+      cta_label: String(r.cta_label ?? 'Ver comercio'),
+      badge_label: String(r.badge_label ?? 'PATROCINADO'),
+      placement: (r.placement as PublicidadAd['placement']) ?? 'both',
+      col_span: (Number(r.col_span) === 1 || Number(r.col_span) === 2 ? Number(r.col_span) : 4) as PublicidadAd['col_span'],
+      mobile_banner_url: String(r.mobile_banner_url ?? '/ads/hero-mobile-seed.jpg'),
+      web_banner_url: String(r.web_banner_url ?? '/ads/hero-web-seed.jpg'),
+      display_duration_sec: Number(r.display_duration_sec ?? 6),
+      starts_at: String(r.starts_at ?? new Date().toISOString()),
+      expires_at: String(r.expires_at ?? new Date().toISOString()),
+      cost_usd: Number(r.cost_usd ?? 0),
+      currency: String(r.currency ?? 'USD'),
+      billing_status: (r.billing_status as PublicidadAd['billing_status']) ?? 'paid',
+      priority_weight: Number(r.priority_weight ?? 10),
+      target_category: (r.target_category as string | null) ?? null,
+      impressions_count: Number(r.impressions_count ?? 0),
+      clicks_count: Number(r.clicks_count ?? 0),
+      is_active: Boolean(r.is_active ?? true),
+      notes: (r.notes as string | null) ?? null,
+      created_at: String(r.created_at ?? new Date().toISOString()),
+      updated_at: String(r.updated_at ?? new Date().toISOString()),
+    }));
+  }
+
+  async createPublicidad(input: CreatePublicidadInput): Promise<PublicidadAd> {
+    const nowIso = new Date().toISOString();
+    const durationDays = Math.max(1, input.duration_days ?? 30);
+    const startsAt = input.starts_at ?? nowIso;
+    const expiresAt =
+      input.expires_at ??
+      new Date(Date.parse(startsAt) + durationDays * 24 * 60 * 60 * 1000).toISOString();
+    const payload: PublicidadAd = {
+      id: `ad-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      business_id: input.business_id ?? null,
+      business_name: input.business_name.trim(),
+      business_slug: input.business_slug.trim(),
+      zone_id: input.zone_id ?? 'zone-catia',
+      title: input.title.trim(),
+      subtitle: input.subtitle.trim(),
+      cta_label: input.cta_label?.trim() || 'Ver comercio',
+      badge_label: input.badge_label?.trim() || 'PATROCINADO',
+      placement: input.placement ?? 'both',
+      col_span: input.col_span ?? 4,
+      mobile_banner_url: input.mobile_banner_url.trim() || '/ads/hero-mobile-seed.jpg',
+      web_banner_url: input.web_banner_url.trim() || '/ads/hero-web-seed.jpg',
+      display_duration_sec: Math.min(60, Math.max(2, Number(input.display_duration_sec) || 6)),
+      starts_at: startsAt,
+      expires_at: expiresAt,
+      cost_usd: Math.max(0, Number(input.cost_usd) || 0),
+      currency: input.currency ?? 'USD',
+      billing_status: input.billing_status ?? 'paid',
+      priority_weight: Number(input.priority_weight ?? 50),
+      target_category: input.target_category ?? null,
+      impressions_count: 0,
+      clicks_count: 0,
+      is_active: input.is_active ?? true,
+      notes: input.notes ?? null,
+      created_at: nowIso,
+      updated_at: nowIso,
+    };
+
+    const { error } = await this.client.from('publicidades').insert(payload);
+    if (error) {
+      if (this.isMissingPublicidadesTableError(error)) {
+        const current = this.loadLocalPublicidades();
+        this.saveLocalPublicidades([payload, ...current]);
+        return payload;
+      }
+      throw new Error(error.message);
+    }
+    return payload;
+  }
+
+  async updatePublicidad(id: string, patch: UpdatePublicidadInput): Promise<PublicidadAd> {
+    const nowIso = new Date().toISOString();
+    const { data, error } = await this.client
+      .from('publicidades')
+      .update({ ...patch, updated_at: nowIso })
+      .eq('id', id)
+      .select('*')
+      .maybeSingle();
+
+    if (error || !data) {
+      if (!error || this.isMissingPublicidadesTableError(error)) {
+        const current = this.loadLocalPublicidades();
+        const idx = current.findIndex((a) => a.id === id);
+        if (idx !== -1) {
+          const updated: PublicidadAd = { ...current[idx]!, ...patch, updated_at: nowIso };
+          current[idx] = updated;
+          this.saveLocalPublicidades(current);
+          return updated;
+        }
+      }
+      if (error) throw new Error(error.message);
+      throw new Error('Publicidad no encontrada.');
+    }
+
+    return data as PublicidadAd;
+  }
+
+  async deletePublicidad(id: string): Promise<void> {
+    const { error } = await this.client.from('publicidades').delete().eq('id', id);
+    if (error && !this.isMissingPublicidadesTableError(error)) {
+      throw new Error(error.message);
+    }
+    const current = this.loadLocalPublicidades();
+    this.saveLocalPublicidades(current.filter((a) => a.id !== id));
+  }
+
+  async recordPublicidadEvent(adId: string, event: 'impression' | 'click'): Promise<void> {
+    const { error } = await this.client.rpc('record_publicidad_event_rpc', {
+      p_ad_id: adId,
+      p_event: event,
+    });
+    if (error) {
+      const current = this.loadLocalPublicidades();
+      const idx = current.findIndex((a) => a.id === adId);
+      if (idx !== -1) {
+        const target = current[idx]!;
+        current[idx] = {
+          ...target,
+          impressions_count:
+            event === 'impression' ? target.impressions_count + 1 : target.impressions_count,
+          clicks_count: event === 'click' ? target.clicks_count + 1 : target.clicks_count,
+        };
+        this.saveLocalPublicidades(current);
+      }
+    }
+  }
+
+  async seedPublicidades(): Promise<PublicidadAd[]> {
+    const seeded = createSeedPublicidades();
+    const { error } = await this.client
+      .from('publicidades')
+      .upsert(seeded, { onConflict: 'id', ignoreDuplicates: true });
+    if (error && !this.isMissingPublicidadesTableError(error)) {
+      throw new Error(error.message);
+    }
+    this.saveLocalPublicidades(seeded);
+    return this.listPublicidades();
+  }
+
+  private loadLocalSectionBanners(): PortalSectionBanner[] {
+    const defaults = Object.values(createDefaultSectionBanners());
+    if (typeof window === 'undefined' || !window.localStorage) return defaults;
+    try {
+      const raw = window.localStorage.getItem('encatia_section_banners_v1');
+      if (!raw) {
+        window.localStorage.setItem('encatia_section_banners_v1', JSON.stringify(defaults));
+        return defaults;
+      }
+      const parsed = JSON.parse(raw) as PortalSectionBanner[];
+      return Array.isArray(parsed) && parsed.length > 0 ? parsed : defaults;
+    } catch {
+      return defaults;
+    }
+  }
+
+  private saveLocalSectionBanners(banners: PortalSectionBanner[]): void {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    try {
+      window.localStorage.setItem('encatia_section_banners_v1', JSON.stringify(banners));
+    } catch {
+      // ignore storage quota
+    }
+  }
+
+  async listSectionBanners(): Promise<PortalSectionBanner[]> {
+    const { data, error } = await this.client.from('portal_section_banners').select('*');
+    if (error) {
+      return this.loadLocalSectionBanners();
+    }
+    const rows = (data ?? []) as PortalSectionBanner[];
+    if (rows.length === 0) return this.loadLocalSectionBanners();
+    const map = createDefaultSectionBanners();
+    for (const row of rows) {
+      map[row.section_key] = row;
+    }
+    return Object.values(map);
+  }
+
+  async upsertSectionBanner(banner: PortalSectionBanner): Promise<PortalSectionBanner> {
+    const payload: PortalSectionBanner = {
+      ...banner,
+      updated_at: new Date().toISOString(),
+    };
+    const { error } = await this.client
+      .from('portal_section_banners')
+      .upsert(payload, { onConflict: 'section_key' });
+    if (error) {
+      const msg = (error.message ?? '').toLowerCase();
+      if (
+        error.code !== 'PGRST205' &&
+        error.code !== '42P01' &&
+        !msg.includes('portal_section_banners')
+      ) {
+        throw new Error(error.message);
+      }
+    }
+    const current = this.loadLocalSectionBanners();
+    const idx = current.findIndex((b) => b.section_key === payload.section_key);
+    if (idx === -1) current.push(payload);
+    else current[idx] = payload;
+    this.saveLocalSectionBanners(current);
+    return payload;
   }
 }

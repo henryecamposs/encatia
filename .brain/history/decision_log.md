@@ -1,5 +1,11 @@
 # Decision Log — `enCatia`
 
+## 2026-12-19 (`America/Caracas`, `UTC-4`) — Publicidades Full-Bleed, Grilla 4-Columnas y Banners de Sección
+
+22. **Módulo de Publicidades (`publicidades`) + Fallback Local:** Se implementa la tabla `public.publicidades` con soporte de columnas (`1 | 2 | 4`), ubicación (`hero | inline | both`), tiempo de muestra (`display_duration_sec`), costo USD y métricas (`impressions_count`, `clicks_count`), respaldado por fallback en `localStorage` con 20 campañas semilla para operación continua en desarrollo.
+23. **Alineación Sin Huecos en Grilla de 4 Columnas (`buildRowAlignedCommunityEntries`):** Para evitar espacios vacíos antes de banners inline en `Otros negocios`, se rellenan los huecos restantes de la fila con anuncios de 1 o 2 columnas y solo se insertan anuncios de 4 columnas al completar una fila de 4.
+24. **Banners de Encabezado Configurables (`portal_section_banners`):** Los encabezados de `Ofertas Calientes`, `Comercios` y `Otros Comercios` se configuran dinámicamente (título, subtítulo, badge, color e imagen de fondo) desde `/admin` → `Publicidad & Ads`.
+
 ## 2026-11-29 (`America/Caracas`, `UTC-4`)
 
 1. **Nombre e Identidad (`enCatia` + Logo v2):** Aprobado logotipo con `CATIA` condensada (`C` abierta), prefijo `en` cursivo en naranja dPana `#FF5C33` en la esquina inferior izquierda y mira de líneas rasgadas en segundo plano. Fondo Light Mode `#E3E6EA` derivado de la mira y acento alto contraste rojo rústico `#D90429`.
@@ -42,6 +48,12 @@
 38. **Mensajería Programable Omnicanal, Bitácora del Navegador y Cola de Envíos Móvil (Spec 10):** Centralización de las 21 plantillas (WhatsApp, Email `mailto:`, Instagram, TikTok, Facebook y Compartir Sitio) en `message_templates` y `useProgrammedMessenger`, con auditoría obligatoria de cada intento en `outbound_message_logs` (`log_outbound_message_rpc`) y cola diferida `outbound_message_queue` (*Modo PC* activable para encolar envíos y despacharlos uno a uno posteriormente desde el móvil).
 39. **Cero Fallbacks/Semilla en Producción + Persistencia 5m/24h + Service Worker (Spec 11):** Eliminación completa de `DemoLocalRepository`, `seed-catia.ts` y constantes `DEFAULT_*` como fallback en producción (aislando el repositorio de pruebas solo a `src/test/setup.ts`), configuración de `.env.production`, persistencia React Query (`staleTime: 5 min`, `gcTime/maxAge: 24 h`), `public/sw.js` (Network-First HTML, Cache-First 5m/24h datos API con invalidación en mutaciones, Cache-First ≥24h imágenes) y `public/_headers`.
 40. **Desplegable Móvil de Filtros, Demo AIPOS Express y Aceptación de Términos por Enlace (Spec 12):** En móvil web (`< 640px`) se ocultan los filtros superiores y el botón flotante Buscar despliega el panel completo de búsqueda y filtros. Las plantillas de mensajería usan el dominio corrido de la zona (`{{dominio_zona}}`), incluyen `https://aipossuite.com/aipos-express` (`{{url_demo_aipos}}`) y anexan `?aceptar_terminos=1` para registrar una única vez en `businesses.metadata.terms_acceptance` vía `accept_business_terms_rpc`.
+
+## 2026-12-19 (`America/Caracas`, `UTC-4`) — Rediseño Neo-Pop Táctil ("Catia Callejera") y Flujo < 3 s (`Spec 28`)
+
+41. **Alineación Visual Completa con los 5 Mockups Propios:** Se reemplaza la estética previa fragmentada en `HomePage`, `OfferCard`, `BusinessCard`, `CompactBusinessCard`, `BusinessDetailPage`, `ChatDrawer`, `FavoritesDrawer`, `AppShell` y se crea `LocationRadarDrawer` bajo un sistema neo-pop táctil unificado (concreto dot-grid, bordes tinta `1.5px–2px`, sombras duras desplazadas, `Barlow Condensed` + `Plus Jakarta Sans`, paleta AA).
+42. **Motor Semántico Natural < 3 s y Filtros Enriquecidos:** `semantic-search.ts` ahora elimina stopwords en español venezolano, detecta intenciones (`cashea`, `0% inicial`, `más económico`, `bebo`, `faros`, `peluquería`), excluye mascotas en búsquedas de estética humana, formatea teléfonos (`0414-...`) y añade los filtros `0% inicial`, `VIP` y `Comunitarios` en `DirectoryFilters` + selector de orden en la vista unificada de búsqueda.
+43. **Radar Silencioso + Bottom Sheet bajo Demanda:** `RadarBanner.tsx` opera exclusivamente como scheduler GPS silencioso en background cuando el permiso ya existe; toda invitación visible abre el `LocationRadarDrawer` desde la cinta crema `Activar avisos` o el botón central `Cerca`.
 
 ## 2026-12-03 (`America/Caracas`, `UTC-4`) — Indexación Dinámica Edge SSR, Categorías, `#Tags`, Sitemaps & `llms.txt` Vivos (Spec 14)
 

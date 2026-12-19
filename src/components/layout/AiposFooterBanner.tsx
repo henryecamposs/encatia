@@ -189,6 +189,13 @@ export function AiposFooterBanner() {
           <Mail className="h-3 w-3" />
           ventas@esmasbarato.com
         </a>
+        <span className="opacity-50">·</span>
+        <Link
+          to="/mi-negocio"
+          className="font-bold text-asphalt-foreground/90 underline-offset-2 hover:text-primary hover:underline"
+        >
+          Portal de comercios
+        </Link>
       </div>
     </footer>
   );

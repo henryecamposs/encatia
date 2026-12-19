@@ -1,138 +1,173 @@
-// Fecha y hora: 2026-12-08 19:58:00-04:00
+// Fecha y hora: 2026-12-19 04:54:27-04:00 (America/Caracas)
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_WEEKLY_SCHEDULE } from '../constants';
 import {
-  findNearbyZoneSemanticMatches,
-  normalizeSearchText,
+  detectSearchIntent,
+  extractPriceNumber,
+  formatOfferPriceDisplay,
+  formatPhoneDisplay,
+  matchesOfferSemanticQuery,
+  offerHasNoInitial,
   scoreBusinessSemanticMatch,
 } from '../semantic-search';
-import type { Business, ZoneConfig } from '../types';
+import type { Business, RankedOffer } from '../types';
 
-const makeBiz = (overrides: Partial<Business>): Business => ({
-  id: 'b-1',
-  slug: 'local-1',
-  owner_id: null,
-  zone_id: 'zone-catia',
-  name: 'Local Prueba',
-  tagline: 'Servicio local',
-  description: '',
-  category: 'comercio-general',
-  sector: 'bulevar-catia',
-  landmark_reference: 'Bulevar de Catia',
-  whatsapp_phone: '584140000001',
-  cover_image_url: '/brand/default-cover-1x1.png',
-  gallery_urls: [],
-  payment_methods: ['pago-movil'],
-  has_delivery: false,
-  schedule: DEFAULT_WEEKLY_SCHEDULE,
-  welcome_message: 'Hola',
-  plan: 'comercio',
-  is_verified: true,
-  has_aipos_express: false,
-  status: 'active',
-  services: [],
-  tags: [],
-  created_at: '2026-12-01T10:00:00Z',
-  updated_at: '2026-12-01T10:00:00Z',
-  ...overrides,
-});
+function makeBiz(overrides: Partial<Business> = {}): Business {
+  return {
+    id: 'biz-test',
+    slug: 'biz-test',
+    owner_id: null,
+    name: 'Negocio Demo',
+    category: 'comida',
+    sector: 'plaza-sucre',
+    tagline: 'Atención inmediata',
+    description: 'Local en Plaza Sucre',
+    landmark_reference: 'Frente a Plaza Sucre',
+    whatsapp_phone: '584141234567',
+    payment_methods: ['pago-movil'],
+    has_delivery: false,
+    has_aipos_express: false,
+    is_verified: true,
+    plan: 'comercio',
+    status: 'active',
+    cover_image_url: '/brand/default-cover-1x1.png',
+    gallery_urls: [],
+    services: [],
+    schedule: {
+      mon: { open: '08:00', close: '20:00' },
+      tue: { open: '08:00', close: '20:00' },
+      wed: { open: '08:00', close: '20:00' },
+      thu: { open: '08:00', close: '20:00' },
+      fri: { open: '08:00', close: '20:00' },
+      sat: { open: '08:00', close: '20:00' },
+      sun: { open: '08:00', close: '20:00', closed: true },
+    },
+    welcome_message: 'Hola',
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    ...overrides,
+  };
+}
 
-describe('semantic-search (Spec 20)', () => {
-  it('normalizes accents and matches peluqueria with Peluquería, Barberías and corte de cabello', () => {
-    expect(normalizeSearchText('Peluquería & Estética')).toBe('peluqueria estetica');
+describe('semantic-search (flujo < 3s lenguaje natural venezolano)', () => {
+  it('extracts intent flags from natural Venezuelan queries', () => {
+    const noInit = detectSearchIntent(
+      'donde puedo pagar con cashea y ahorrarme el pago inicial',
+    );
+    expect(noInit.requiresCashea).toBe(true);
+    expect(noInit.requiresNoInitial).toBe(true);
 
-    const barber = makeBiz({
-      name: 'Barbería El Catire',
-      tagline: 'Corte de cabello y barba',
+    const cheap = detectSearchIntent('pollos mas economicos');
+    expect(cheap.prefersCheapest).toBe(true);
+    expect(cheap.coreTokens).toContain('pollos');
+
+    const drink = detectSearchIntent('donde bebo con cashea');
+    expect(drink.requiresCashea).toBe(true);
+    expect(drink.isDrinkQuery).toBe(true);
+
+    const groom = detectSearchIntent('peluqueria con descuentos');
+    expect(groom.isHumanGroomingOnly).toBe(true);
+    expect(groom.prefersDiscount).toBe(true);
+  });
+
+  it('excludes pet grooming when searching for human hair salon', () => {
+    const petSalon = makeBiz({
+      name: 'Tus Consentidos Pets',
       category: 'barberias-estetica',
+      tagline: 'Peluquería canina y baño de perros',
     });
-    expect(scoreBusinessSemanticMatch(barber, 'peluqueria')).toBeGreaterThan(0);
+    const humanSalon = makeBiz({
+      name: 'Barbería El Bulevar',
+      category: 'barberias-estetica',
+      tagline: 'Corte de cabello y barba',
+    });
+
+    expect(scoreBusinessSemanticMatch(petSalon, 'peluqueria con descuentos')).toBe(0);
+    expect(scoreBusinessSemanticMatch(humanSalon, 'peluqueria con descuentos')).toBeGreaterThan(0);
   });
 
-  it('matches transporte with mudanzas and talleres by commercial proximity', () => {
-    const taller = makeBiz({
-      id: 'b-taller',
-      name: 'Taller Mecánico Central',
-      tagline: 'Tren delantero y frenos',
+  it('matches headlight repair query to automotive workshops and filters cashea strictly', () => {
+    const electroauto = makeBiz({
+      name: 'Electroauto Los Flores',
       category: 'talleres',
+      tagline: 'Pulitura de faros, luces y alternadores',
+      payment_methods: ['pago-movil', 'cashea'],
     });
-    const mudanzas = makeBiz({
-      id: 'b-mud',
-      name: 'Fletes y Mudanzas Caracas',
-      tagline: 'Camiones disponibles',
-      category: 'hogar-servicios',
+    const bakery = makeBiz({
+      name: 'Panadería Central',
+      category: 'comida',
+      tagline: 'Pan recién horneado',
+      payment_methods: ['pago-movil'],
     });
-    expect(scoreBusinessSemanticMatch(taller, 'transporte')).toBeGreaterThan(0);
-    expect(scoreBusinessSemanticMatch(mudanzas, 'transporte')).toBeGreaterThan(0);
+
+    expect(scoreBusinessSemanticMatch(electroauto, 'repara faros del carro')).toBeGreaterThan(0);
+    expect(scoreBusinessSemanticMatch(bakery, 'repara faros del carro')).toBe(0);
+    expect(scoreBusinessSemanticMatch(bakery, 'donde bebo con cashea')).toBe(0);
   });
 
-  it('finds nearby zone semantic matches with distance and excludes current zone', () => {
-    const zones: ZoneConfig[] = [
-      {
-        id: 'zone-catia',
-        slug: 'catia',
-        domain: 'encatia.esmasbarato.com',
-        name: 'enCatia',
-        short_name: 'Catia',
-        city: 'Caracas',
-        state: 'Distrito Capital',
-        badge_count_label: '0 comercios',
-        status: 'active',
-        is_state_active: true,
-        center_lat: 10.5145,
-        center_lng: -66.941,
-        bounds: { north: 10.53, south: 10.49, east: -66.91, west: -66.97 },
-        payment_info: {
-          holder_name: 'Demo',
-          holder_id: 'V-1',
-          pago_movil_bank: '0102',
-          pago_movil_phone: '0414',
-        },
-        sectors: [],
-      },
-      {
-        id: 'zone-el-silencio',
-        slug: 'el-silencio',
-        domain: 'enelsilencio.esmasbarato.com',
-        name: 'enElSilencio',
-        short_name: 'El Silencio',
-        city: 'Caracas',
-        state: 'Distrito Capital',
-        badge_count_label: '0 comercios',
-        status: 'active',
-        is_state_active: true,
-        center_lat: 10.506,
-        center_lng: -66.919,
-        bounds: { north: 10.52, south: 10.49, east: -66.9, west: -66.93 },
-        payment_info: {
-          holder_name: 'Demo',
-          holder_id: 'V-1',
-          pago_movil_bank: '0102',
-          pago_movil_phone: '0414',
-        },
-        sectors: [],
-      },
-    ];
+  it('parses USD prices, detects 0% initial offers, and formats Venezuelan phones', () => {
+    expect(extractPriceNumber('$7.99')).toBe(7.99);
+    expect(extractPriceNumber('Desde $12,50')).toBe(12.5);
+    expect(extractPriceNumber('Cupón 2x1')).toBeNull();
+    expect(formatPhoneDisplay('584149040334')).toBe('0414-904 03 34');
+    expect(
+      formatOfferPriceDisplay({
+        title: '0% inicial con Cashea',
+        description: 'Sin pago inicial',
+        badge_label: 'NO PAGUES HOY',
+        price_label: '0',
+      }).text,
+    ).toBe('0% inicial');
+    expect(
+      formatOfferPriceDisplay({
+        title: 'Pollo asado solo',
+        description: 'Entero',
+        badge_label: 'HOY',
+        price_label: '7.99$',
+      }).text,
+    ).toBe('$7.99');
 
-    const matches = findNearbyZoneSemanticMatches({
-      allBusinesses: [
-        makeBiz({ id: 'b-catia', zone_id: 'zone-catia', name: 'Peluquería Catia' }),
-        makeBiz({
-          id: 'b-silencio',
-          zone_id: 'zone-el-silencio',
-          name: 'Salón & Corte El Silencio',
-          category: 'barberias-estetica',
-        }),
-      ],
-      zones,
-      excludedZoneIds: new Set(['zone-catia']),
-      originLat: 10.5145,
-      originLng: -66.941,
-      query: 'peluqueria',
-    });
+    const casheaOffer: RankedOffer = {
+      id: 'off-1',
+      business_id: 'biz-1',
+      title: 'Come hoy y paga el año que viene',
+      description: 'Cashea 0% inicial',
+      badge_label: 'NO PAGUES HOY',
+      price_label: '0% inicial',
+      image_url: '',
+      coupon_code: 'ZERO',
+      moderation_status: 'approved',
+      is_active: true,
+      is_boosted: false,
+      boost_expires_at: null,
+      priority_weight: 10,
+      expires_at: new Date(Date.now() + 86400_000).toISOString(),
+      created_at: new Date().toISOString(),
+      effective_priority: 200,
+      has_active_boost: false,
+      business: {
+        id: 'biz-1',
+        slug: 'el-campanario',
+        name: 'El Campanario',
+        sector: 'plaza-sucre',
+        category: 'comida',
+        whatsapp_phone: '584141112233',
+        plan: 'vip',
+        is_verified: true,
+        landmark_reference: 'Plaza Sucre',
+        services: [],
+        cover_image_url: '/brand/default-cover-1x1.png',
+        tagline: 'Pollos asados en Plaza Sucre',
+        schedule: makeBiz().schedule,
+        payment_methods: ['cashea', 'pago-movil'],
+      },
+    };
 
-    expect(matches).toHaveLength(1);
-    expect(matches[0]?.zone.id).toBe('zone-el-silencio');
-    expect(matches[0]?.business.id).toBe('b-silencio');
+    expect(offerHasNoInitial(casheaOffer)).toBe(true);
+    expect(
+      matchesOfferSemanticQuery(
+        casheaOffer,
+        'donde puedo pagar con cashea y ahorrarme el pago inicial',
+      ),
+    ).toBe(true);
   });
 });

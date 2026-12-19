@@ -456,6 +456,12 @@ export interface RankedOffer extends Offer {
     | 'baseline_rating'
     | 'baseline_reviews_count'
     | 'public_visibility'
+    | 'latitude'
+    | 'longitude'
+    | 'schedule'
+    | 'payment_methods'
+    | 'cover_image_url'
+    | 'tagline'
   >;
   effective_priority: number;
   has_active_boost: boolean;
@@ -1276,4 +1282,80 @@ export interface BotDpanaSoftStatus {
   metaTemplateName: string | null;
   metaTemplateLang?: string;
   error?: string;
+}
+
+export type PublicidadPlacement = 'hero' | 'inline' | 'both';
+export type PublicidadBillingStatus = 'pending' | 'paid' | 'courtesy' | 'expired';
+export type PublicidadColSpan = 1 | 2 | 4;
+
+export interface PublicidadAd {
+  id: string;
+  business_id: string | null;
+  business_name: string;
+  business_slug: string;
+  zone_id: string;
+  title: string;
+  subtitle: string;
+  cta_label: string;
+  badge_label: string;
+  placement: PublicidadPlacement;
+  col_span: PublicidadColSpan;
+  mobile_banner_url: string;
+  web_banner_url: string;
+  display_duration_sec: number;
+  starts_at: string;
+  expires_at: string;
+  cost_usd: number;
+  currency: string;
+  billing_status: PublicidadBillingStatus;
+  priority_weight: number;
+  target_category?: string | null;
+  impressions_count: number;
+  clicks_count: number;
+  is_active: boolean;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreatePublicidadInput {
+  business_id?: string | null;
+  business_name: string;
+  business_slug: string;
+  zone_id?: string;
+  title: string;
+  subtitle: string;
+  cta_label?: string;
+  badge_label?: string;
+  placement: PublicidadPlacement;
+  col_span?: PublicidadColSpan;
+  mobile_banner_url: string;
+  web_banner_url: string;
+  display_duration_sec: number;
+  duration_days?: number;
+  starts_at?: string;
+  expires_at?: string;
+  cost_usd: number;
+  currency?: string;
+  billing_status?: PublicidadBillingStatus;
+  priority_weight?: number;
+  target_category?: string | null;
+  is_active?: boolean;
+  notes?: string | null;
+}
+
+export type UpdatePublicidadInput = Partial<CreatePublicidadInput>;
+
+export type PortalSectionKey = 'ofertas' | 'comercios' | 'otros_comercios';
+
+export interface PortalSectionBanner {
+  section_key: PortalSectionKey;
+  title: string;
+  subtitle: string;
+  badge_text: string;
+  bg_image_url: string;
+  bg_color: string;
+  text_color: string;
+  is_active: boolean;
+  updated_at: string;
 }

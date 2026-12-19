@@ -8,12 +8,14 @@ import {
   Crosshair,
   Crown,
   Eye,
+  EyeOff,
   FileSpreadsheet,
   FileText,
   Flame,
   Globe,
   KeyRound,
   LogOut,
+  Megaphone,
   MessageSquareText,
   Pause,
   Phone,
@@ -84,7 +86,9 @@ import { SeoHead } from '@/components/seo/SeoHead';
 import { CANONICAL_ROOT_DOMAIN, DEFAULT_OG_IMAGE } from '@/domain/seo';
 import { AdminAccessGate, RegisterAdminForm } from './AdminAccessGate';
 import { AdminBusinessDetailModal } from './AdminBusinessDetailModal';
+import { AdsManagerPanel } from './AdsManagerPanel';
 import { GeoScannerPanel } from './GeoScannerPanel';
+import { LocationHygienePanel } from './LocationHygienePanel';
 import { MessagingTemplatesPanel } from './MessagingTemplatesPanel';
 import { PushMonitoringCenter } from './PushMonitoringCenter';
 import { QuickFieldRegisterForm } from './QuickFieldRegisterForm';
@@ -94,6 +98,8 @@ import { ZonesMasterPanel } from './ZonesMasterPanel';
 
 type AdminTab =
   | 'businesses'
+  | 'ads'
+  | 'hygiene'
   | 'scanner'
   | 'quick-add'
   | 'offers'
@@ -948,6 +954,8 @@ export function AdminPage() {
                 : `Comercios (${businesses.length})`,
             icon: Store,
           },
+          { id: 'hygiene', label: 'Limpieza Inteligente', icon: EyeOff },
+          { id: 'ads', label: 'Publicidad & Ads', icon: Megaphone },
           {
             id: 'scanner',
             label: `Búsqueda & Prospectos (${readyProspectsCount})`,
@@ -1156,6 +1164,22 @@ export function AdminPage() {
               </>
             );
           }}
+        />
+      )}
+
+      {tab === 'hygiene' && (
+        <LocationHygienePanel
+          businesses={businesses}
+          zones={zones}
+          onNotify={showToast}
+        />
+      )}
+
+      {tab === 'ads' && (
+        <AdsManagerPanel
+          businesses={businesses}
+          zones={zones}
+          onNotify={showToast}
         />
       )}
 

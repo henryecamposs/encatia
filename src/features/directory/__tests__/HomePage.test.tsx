@@ -33,8 +33,9 @@ describe('HomePage (Portal Público)', () => {
     expect(await screen.findByText('2x1 HOY')).toBeInTheDocument();
     expect(await screen.findByText(/Repuestos La Silsa/i)).toBeInTheDocument();
 
-    // Filter to Talleres category
-    await user.click(screen.getByRole('button', { name: 'Talleres' }));
+    // Filter to Talleres category via the Auto visual tile
+    const autoBtns = screen.getAllByRole('button', { name: 'Auto' });
+    await user.click(autoBtns[0]!);
 
     await waitFor(() => {
       expect(screen.getAllByText(/Taller Mecánico Los Flores/i).length).toBeGreaterThanOrEqual(1);

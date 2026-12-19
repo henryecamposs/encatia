@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es-VE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>enCatia · Propuesta móvil · Avisos cerca</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+  .sheet-bg { position: absolute; inset: 0; background: rgba(18,20,23,.45); }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-top: 2px solid var(--line);
+    border-radius: 22px 22px 0 0; padding: 8px 16px 18px; box-shadow: 0 -4px 0 rgba(18,20,23,.9);
+  }
+  .handle { width: 42px; height: 4px; border-radius: 99px; background: #c3cad3; margin: 0 auto 12px; }
+  .sheet h2 { font-family: 'Barlow Condensed', sans-serif; font-size: 28px; font-weight: 800; line-height: 1; text-transform: uppercase; letter-spacing: .2px; }
+  .sheet p.lead { font-size: 12px; font-weight: 600; color: var(--muted); line-height: 1.4; margin-top: 5px; }
+  .radar-visual {
+    margin-top: 12px; height: 96px; border-radius: 14px; border: 1.5px solid var(--line); box-shadow: 2px 2px 0 var(--line);
+    background: radial-gradient(circle at 50% 50%, #fff0ea 0 18px, transparent 19px),
+                radial-gradient(circle at 50% 50%, transparent 0 36px, rgba(201,52,14,.4) 37px 38.5px, transparent 39.5px),
+                radial-gradient(circle at 50% 50%, transparent 0 54px, rgba(201,52,14,.25) 55px 56.5px, transparent 57.5px),
+                #fff;
+    display: flex; align-items: center; justify-content: center; position: relative;
+  }
+  .radar-visual .pin {
+    width: 26px; height: 26px; border-radius: 50% 50% 50% 4px; background: var(--orange-cta); border: 1.5px solid var(--line);
+    transform: rotate(-45deg); box-shadow: 2px 2px 0 var(--line);
+  }
+  .radar-visual .biz-dot { position: absolute; width: 22px; height: 22px; border-radius: 8px; border: 1.5px solid var(--line); display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 12px; box-shadow: 1.5px 1.5px 0 var(--line); }
+  .benefits { margin-top: 13px; display: flex; flex-direction: column; gap: 9px; }
+  .benefit { display: flex; align-items: flex-start; gap: 9px; font-size: 12px; font-weight: 600; line-height: 1.3; }
+  .benefit .ic { width: 28px; height: 28px; border-radius: 9px; border: 1.5px solid var(--line); box-shadow: 1.5px 1.5px 0 var(--line); display: flex; align-items: center; justify-content: center; flex: none; }
+  .benefit b { font-weight: 800; }
+  .benefit span { display: block; font-size: 10.5px; color: var(--muted); font-weight: 600; margin-top: 1px; }
+  .btn-activate {
+    margin-top: 15px; height: 50px; width: 100%; border-radius: 13px; border: 1.5px solid var(--line); box-shadow: 2px 2px 0 var(--line);
+    background: var(--orange-cta); color: #fff; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 7px;
+  }
+  .link-later { display: block; text-align: center; margin-top: 11px; font-size: 11.5px; font-weight: 800; color: var(--muted); background: none; border: none; width: 100%; }
+</style>
+</head>
+<body>
+  <div class="sheet-bg"></div>
+  <section class="sheet" role="dialog" aria-label="Activar avisos de ofertas cerca de ti">
+    <div class="handle"></div>
+    <h2>Que te avisemos cuando haya ofertas cerca</h2>
+    <p class="lead">Mientras caminas por Catia, te llega una notificación solo si hay una oferta a menos de 500 m. Sin spam. Puedes apagarlo cuando quieras.</p>
+    <div class="radar-visual">
+      <span class="biz-dot" style="left:38px; top:18px; background:#f5e027; color:#111;">C</span>
+      <span class="biz-dot" style="right:46px; top:24px; background:#fde8ec; color:#d90429;">0%</span>
+      <span class="biz-dot" style="right:84px; bottom:12px; background:#dcebff; color:#1573c9;">F</span>
+      <span class="pin"></span>
+    </div>
+    <div class="benefits">
+      <div class="benefit">
+        <span class="ic" style="background: var(--orange-tint); color: var(--orange-cta);">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        </span>
+        <div><b>Usamos tu ubicación mientras recorres</b><span>Así ordenamos por distancia y filtramos lo que está a pasos.</span></div>
+      </div>
+      <div class="benefit">
+        <span class="ic" style="background: var(--red-tint); color: var(--red);">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        </span>
+        <div><b>Solo ofertas reales verificadas</b><span>Negocios verificados, abiertos ahora y con pago confirmado.</span></div>
+      </div>
+    </div>
+    <button class="btn-activate">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+      Activar avisos cerca de mí
+    </button>
+    <button class="link-later">Ahora no, prefiero buscar</button>
+  </section>
+</body>
+</html>

@@ -28,25 +28,28 @@ export function FavoritesDrawer() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-asphalt/60 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-asphalt/60 backdrop-blur-[2px] sm:items-stretch sm:justify-end"
       role="dialog"
       aria-modal="true"
       aria-label="Mi Lista de Favoritos"
       onClick={closeDrawer}
     >
       <div
-        className="flex h-full w-full max-w-md flex-col border-l-2 border-border bg-card shadow-2xl"
+        className="enc-sheet flex max-h-[88dvh] w-full flex-col overflow-hidden sm:h-full sm:max-h-none sm:max-w-md sm:rounded-none sm:border-t-0 sm:border-l-2 sm:border-border sm:bg-card sm:shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b-2 border-border bg-asphalt p-4 text-asphalt-foreground">
-          <div className="flex items-center gap-2">
-            <Heart className="h-5 w-5 fill-accent-flash text-accent-flash" />
+        <div className="mx-auto mt-2.5 h-1.5 w-12 shrink-0 rounded-full bg-line-soft sm:hidden" aria-hidden="true" />
+        <div className="flex items-center justify-between border-b-[1.5px] border-border bg-card p-4 text-foreground">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-[10px] border-[1.5px] border-border bg-red-tint text-accent-flash">
+              <Heart className="h-4.5 w-4.5 fill-accent-flash" />
+            </span>
             <div>
-              <h2 className="font-display text-xl font-black uppercase">
-                Mi Lista de Favoritos
+              <h2 className="enc-display text-2xl font-black">
+                Mi lista
               </h2>
-              <p className="text-[11px] text-asphalt-foreground/75">
-                Tu directorio personal guardado en este dispositivo ({totalSaved})
+              <p className="text-[11px] font-semibold text-muted-foreground">
+                Guardados en este dispositivo ({totalSaved})
               </p>
             </div>
           </div>
@@ -54,13 +57,13 @@ export function FavoritesDrawer() {
             type="button"
             onClick={closeDrawer}
             aria-label="Cerrar favoritos"
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-asphalt-foreground/25 text-asphalt-foreground hover:bg-primary"
+            className="hard-icon-btn h-9 w-9"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex-1 space-y-5 overflow-y-auto bg-background-elevated p-4">
+        <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain bg-background p-4">
           {totalSaved === 0 ? (
             <div className="rounded-2xl border border-dashed border-border-subtle bg-card p-8 text-center">
               <Heart className="mx-auto h-8 w-8 text-muted-foreground/50" />

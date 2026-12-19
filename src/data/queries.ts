@@ -3,6 +3,7 @@ import type {
   AiposLeadStatus,
   CreateMessageQueueInput,
   CreateOutboundLogInput,
+  CreatePublicidadInput,
   GeoAnchor,
   GeoAnchorFilters,
   GeoBlock,
@@ -13,12 +14,14 @@ import type {
   MessageTemplateKey,
   MetricEventType,
   MigrateRawBusinessOverrides,
+  PortalSectionBanner,
   PreloadGeoLibrarySelection,
   RawBusinessFilters,
   RawBusinessStatus,
   RunScanJobInput,
   UpdateMessageQueueInput,
   UpdateMessageTemplateInput,
+  UpdatePublicidadInput,
   ZoneConfig,
 } from '@/domain/types';
 import { setDynamicCategoriesRegistry } from '@/domain/constants';
@@ -989,5 +992,79 @@ export function usePushMonitoringSummary(days = 30) {
   return useQuery({
     queryKey: ['push-monitoring-summary', days] as const,
     queryFn: () => getRepository().getPushMonitoringSummary(days),
+  });
+}
+
+export function usePublicidades(zoneId?: string) {
+  return useQuery({
+    queryKey: ['publicidades', zoneId ?? 'all'] as const,
+    queryFn: () => getRepository().listPublicidades(zoneId),
+    staleTime: 60_000,
+  });
+}
+
+export function useCreatePublicidadMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreatePublicidadInput) => getRepository().createPublicidad(input),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['publicidades'] });
+    },
+  });
+}
+
+export function useUpdatePublicidadMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { id: string; patch: UpdatePublicidadInput }) =>
+      getRepository().updatePublicidad(params.id, params.patch),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['publicidades'] });
+    },
+  });
+}
+
+export function useDeletePublicidadMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => getRepository().deletePublicidad(id),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['publicidades'] });
+    },
+  });
+}
+
+export function useSeedPublicidadesMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => getRepository().seedPublicidades(),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['publicidades'] });
+    },
+  });
+}
+
+export function useRecordPublicidadEventMutation() {
+  return useMutation({
+    mutationFn: (params: { adId: string; event: 'impression' | 'click' }) =>
+      getRepository().recordPublicidadEvent(params.adId, params.event),
+  });
+}
+
+export function useSectionBanners() {
+  return useQuery({
+    queryKey: ['portal-section-banners'] as const,
+    queryFn: () => getRepository().listSectionBanners(),
+    staleTime: 60_000,
+  });
+}
+
+export function useUpsertSectionBannerMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (banner: PortalSectionBanner) => getRepository().upsertSectionBanner(banner),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['portal-section-banners'] });
+    },
   });
 }

@@ -7,8 +7,11 @@ import {
   ChevronDown,
   ChevronRight,
   Compass,
+  Flame,
   Globe,
   Heart,
+  Home,
+  LocateFixed,
   LogOut,
   MapPin,
   Menu,
@@ -24,7 +27,7 @@ import {
   Ticket,
   X,
 } from 'lucide-react';
-import { EMPTY_ZONE_PLACEHOLDER } from '@/domain/constants';
+import { EMPTY_ZONE_PLACEHOLDER, getSectorShortLabel } from '@/domain/constants';
 import { resolveZoneRedirectUrl } from '@/domain/geo-scanner';
 import { appendUtmToUrl } from '@/domain/message-templates';
 import {
@@ -63,6 +66,7 @@ import { FavoritesDrawer } from '@/features/directory/FavoritesDrawer';
 import { ReviewModal } from '@/features/directory/ReviewModal';
 import { TermsAcceptanceGate } from '@/features/legal/TermsAcceptanceGate';
 import { usePushRealtime } from '@/features/push/usePushRealtime';
+import { LocationRadarDrawer } from '@/features/radar/LocationRadarDrawer';
 
 interface AppShellProps {
   children: ReactNode;
@@ -91,27 +95,39 @@ export function AppShell({ children }: AppShellProps) {
   const toggleTheme = useAppStore((s) => s.toggleTheme);
   const filters = useAppStore((s) => s.filters);
   const setFilter = useAppStore((s) => s.setFilter);
+  const resetFilters = useAppStore((s) => s.resetFilters);
   const [searchDraft, setSearchDraft] = useState(filters.query);
+  const headerDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastHeaderQueryRef = useRef(filters.query);
 
   useEffect(() => {
-    setSearchDraft(filters.query);
+    if (filters.query !== lastHeaderQueryRef.current) {
+      lastHeaderQueryRef.current = filters.query;
+      setSearchDraft(filters.query);
+    }
   }, [filters.query]);
 
   useEffect(() => {
-    const trimmed = searchDraft.trim();
-    if (trimmed.length === 0) {
-      if (filters.query !== '') setFilter('query', '');
-      return;
+    return () => {
+      if (headerDebounceRef.current !== null) clearTimeout(headerDebounceRef.current);
+    };
+  }, []);
+
+  const commitHeaderSearch = (nextVal: string, immediate = false) => {
+    setSearchDraft(nextVal);
+    if (headerDebounceRef.current !== null) clearTimeout(headerDebounceRef.current);
+    const trimmed = nextVal.trim();
+    const run = () => {
+      lastHeaderQueryRef.current = nextVal;
+      setFilter('query', nextVal);
+      if (trimmed.length > 3 && location.pathname !== '/') navigate('/');
+    };
+    if (immediate || trimmed.length === 0) {
+      run();
+    } else if (trimmed.length > 3) {
+      headerDebounceRef.current = setTimeout(run, 380);
     }
-    if (trimmed.length < 3) return;
-    const timer = window.setTimeout(() => {
-      if (filters.query !== searchDraft) {
-        setFilter('query', searchDraft);
-        if (location.pathname !== '/') navigate('/');
-      }
-    }, 350);
-    return () => window.clearTimeout(timer);
-  }, [searchDraft, filters.query, setFilter, location.pathname, navigate]);
+  };
   const notifications = useAppStore((s) => s.notifications);
   const addNotification = useAppStore((s) => s.addNotification);
   const markNotificationRead = useAppStore((s) => s.markNotificationRead);
@@ -123,6 +139,9 @@ export function AppShell({ children }: AppShellProps) {
   const [notifFeedbackError, setNotifFeedbackError] = useState<string | null>(null);
   const openMyMessages = useAppStore((s) => s.openMyMessages);
   const openFavoritesDrawer = useAppStore((s) => s.openFavoritesDrawer);
+  const openRadarDrawer = useAppStore((s) => s.openRadarDrawer);
+  const searchViewMode = useAppStore((s) => s.searchViewMode);
+  const setSearchViewMode = useAppStore((s) => s.setSearchViewMode);
   const favoriteBusinessIds = useAppStore((s) => s.favoriteBusinessIds);
   const favoriteOfferIds = useAppStore((s) => s.favoriteOfferIds);
   const walletCouponsCount = useAppStore((s) => s.walletCoupons.length);
@@ -175,7 +194,9 @@ export function AppShell({ children }: AppShellProps) {
     });
   }, [activeZone.id, filters.sector, favoriteBusinessIds, merchantSession]);
 
-  // Al iniciar el sitio, si el usuario no recibe notificaciones, desplegar automáticamente el menú de notificaciones
+  // Primera visita: ya NO abrimos el panel de notificaciones a pantalla completa.
+  // La activación de avisos se ofrece de forma no bloqueante (RadarBanner en inicio y campana del header).
+  // El auto-open solo se conserva bajo el flag de pruebas __ENABLE_AUTO_NOTIF_PROMPT__.
   useEffect(() => {
     if (welcomeSplashOpen || notificationsOptIn) return;
     if (typeof window === 'undefined') return;
@@ -184,6 +205,7 @@ export function AppShell({ children }: AppShellProps) {
       (window as unknown as { __ENABLE_AUTO_NOTIF_PROMPT__?: boolean })
         .__ENABLE_AUTO_NOTIF_PROMPT__,
     );
+    if (!forceInTest) return;
     const isJsdom = /jsdom/i.test(window.navigator?.userAgent || '');
     if (isJsdom && !forceInTest) return;
 
@@ -335,97 +357,187 @@ export function AppShell({ children }: AppShellProps) {
   }, []);
 
   return (
-    <div className="flex min-h-screen w-full flex-col">
-      {/* Navbar Principal Urbano */}
-      <header className="sticky top-0 z-40 border-b-2 border-border bg-card/95 backdrop-blur-sm">
-        <div className="relative mx-auto flex max-w-7xl flex-col gap-2.5 px-4 py-2 sm:flex-row sm:items-center sm:gap-4 sm:py-2.5">
-          {/* Fila superior en móvil: [Logo agrandado] [Publicar] [Menú de tres líneas] */}
-          {/* En desktop: Todo se coloca en una sola fila centrada verticalmente */}
-          <div className="flex w-full items-center justify-between gap-3 sm:w-auto">
-            <Link
-              to="/"
-              className="relative -my-3 sm:-my-4 flex shrink-0 items-center overflow-visible focus:outline-none"
-              aria-label={isNoZoneSubdomain ? 'Ir al inicio de esmasbarato.com' : `Ir al inicio de ${activeZone.name}`}
-            >
-              {isNoZoneSubdomain ? (
-                <EsMasBaratoLogo className="h-16 sm:h-20 w-auto drop-shadow-md transition-transform hover:scale-105" />
-              ) : (
-                <ZoneCrosshairLogo
-                  zone={activeZone.short_name}
-                  className="h-16 sm:h-20 w-auto drop-shadow-md transition-transform hover:scale-105"
-                />
+    <div className="flex min-h-screen w-full flex-col overflow-x-clip pb-[calc(4rem+env(safe-area-inset-bottom))] sm:pb-0">
+      {/* Navbar Principal Urbano (en móvil en /comercio/:slug cedemos el header a la vitrina estilo mockup 3) */}
+      <header
+        className={`sticky top-0 z-40 border-b-[1.5px] border-border bg-card/95 backdrop-blur-sm ${
+          location.pathname.startsWith('/comercio/') ? 'hidden sm:block' : ''
+        }`}
+      >
+        {/* Topbar móvil estilo mockup: logo más grande + selector de zona/filtros amplio con icono filtro + campana + menú */}
+        <div className="flex h-[60px] items-center gap-2 px-3 sm:hidden">
+          <Link
+            to="/"
+            onClick={() => {
+              setSearchViewMode(false);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="flex shrink-0 items-center focus:outline-none"
+            aria-label={isNoZoneSubdomain ? 'Ir al inicio de esmasbarato.com' : `Ir al inicio de ${activeZone.name}`}
+          >
+            {isNoZoneSubdomain ? (
+              <EsMasBaratoLogo className="h-12 w-auto" />
+            ) : (
+              <ZoneCrosshairLogo zone={activeZone.short_name} className="h-12 w-auto" />
+            )}
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => {
+              setMenuOpen(false);
+              setNotifOpen(false);
+              setMobileFiltersOpen(true);
+            }}
+            className="hard-pill h-10 min-w-0 flex-1 justify-between border-border px-3 text-[13px] shadow-[2px_2px_0_var(--border)]"
+            aria-label={`Cambiar sector o filtrar en ${activeZone.short_name}`}
+            title="Cambiar sector y filtros"
+          >
+            <span className="flex min-w-0 items-center gap-1.5">
+              <MapPin className="h-4 w-4 shrink-0 text-primary" />
+              <span className="truncate font-extrabold">
+                {filters.sector !== 'all'
+                  ? getSectorShortLabel(filters.sector)
+                  : activeZone.short_name}
+              </span>
+            </span>
+            <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
+              <SlidersHorizontal className="h-3.5 w-3.5 text-primary" />
+              {activeFilterCount > 0 && (
+                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-flash px-1 font-mono text-[9px] font-black text-white">
+                  {activeFilterCount}
+                </span>
               )}
-            </Link>
+              <ChevronDown className="h-3.5 w-3.5" />
+            </span>
+          </button>
 
-            {/* Acciones en móvil (centradas verticalmente con el logo) */}
-            <div className="flex items-center gap-2 sm:hidden">
-              <Link to="/publicar">
-                <Button variant="primary" size="sm" className="h-9 px-3 text-xs">
-                  <PlusCircle className="h-3.5 w-3.5" />
-                  <span>Publicar</span>
-                </Button>
-              </Link>
+          <button
+            ref={notifBtnMobileRef}
+            type="button"
+            onClick={() => {
+              setMenuOpen(false);
+              setNotifOpen(!notifOpen);
+            }}
+            aria-label="Notificaciones"
+            aria-expanded={notifOpen}
+            className="hard-icon-btn h-10 w-10"
+          >
+            <Bell className="h-[18px] w-[18px]" />
+            {unreadNotifCount > 0 ? (
+              <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full border-[1.5px] border-card bg-accent-flash px-1 font-mono text-[9px] font-black text-white">
+                {unreadNotifCount}
+              </span>
+            ) : (
+              <span className="absolute -top-1 -right-1 h-[11px] w-[11px] rounded-full border-[1.5px] border-card bg-accent-flash" />
+            )}
+          </button>
 
-              <button
-                ref={menuBtnMobileRef}
-                type="button"
-                onClick={() => {
-                  setNotifOpen(false);
-                  setMenuOpen((prev) => !prev);
-                }}
-                aria-label="Abrir menú de tres líneas"
-                aria-expanded={menuOpen}
-                className="urban-btn inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-muted text-foreground"
-              >
-                {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-              </button>
+          <button
+            ref={menuBtnMobileRef}
+            type="button"
+            onClick={() => {
+              setNotifOpen(false);
+              setMenuOpen((prev) => !prev);
+            }}
+            aria-label="Abrir menú de tres líneas"
+            aria-expanded={menuOpen}
+            className="hard-icon-btn h-10 w-10"
+          >
+            {menuOpen ? <X className="h-[18px] w-[18px]" /> : <Menu className="h-[18px] w-[18px]" />}
+          </button>
+        </div>
 
-              <button
-                ref={notifBtnMobileRef}
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  setNotifOpen(!notifOpen);
-                }}
-                aria-label="Notificaciones"
-                aria-expanded={notifOpen}
-                className="urban-btn relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-muted text-foreground"
-              >
-                <Bell className="h-4.5 w-4.5" />
-                {unreadNotifCount > 0 && (
-                  <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-flash px-1 font-mono text-[10px] font-black text-white">
-                    {unreadNotifCount}
-                  </span>
-                )}
-              </button>
-            </div>
-          </div>
+        {/* Navbar de escritorio */}
+        <div className="relative mx-auto hidden max-w-7xl flex-col gap-2.5 px-4 py-2.5 sm:flex sm:flex-row sm:items-center sm:gap-4">
+          <Link
+            to="/"
+            onClick={() => {
+              setSearchViewMode(false);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="relative -my-4 flex shrink-0 items-center overflow-visible focus:outline-none"
+            aria-label={isNoZoneSubdomain ? 'Ir al inicio de esmasbarato.com' : `Ir al inicio de ${activeZone.name}`}
+          >
+            {isNoZoneSubdomain ? (
+              <EsMasBaratoLogo className="h-20 w-auto drop-shadow-md transition-transform hover:scale-105" />
+            ) : (
+              <ZoneCrosshairLogo
+                zone={activeZone.short_name}
+                className="h-20 w-auto drop-shadow-md transition-transform hover:scale-105"
+              />
+            )}
+          </Link>
 
           {/* Buscador global + Selector de Sub-sector (centrado verticalmente) */}
           <div
             id="buscador-encatia"
             className="flex w-full flex-1 items-center overflow-hidden rounded-xl border-2 border-border bg-card"
           >
-            <div className="relative flex-1">
+            <div className="relative flex flex-1 items-center">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <input
                 ref={searchInputRef}
                 type="search"
                 value={searchDraft}
                 onChange={(e) => {
-                  setSearchDraft(e.target.value);
+                  commitHeaderSearch(e.target.value);
                 }}
-                placeholder={`¿Qué buscas hoy en ${activeZone.short_name}? Mín. 3 letras...`}
-                className="h-10 w-full bg-transparent pr-3 pl-9 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter') return;
+                  e.preventDefault();
+                  if (searchDraft.trim().length <= 3 && searchDraft.trim().length > 0) return;
+                  commitHeaderSearch(searchDraft, true);
+                  e.currentTarget.blur();
+                }}
+                aria-label={`Buscar comercios, ofertas o categorías en ${activeZone.short_name}`}
+                enterKeyHint="search"
+                autoComplete="off"
+                placeholder="Buscar: pollo, faros, peluquería…"
+                className="h-11 w-full bg-transparent pr-24 pl-9 text-base text-foreground placeholder:text-muted-foreground focus:outline-none sm:h-10 sm:text-sm"
               />
-              {searchDraft.trim().length > 0 && searchDraft.trim().length < 3 && (
-                <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[10px] font-bold text-warning">
-                  Mín. 3 letras
+              {searchDraft.trim().length > 0 && searchDraft.trim().length <= 3 && (
+                <span className="pointer-events-none absolute top-1/2 right-10 -translate-y-1/2 text-[10px] font-bold text-warning">
+                  Mín. 4 letras
                 </span>
               )}
+              <div className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1">
+                {searchDraft.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      commitHeaderSearch('', true);
+                      setSearchViewMode(false);
+                      searchInputRef.current?.focus();
+                    }}
+                    aria-label="Limpiar búsqueda"
+                    title="Limpiar búsqueda"
+                    className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-muted text-foreground hover:bg-border-subtle"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                {activeFilterCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetFilters();
+                      commitHeaderSearch('', true);
+                      setSearchViewMode(false);
+                    }}
+                    aria-label={`Limpiar ${activeFilterCount} filtros activos`}
+                    title="Limpiar todos los filtros"
+                    className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-full bg-orange-tint px-2 text-[10.5px] font-extrabold text-primary hover:opacity-85"
+                  >
+                    <SlidersHorizontal className="h-3 w-3" />
+                    <span>{activeFilterCount}</span>
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
             </div>
 
-            <div className="flex h-10 shrink-0 items-center gap-1.5 border-l-2 border-border bg-muted/60 px-2.5">
+            <div className="flex h-11 shrink-0 items-center gap-1.5 border-l-2 border-border bg-muted/60 px-2.5 sm:h-10">
               <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
               {isStateHubMode ? (
                 <select
@@ -525,13 +637,12 @@ export function AppShell({ children }: AppShellProps) {
           </div>
         </div>
 
-        {/* Backdrop para cerrar al hacer click fuera en cualquier resolución */}
-        {(menuOpen || notifOpen) && (
+        {/* Backdrop para cerrar el menú al hacer click fuera en cualquier resolución */}
+        {menuOpen && (
           <div
             className="fixed inset-0 z-40 bg-asphalt/40 backdrop-blur-[1px] sm:bg-transparent cursor-pointer"
             onClick={() => {
               setMenuOpen(false);
-              dismissNotifMenu();
             }}
             aria-hidden="true"
           />
@@ -641,11 +752,13 @@ export function AppShell({ children }: AppShellProps) {
               </div>
             </div>
 
-            {/* Conmutador de Modo Claro / Modo Oscuro */}
+            {/* Apariencia: modo claro / oscuro */}
             <div className="mt-3 border-b border-border-subtle pb-3">
               <button
                 type="button"
                 onClick={toggleTheme}
+                aria-pressed={theme === 'dark'}
+                aria-label={theme === 'dark' ? 'Apariencia: modo oscuro activo. Cambiar a modo claro' : 'Apariencia: modo claro activo. Cambiar a modo oscuro'}
                 className="flex w-full cursor-pointer items-center justify-between rounded-xl bg-muted/70 px-3 py-2.5 text-xs font-bold text-foreground transition-colors hover:bg-muted"
               >
                 <div className="flex items-center gap-2.5">
@@ -654,15 +767,15 @@ export function AppShell({ children }: AppShellProps) {
                   ) : (
                     <Moon className="h-4 w-4 text-primary" />
                   )}
-                  <span>{theme === 'dark' ? 'Modo Oscuro (Asfalto)' : 'Modo Claro (Concreto)'}</span>
+                  <span>Apariencia</span>
                 </div>
-                <span className="rounded-full border border-border-subtle bg-card px-2 py-0.5 text-[10px] font-mono font-bold uppercase text-primary">
-                  Cambiar
+                <span className="rounded-full border border-border-subtle bg-card px-2 py-0.5 text-[11px] font-bold text-foreground">
+                  {theme === 'dark' ? 'Modo oscuro' : 'Modo claro'} · Cambiar
                 </span>
               </button>
             </div>
 
-            {/* Portales de navegación */}
+            {/* Portales de navegación (los accesos internos solo aparecen con sesión activa) */}
             <nav className="mt-3 space-y-1">
               {[
                 {
@@ -671,18 +784,26 @@ export function AppShell({ children }: AppShellProps) {
                   icon: Compass,
                   description: 'Directorio, ofertas calientes y mapa',
                 },
-                {
-                  to: '/mi-negocio',
-                  label: 'Mi Negocio (PIN)',
-                  icon: Store,
-                  description: 'Portal para dueños de comercios',
-                },
-                {
-                  to: '/admin',
-                  label: 'Admin Campo',
-                  icon: ShieldCheck,
-                  description: 'Censo, stickers QR y moderación',
-                },
+                ...(merchantSession
+                  ? [
+                      {
+                        to: '/mi-negocio',
+                        label: 'Mi Negocio (PIN)',
+                        icon: Store,
+                        description: 'Portal para dueños de comercios',
+                      },
+                    ]
+                  : []),
+                ...(adminSession.authenticated
+                  ? [
+                      {
+                        to: '/admin',
+                        label: 'Admin Campo',
+                        icon: ShieldCheck,
+                        description: 'Censo, stickers QR y moderación',
+                      },
+                    ]
+                  : []),
               ].map((item) => {
                 const active =
                   item.to === '/'
@@ -811,12 +932,22 @@ export function AppShell({ children }: AppShellProps) {
           </div>
         )}
 
-        {/* Desplegable de Notificaciones */}
-        {notifOpen && (
+        {/* (El drawer de notificaciones se renderiza fuera de <header> para no quedar atrapado por backdrop-blur-sm) */}
+      </header>
+
+      {/* Desplegable de Notificaciones: bottom-sheet drawer en móvil / popover en escritorio */}
+      {notifOpen && (
+        <>
+          <div
+            className="fixed inset-0 z-40 cursor-pointer bg-asphalt/45 backdrop-blur-[1px] sm:bg-transparent"
+            onClick={dismissNotifMenu}
+            aria-hidden="true"
+          />
           <div
             ref={notifCardRef}
-            className="fixed top-16 right-4 left-4 z-50 rounded-2xl border-2 border-border bg-card p-3 shadow-2xl sm:absolute sm:top-full sm:right-4 sm:left-auto sm:w-88"
+            className="enc-sheet fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto overscroll-contain p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:inset-x-auto sm:top-[68px] sm:right-4 sm:bottom-auto sm:w-88 sm:rounded-2xl sm:border-2 sm:border-border sm:bg-card sm:p-3 sm:shadow-2xl"
           >
+            <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-line-soft sm:hidden" aria-hidden="true" />
             <div className="flex items-center justify-between border-b border-border-subtle pb-2.5">
               <div className="flex items-center gap-2">
                 <Bell className="h-4 w-4 text-primary" />
@@ -990,10 +1121,10 @@ export function AppShell({ children }: AppShellProps) {
               )}
             </div>
           </div>
-        )}
-      </header>
+        </>
+      )}
 
-      <main className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 py-6">{children}</main>
+      <main className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-3.5 py-3 sm:px-4 sm:py-6">{children}</main>
 
       <AiposFooterBanner />
 
@@ -1002,23 +1133,24 @@ export function AppShell({ children }: AppShellProps) {
         <>
           <div
             onClick={() => setMobileFiltersOpen(false)}
-            className="fixed inset-0 z-30 bg-asphalt/35 backdrop-blur-[1px] sm:hidden"
+            className="fixed inset-0 z-40 bg-asphalt/45 backdrop-blur-[1px] sm:hidden"
             aria-hidden="true"
           />
           <div
             ref={mobileFiltersCardRef}
             role="dialog"
             aria-label="Filtros de búsqueda móvil"
-            className="fixed right-4 bottom-20 left-4 z-40 ml-auto max-h-[75vh] w-auto max-w-md space-y-4 overflow-y-auto rounded-2xl border-2 border-border bg-card p-4 shadow-2xl sm:hidden"
+            className="fixed inset-x-0 bottom-0 z-50 max-h-[86dvh] space-y-4 overflow-y-auto overscroll-contain rounded-t-[22px] border-2 border-b-0 border-border bg-card px-4 pt-2 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-[0_-4px_0_rgba(18,20,23,0.9)] sm:hidden"
           >
+            <div className="mx-auto mb-1 h-1 w-11 rounded-full bg-line-soft" />
             <div className="flex items-center justify-between gap-2 border-b border-border-subtle pb-2.5">
               <div className="flex items-center gap-2">
-                <SlidersHorizontal className="h-4 w-4 text-primary" />
-                <span className="text-xs font-extrabold tracking-wide text-foreground uppercase">
+                <SlidersHorizontal className="h-4 w-4 text-orange-cta" />
+                <span className="enc-display text-xl font-extrabold text-foreground">
                   Buscar y filtrar
                 </span>
                 {activeFilterCount > 0 && (
-                  <span className="rounded-full bg-primary px-2 py-0.5 font-mono text-[10px] font-black text-primary-foreground">
+                  <span className="rounded-full bg-accent-flash px-2 py-0.5 font-mono text-[10px] font-black text-white">
                     {activeFilterCount}
                   </span>
                 )}
@@ -1027,7 +1159,7 @@ export function AppShell({ children }: AppShellProps) {
                 type="button"
                 onClick={() => setMobileFiltersOpen(false)}
                 aria-label="Cerrar filtros móviles"
-                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border-subtle bg-muted text-foreground hover:bg-muted/80"
+                className="hard-icon-btn"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1041,14 +1173,17 @@ export function AppShell({ children }: AppShellProps) {
                   type="search"
                   value={searchDraft}
                   onChange={(e) => {
-                    setSearchDraft(e.target.value);
+                    commitHeaderSearch(e.target.value);
                   }}
-                  placeholder={`¿Qué buscas en ${activeZone.short_name}? (mín. 3 letras)`}
-                  className="h-10 w-full rounded-xl border-2 border-border bg-background pr-3 pl-9 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                  aria-label={`Buscar comercios, ofertas o categorías en ${activeZone.short_name}`}
+                  enterKeyHint="search"
+                  autoComplete="off"
+                  placeholder="¿Qué buscas? pollo, faros, peluquería…"
+                  className="h-12 w-full rounded-[13px] border-[1.5px] border-border bg-card pr-3 pl-9 text-base text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
                 />
-                {searchDraft.trim().length > 0 && searchDraft.trim().length < 3 && (
+                {searchDraft.trim().length > 0 && searchDraft.trim().length <= 3 && (
                   <p className="mt-1 text-[10px] font-bold text-warning">
-                    Escribe al menos 3 letras para iniciar la búsqueda semántica.
+                    Escribe más de 3 letras para iniciar la búsqueda semántica.
                   </p>
                 )}
               </div>
@@ -1063,7 +1198,7 @@ export function AppShell({ children }: AppShellProps) {
                       setFilter('sector', e.target.value as CatiaSector | 'all');
                       if (!isHome) navigate('/');
                     }}
-                    className="w-full cursor-pointer bg-transparent text-xs font-bold text-foreground focus:outline-none"
+                    className="w-full cursor-pointer bg-transparent text-base font-bold text-foreground focus:outline-none"
                   >
                     <option value="all">Todo {activeZone.short_name}</option>
                     {(activeZone.sectors ?? []).map((s, idx) => (
@@ -1077,7 +1212,7 @@ export function AppShell({ children }: AppShellProps) {
             </div>
 
             <div className="space-y-2">
-              <p className="text-[11px] font-extrabold tracking-wide text-muted-foreground uppercase">
+              <p className="text-xs font-extrabold tracking-wide text-muted-foreground uppercase">
                 Categorías
               </p>
               <CategoryFilterPills
@@ -1089,7 +1224,7 @@ export function AppShell({ children }: AppShellProps) {
             </div>
 
             <div className="space-y-2">
-              <p className="text-[11px] font-extrabold tracking-wide text-muted-foreground uppercase">
+              <p className="text-xs font-extrabold tracking-wide text-muted-foreground uppercase">
                 Filtros rápidos
               </p>
               <div className="flex flex-wrap items-center gap-2">
@@ -1100,9 +1235,10 @@ export function AppShell({ children }: AppShellProps) {
             <Button
               type="button"
               variant="primary"
-              className="w-full"
+              className="h-12 w-full rounded-[13px] text-sm"
               onClick={() => {
                 setMobileFiltersOpen(false);
+                setSearchViewMode(true);
                 if (!isHome) navigate('/');
               }}
             >
@@ -1112,35 +1248,130 @@ export function AppShell({ children }: AppShellProps) {
         </>
       )}
 
-      {/* Botón Flotante Buscar en Móvil: abre/cierra desplegable de filtros */}
-      <button
-        ref={mobileFiltersBtnRef}
-        type="button"
-        onClick={() => {
-          setMenuOpen(false);
-          setNotifOpen(false);
-          setMobileFiltersOpen((prev) => {
-            const next = !prev;
-            if (next) {
-              window.setTimeout(() => {
-                mobileSearchInputRef.current?.focus();
-              }, 120);
-            }
-            return next;
-          });
-        }}
-        aria-label="Buscar y filtrar en móvil"
-        aria-expanded={mobileFiltersOpen}
-        title="Buscar y filtrar"
-        className="urban-btn fixed right-4 bottom-5 z-40 inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl hover:scale-105 sm:hidden"
+      {/* Navegación inferior móvil estilo mockup: Inicio · Buscar · Cerca (FAB central) · Avisos · Mi lista */}
+      <nav
+        aria-label="Navegación principal móvil"
+        className={`fixed inset-x-0 bottom-0 z-40 border-t-2 border-border bg-card sm:hidden ${
+          location.pathname.startsWith('/comercio/') ? 'hidden' : 'block'
+        }`}
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
-        {mobileFiltersOpen ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
-        {!mobileFiltersOpen && activeFilterCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-asphalt px-1 font-mono text-[10px] font-black text-asphalt-foreground">
-            {activeFilterCount}
-          </span>
-        )}
-      </button>
+        <div className="grid h-[68px] grid-cols-5 items-center">
+          <Link
+            to="/"
+            onClick={() => {
+              setSearchViewMode(false);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            aria-current={isHome && !searchViewMode ? 'page' : undefined}
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-extrabold transition-colors ${
+              isHome && !searchViewMode ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <Home className="h-[21px] w-[21px]" strokeWidth={2.3} />
+            Inicio
+          </Link>
+
+          <button
+            ref={mobileFiltersBtnRef}
+            type="button"
+            onClick={() => {
+              setMenuOpen(false);
+              setNotifOpen(false);
+              setMobileFiltersOpen((prev) => {
+                const next = !prev;
+                if (next) {
+                  window.setTimeout(() => {
+                    mobileSearchInputRef.current?.focus();
+                  }, 120);
+                }
+                return next;
+              });
+            }}
+            aria-label="Buscar y filtrar en móvil"
+            aria-expanded={mobileFiltersOpen}
+            title="Buscar y filtrar"
+            className={`relative flex cursor-pointer flex-col items-center justify-center gap-0.5 text-[10px] font-extrabold transition-colors ${
+              mobileFiltersOpen || searchViewMode || activeFilterCount > 0 ? 'text-primary' : 'text-muted-foreground'
+            }`}
+          >
+            <span className="relative inline-flex">
+              <Search className="h-[21px] w-[21px]" strokeWidth={2.3} />
+              {activeFilterCount > 0 && (
+                <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-flash px-1 font-mono text-[9px] font-black text-white">
+                  {activeFilterCount}
+                </span>
+              )}
+            </span>
+            Buscar
+          </button>
+
+          <div className="relative flex h-full items-center justify-center">
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                setNotifOpen(false);
+                setMobileFiltersOpen(false);
+                openRadarDrawer();
+              }}
+              aria-label="Activar avisos de ofertas cerca de mí"
+              title="Ofertas cerca de mí"
+              className="absolute -top-[18px] inline-flex h-[54px] w-[54px] cursor-pointer items-center justify-center rounded-full border-2 border-border bg-primary text-primary-foreground shadow-[2px_2px_0_var(--border)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+            >
+              <LocateFixed className="h-6 w-6" strokeWidth={2.2} />
+            </button>
+            <span className="absolute bottom-1.5 text-[10px] font-extrabold text-foreground">
+              Cerca
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setMenuOpen(false);
+              setNotifOpen(false);
+              setMobileFiltersOpen(false);
+              setSearchViewMode(false);
+              if (location.pathname !== '/') {
+                navigate('/');
+                window.setTimeout(() => {
+                  document.getElementById('ofertas-cerca')?.scrollIntoView({ behavior: 'smooth' });
+                }, 140);
+              } else {
+                document.getElementById('ofertas-cerca')?.scrollIntoView({ behavior: 'smooth' });
+              }
+            }}
+            aria-label="Ver ofertas calientes"
+            className="relative flex cursor-pointer flex-col items-center justify-center gap-0.5 text-[10px] font-extrabold text-muted-foreground transition-colors hover:text-primary"
+          >
+            <Flame className="h-[21px] w-[21px] text-primary" strokeWidth={2.3} />
+            Ofertas
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setMenuOpen(false);
+              setNotifOpen(false);
+              setMobileFiltersOpen(false);
+              openFavoritesDrawer();
+            }}
+            aria-label="Mi lista"
+            className="relative flex cursor-pointer flex-col items-center justify-center gap-0.5 text-[10px] font-extrabold text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <span className="relative inline-flex">
+              <Heart className="h-[21px] w-[21px]" strokeWidth={2.3} />
+              {totalFavoritesCount > 0 && (
+                <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-flash px-1 font-mono text-[9px] font-black text-white">
+                  {totalFavoritesCount}
+                </span>
+              )}
+            </span>
+            Mi lista
+          </button>
+        </div>
+      </nav>
 
       {/* Botón Flotante Buscar en Escritorio: dirige al ancla del buscador y enfoca el input */}
       <button
@@ -1164,6 +1395,7 @@ export function AppShell({ children }: AppShellProps) {
       <ChatDrawer />
       <MyMessagesDrawer />
       <FavoritesDrawer />
+      <LocationRadarDrawer />
       <ReviewModal />
       <CouponRevealModal />
       <AiposLeadModal />

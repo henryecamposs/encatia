@@ -2,6 +2,52 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.30] - 2026-12-19 (`America/Caracas`, `UTC-4`)
+
+### Añadido
+- **Sistema Completo de Publicidades (`publicidades`) y Banners de Sección ([`specs/30-publicidades-carrusel-y-admin-ads.spec.md`](specs/30-publicidades-carrusel-y-admin-ads.spec.md)):**
+  - **Hero Carrusel Full-Bleed ([`AdHeroCarousel.tsx`](src/features/directory/AdHeroCarousel.tsx)):** Banner sin bordes a ancho completo de la pantalla (`w-screen`), rotando según `display_duration_sec`, con transición cross-fade + zoom suave, nombre de empresa grande arriba, barra inferior compacta y barra de progreso animada.
+  - **Publicidad Inline en `Otros negocios` ([`InlineAdBanner.tsx`](src/features/directory/InlineAdBanner.tsx), [`seed-ads.ts`](src/data/seed-ads.ts)):** Banners de 1, 2 y 4 columnas alineados por fila mediante `buildRowAlignedCommunityEntries` cada 10–15 fichas sin dejar huecos en la grilla de 4 columnas, mostrando nombre grande de la empresa, dirección, tags, estado y CTA.
+  - **Sección de Publicidad de 2 Columnas ([`HomePage.tsx`](src/features/directory/HomePage.tsx)):** Bloque de 2 columnas entre `Negocios recomendados` y `Otros negocios`.
+  - **Banners de Encabezado Configurables ([`SectionHeaderBanner.tsx`](src/features/directory/SectionHeaderBanner.tsx)):** Encabezados personalizables (`Ofertas Calientes`, `Comercios`, `Otros Comercios`) en fondo, color, imagen, badge y textos desde Admin.
+  - **Módulo Administrativo `Publicidad & Ads` ([`AdsManagerPanel.tsx`](src/features/admin/AdsManagerPanel.tsx)):** CRUD completo, subida de banners móvil/web, tiempo de muestra, columnas (`1 | 2 | 4`), costo USD, estado de cobro, métricas (`impressions_count`, `clicks_count`, CTR) y configurador en vivo de banners de sección.
+  - **Base de Datos y 20 Semillas ([`20261219075500_publicidades_ads_module.sql`](supabase/migrations/20261219075500_publicidades_ads_module.sql), [`20261219083000_section_banners_and_ad_colspan.sql`](supabase/migrations/20261219083000_section_banners_and_ad_colspan.sql)):** Tablas `publicidades` y `portal_section_banners`, RLS admin, RPC atómico `record_publicidad_event_rpc`, 3 banners semilla en `public/ads/` y 20 campañas semilla de Catia.
+- **Limpieza Inteligente de Ubicaciones ([`location-hygiene.ts`](src/domain/location-hygiene.ts), [`LocationHygienePanel.tsx`](src/features/admin/LocationHygienePanel.tsx)):** Filtrado/ocultamiento no destructivo de casas/callejones/sin teléfono en `/admin`.
+- **Mapa Termómetro de Ofertas ([`OffersThermometerMap.tsx`](src/features/directory/OffersThermometerMap.tsx)):** Mapa Leaflet amarillo→rojo con `scrollWheelZoom`, opacidad `70%` y etiqueta `Ofertas calientes`.
+
+### Modificado
+- **Explorador, Filtros y Debouncer ([`AppShell.tsx`](src/components/layout/AppShell.tsx), [`HomePage.tsx`](src/features/directory/HomePage.tsx), [`DirectoryFiltersControls.tsx`](src/features/directory/DirectoryFiltersControls.tsx)):** Debouncer de `380ms` con umbral `> 3` letras; botón `Ofertas` en barra inferior móvil sustituyendo a `Avisos`; badges de conteo siempre visibles en las 13 categorías (incluyendo `Otros`); `Negocios recomendados` encima de los íconos y conteos debajo; barra de filtros compactada debajo del Hero Carrusel.
+- **Fichas de Comercio ([`BusinessCard.tsx`](src/features/directory/BusinessCard.tsx), [`CompactBusinessCard.tsx`](src/features/directory/CompactBusinessCard.tsx), [`BusinessDetailPage.tsx`](src/features/directory/BusinessDetailPage.tsx)):** Título `text-xl` y badge clicable de ofertas (`?tab=ofertas`) en `BusinessCard`; `CompactBusinessCard` en 4 columnas tenue sin teléfono ni punto de referencia; cabecera unificada en `BusinessDetailPage`.
+
+### Corregido
+- **Drawer de Notificaciones Móvil ([`AppShell.tsx`](src/components/layout/AppShell.tsx)):** Movido el drawer fuera de `<header>` (`backdrop-blur-sm`) para evitar que `position: fixed` quedara recortado arriba.
+- **Alineación de `InlineAdBanner` en 2 y 4 columnas:** Eliminada la columna intermedia estrecha que truncaba los títulos.
+
+### Recomendaciones y Pruebas de QA
+- **Migraciones SQL en Producción:** Ejecutar `supabase db push` (o aplicar `20261219075500_publicidades_ads_module.sql` y `20261219083000_section_banners_and_ad_colspan.sql`) antes de validar métricas reales en Supabase; mientras tanto opera el fallback local.
+- **Pruebas de Regresión UI:** Verificar en móvil (`390x844`) y desktop (`1440x900`) que `AdHeroCarousel` no genere scroll horizontal (`overflow-x-clip`), que cada fila de `Otros negocios` cierre exactamente en 4 columnas sin huecos, y que `Publicidad & Ads` en `/admin` guarde cambios de `portal_section_banners`.
+- **Seguridad RLS:** Confirmar que usuarios `anon` solo puedan leer `publicidades` y `portal_section_banners` y ejecutar `record_publicidad_event_rpc`, mientras que `INSERT/UPDATE/DELETE` queden restringidos a `is_encatia_admin()`.
+
+## [0.9.29] - 2026-12-19 (`America/Caracas`, `UTC-4`)
+
+### Añadido y Rediseñado
+- **Rediseño Visual Neo-Pop Táctil ("Catia Callejera") y Flujo < 3 s ([`specs/28-rediseno-ui-neo-pop-tactil-y-flujo-3s.spec.md`](specs/28-rediseno-ui-neo-pop-tactil-y-flujo-3s.spec.md)):**
+  - **Skills UI/UX instaladas y aplicadas:** `design-systems-frontend-architecture` (`hueyexe/frontend-agent-skills`) y `ux-designer` (`szilu/ux-designer-skill`), sumadas a `impeccable` (`0` alertas), `design-taste-frontend`, `frontend-design`, `mobile-native` y `web-design-guidelines`.
+  - **Sistema de diseño unificado ([`index.css`](src/index.css), [`index.html`](index.html)):** Fondo concreto dot-grid, bordes tinta `1.5px–2px`, sombras duras desplazadas, tipografía `Barlow Condensed` + `Plus Jakarta Sans`, tokens pastel (`--amber-tint`, `--red-tint`, `--green-tint`, `--blue-tint`, `--orange-tint`), `theme-color` dual light/dark, protección `hover` para pantallas táctiles, `overscroll-behavior: contain` y entradas `>= 16px` en móvil.
+  - **Inicio y Búsqueda Unificada ([`HomePage.tsx`](src/features/directory/HomePage.tsx), [`OfferCard.tsx`](src/features/directory/OfferCard.tsx), [`BusinessCard.tsx`](src/features/directory/BusinessCard.tsx), [`CompactBusinessCard.tsx`](src/features/directory/CompactBusinessCard.tsx), [`DirectoryFiltersControls.tsx`](src/features/directory/DirectoryFiltersControls.tsx)):** Barra hero de búsqueda con micrófono `es-VE` y debounce `100ms`; barra completa de filtros (`Ofertas cerca`, `Con descuento`, `Cashea`, `0% inicial`, `VIP`, `Comunitarios`, `Verificados`, `Abierto ahora`, `Delivery`, `Pago Móvil`, categorías); cinta contextual crema (`Activar avisos`); tarjetas compactas inline con monogramas estilizados; sección `Explora por categoría` (6 baldosas pastel); y vista enfocada `RESULTADOS CERCA DE TI` con tarjetas tipadas (`OFERTA`/`NEGOCIO`), selector de orden, sugerencias dinámicas y enlace al mapa.
+  - **Motor semántico natural ([`semantic-search.ts`](src/domain/semantic-search.ts)):** Stopwords en español venezolano, detección de intenciones (`detectSearchIntent`), extracción de precios (`extractPriceNumber`), filtro `0% inicial` (`offerHasNoInitial`), formateo telefónico (`formatPhoneDisplay`) y exclusión de peluquería canina/mascotas en búsquedas de estética humana.
+  - **Vitrina con Oferta Hero + Tabs ([`BusinessDetailPage.tsx`](src/features/directory/BusinessDetailPage.tsx)):** Cabecera propia en móvil, tarjeta hero de oferta principal above-the-fold (precio grande, pagos, imagen ampliable, `Ver código` y `Preguntar`), ofertas secundarias seleccionables, tarjeta de distancia/ubicación, tabs accesibles (`Ofertas`, `Servicios`, `Características`, `Opiniones`) y barra inferior sticky (`♥` + `Escribir por WhatsApp`).
+  - **Chat Optimizado ([`ChatDrawer.tsx`](src/features/chat/ChatDrawer.tsx)):** Cabecera blanca con avatar y punto verde en vivo, accesos vitrina/llamar, strip crema de oferta anclada, burbujas blanca/negra con sombra dura, chips rápidos compactos (`¿Aceptan Cashea hoy?`, `¿Están abiertos?`, `¿Dónde quedan?`, `¿Hacen delivery?`), composer compacto y salida `Prefiero seguir por WhatsApp`.
+  - **Drawer de Ubicación y Avisos ([`LocationRadarDrawer.tsx`](src/features/radar/LocationRadarDrawer.tsx), [`RadarBanner.tsx`](src/features/radar/RadarBanner.tsx), [`AppShell.tsx`](src/components/layout/AppShell.tsx)):** Bottom sheet táctil (móvil) / modal (desktop) con radar concéntrico animado, activación real de GPS + Web Push y scheduler GPS silencioso en background.
+  - **Propuestas v2 y Prompts ([`PROPUESTAS-MEJORA-V2.md`](docs/ux-audit-mobile-2026-12-19/PROPUESTAS-MEJORA-V2.md)):** Recomendaciones de siguiente iteración y 2 mockups conceptuales generados (`Modo Caminando` móvil y `Vista Dividida Feed + Mapa` web).
+
+### Verificación QA
+- `npm run lint` (`oxlint src`): `0` advertencias, `0` errores (`125` archivos).
+- `impeccable detect`: `[]` (`0` alertas sobre los 9 archivos clave).
+- `npm run typecheck` (`tsc --noEmit`): `0` errores.
+- `npm run build`: compilación limpia (`22.24s`, `623` URLs en `public/sitemap-base.xml`).
+- `vitest run`: suites clave (`AdminPage`, `HomePage`, `ci-ve`, `MessagingTemplatesPanel`, `semantic-search`, `ChatDrawer`) en verde (`24/24` pruebas).
+
 ## [0.9.28] - 2026-12-17 (`America/Caracas`, `UTC-4`)
 
 ### Añadido

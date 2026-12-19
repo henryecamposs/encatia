@@ -12,6 +12,7 @@ import {
   saveCouponToWallet,
 } from '@/domain/coupon-wallet';
 import { SUGGESTED_BUSINESS_TAGS } from '@/domain/constants';
+import { DEFAULT_HIDDEN_LOCATION_TERMS } from '@/domain/location-hygiene';
 import type { DeviceInboxItem } from '@/domain/push-types';
 import {
   ackNotificationsRead,
@@ -59,6 +60,8 @@ export interface ImageViewerState {
   title?: string;
 }
 
+export type SearchSortMode = 'nearest' | 'relevant' | 'cheapest' | 'rating';
+
 export interface DirectoryFilters {
   query: string;
   sector: CatiaSector | 'all';
@@ -70,6 +73,12 @@ export interface DirectoryFilters {
   onlyOpenNow: boolean;
   onlyVerified: boolean;
   onlyDelivery: boolean;
+  nearMe: boolean;
+  onlyDiscounted: boolean;
+  onlyNoInitial: boolean;
+  onlyVip: boolean;
+  onlyCommunity: boolean;
+  onlyWithPhone: boolean;
 }
 
 export interface MerchantSession {
@@ -150,6 +159,9 @@ interface AppState {
   likedBusinessIds: string[];
   revealedOfferIds: string[];
   favoritesDrawerOpen: boolean;
+  radarDrawerOpen: boolean;
+  searchViewMode: boolean;
+  searchSort: SearchSortMode;
   reviewModalTarget: ReviewModalTarget | null;
   couponLeadModalTarget: CouponLeadModalTarget | null;
   activeZoneSlug: string | null;
@@ -160,6 +172,14 @@ interface AppState {
   welcomeSplashOpen: boolean;
   imageViewer: ImageViewerState;
   globalTags: string[];
+  hiddenLocationTerms: string[];
+  hideNoPhonePublic: boolean;
+  hideLowConfidencePublic: boolean;
+  addHiddenLocationTerm: (term: string) => void;
+  removeHiddenLocationTerm: (term: string) => void;
+  resetHiddenLocationTerms: () => void;
+  setHideNoPhonePublic: (hide: boolean) => void;
+  setHideLowConfidencePublic: (hide: boolean) => void;
   setTheme: (theme: ThemeMode, persist?: boolean) => void;
   toggleTheme: () => void;
   setDemoRole: (role: UserRole) => void;
@@ -175,6 +195,10 @@ interface AppState {
   closeMyMessages: () => void;
   openFavoritesDrawer: () => void;
   closeFavoritesDrawer: () => void;
+  openRadarDrawer: () => void;
+  closeRadarDrawer: () => void;
+  setSearchViewMode: (active: boolean) => void;
+  setSearchSort: (mode: SearchSortMode) => void;
   openReviewModal: (target: ReviewModalTarget) => void;
   closeReviewModal: () => void;
   openCouponLeadModal: (target: CouponLeadModalTarget) => void;
@@ -239,6 +263,36 @@ const REVEALED_OFFERS_STORAGE_KEY = 'encatia_revealed_offers_v1';
 const ADMIN_QUEUE_MODE_KEY = 'encatia_admin_queue_mode_v1';
 const OUTBOUND_CHANNEL_KEY = 'encatia_outbound_channel_v1';
 const GPS_INTERVAL_STORAGE_KEY = 'encatia_gps_interval_min_v1';
+const HIDDEN_LOCATION_TERMS_KEY = 'encatia_hidden_location_terms_v1';
+const HIDE_NO_PHONE_KEY = 'encatia_hide_no_phone_public_v1';
+const HIDE_LOW_CONF_KEY = 'encatia_hide_low_conf_public_v1';
+
+function readInitialHiddenLocationTerms(): string[] {
+  if (typeof window === 'undefined') return DEFAULT_HIDDEN_LOCATION_TERMS;
+  try {
+    const raw = window.localStorage.getItem(HIDDEN_LOCATION_TERMS_KEY);
+    if (!raw) return DEFAULT_HIDDEN_LOCATION_TERMS;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed.filter((x): x is string => typeof x === 'string' && x.trim().length > 0);
+    }
+  } catch {
+    // ignore
+  }
+  return DEFAULT_HIDDEN_LOCATION_TERMS;
+}
+
+function readBoolKey(key: string, fallback: boolean): boolean {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (raw === 'true') return true;
+    if (raw === 'false') return false;
+  } catch {
+    // ignore
+  }
+  return fallback;
+}
 
 function readInitialGpsIntervalMinutes(): number {
   if (typeof window === 'undefined') return 3;
@@ -312,6 +366,12 @@ const DEFAULT_FILTERS: DirectoryFilters = {
   onlyOpenNow: false,
   onlyVerified: false,
   onlyDelivery: false,
+  nearMe: false,
+  onlyDiscounted: false,
+  onlyNoInitial: false,
+  onlyVip: false,
+  onlyCommunity: false,
+  onlyWithPhone: false,
 };
 
 function applyThemeToDom(theme: ThemeMode): void {
@@ -319,7 +379,7 @@ function applyThemeToDom(theme: ThemeMode): void {
   document.documentElement.classList.toggle('dark', theme === 'dark');
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', theme === 'dark' ? '#121417' : '#E3E6EA');
+    meta.setAttribute('content', theme === 'dark' ? '#1C2026' : '#FFFFFF');
   }
 }
 
@@ -515,6 +575,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   likedBusinessIds: readStringArray(LIKED_BIZ_STORAGE_KEY),
   revealedOfferIds: readStringArray(REVEALED_OFFERS_STORAGE_KEY),
   favoritesDrawerOpen: false,
+  radarDrawerOpen: false,
+  searchViewMode: false,
+  searchSort: 'nearest',
   reviewModalTarget: null,
   couponLeadModalTarget: null,
   activeZoneSlug:
@@ -531,6 +594,55 @@ export const useAppStore = create<AppState>((set, get) => ({
   welcomeSplashOpen: shouldOpenSplashInitially(),
   imageViewer: { isOpen: false, imageUrl: '', title: '' },
   globalTags: readInitialGlobalTags(),
+  hiddenLocationTerms: readInitialHiddenLocationTerms(),
+  hideNoPhonePublic: readBoolKey(HIDE_NO_PHONE_KEY, false),
+  hideLowConfidencePublic: readBoolKey(HIDE_LOW_CONF_KEY, false),
+
+  addHiddenLocationTerm: (term) => {
+    const clean = term.trim().toLowerCase();
+    if (clean.length < 2) return;
+    const current = get().hiddenLocationTerms;
+    if (current.some((t) => t.toLowerCase() === clean)) return;
+    const next = [...current, clean];
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(HIDDEN_LOCATION_TERMS_KEY, JSON.stringify(next));
+    }
+    set({ hiddenLocationTerms: next });
+  },
+
+  removeHiddenLocationTerm: (term) => {
+    const next = get().hiddenLocationTerms.filter(
+      (t) => t.toLowerCase() !== term.trim().toLowerCase(),
+    );
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(HIDDEN_LOCATION_TERMS_KEY, JSON.stringify(next));
+    }
+    set({ hiddenLocationTerms: next });
+  },
+
+  resetHiddenLocationTerms: () => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(
+        HIDDEN_LOCATION_TERMS_KEY,
+        JSON.stringify(DEFAULT_HIDDEN_LOCATION_TERMS),
+      );
+    }
+    set({ hiddenLocationTerms: [...DEFAULT_HIDDEN_LOCATION_TERMS] });
+  },
+
+  setHideNoPhonePublic: (hide) => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(HIDE_NO_PHONE_KEY, hide ? 'true' : 'false');
+    }
+    set({ hideNoPhonePublic: hide });
+  },
+
+  setHideLowConfidencePublic: (hide) => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(HIDE_LOW_CONF_KEY, hide ? 'true' : 'false');
+    }
+    set({ hideLowConfidencePublic: hide });
+  },
 
   setTheme: (theme, persist = true) => {
     applyThemeToDom(theme);
@@ -602,8 +714,14 @@ export const useAppStore = create<AppState>((set, get) => ({
   openMyMessages: () => set({ myMessagesOpen: true, favoritesDrawerOpen: false }),
   closeMyMessages: () => set({ myMessagesOpen: false }),
 
-  openFavoritesDrawer: () => set({ favoritesDrawerOpen: true, myMessagesOpen: false }),
+  openFavoritesDrawer: () => set({ favoritesDrawerOpen: true, myMessagesOpen: false, radarDrawerOpen: false }),
   closeFavoritesDrawer: () => set({ favoritesDrawerOpen: false }),
+
+  openRadarDrawer: () => set({ radarDrawerOpen: true, myMessagesOpen: false, favoritesDrawerOpen: false }),
+  closeRadarDrawer: () => set({ radarDrawerOpen: false }),
+
+  setSearchViewMode: (searchViewMode) => set({ searchViewMode }),
+  setSearchSort: (searchSort) => set({ searchSort }),
 
   openReviewModal: (reviewModalTarget) => set({ reviewModalTarget }),
   closeReviewModal: () => set({ reviewModalTarget: null }),
@@ -707,6 +825,12 @@ export const useAppStore = create<AppState>((set, get) => ({
       const list = Array.from(new Set(value as string[]));
       nextFilters.anchorIds = list;
       nextFilters.anchorId = list.length === 1 ? list[0]! : 'all';
+    } else if (key === 'onlyCommunity' && value === true) {
+      nextFilters.onlyVerified = false;
+    } else if (key === 'onlyVerified' && value === true) {
+      nextFilters.onlyCommunity = false;
+    } else if (key === 'onlyNoInitial' && value === true) {
+      nextFilters.paymentMethod = 'cashea';
     }
 
     set({ filters: nextFilters });

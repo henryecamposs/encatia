@@ -58,7 +58,7 @@ describe('ChatDrawer (Chat Directo Híbrido)', () => {
     expect(screen.getByText(/Preguntas sugeridas:/i)).toBeInTheDocument();
 
     await user.click(
-      screen.getByRole('button', { name: /Seguir chat directo por WhatsApp/i }),
+      screen.getByRole('button', { name: /Prefiero seguir por WhatsApp/i }),
     );
     expect(openSpy).toHaveBeenCalledWith(
       expect.stringContaining('https://wa.me/584142101001?text='),

@@ -16,6 +16,7 @@ import type {
   ChatMessage,
   CreateMessageQueueInput,
   CreateOutboundLogInput,
+  CreatePublicidadInput,
   DynamicBusinessCategory,
   GeoAnchor,
   GeoAnchorFilters,
@@ -32,8 +33,10 @@ import type {
   OfferModerationStatus,
   OutboundMessageLog,
   OutboundMessageQueueItem,
+  PortalSectionBanner,
   PreloadGeoLibraryResult,
   PreloadGeoLibrarySelection,
+  PublicidadAd,
   RankedOffer,
   RawBusiness,
   RawBusinessFilters,
@@ -44,6 +47,7 @@ import type {
   ScanJobResult,
   UpdateMessageQueueInput,
   UpdateMessageTemplateInput,
+  UpdatePublicidadInput,
   UpdateRawBusinessInput,
   ZoneConfig,
 } from '@/domain/types';
@@ -327,6 +331,16 @@ export interface EnCatiaRepository {
     zoneId?: string,
     days?: number,
   ): Promise<import('@/domain/types').UserAnalyticsSummary>;
+
+  // Módulo de Publicidades (Hero Carrusel + Inline en Otros Negocios + Admin)
+  listPublicidades(zoneId?: string): Promise<PublicidadAd[]>;
+  createPublicidad(input: CreatePublicidadInput): Promise<PublicidadAd>;
+  updatePublicidad(id: string, patch: UpdatePublicidadInput): Promise<PublicidadAd>;
+  deletePublicidad(id: string): Promise<void>;
+  recordPublicidadEvent(adId: string, event: 'impression' | 'click'): Promise<void>;
+  seedPublicidades(): Promise<PublicidadAd[]>;
+  listSectionBanners(): Promise<PortalSectionBanner[]>;
+  upsertSectionBanner(banner: PortalSectionBanner): Promise<PortalSectionBanner>;
 
   // Utilidad demo
   resetDemoData?(): Promise<void>;

@@ -87,6 +87,7 @@ import {
   DEMO_SCHEMA_VERSION,
   type DemoStoreSnapshot,
 } from './seed-catia';
+import { createDefaultSectionBanners, createSeedPublicidades } from './seed-ads';
 import { buildSimulatedPilotBatch } from './seed-geo-scanner';
 import {
   filterGeoAnchorsMultilevel,
@@ -2059,5 +2060,109 @@ export class DemoLocalRepository implements EnCatiaRepository {
       offers: offers.slice(0, 15),
       checked_at: getCaracasNow().isoCaracas,
     };
+  }
+
+  private publicidadesStore: import('@/domain/types').PublicidadAd[] = createSeedPublicidades();
+
+  async listPublicidades(zoneId?: string): Promise<import('@/domain/types').PublicidadAd[]> {
+    return zoneId && zoneId !== 'all'
+      ? this.publicidadesStore.filter((a) => a.zone_id === zoneId || a.zone_id === 'all')
+      : [...this.publicidadesStore];
+  }
+
+  async createPublicidad(
+    input: import('@/domain/types').CreatePublicidadInput,
+  ): Promise<import('@/domain/types').PublicidadAd> {
+    const nowIso = new Date().toISOString();
+    const durationDays = Math.max(1, input.duration_days ?? 30);
+    const startsAt = input.starts_at ?? nowIso;
+    const expiresAt =
+      input.expires_at ??
+      new Date(Date.parse(startsAt) + durationDays * 24 * 60 * 60 * 1000).toISOString();
+    const item: import('@/domain/types').PublicidadAd = {
+      id: `ad-demo-${Date.now()}`,
+      business_id: input.business_id ?? null,
+      business_name: input.business_name,
+      business_slug: input.business_slug,
+      zone_id: input.zone_id ?? 'zone-catia',
+      title: input.title,
+      subtitle: input.subtitle,
+      cta_label: input.cta_label ?? 'Ver comercio',
+      badge_label: input.badge_label ?? 'PATROCINADO',
+      placement: input.placement ?? 'both',
+      col_span: input.col_span ?? 4,
+      mobile_banner_url: input.mobile_banner_url,
+      web_banner_url: input.web_banner_url,
+      display_duration_sec: input.display_duration_sec ?? 6,
+      starts_at: startsAt,
+      expires_at: expiresAt,
+      cost_usd: input.cost_usd ?? 0,
+      currency: input.currency ?? 'USD',
+      billing_status: input.billing_status ?? 'paid',
+      priority_weight: input.priority_weight ?? 50,
+      target_category: input.target_category ?? null,
+      impressions_count: 0,
+      clicks_count: 0,
+      is_active: input.is_active ?? true,
+      notes: input.notes ?? null,
+      created_at: nowIso,
+      updated_at: nowIso,
+    };
+    this.publicidadesStore = [item, ...this.publicidadesStore];
+    return item;
+  }
+
+  async updatePublicidad(
+    id: string,
+    patch: import('@/domain/types').UpdatePublicidadInput,
+  ): Promise<import('@/domain/types').PublicidadAd> {
+    const idx = this.publicidadesStore.findIndex((a) => a.id === id);
+    if (idx === -1) throw new Error('Publicidad no encontrada');
+    const updated = {
+      ...this.publicidadesStore[idx]!,
+      ...patch,
+      updated_at: new Date().toISOString(),
+    };
+    this.publicidadesStore[idx] = updated;
+    return updated;
+  }
+
+  async deletePublicidad(id: string): Promise<void> {
+    this.publicidadesStore = this.publicidadesStore.filter((a) => a.id !== id);
+  }
+
+  async recordPublicidadEvent(adId: string, event: 'impression' | 'click'): Promise<void> {
+    const idx = this.publicidadesStore.findIndex((a) => a.id === adId);
+    if (idx === -1) return;
+    const target = this.publicidadesStore[idx]!;
+    this.publicidadesStore[idx] = {
+      ...target,
+      impressions_count:
+        event === 'impression' ? target.impressions_count + 1 : target.impressions_count,
+      clicks_count: event === 'click' ? target.clicks_count + 1 : target.clicks_count,
+    };
+  }
+
+  async seedPublicidades(): Promise<import('@/domain/types').PublicidadAd[]> {
+    this.publicidadesStore = createSeedPublicidades();
+    return [...this.publicidadesStore];
+  }
+
+  private sectionBannersStore: import('@/domain/types').PortalSectionBanner[] = Object.values(
+    createDefaultSectionBanners(),
+  );
+
+  async listSectionBanners(): Promise<import('@/domain/types').PortalSectionBanner[]> {
+    return [...this.sectionBannersStore];
+  }
+
+  async upsertSectionBanner(
+    banner: import('@/domain/types').PortalSectionBanner,
+  ): Promise<import('@/domain/types').PortalSectionBanner> {
+    const updated = { ...banner, updated_at: new Date().toISOString() };
+    const idx = this.sectionBannersStore.findIndex((b) => b.section_key === updated.section_key);
+    if (idx === -1) this.sectionBannersStore.push(updated);
+    else this.sectionBannersStore[idx] = updated;
+    return updated;
   }
 }

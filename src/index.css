@@ -2,7 +2,7 @@
 
 :root {
   /* Light Mode — Concreto Mira (derivado de la mira rasgada del Logo v2) */
-  --background: #E3E6EA;
+  --background: #E7EAEE;
   --background-elevated: #EDF0F3;
   --card: #FFFFFF;
   --card-foreground: #121417;
@@ -13,9 +13,9 @@
   --border-subtle: #B8C0CA;
   --crosshair: #9CA3AF;
 
-  /* Primario ADN dPana */
-  --primary: #FF5C33;
-  --primary-hover: #D93814;
+  /* Primario ADN dPana — naranja CTA oscurecido para cumplir WCAG AA con texto blanco (5.2:1) */
+  --primary: #C9340E;
+  --primary-hover: #A82A0A;
   --primary-foreground: #FFFFFF;
 
   /* Accent Alto Contraste — Rojo Rústico Agresivo (2x1 HOY, VIP, FLASH) */
@@ -24,9 +24,9 @@
   --accent-flash-border: #8A031A;
   --accent-flash-foreground: #FFFFFF;
 
-  /* Acción Directa / Estado Activo */
-  --success: #10B981;
-  --success-hover: #059669;
+  /* Acción Directa / Estado Activo — verde oscuro AA con texto blanco (5.2:1) */
+  --success: #0B7A56;
+  --success-hover: #096647;
   --success-foreground: #FFFFFF;
 
   /* Advertencia / Pendiente */
@@ -41,6 +41,20 @@
   --shadow-urban: 3px 3px 0px #121417;
   --shadow-urban-sm: 2px 2px 0px #121417;
   --shadow-urban-lg: 5px 5px 0px #121417;
+
+  /* Tokens del sistema visual neo-pop táctil "Catia Callejera" */
+  --orange: #ff5c33;
+  --orange-cta: #c4330c;
+  --orange-tint: #fff0ea;
+  --red-tint: #fde8ec;
+  --green-tint: #e6f4ee;
+  --blue-tint: #e6f0fb;
+  --amber-tint: #fff6d6;
+  --yellow: #f5e027;
+  --line-soft: #c3cad3;
+  --lime: #f5e027;
+  --bg-dot-a: rgba(18, 20, 23, 0.055);
+  --bg-dot-b: rgba(18, 20, 23, 0.032);
 }
 
 .dark {
@@ -58,7 +72,8 @@
 
   --primary: #FF5C33;
   --primary-hover: #FF734F;
-  --primary-foreground: #FFFFFF;
+  /* Sobre naranja vivo en oscuro, texto asfalto (5.4:1) */
+  --primary-foreground: #121417;
 
   --accent-flash: #E61938;
   --accent-flash-hover: #FF2E4D;
@@ -78,6 +93,18 @@
   --shadow-urban: 3px 3px 0px #000000;
   --shadow-urban-sm: 2px 2px 0px #000000;
   --shadow-urban-lg: 5px 5px 0px #000000;
+
+  --orange: #ff5c33;
+  --orange-cta: #ff5c33;
+  --orange-tint: #2a1912;
+  --red-tint: #2a1418;
+  --green-tint: #0e231c;
+  --blue-tint: #132235;
+  --amber-tint: #2a2210;
+  --line-soft: #333a45;
+  --lime: #f5e027;
+  --bg-dot-a: rgba(255, 255, 255, 0.055);
+  --bg-dot-b: rgba(255, 255, 255, 0.03);
 }
 
 @theme inline {
@@ -105,6 +132,15 @@
   --color-warning-foreground: var(--warning-foreground);
   --color-asphalt: var(--asphalt);
   --color-asphalt-foreground: var(--asphalt-foreground);
+  --color-orange: var(--orange);
+  --color-orange-cta: var(--orange-cta);
+  --color-orange-tint: var(--orange-tint);
+  --color-red-tint: var(--red-tint);
+  --color-green-tint: var(--green-tint);
+  --color-blue-tint: var(--blue-tint);
+  --color-amber-tint: var(--amber-tint);
+  --color-yellow: var(--yellow);
+  --color-line-soft: var(--line-soft);
 
   --font-display: "Barlow Condensed", Impact, system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
@@ -117,18 +153,56 @@
     font-family: var(--font-sans);
     scroll-behavior: smooth;
     overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   body {
     background-color: var(--background);
     color: var(--foreground);
     overflow-x: clip;
-    /* Grano sutil tipo concreto callejero que respeta Light y Dark */
+    /* Grano sutil tipo concreto callejero con puntos que respeta Light y Dark */
     background-image:
-      radial-gradient(color-mix(in srgb, var(--foreground) 5%, transparent) 1px, transparent 0),
-      radial-gradient(color-mix(in srgb, var(--foreground) 3%, transparent) 1px, transparent 0);
-    background-size: 24px 24px;
-    background-position: 0 0, 12px 12px;
+      radial-gradient(var(--bg-dot-a) 1px, transparent 0),
+      radial-gradient(var(--bg-dot-b) 1px, transparent 0);
+    background-size: 20px 20px;
+    background-position: 0 0, 10px 10px;
+  }
+
+  @media (pointer: fine) {
+    html,
+    body {
+      overscroll-behavior: none;
+    }
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  [role='button'] {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
@@ -163,12 +237,398 @@
     box-shadow: none;
   }
 
+  @media (hover: none), (pointer: coarse) {
+    .urban-btn:hover:not(:disabled) {
+      transform: none;
+      box-shadow: var(--shadow-urban-sm);
+    }
+  }
+
   .flash-stamp {
     background-color: var(--accent-flash);
     color: var(--accent-flash-foreground);
     border: 2px solid var(--accent-flash-border);
     box-shadow: 2px 2px 0px color-mix(in srgb, var(--asphalt) 85%, transparent);
-    transform: rotate(3deg);
+    transform: rotate(-1.5deg);
+  }
+
+  /* ============================================================
+     Sistema visual "Catia callejera" (mockups móviles 2026-12-19)
+     Tarjetas blancas, borde tinta 1.5px, sombra dura offset, pills
+     redondeadas y titulares Barlow Condensed en mayúsculas.
+     ============================================================ */
+  .enc-display {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.2px;
+    line-height: 1;
+  }
+
+  .hard-card {
+    background-color: var(--card);
+    color: var(--card-foreground);
+    border: 1.5px solid var(--border);
+    box-shadow: 2.5px 2.5px 0 var(--border);
+    border-radius: 15px;
+  }
+
+  .hard-card-hero {
+    background-color: var(--card);
+    color: var(--card-foreground);
+    border: 2px solid var(--border);
+    box-shadow: 3px 3px 0 var(--border);
+    border-radius: 18px;
+  }
+
+  .hard-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 36px;
+    padding: 0 13px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    background-color: var(--card);
+    color: var(--card-foreground);
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+    flex: none;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 100ms ease, background-color 120ms ease;
+  }
+
+  .hard-pill:active {
+    transform: translate(1px, 1px);
+  }
+
+  .hard-pill-active {
+    background-color: var(--foreground);
+    color: var(--background);
+    box-shadow: 2px 2px 0 var(--primary);
+  }
+
+  .hard-pill-active-green {
+    background-color: var(--success);
+    color: var(--success-foreground);
+    box-shadow: 2px 2px 0 var(--border);
+  }
+
+  .hard-pill-active-flash {
+    background-color: var(--accent-flash);
+    color: #ffffff;
+    box-shadow: 2px 2px 0 var(--border);
+  }
+
+  .hard-icon-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background-color: var(--card);
+    color: var(--card-foreground);
+    box-shadow: 2px 2px 0 var(--border);
+    cursor: pointer;
+    flex: none;
+    user-select: none;
+    transition: transform 100ms ease, background-color 120ms ease;
+  }
+
+  .hard-icon-btn:active {
+    transform: translate(1px, 1px);
+    box-shadow: none;
+  }
+
+  .enc-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 34px;
+    padding: 0 13px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+    box-shadow: 2px 2px 0 var(--border);
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 100ms ease, background-color 120ms ease;
+  }
+
+  .enc-cta:active {
+    transform: translate(1px, 1px);
+    box-shadow: none;
+  }
+
+  .enc-chat-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    min-height: 34px;
+    border-radius: 10px;
+    border: 1.5px solid var(--success);
+    background-color: var(--green-tint);
+    color: var(--success);
+    cursor: pointer;
+    flex: none;
+    user-select: none;
+    transition: transform 100ms ease, background-color 120ms ease;
+  }
+
+  .enc-chat-btn:active {
+    transform: translate(1px, 1px);
+  }
+
+  .enc-chip-type-offer {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 6px;
+    padding: 3px 6px;
+    background-color: var(--red-tint);
+    color: #9e021d;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.35px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .dark .enc-chip-type-offer {
+    color: #ff99aa;
+  }
+
+  .enc-chip-type-biz {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 6px;
+    padding: 3px 6px;
+    background-color: var(--blue-tint);
+    color: #243b53;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.35px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .dark .enc-chip-type-biz {
+    color: #b7d3f2;
+  }
+
+  .enc-suggest-box {
+    border: 1.5px dashed var(--primary);
+    border-radius: 15px;
+    background-color: var(--orange-tint);
+    padding: 12px 14px;
+  }
+
+  .enc-map-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 15px;
+    background-color: var(--blue-tint);
+    box-shadow: 2.5px 2.5px 0 var(--border);
+    padding: 12px 14px;
+  }
+
+  .enc-thumb {
+    position: relative;
+    overflow: hidden;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--yellow);
+    flex: none;
+  }
+
+  .enc-open {
+    color: var(--success);
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    white-space: nowrap;
+  }
+
+  .enc-open-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--success);
+    display: inline-block;
+    flex: none;
+  }
+
+  .enc-cashea {
+    background: var(--red-tint);
+    color: #a1021f;
+    border-radius: 5px;
+    padding: 2px 5px;
+    font-size: 9.5px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  .dark .enc-cashea {
+    color: #ff8ea0;
+  }
+
+  .enc-biz-line {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--muted-foreground);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .enc-biz-line b {
+    color: var(--foreground);
+    font-weight: 800;
+  }
+
+  .enc-price {
+    font-family: var(--font-display);
+    font-size: 21px;
+    font-weight: 900;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--foreground);
+  }
+
+  .enc-fade-bottom {
+    background: linear-gradient(to top, var(--background) 55%, transparent);
+  }
+
+  .enc-tag {
+    position: absolute;
+    left: 3px;
+    bottom: 3px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    background-color: var(--accent-flash);
+    color: #fff;
+    font-size: 7px;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    line-height: 1.1;
+    max-width: calc(100% - 6px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .enc-searchbox {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 0 10px 0 14px;
+    border-radius: 15px;
+    border: 2px solid var(--border);
+    background-color: var(--card);
+    box-shadow: 2.5px 2.5px 0 var(--border);
+  }
+
+  .enc-searchbox-active {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--orange) 22%, transparent), 2.5px 2.5px 0 var(--border);
+  }
+
+  .enc-searchbox:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--orange) 24%, transparent), 2.5px 2.5px 0 var(--border);
+  }
+
+  @keyframes enc-radar-pulse {
+    0% {
+      transform: scale(0.92);
+      opacity: 0.7;
+    }
+    70% {
+      transform: scale(1.06);
+      opacity: 0.25;
+    }
+    100% {
+      transform: scale(0.92);
+      opacity: 0.7;
+    }
+  }
+
+  .enc-radar-ring {
+    animation: enc-radar-pulse 2.6s ease-in-out infinite;
+  }
+
+  .enc-sheet {
+    border-top: 2px solid var(--border);
+    border-radius: 22px 22px 0 0;
+    background-color: var(--card);
+    color: var(--card-foreground);
+    box-shadow: 0 -4px 0 rgba(18, 20, 23, 0.9);
+  }
+
+  .enc-bubble-biz {
+    align-self: flex-start;
+    max-width: 82%;
+    padding: 8px 10px;
+    border: 1.5px solid var(--border);
+    border-radius: 13px 13px 13px 4px;
+    background-color: var(--card);
+    color: var(--card-foreground);
+    box-shadow: 2px 2px 0 var(--border);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .enc-bubble-me {
+    align-self: flex-end;
+    max-width: 82%;
+    padding: 8px 10px;
+    border: 1.5px solid var(--border);
+    border-radius: 13px 13px 4px 13px;
+    background-color: var(--foreground);
+    color: var(--background);
+    box-shadow: 2px 2px 0 rgba(201, 52, 14, 0.85);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+}
+
+@keyframes shrinkProgress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* Evita el zoom automático de iOS al enfocar campos en móvil (mínimo 16px).
+   Sin @layer para ganar a utilidades text-xs/text-sm en pantallas pequeñas. */
+@media (max-width: 639px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px;
   }
 }
 
@@ -177,6 +637,14 @@
   -ms-overflow-style: none;
 }
 .no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Evita doble botón X (nativo de Chrome/Safari + botón propio) en buscadores */
+input[type='search']::-webkit-search-cancel-button,
+input[type='search']::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
   display: none;
 }
 

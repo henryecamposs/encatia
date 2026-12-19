@@ -1,0 +1,332 @@
+{
+  "audit": {
+    "interactiveCount": 365,
+    "smallTapCount": 307,
+    "smallTaps": [
+      {
+        "text": "Publicar",
+        "w": 96,
+        "h": 36,
+        "tag": "A"
+      },
+      {
+        "text": "Publicar",
+        "w": 96,
+        "h": 36,
+        "tag": "BUTTON"
+      },
+      {
+        "text": "Abrir menú de tres líneas",
+        "w": 36,
+        "h": 36,
+        "tag": "BUTTON"
+      },
+      {
+        "text": "Notificaciones",
+        "w": 36,
+        "h": 36,
+        "tag": "BUTTON"
+      },
+      {
+        "text": "¿Qué buscas hoy en Catia? Mín. 3 letras...",
+        "w": 204,
+        "h": 40,
+        "tag": "INPUT"
+      },
+      {
+        "text": "Filtrar por sector de Catia",
+        "w": 108,
+        "h": 28,
+        "tag": "SELECT"
+      },
+      {
+        "text": "Cerrar notificaciones",
+        "w": 24,
+        "h": 24,
+        "tag": "BUTTON"
+      },
+      {
+        "text": "¡Sí, avísame cuando haya nuevas ofertas!",
+        "w": 304,
+        "h": 36,
+        "tag": "BUTTON"
+      },
+      {
+        "text": "El Campanario de catia",
+        "w": 330,
+        "h": 20,
+        "tag": "A"
+      },
+      {
+        "text": "Descubrir código",
+        "w": 111,
+        "h": 17,
+        "tag": "BUTTON"
+      },
+      {
+        "text": "Chat directo",
+        "w": 175,
+        "h": 36,
+        "tag": "BUTTON"
+      },
+      {
+        "text": "Ver vitrina",
+        "w": 147,
+        "h": 36,
+        "tag": "A"
+      },
+      {
+        "text": "Ver vitrina",
+        "w": 147,
+        "h": 36,
+        "tag": "BUTTON"
+      },
+      {
+        "text": "Compartir oferta de El Campanario de catia",
+        "w": 18,
+        "h": 18,
+        "tag": "BUTTON"
+      },
+      {
+        "text": "Calificar a El Campanario de catia",
+        "w": 33,
+        "h": 21,
+        "tag": "BUTTON"
+      },
+      {
+        "text": "Guardar oferta en favoritos",
+        "w": 18,
+        "h": 18,
+        "tag": "BUTTON"
+      },
+      {
+        "text": "Dar me gusta",
+        "w": 26,
+        "h": 21,
+        "tag": "BUTTON"
+      },
+      {
+        "text": "Farmatodo",
+        "w": 330,
+        "h": 20,
+        "tag": "A"
+      },
+      {
+        "text": "Descubrir código",
+        "w": 111,
+        "h": 17,
+        "tag": "BUTTON"
+      },
+      {
+        "text": "Chat directo",
+        "w": 175,
+        "h": 36,
+        "tag": "BUTTON"
+      },
+      {
+        "text": "Ver vitrina",
+        "w": 147,
+        "h": 36,
+        "tag": "A"
+      },
+      {
+        "text": "Ver vitrina",
+        "w": 147,
+        "h": 36,
+        "tag": "BUTTON"
+      },
+      {
+        "text": "Compartir oferta de Farmatodo",
+        "w": 18,
+        "h": 18,
+        "tag": "BUTTON"
+      },
+      {
+        "text": "Calificar a Farmatodo",
+        "w": 41,
+        "h": 21,
+        "tag": "BUTTON"
+      },
+      {
+        "text": "Guardar oferta en favoritos",
+        "w": 18,
+        "h": 18,
+        "tag": "BUTTON"
+      },
+      {
+        "text": "Dar me gusta",
+        "w": 18,
+        "h": 18,
+        "tag": "BUTTON"
+      },
+      {
+        "text": "El Campanario de catia",
+        "w": 330,
+        "h": 20,
+        "tag": "A"
+      },
+      {
+        "text": "Descubrir código",
+        "w": 111,
+        "h": 17,
+        "tag": "BUTTON"
+      },
+      {
+        "text": "Chat directo",
+        "w": 175,
+        "h": 36,
+        "tag": "BUTTON"
+      },
+      {
+        "text": "Ver vitrina",
+        "w": 147,
+        "h": 36,
+        "tag": "A"
+      }
+    ],
+    "smallFontInputs": [
+      {
+        "tag": "INPUT",
+        "ph": "¿Qué buscas hoy en Catia? Mín. 3 letras...",
+        "fs": "14px",
+        "h": 40
+      },
+      {
+        "tag": "SELECT",
+        "ph": null,
+        "fs": "12px",
+        "h": 28
+      }
+    ],
+    "imgsTotal": 56,
+    "imgsNoAlt": 0,
+    "h1": [
+      {
+        "text": "Comercios, Talleres y Ofertas Hoy en Catia (enCatia)",
+        "cls": "sr-only"
+      }
+    ],
+    "ariaExpanded": 5,
+    "dialogs": [],
+    "hScroll": false,
+    "overflowEls": [],
+    "contrast": [
+      {
+        "text": "Publicar",
+        "ratio": 3.07,
+        "fs": 12,
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(255, 92, 51)"
+      },
+      {
+        "text": "¡Sí, avísame cuando haya nuevas ofertas!",
+        "ratio": 3.07,
+        "fs": 12,
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(255, 92, 51)"
+      },
+      {
+        "text": "Chat directo",
+        "ratio": 3.07,
+        "fs": 11,
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(255, 92, 51)"
+      },
+      {
+        "text": "Chat directo",
+        "ratio": 3.07,
+        "fs": 11,
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(255, 92, 51)"
+      },
+      {
+        "text": "Chat directo",
+        "ratio": 3.07,
+        "fs": 11,
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(255, 92, 51)"
+      },
+      {
+        "text": "Verificado",
+        "ratio": 1.14,
+        "fs": 10,
+        "color": "rgb(18, 20, 23)",
+        "bg": "oklab(0.999994 0.0000455678 0.0000200868 / 0.95)"
+      },
+      {
+        "text": "#24 horas",
+        "ratio": 2.78,
+        "fs": 10,
+        "color": "rgb(75, 85, 99)",
+        "bg": "oklab(0.886266 -0.00287396 -0.00940728 / 0.5)"
+      },
+      {
+        "text": "#Servicio a domicilio",
+        "ratio": 2.78,
+        "fs": 10,
+        "color": "rgb(75, 85, 99)",
+        "bg": "oklab(0.886266 -0.00287396 -0.00940728 / 0.5)"
+      },
+      {
+        "text": "Delivery",
+        "ratio": 1.14,
+        "fs": 10,
+        "color": "rgb(18, 20, 23)",
+        "bg": "oklab(0.695867 -0.142125 0.0448873 / 0.15)"
+      },
+      {
+        "text": "Chat directo",
+        "ratio": 2.54,
+        "fs": 11,
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(16, 185, 129)"
+      }
+    ]
+  },
+  "tSearch": 5270,
+  "tReload": 3648,
+  "firstView": {
+    "cards": [
+      {
+        "top": 220,
+        "h": 363,
+        "text": "NO PAGUES HOYVIP0Quedan 2 semanasEl Campanario de "
+      },
+      {
+        "top": 597,
+        "h": 363,
+        "text": "OFERTAVIPQuedan 5 díasFarmatodoPlaza Sucre · Hola!"
+      },
+      {
+        "top": 974,
+        "h": 348,
+        "text": "HOYVIP7.99$Quedan 4 díasEl Campanario de catiaPlaz"
+      },
+      {
+        "top": 1518,
+        "h": 418,
+        "text": "CerradoCATIAenenVIPVerificadoFarmaciaPlaza SucreFa"
+      },
+      {
+        "top": 1950,
+        "h": 426,
+        "text": "CerradoCATIAenenVIPVerificadoComidaPlaza SucreEl C"
+      },
+      {
+        "top": 2390,
+        "h": 401,
+        "text": "CerradoCATIAenenVIPVerificadoTiendasPlaza SucredPa"
+      },
+      {
+        "top": 2996,
+        "h": 131,
+        "text": "EstándarCATIAenenEdificio De ApartamentosCasaltaBl"
+      },
+      {
+        "top": 3141,
+        "h": 131,
+        "text": "EstándarCATIAenenComplejo De ViviendasCasaltaYineC"
+      }
+    ]
+  }
+}

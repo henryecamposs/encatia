@@ -1,24 +1,26 @@
+// Fecha y hora: 2026-12-19 04:54:27-04:00 (America/Caracas)
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Check,
   Copy,
   Eye,
-  Flame,
   Heart,
   MessageCircle,
   Star,
   ThumbsUp,
   Ticket,
 } from 'lucide-react';
-import { getSectorShortLabel } from '@/domain/constants';
+import { getCategoryShortLabel, getSectorShortLabel } from '@/domain/constants';
 import {
   calculateGlobalBusinessScore,
   collectPermittedDeviceMetadata,
 } from '@/domain/reputation';
+import { formatOfferPriceDisplay, offerHasNoInitial } from '@/domain/semantic-search';
 import {
   formatPublishedAgeCaracas,
   formatRemainingTimeCaracas,
+  isBusinessOpenNow,
 } from '@/domain/time-caracas';
 import type { RankedOffer } from '@/domain/types';
 import {
@@ -27,16 +29,49 @@ import {
   useRecordMetricMutation,
   useToggleBusinessLikeMutation,
 } from '@/data/queries';
+import { isGenericCategoryFallbackUrl } from '@/components/ui/SmartBusinessImage';
 import { useAppStore } from '@/store/useAppStore';
-import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
 import { CardShareButton } from './CardShareButton';
 
 interface OfferCardProps {
   offer: RankedOffer;
+  distanceLabel?: string;
+  showTypeBadge?: boolean;
 }
 
-export function OfferCard({ offer }: OfferCardProps) {
+function getOfferMonogramStyle(offer: RankedOffer): {
+  bg: string;
+  text: string;
+  label: string;
+  sizeClass: string;
+} {
+  const noInitial = offerHasNoInitial(offer);
+  const badgeUpper = offer.badge_label.toUpperCase();
+  if (noInitial || badgeUpper.includes('0%')) {
+    return {
+      bg: 'bg-red-tint',
+      text: 'text-accent-flash',
+      label: '0%',
+      sizeClass: 'text-[28px]',
+    };
+  }
+  if (badgeUpper.includes('CUPÓN') || badgeUpper.includes('CUPON') || badgeUpper.includes('100')) {
+    return {
+      bg: 'bg-blue-tint',
+      text: 'text-[#1573c9]',
+      label: badgeUpper.includes('100') ? '100' : '%',
+      sizeClass: 'text-[22px]',
+    };
+  }
+  return {
+    bg: 'bg-yellow',
+    text: 'text-[#121417]',
+    label: offer.business.name.trim().slice(0, 1).toUpperCase() || 'O',
+    sizeClass: 'text-[34px]',
+  };
+}
+
+export function OfferCard({ offer, distanceLabel, showTypeBadge = false }: OfferCardProps) {
   const openChat = useAppStore((s) => s.openChat);
   const openReviewModal = useAppStore((s) => s.openReviewModal);
   const openCouponLeadModal = useAppStore((s) => s.openCouponLeadModal);
@@ -165,7 +200,6 @@ export function OfferCard({ offer }: OfferCardProps) {
       });
       setLikedBusinessState(offer.business_id, res.liked);
       if (res.liked) {
-        // Al dar me gusta, se agrega automáticamente a Mi Lista de Favoritos
         if (!favoriteOfferIds.includes(offer.id)) {
           toggleFavoriteOffer(offer.id);
         }
@@ -186,192 +220,240 @@ export function OfferCard({ offer }: OfferCardProps) {
   };
 
   const likesCount = offer.business.likes_count ?? 0;
+  const hasConfiguredSchedule = offer.business.schedule
+    ? Object.values(offer.business.schedule).some((slot) =>
+        Boolean(slot && !slot.closed && slot.open && slot.close),
+      )
+    : false;
+  const openNow = hasConfiguredSchedule && isBusinessOpenNow(offer.business.schedule);
+  const acceptsCashea = offer.business.payment_methods.includes('cashea');
+  const noInitial = offerHasNoInitial(offer);
+  const remainingLabel = formatRemainingTimeCaracas(offer.expires_at);
+  const rawImg = (offer.image_url || '').trim();
+  const hasRealImage = Boolean(rawImg && !isGenericCategoryFallbackUrl(rawImg));
+  const monogram = getOfferMonogramStyle(offer);
+  const priceFormatted = formatOfferPriceDisplay(offer);
+  const hideRedundantPrice =
+    priceFormatted.text.trim().toLowerCase() === offer.badge_label.trim().toLowerCase();
+  const priceDisplay = priceFormatted.text;
+  const priceIsHighlight = priceFormatted.isHighlight;
+  const tagText =
+    offer.business.plan === 'vip' && offer.badge_label.length > 10
+      ? 'VIP'
+      : offer.badge_label;
+  const tagBg =
+    offer.badge_label.toUpperCase().includes('CUPÓN') ||
+    offer.badge_label.toUpperCase().includes('CUPON')
+      ? 'bg-[#1573c9]'
+      : 'bg-accent-flash';
 
   return (
-    <article className="urban-card group flex flex-col overflow-hidden rounded-2xl transition-transform hover:-translate-y-0.5">
-      {/* Imagen compacta + Sello Rojo */}
-      <div className="relative h-36 w-full overflow-hidden border-b-2 border-border bg-muted">
-        <Link to={`/comercio/${offer.business.slug}`} className="block h-full w-full">
-          <img
-            src={offer.image_url}
-            alt={offer.title}
-            loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-          />
-        </Link>
-
-        <div className="absolute top-2.5 right-2.5 z-10">
-          <Badge variant="flash">{offer.badge_label}</Badge>
-        </div>
-
-        <div className="absolute top-2.5 left-2.5 flex items-center gap-1">
-          {offer.has_active_boost && (
-            <span className="inline-flex items-center gap-1 rounded-md border border-border bg-asphalt px-1.5 py-0.5 text-[9px] font-extrabold tracking-wide text-primary uppercase">
-              <Flame className="h-2.5 w-2.5" />
-              Destacada
+    <article className="hard-card group flex flex-col gap-2 p-2.5 transition-transform duration-150 sm:p-3 [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5">
+      {/* Bloque superior fiel a mockups 1 & 2: thumb 60px + info + precio derecha */}
+      <div className="flex items-start gap-2.5">
+        <Link
+          to={`/comercio/${offer.business.slug}`}
+          className={`relative flex h-[60px] w-[60px] shrink-0 items-center justify-center overflow-hidden rounded-[12px] border-[1.5px] border-border ${
+            hasRealImage ? 'bg-muted' : monogram.bg
+          }`}
+          aria-label={`Ver oferta en ${offer.business.name}`}
+        >
+          {hasRealImage ? (
+            <img
+              src={rawImg}
+              alt={offer.title}
+              width={60}
+              height={60}
+              loading="lazy"
+              className="h-full w-full object-cover transition-transform duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-105"
+            />
+          ) : (
+            <span
+              className={`font-display font-black leading-none select-none ${monogram.text} ${monogram.sizeClass}`}
+            >
+              {monogram.label}
             </span>
           )}
-          {offer.business.plan === 'vip' && <Badge variant="vip">VIP</Badge>}
-        </div>
-
-        {offer.price_label && (
-          <div className="absolute bottom-2 left-2 rounded-lg border-2 border-border bg-card/95 px-2 py-0.5 font-display text-sm font-extrabold text-primary">
-            {offer.price_label}
-          </div>
-        )}
-
-        {/* Días restantes para la publicación en la esquina inferior derecha de la imagen (img5) */}
-        <div className="absolute right-2 bottom-2 rounded-md border border-border bg-asphalt/90 px-2 py-0.5 text-[10px] font-extrabold text-asphalt-foreground">
-          {formatRemainingTimeCaracas(offer.expires_at)}
-        </div>
-      </div>
-
-      {/* Cuerpo compacto */}
-      <div className="flex flex-1 flex-col gap-2 p-3">
-        <div>
-          <Link
-            to={`/comercio/${offer.business.slug}`}
-            className="line-clamp-1 text-sm font-extrabold text-foreground hover:text-primary"
+          <span
+            className={`absolute bottom-1 left-1 max-w-[calc(100%-8px)] truncate rounded-[4px] px-1 py-[1px] text-[7.5px] leading-tight font-black tracking-wide text-white uppercase ${tagBg}`}
           >
-            {offer.business.name}
-          </Link>
-          <p className="mt-0.5 line-clamp-1 text-[11px] font-bold text-primary">
-            {getSectorShortLabel(offer.business.sector)} · {offer.title}
-          </p>
-          <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-muted-foreground">
-            {offer.description}
-          </p>
-        </div>
+            {tagText}
+          </span>
+        </Link>
 
-        {/* Caja de Código con "Descubrir código" */}
-        <div className="mt-auto flex items-center justify-between gap-2 rounded-xl border border-dashed border-border bg-muted/70 px-2.5 py-1.5">
-          {isRevealed ? (
-            <>
-              <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-foreground">
-                <Ticket className="h-3.5 w-3.5 shrink-0 text-accent-flash" />
-                {offer.coupon_code}
-              </span>
-              <button
-                type="button"
-                onClick={() => void handleCopyCoupon()}
-                className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-bold text-primary hover:underline"
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <Link
+                to={`/comercio/${offer.business.slug}`}
+                className="line-clamp-1 text-[14.5px] leading-tight font-extrabold text-foreground hover:text-primary"
               >
-                {copied ? (
-                  <>
-                    <Check className="h-3 w-3 text-success" />
-                    Copiado
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3 w-3" />
-                    Copiar
-                  </>
+                {showTypeBadge ? offer.title : offer.title}
+              </Link>
+              <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[10.5px] font-bold text-muted-foreground">
+                <span className="min-w-0 truncate">
+                  <b className="font-extrabold text-foreground">{offer.business.name}</b>
+                  {showTypeBadge ? ` · ${getCategoryShortLabel(offer.business.category)}` : ''}
+                </span>
+                {distanceLabel && (
+                  <span className="shrink-0 rounded-full bg-orange-tint px-1.5 py-[1px] text-[10px] font-extrabold whitespace-nowrap text-primary">
+                    {distanceLabel}
+                  </span>
                 )}
-              </button>
-            </>
-          ) : (
-            <>
-              <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold tracking-widest text-muted-foreground select-none">
-                <Ticket className="h-3.5 w-3.5 shrink-0 text-accent-flash" />
-                ••••••••
-              </span>
-              <button
-                type="button"
-                onClick={() => void handleDiscoverCoupon()}
-                className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-extrabold text-primary underline-offset-2 hover:underline"
+              </div>
+            </div>
+            {!hideRedundantPrice && (
+              <span
+                className={`font-display shrink-0 text-[21px] leading-none font-black whitespace-nowrap tabular-nums ${
+                  priceIsHighlight ? 'text-accent-flash' : 'text-foreground'
+                }`}
               >
-                <Eye className="h-3.5 w-3.5" />
-                Descubrir código
-              </button>
-            </>
-          )}
-        </div>
-
-        {/* Fila Superior: Dos botones (Chat directo + Ver vitrina centrado) */}
-        <div className="flex items-center gap-2 pt-0.5">
-          <Button
-            variant={offer.has_active_boost ? 'success' : 'primary'}
-            size="sm"
-            className="h-8 flex-1 justify-center px-2 text-[11px]"
-            onClick={handleOpenOfferChat}
-          >
-            <MessageCircle className="h-3.5 w-3.5 shrink-0" />
-            Chat directo
-          </Button>
-          <Link to={`/comercio/${offer.business.slug}`} className="flex-1">
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 w-full justify-center px-2 text-[11px]"
-            >
-              Ver vitrina
-            </Button>
-          </Link>
-        </div>
-
-        {/* Fila Inferior: Badge Nuevo (sin días) o fecha de publicación a la izquierda | Iconos sin bordes a la derecha */}
-        <div className="flex items-center justify-between gap-2 border-t border-border-subtle/50 pt-1.5">
-          <div className="flex min-w-0 items-center gap-1.5 text-[10px]">
-            {ageInfo.isNew ? (
-              <Badge variant="flash" className="px-1.5 py-0 text-[9px]">
-                Nuevo
-              </Badge>
-            ) : (
-              <span className="truncate font-semibold text-muted-foreground">
-                {ageInfo.label}
+                {priceDisplay}
               </span>
             )}
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <CardShareButton
-              business={offer.business}
-              offerId={offer.id}
-              offerTitle={offer.title}
-              couponCode={offer.coupon_code}
-              sourceContext="offer_card_share"
-            />
-            <button
-              type="button"
-              onClick={() =>
-                openReviewModal({
-                  businessId: offer.business_id,
-                  businessName: offer.business.name,
-                })
-              }
-              title="Ver o asignar estrellas y opinión"
-              aria-label={`Calificar a ${offer.business.name}`}
-              className="inline-flex cursor-pointer items-center gap-1 bg-transparent p-0.5 text-[11px] font-extrabold text-foreground transition-transform hover:scale-105"
-            >
-              <Star className="h-3.5 w-3.5 fill-warning text-warning" />
-              <span>{ratingSummary.has_ratings ? ratingSummary.score.toFixed(1) : '—'}</span>
-            </button>
+          {/* Fila inferior inline: metadata a la izquierda + chat icon + Ver oferta */}
+          <div className="mt-2 flex items-center justify-between gap-1.5">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[10px] font-bold text-muted-foreground">
+              {showTypeBadge && (
+                <span className="enc-chip-type-offer">OFERTA</span>
+              )}
+              {hasConfiguredSchedule && (
+                <span className={openNow ? 'enc-open' : 'inline-flex items-center gap-1 whitespace-nowrap'}>
+                  <i
+                    className={`inline-block h-1.5 w-1.5 rounded-full ${
+                      openNow ? 'bg-success' : 'bg-muted-foreground'
+                    }`}
+                  />
+                  {openNow ? 'Abierto' : 'Cerrado'}
+                </span>
+              )}
+              {acceptsCashea && (
+                <span className="enc-cashea">
+                  {noInitial ? 'Cashea 0%' : 'Cashea'}
+                </span>
+              )}
+              {!showTypeBadge && !acceptsCashea && (
+                <span className="truncate">{remainingLabel}</span>
+              )}
+              {showTypeBadge && !acceptsCashea && (
+                <span className="truncate">{remainingLabel}</span>
+              )}
+            </div>
 
-            <button
-              type="button"
-              onClick={handleToggleFavorite}
-              title={isFavorite ? 'Quitar de Mi Lista de Favoritos' : 'Guardar en Mi Lista de Favoritos'}
-              aria-label="Guardar oferta en favoritos"
-              className={`inline-flex cursor-pointer items-center justify-center bg-transparent p-0.5 transition-transform hover:scale-110 ${
-                isFavorite ? 'text-accent-flash' : 'text-muted-foreground hover:text-accent-flash'
-              }`}
-            >
-              <Heart className={`h-3.5 w-3.5 ${isFavorite ? 'fill-accent-flash' : ''}`} />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleToggleLike()}
-              title="Me gusta este comercio (se agrega a tus favoritos)"
-              aria-label="Dar me gusta"
-              className={`inline-flex cursor-pointer items-center gap-1 bg-transparent p-0.5 text-[11px] font-bold transition-transform hover:scale-105 ${
-                isLiked ? 'text-primary' : 'text-muted-foreground hover:text-primary'
-              }`}
-            >
-              <ThumbsUp className={`h-3.5 w-3.5 ${isLiked ? 'fill-primary' : ''}`} />
-              {likesCount > 0 && <span>{likesCount}</span>}
-            </button>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleOpenOfferChat}
+                aria-label="Chat directo"
+                title="Chat directo"
+                className="enc-chat-btn h-[34px] w-[34px]"
+              >
+                <MessageCircle className="h-4 w-4" strokeWidth={2.2} />
+              </button>
+              <Link
+                to={`/comercio/${offer.business.slug}`}
+                className="enc-cta h-[34px] px-3 text-[11.5px]"
+              >
+                Ver oferta
+              </Link>
+            </div>
           </div>
+        </div>
+      </div>
+
+      {/* Cupón y acciones sociales: visibles en escritorio sin abultar el listado móvil */}
+      <div className="hidden items-center justify-between gap-2 rounded-xl border border-dashed border-border bg-muted/60 px-2.5 py-1.5 sm:flex">
+        {isRevealed ? (
+          <>
+            <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-foreground">
+              <Ticket className="h-3.5 w-3.5 shrink-0 text-accent-flash" />
+              {offer.coupon_code}
+            </span>
+            <button
+              type="button"
+              onClick={() => void handleCopyCoupon()}
+              className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-bold text-primary hover:underline"
+            >
+              {copied ? (
+                <>
+                  <Check className="h-3 w-3 text-success" />
+                  Copiado
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3 w-3" />
+                  Copiar
+                </>
+              )}
+            </button>
+          </>
+        ) : (
+          <>
+            <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold tracking-widest text-muted-foreground select-none">
+              <Ticket className="h-3.5 w-3.5 shrink-0 text-accent-flash" />
+              ••••••••
+            </span>
+            <button
+              type="button"
+              onClick={() => void handleDiscoverCoupon()}
+              className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-extrabold text-primary underline-offset-2 hover:underline"
+            >
+              <Eye className="h-3.5 w-3.5" />
+              Descubrir código
+            </button>
+          </>
+        )}
+      </div>
+
+      <div className="hidden items-center justify-between gap-2 border-t border-border-subtle/50 pt-1.5 sm:flex">
+        <span className="truncate text-[10px] font-semibold text-muted-foreground">
+          {ageInfo.isNew ? 'Nueva hoy' : ageInfo.label} · {remainingLabel}
+        </span>
+        <div className="flex shrink-0 items-center gap-2">
+          <CardShareButton
+            business={offer.business}
+            offerId={offer.id}
+            offerTitle={offer.title}
+            couponCode={offer.coupon_code}
+            sourceContext="offer_card_share"
+          />
+          <button
+            type="button"
+            onClick={() =>
+              openReviewModal({
+                businessId: offer.business_id,
+                businessName: offer.business.name,
+              })
+            }
+            aria-label={`Calificar a ${offer.business.name}`}
+            className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-extrabold text-foreground"
+          >
+            <Star className="h-3.5 w-3.5 fill-warning text-warning" />
+            <span>{ratingSummary.has_ratings ? ratingSummary.score.toFixed(1) : '—'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleToggleFavorite}
+            aria-label="Guardar oferta en favoritos"
+            className={`inline-flex cursor-pointer items-center justify-center ${
+              isFavorite ? 'text-accent-flash' : 'text-muted-foreground hover:text-accent-flash'
+            }`}
+          >
+            <Heart className={`h-3.5 w-3.5 ${isFavorite ? 'fill-accent-flash' : ''}`} />
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleToggleLike()}
+            aria-label="Dar me gusta"
+            className={`inline-flex cursor-pointer items-center gap-1 text-[11px] font-bold ${
+              isLiked ? 'text-primary' : 'text-muted-foreground hover:text-primary'
+            }`}
+          >
+            <ThumbsUp className={`h-3.5 w-3.5 ${isLiked ? 'fill-primary' : ''}`} />
+            {likesCount > 0 && <span>{likesCount}</span>}
+          </button>
         </div>
       </div>
     </article>

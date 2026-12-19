@@ -1,18 +1,17 @@
-// Fecha y hora: 2026-12-02 09:44:00-04:00 (America/Caracas)
+// Fecha y hora: 2026-12-19 05:41:01-04:00 (America/Caracas)
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowRight,
-  Building2,
+  ChevronDown,
+  ChevronLeft,
   ChevronRight,
-  Compass,
-  Grid,
-  Hash,
-  Layers,
   MapPin,
   Search,
   Share2,
   Sparkles,
+  Store,
+  X,
 } from 'lucide-react';
 import {
   GEO_ANCHOR_TYPE_LABELS,
@@ -34,7 +33,7 @@ import {
   isValidBusinessCategory,
   slugifySeoTag,
 } from '@/domain/seo';
-import type { BusinessCategory, GeoAnchorType } from '@/domain/types';
+import type { BusinessCategory } from '@/domain/types';
 import {
   filterGeoAnchorsMultilevel,
   mergeGeoLibraryWithLiveDb,
@@ -45,18 +44,20 @@ import {
   useGeoAnchors,
   useGeoSectors,
   useGeoStates,
+  usePublicidades,
   useRankedOffers,
   useVenezuelaGeoLibrary,
   useZones,
 } from '@/data/queries';
+import { buildRowAlignedCommunityEntries, filterActivePublicidades } from '@/data/seed-ads';
 import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import { useAppStore } from '@/store/useAppStore';
 import { SeoHead } from '@/components/seo/SeoHead';
-import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
 import { BusinessCard } from './BusinessCard';
 import { CompactBusinessCard } from './CompactBusinessCard';
+import { InlineAdBanner } from './InlineAdBanner';
 import { OfferCard } from './OfferCard';
+import { OffersThermometerMap } from './OffersThermometerMap';
 
 export function ExploreVenezuelaPage() {
   const { stateSlug, zoneSlug, sectorSlug, anchorSlug, categorySlug, tagSlug } = useParams<{
@@ -80,6 +81,7 @@ export function ExploreVenezuelaPage() {
   const { data: directAnchor } = useGeoAnchorBySlug(anchorSlug);
   const { data: businesses = [] } = useBusinesses(false);
   const { data: rankedOffers = [] } = useRankedOffers();
+  const { data: allPublicidades = [] } = usePublicidades();
 
   const lib = useMemo(() => {
     if (!baseLib) return null;
@@ -98,13 +100,13 @@ export function ExploreVenezuelaPage() {
   const categorySummaries = useMemo(() => extractCategorySummaries(businesses), [businesses]);
   const activeTagSummaries = useMemo(() => extractActiveTagSummaries(businesses), [businesses]);
 
-  // Filtros multinivel interactivos de Puntos de Referencia
-  const [filterStateId, setFilterStateId] = useState<string>('all');
-  const [filterZoneId, setFilterZoneId] = useState<string>('all');
-  const [filterSectorId, setFilterSectorId] = useState<string>('all');
-  const [filterBlockId, setFilterBlockId] = useState<string>('all');
-  const [filterAnchorType, setFilterAnchorType] = useState<GeoAnchorType | 'all'>('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [quickSearch, setQuickSearch] = useState('');
+  const [exploreOnlyPhone, setExploreOnlyPhone] = useState(false);
+  const [exploreOnlyCashea, setExploreOnlyCashea] = useState(false);
+  const [exploreOnlyVerified, setExploreOnlyVerified] = useState(false);
+  const [showAllAnchors, setShowAllAnchors] = useState(false);
+  const [showAllCommunity, setShowAllCommunity] = useState(false);
+  const [showCategoriesBlock, setShowCategoriesBlock] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
 
   const resolvedContext = useMemo(() => {
@@ -347,36 +349,19 @@ export function ExploreVenezuelaPage() {
     return buildExploreVenezuelaSeo(lib.counts);
   }, [lib, resolvedContext, matchingBusinesses, matchingOffers]);
 
-  const effectiveStateFilter =
-    resolvedContext?.state?.id ?? (filterStateId !== 'all' ? filterStateId : undefined);
-  const effectiveZoneFilter =
-    resolvedContext?.zone?.id ?? (filterZoneId !== 'all' ? filterZoneId : undefined);
-  const effectiveSectorFilter =
-    resolvedContext?.sector?.id ?? (filterSectorId !== 'all' ? filterSectorId : undefined);
-
   const filteredAnchors = useMemo(() => {
     if (!lib) return [];
     return filterGeoAnchorsMultilevel(
       lib.anchors,
       {
-        stateId: effectiveStateFilter,
-        zoneId: effectiveZoneFilter,
-        sectorId: effectiveSectorFilter,
-        blockId: filterBlockId,
-        anchorType: filterAnchorType,
-        query: searchQuery,
+        stateId: resolvedContext?.state?.id,
+        zoneId: resolvedContext?.zone?.id,
+        sectorId: resolvedContext?.sector?.id,
+        query: quickSearch,
       },
       lib.zones,
     );
-  }, [
-    lib,
-    effectiveStateFilter,
-    effectiveZoneFilter,
-    effectiveSectorFilter,
-    filterBlockId,
-    filterAnchorType,
-    searchQuery,
-  ]);
+  }, [lib, resolvedContext?.state?.id, resolvedContext?.zone?.id, resolvedContext?.sector?.id, quickSearch]);
 
   const handleOpenLivePortal = (zSlug: string, zDomain: string, secSlug?: string) => {
     const externalUrl = resolveZoneRedirectUrl({ slug: zSlug, domain: zDomain });
@@ -385,11 +370,7 @@ export function ExploreVenezuelaPage() {
       return;
     }
     setActiveZoneSlug(zSlug);
-    if (secSlug) {
-      setFilter('sector', secSlug);
-    } else {
-      setFilter('sector', 'all');
-    }
+    setFilter('sector', secSlug ?? 'all');
     navigate(`/?zona=${encodeURIComponent(zSlug)}`);
   };
 
@@ -419,150 +400,156 @@ export function ExploreVenezuelaPage() {
 
   if (isLoading || !lib || !resolvedContext) {
     return (
-      <div className="space-y-4 py-6">
-        <div className="urban-card h-40 animate-pulse rounded-2xl bg-card/70" />
-        <div className="urban-card h-80 animate-pulse rounded-2xl bg-card/70" />
+      <div className="space-y-3 py-4">
+        <div className="hard-card-hero h-36 animate-pulse bg-card/70" />
+        <div className="hard-card h-56 animate-pulse bg-card/70" />
       </div>
     );
   }
 
-  const zonesForStateView = resolvedContext.state
-    ? lib.zones.filter((z) => z.state_id === resolvedContext.state!.id)
-    : lib.zones;
+  const normalizedFilter = quickSearch.trim().toLowerCase();
 
-  const sectorsForZoneView = resolvedContext.zone
-    ? lib.sectors.filter((s) => s.zone_id === resolvedContext.zone!.id)
-    : [];
+  const zonesForStateView = (
+    resolvedContext.state
+      ? lib.zones.filter((z) => z.state_id === resolvedContext.state!.id)
+      : lib.zones
+  ).filter(
+    (z) =>
+      !normalizedFilter ||
+      z.short_name.toLowerCase().includes(normalizedFilter) ||
+      z.city.toLowerCase().includes(normalizedFilter),
+  );
 
-  const blocksForCurrentView = resolvedContext.sector
-    ? lib.blocks.filter((b) => b.sector_id === resolvedContext.sector!.id)
-    : resolvedContext.zone
-      ? lib.blocks.filter((b) => b.zone_id === resolvedContext.zone!.id)
-      : [];
+  const sectorsForZoneView = (
+    resolvedContext.zone
+      ? lib.sectors.filter((s) => s.zone_id === resolvedContext.zone!.id)
+      : []
+  ).filter(
+    (s) =>
+      !normalizedFilter ||
+      s.name.toLowerCase().includes(normalizedFilter) ||
+      s.short_label.toLowerCase().includes(normalizedFilter),
+  );
 
-  const availableZonesInSelector =
-    filterStateId === 'all'
-      ? lib.zones
-      : lib.zones.filter((z) => z.state_id === filterStateId);
+  const filteredBusinesses = matchingBusinesses.filter((b) => {
+    if (exploreOnlyPhone && !b.is_verified && b.whatsapp_phone.replace(/\D/g, '').length < 7) {
+      return false;
+    }
+    if (exploreOnlyCashea && !b.payment_methods.includes('cashea')) return false;
+    if (exploreOnlyVerified && !b.is_verified) return false;
+    if (!normalizedFilter) return true;
+    return (
+      b.name.toLowerCase().includes(normalizedFilter) ||
+      (b.tagline ?? '').toLowerCase().includes(normalizedFilter) ||
+      (b.landmark_reference ?? '').toLowerCase().includes(normalizedFilter)
+    );
+  });
 
-  const availableSectorsInSelector =
-    (effectiveZoneFilter
-      ? lib.sectors.filter((s) => s.zone_id === effectiveZoneFilter)
-      : lib.sectors);
+  const verifiedBiz = filteredBusinesses.filter((b) => b.is_verified);
+  const communityBiz = filteredBusinesses.filter((b) => !b.is_verified);
 
-  const availableBlocksInSelector =
-    (effectiveSectorFilter
-      ? lib.blocks.filter((b) => b.sector_id === effectiveSectorFilter)
-      : effectiveZoneFilter
-        ? lib.blocks.filter((b) => b.zone_id === effectiveZoneFilter)
-        : []);
+  // Titular y subtítulo humanos según el lugar
+  const heroTitle =
+    resolvedContext.view === 'anchor' && resolvedContext.anchor
+      ? stripSystemGeoCodes(resolvedContext.anchor.name)
+      : resolvedContext.view === 'sector' && resolvedContext.sector
+        ? `${resolvedContext.sector.name}${resolvedContext.zone ? ` · ${resolvedContext.zone.short_name}` : ''}`
+        : resolvedContext.view === 'zone' && resolvedContext.zone
+          ? `Explora ${resolvedContext.zone.short_name}`
+          : resolvedContext.view === 'state' && resolvedContext.state
+            ? `Explora ${resolvedContext.state.name}`
+            : resolvedContext.view === 'category' && resolvedContext.category
+              ? getCategoryLabel(resolvedContext.category)
+              : resolvedContext.view === 'tag' && resolvedContext.tagLabel
+                ? `#${resolvedContext.tagLabel}`
+                : 'Explora Venezuela';
 
-  const verifiedBiz = matchingBusinesses.filter((b) => b.is_verified);
-  const communityBiz = matchingBusinesses.filter((b) => !b.is_verified);
+  const heroSubtitle =
+    resolvedContext.view === 'anchor' && resolvedContext.anchor
+      ? `${resolvedContext.anchor.address_short} · Negocios y ofertas a pocos pasos de aquí.`
+      : resolvedContext.view === 'sector' && resolvedContext.sector
+        ? `Elige un lugar conocido o revisa las ofertas y negocios abiertos en ${resolvedContext.sector.name}.`
+        : resolvedContext.view === 'zone' && resolvedContext.zone
+          ? `Elige tu sector, busca un lugar conocido o entra directo a las ofertas de hoy en ${resolvedContext.zone.short_name}.`
+          : resolvedContext.view === 'state' && resolvedContext.state
+            ? `Elige una zona comercial de ${resolvedContext.state.name} para ver ofertas y negocios cerca.`
+            : 'Elige tu ciudad o zona comercial para encontrar ofertas y negocios verificados cerca de ti.';
+
+  const visibleAnchors = showAllAnchors ? filteredAnchors : filteredAnchors.slice(0, 12);
+  const visibleCommunity = showAllCommunity ? communityBiz : communityBiz.slice(0, 6);
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-5 pb-10">
       <SeoHead seo={seo} />
 
-      {/* Migas de pan semánticas rastreables */}
+      {/* Ruta sencilla + botón volver */}
       <nav
         aria-label="Ruta territorial"
         className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-muted-foreground"
       >
-        <Link to="/" className="hover:text-primary hover:underline">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1 text-foreground hover:text-primary"
+        >
+          <ChevronLeft className="h-3.5 w-3.5" />
           Inicio
         </Link>
-        <ChevronRight className="h-3.5 w-3.5 opacity-60" />
-        <Link to="/explorar" className="hover:text-primary hover:underline">
-          Venezuela (24 Estados)
+        <ChevronRight className="h-3 w-3 opacity-50" />
+        <Link to="/explorar" className="hover:text-primary">
+          Venezuela
         </Link>
         {resolvedContext.state && (
           <>
-            <ChevronRight className="h-3.5 w-3.5 opacity-60" />
-            <Link
-              to={`/estado/${resolvedContext.state.slug}`}
-              className="hover:text-primary hover:underline"
-            >
+            <ChevronRight className="h-3 w-3 opacity-50" />
+            <Link to={`/estado/${resolvedContext.state.slug}`} className="hover:text-primary">
               {resolvedContext.state.name}
             </Link>
           </>
         )}
         {resolvedContext.zone && (
           <>
-            <ChevronRight className="h-3.5 w-3.5 opacity-60" />
-            <Link
-              to={`/zona/${resolvedContext.zone.slug}`}
-              className="hover:text-primary hover:underline"
-            >
-              {resolvedContext.zone.short_name} ({resolvedContext.zone.name})
+            <ChevronRight className="h-3 w-3 opacity-50" />
+            <Link to={`/zona/${resolvedContext.zone.slug}`} className="hover:text-primary">
+              {resolvedContext.zone.short_name}
             </Link>
           </>
         )}
         {resolvedContext.sector && resolvedContext.zone && (
           <>
-            <ChevronRight className="h-3.5 w-3.5 opacity-60" />
-            <Link
-              to={`/zona/${resolvedContext.zone.slug}/sector/${resolvedContext.sector.slug}`}
-              className="text-foreground hover:text-primary hover:underline"
-            >
-              {resolvedContext.sector.name}
-            </Link>
+            <ChevronRight className="h-3 w-3 opacity-50" />
+            <span className="text-foreground">{resolvedContext.sector.name}</span>
           </>
         )}
         {resolvedContext.anchor && (
           <>
-            <ChevronRight className="h-3.5 w-3.5 opacity-60" />
+            <ChevronRight className="h-3 w-3 opacity-50" />
             <span className="text-foreground">{stripSystemGeoCodes(resolvedContext.anchor.name)}</span>
-          </>
-        )}
-        {resolvedContext.category && (
-          <>
-            <ChevronRight className="h-3.5 w-3.5 opacity-60" />
-            <span className="text-foreground">{getCategoryLabel(resolvedContext.category)}</span>
-          </>
-        )}
-        {resolvedContext.tagSlug && (
-          <>
-            <ChevronRight className="h-3.5 w-3.5 opacity-60" />
-            <span className="text-foreground">#{resolvedContext.tagLabel}</span>
           </>
         )}
       </nav>
 
-      {/* Cabecera SEO + Bloque de Respuesta Directa (AI-SEO 40-60 palabras) */}
-      <header className="urban-card rounded-2xl p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-3xl space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="primary">
-                <Compass className="mr-1 h-3 w-3" />
-                Red Comercial esmasbarato.com
-              </Badge>
-              {resolvedContext.state?.subdomain && (
-                <Badge variant="muted">{resolvedContext.state.subdomain}</Badge>
-              )}
-              {resolvedContext.zone?.domain && (
-                <Badge variant="verified">{resolvedContext.zone.domain}</Badge>
-              )}
-              {resolvedContext.anchor && (
-                <Badge variant="muted">
-                  {GEO_ANCHOR_TYPE_LABELS[resolvedContext.anchor.anchor_type]}
-                </Badge>
-              )}
-            </div>
-
-            <h1 className="font-display text-2xl font-black tracking-tight text-foreground uppercase sm:text-4xl">
-              {seo.h1}
+      {/* Cabecera simple y accionable (sin solape en móvil) */}
+      <header className="hard-card-hero space-y-3.5 p-4 sm:p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 flex-1 space-y-1">
+            <h1 className="enc-display text-[30px] leading-none font-black text-foreground sm:text-[38px]">
+              {heroTitle}
             </h1>
-
-            <p className="text-sm leading-relaxed text-muted-foreground">{seo.answerSummary}</p>
+            <p className="max-w-2xl text-[13px] leading-snug font-medium text-muted-foreground sm:text-sm">
+              {heroSubtitle}
+            </p>
+            <p className="pt-0.5 text-[11.5px] font-bold text-foreground">
+              {matchingOffers.length} {matchingOffers.length === 1 ? 'oferta hoy' : 'ofertas hoy'}
+              {' · '}
+              {matchingBusinesses.length} {matchingBusinesses.length === 1 ? 'negocio' : 'negocios'}
+              {sectorsForZoneView.length > 0 ? ` · ${sectorsForZoneView.length} sectores` : ''}
+            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
             {resolvedContext.zone && (
-              <Button
-                variant="primary"
-                size="sm"
+              <button
+                type="button"
                 onClick={() =>
                   handleOpenLivePortal(
                     resolvedContext.zone!.slug,
@@ -570,217 +557,142 @@ export function ExploreVenezuelaPage() {
                     resolvedContext.sector?.slug,
                   )
                 }
+                className="enc-cta h-10 flex-1 px-4 text-[12.5px] sm:flex-none"
               >
-                Abrir vitrina en vivo
+                Ver ofertas en vivo
                 <ArrowRight className="h-4 w-4" />
-              </Button>
+              </button>
             )}
-            <Button variant="outline" size="sm" onClick={() => void handleShareCurrentPage()}>
-              <Share2 className="h-3.5 w-3.5" />
-              {copiedShare ? 'Enlace copiado' : 'Compartir guía'}
-            </Button>
+            <button
+              type="button"
+              onClick={() => void handleShareCurrentPage()}
+              aria-label="Compartir guía"
+              title={copiedShare ? 'Enlace copiado' : 'Compartir'}
+              className="hard-icon-btn h-10 w-10"
+            >
+              <Share2 className="h-4 w-4" />
+            </button>
           </div>
         </div>
 
-        {/* Métricas reales de cobertura nacional/local (señal E-E-A-T + GEO) */}
-        <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-border-subtle pt-4 sm:grid-cols-5">
-          <div className="rounded-xl bg-background px-3 py-2">
-            <p className="font-mono text-lg font-extrabold text-primary">{lib.counts.states}</p>
-            <p className="text-[11px] font-semibold text-muted-foreground">Estados de Venezuela</p>
-          </div>
-          <div className="rounded-xl bg-background px-3 py-2">
-            <p className="font-mono text-lg font-extrabold text-foreground">{lib.counts.zones}</p>
-            <p className="text-[11px] font-semibold text-muted-foreground">Zonas Populares</p>
-          </div>
-          <div className="rounded-xl bg-background px-3 py-2">
-            <p className="font-mono text-lg font-extrabold text-foreground">{lib.counts.sectors}</p>
-            <p className="text-[11px] font-semibold text-muted-foreground">Sectores Comerciales</p>
-          </div>
-          <div className="rounded-xl bg-background px-3 py-2">
-            <p className="font-mono text-lg font-extrabold text-foreground">{lib.counts.blocks}</p>
-            <p className="text-[11px] font-semibold text-muted-foreground">Cuadras Populares</p>
-          </div>
-          <div className="col-span-2 rounded-xl bg-background px-3 py-2 sm:col-span-1">
-            <p className="font-mono text-lg font-extrabold text-success">{lib.counts.anchors}</p>
-            <p className="text-[11px] font-semibold text-muted-foreground">Puntos de Referencia</p>
-          </div>
+        {/* Buscador único y filtros rápidos para eliminar/ajustar en 1 toque */}
+        <div className="enc-searchbox">
+          <Search className="h-4.5 w-4.5 shrink-0 text-muted-foreground" />
+          <input
+            type="search"
+            value={quickSearch}
+            onChange={(e) => setQuickSearch(e.target.value)}
+            aria-label="Buscar sector, lugar conocido o negocio"
+            placeholder="Busca un sector, lugar conocido o negocio (ej. Plaza Sucre, Metro, pollo)…"
+            className="h-10 min-w-0 flex-1 bg-transparent text-base font-semibold text-foreground placeholder:text-muted-foreground focus:outline-none sm:text-sm"
+          />
+          {quickSearch && (
+            <button
+              type="button"
+              onClick={() => setQuickSearch('')}
+              aria-label="Limpiar búsqueda"
+              className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-muted text-foreground"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setExploreOnlyPhone((v) => !v)}
+            aria-pressed={exploreOnlyPhone}
+            className={`hard-pill min-h-[32px] px-3 text-[11px] ${
+              exploreOnlyPhone ? 'hard-pill-active-green' : ''
+            }`}
+          >
+            Con teléfono
+          </button>
+          <button
+            type="button"
+            onClick={() => setExploreOnlyCashea((v) => !v)}
+            aria-pressed={exploreOnlyCashea}
+            className={`hard-pill min-h-[32px] px-3 text-[11px] ${
+              exploreOnlyCashea ? 'hard-pill-active-flash' : ''
+            }`}
+          >
+            Cashea
+          </button>
+          <button
+            type="button"
+            onClick={() => setExploreOnlyVerified((v) => !v)}
+            aria-pressed={exploreOnlyVerified}
+            className={`hard-pill min-h-[32px] px-3 text-[11px] ${
+              exploreOnlyVerified ? 'hard-pill-active' : ''
+            }`}
+          >
+            Confirmados
+          </button>
+          {(quickSearch || exploreOnlyPhone || exploreOnlyCashea || exploreOnlyVerified) && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuickSearch('');
+                setExploreOnlyPhone(false);
+                setExploreOnlyCashea(false);
+                setExploreOnlyVerified(false);
+              }}
+              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full bg-orange-tint px-2.5 text-[11px] font-extrabold text-primary"
+            >
+              <X className="h-3 w-3" />
+              Limpiar filtros
+            </button>
+          )}
         </div>
       </header>
 
-      {/* Detalle específico cuando se consulta un Punto de Referencia */}
-      {resolvedContext.view === 'anchor' && resolvedContext.anchor && (
-        <section className="urban-card rounded-2xl p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display text-xl font-black text-foreground uppercase">
-                Ubicación y Contexto Urbano
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                <MapPin className="mr-1 inline h-4 w-4 text-primary" />
-                <strong>{resolvedContext.anchor.address_short}</strong>
-              </p>
-              {resolvedContext.block && (
-                <p className="mt-1 text-xs font-semibold text-muted-foreground">
-                  Sector / Cuadra:{' '}
-                  <span className="text-foreground">
-                    {stripSystemGeoCodes(resolvedContext.block.label) || 'Cuadra comercial local'}
-                  </span>
-                </p>
-              )}
-            </div>
-          </div>
+      {/* MAPA TERMÓMETRO LEAFLET (amarillo -> rojo según cantidad relativa de ofertas) */}
+      {(resolvedContext.zone || resolvedContext.sector || resolvedContext.anchor) && (
+        <section aria-label="Mapa de ofertas cercanas" className="space-y-2">
+          <OffersThermometerMap
+            centerLat={
+              resolvedContext.anchor?.latitude ??
+              resolvedContext.sector?.center_lat ??
+              resolvedContext.zone?.center_lat ??
+              10.5145
+            }
+            centerLng={
+              resolvedContext.anchor?.longitude ??
+              resolvedContext.sector?.center_lng ??
+              resolvedContext.zone?.center_lng ??
+              -66.941
+            }
+            businesses={matchingBusinesses}
+            offers={rankedOffers}
+          />
         </section>
       )}
 
-      {/* NIVEL 1: Listado de los 24 Estados de Venezuela (en vista Nacional) */}
-      {resolvedContext.view === 'national' && (
-        <section aria-labelledby="heading-estados" className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2
-              id="heading-estados"
-              className="font-display text-xl font-black text-foreground uppercase sm:text-2xl"
-            >
-              24 Estados y Entidades Federales de Venezuela
-            </h2>
-            <span className="text-xs font-bold text-muted-foreground">
-              Subdominios en[Estado].esmasbarato.com
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {lib.states.map((st) => {
-              const stZones = lib.zones.filter((z) => z.state_id === st.id);
-              const stAnchorsCount = lib.anchors.filter((a) => a.state_id === st.id).length;
-              const enLabel = st.subdomain?.split('.')[0] ?? `en${st.slug}`;
-              return (
-                <Link
-                  key={st.id}
-                  to={`/estado/${st.slug}`}
-                  className="urban-card-sm group flex flex-col justify-between rounded-xl p-3.5 transition-transform hover:-translate-y-0.5"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[11px] font-extrabold text-primary">
-                        {enLabel}
-                      </span>
-                      <Badge variant={st.status === 'active' ? 'verified' : 'muted'}>
-                        {stZones.length} {stZones.length === 1 ? 'zona' : 'zonas'}
-                      </Badge>
-                    </div>
-                    <h3 className="mt-1 text-base font-extrabold text-foreground group-hover:text-primary">
-                      {st.name}
-                    </h3>
-                    <p className="text-xs text-muted-foreground">{st.display_city}</p>
-                  </div>
-                  <p className="mt-2.5 text-[11px] font-semibold text-muted-foreground">
-                    {stAnchorsCount} referencias comerciales →
-                  </p>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* NIVEL 2: Zonas Populares del Estado (o destacadas nacionales) */}
-      {(resolvedContext.view === 'national' || resolvedContext.view === 'state') && (
-        <section aria-labelledby="heading-zonas" className="space-y-3">
-          <h2
-            id="heading-zonas"
-            className="font-display text-xl font-black text-foreground uppercase sm:text-2xl"
-          >
-            {resolvedContext.state
-              ? `Zonas Comerciales Populares en ${resolvedContext.state.name}`
-              : 'Zonas Comerciales Destacadas en Venezuela'}
+      {/* PASO 1: Sectores de la Zona (fácil de elegir en 1 toque) */}
+      {resolvedContext.view === 'zone' && resolvedContext.zone && sectorsForZoneView.length > 0 && (
+        <section aria-labelledby="heading-sectores" className="space-y-2.5">
+          <h2 id="heading-sectores" className="enc-display text-[24px] font-black text-foreground">
+            ¿Por qué sector de {resolvedContext.zone.short_name} estás?
           </h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {zonesForStateView.map((z) => {
-              const zSectors = lib.sectors.filter((s) => s.zone_id === z.id);
-              const zBlocks = lib.blocks.filter((b) => b.zone_id === z.id);
-              return (
-                <div key={z.id} className="urban-card-sm flex flex-col justify-between rounded-xl p-4">
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-extrabold text-primary">
-                        {z.name}
-                      </span>
-                      <span className="text-[11px] font-semibold text-muted-foreground">
-                        {z.city} · {z.state}
-                      </span>
-                    </div>
-                    <Link
-                      to={`/zona/${z.slug}`}
-                      className="mt-1 block text-lg font-extrabold text-foreground hover:text-primary hover:underline"
-                    >
-                      Comercios y Ofertas en {z.short_name}
-                    </Link>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {zSectors.length} sectores · {zBlocks.length} cuadras comerciales mapeadas
-                    </p>
-                    <div className="mt-2.5 flex flex-wrap gap-1">
-                      {zSectors.slice(0, 5).map((sec) => (
-                        <Link
-                          key={sec.id}
-                          to={`/zona/${z.slug}/sector/${sec.slug}`}
-                          className="rounded-lg border border-border-subtle bg-background px-2 py-0.5 text-[11px] font-semibold text-foreground hover:border-primary hover:text-primary"
-                        >
-                          {sec.short_label}
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="mt-3 flex items-center justify-between border-t border-border-subtle pt-2.5">
-                    <Link
-                      to={`/zona/${z.slug}`}
-                      className="text-xs font-extrabold text-primary hover:underline"
-                    >
-                      Explorar sectores y cuadras →
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenLivePortal(z.slug, z.domain)}
-                      className="cursor-pointer text-xs font-bold text-muted-foreground hover:text-foreground"
-                    >
-                      Ir al catálogo
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* NIVEL 3: Sectores de la Zona seleccionada */}
-      {resolvedContext.view === 'zone' && resolvedContext.zone && (
-        <section aria-labelledby="heading-sectores" className="space-y-3">
-          <h2
-            id="heading-sectores"
-            className="font-display text-xl font-black text-foreground uppercase sm:text-2xl"
-          >
-            Sectores Populares de {resolvedContext.zone.short_name} ({resolvedContext.zone.name})
-          </h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
             {sectorsForZoneView.map((sec) => {
-              const secBlocks = lib.blocks.filter((b) => b.sector_id === sec.id);
-              const secAnchors = lib.anchors.filter((a) => a.sector_id === sec.id);
+              const secBizCount = matchingBusinesses.filter((b) => b.sector === sec.slug).length;
               return (
                 <Link
                   key={sec.id}
                   to={`/zona/${resolvedContext.zone!.slug}/sector/${sec.slug}`}
-                  className="urban-card-sm group rounded-xl p-4 transition-transform hover:-translate-y-0.5"
+                  className="hard-card group flex items-center justify-between gap-2 p-3 transition-transform [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5"
                 >
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-base font-extrabold text-foreground group-hover:text-primary">
+                  <div className="min-w-0">
+                    <p className="truncate text-[13.5px] font-extrabold text-foreground group-hover:text-primary">
                       {sec.name}
-                    </h3>
-                    <Badge variant="muted">{secBlocks.length} cuadras</Badge>
+                    </p>
+                    <p className="text-[11px] font-semibold text-muted-foreground">
+                      {secBizCount > 0 ? `${secBizCount} negocios` : 'Ver lugares'}
+                    </p>
                   </div>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {secAnchors.slice(0, 2).map((a) => a.name).join(' · ') ||
-                      `Sector comercial en ${resolvedContext.zone!.short_name}`}
-                  </p>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-primary" />
                 </Link>
               );
             })}
@@ -788,62 +700,87 @@ export function ExploreVenezuelaPage() {
         </section>
       )}
 
-      {/* NIVEL 4: Cuadras / Bloques Comerciales Populares */}
-      {(resolvedContext.view === 'zone' || resolvedContext.view === 'sector') &&
-        blocksForCurrentView.length > 0 && (
-          <section aria-labelledby="heading-cuadras" className="space-y-3">
-            <h2
-              id="heading-cuadras"
-              className="font-display text-xl font-black text-foreground uppercase sm:text-2xl"
-            >
-              <Grid className="mr-1.5 inline h-5 w-5 text-primary" />
-              Cuadras y Corredores Comerciales Populares
+      {/* Vista Nacional: 24 Estados */}
+      {resolvedContext.view === 'national' && (
+        <section aria-labelledby="heading-estados" className="space-y-2.5">
+          <h2 id="heading-estados" className="enc-display text-[24px] font-black text-foreground">
+            Elige un estado de Venezuela
+          </h2>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+            {lib.states
+              .filter(
+                (st) =>
+                  !normalizedFilter ||
+                  st.name.toLowerCase().includes(normalizedFilter) ||
+                  st.display_city.toLowerCase().includes(normalizedFilter),
+              )
+              .map((st) => (
+                <Link
+                  key={st.id}
+                  to={`/estado/${st.slug}`}
+                  className="hard-card group flex items-center justify-between gap-2 p-3 transition-transform [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-[14px] font-extrabold text-foreground group-hover:text-primary">
+                      {st.name}
+                    </p>
+                    <p className="truncate text-[11px] font-semibold text-muted-foreground">
+                      {st.display_city}
+                    </p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-primary" />
+                </Link>
+              ))}
+          </div>
+        </section>
+      )}
+
+      {/* Vista Estado o Nacional: Zonas */}
+      {(resolvedContext.view === 'national' || resolvedContext.view === 'state') &&
+        zonesForStateView.length > 0 && (
+          <section aria-labelledby="heading-zonas" className="space-y-2.5">
+            <h2 id="heading-zonas" className="enc-display text-[24px] font-black text-foreground">
+              {resolvedContext.state
+                ? `Zonas comerciales en ${resolvedContext.state.name}`
+                : 'Zonas populares'}
             </h2>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {blocksForCurrentView.map((blk) => {
-                const blkAnchors = lib.anchors.filter((a) => a.block_id === blk.id);
-                return (
-                  <div key={blk.id} className="rounded-xl border border-border bg-card p-3.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-bold text-foreground">
-                        {stripSystemGeoCodes(blk.label) || 'Corredor comercial'}
-                      </p>
-                      <span className="shrink-0 text-[11px] text-muted-foreground">
-                        Radio {blk.radius_m}m
-                      </span>
-                    </div>
-                    {blkAnchors.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1">
-                        {blkAnchors.map((a) => (
-                          <Link
-                            key={a.id}
-                            to={`/referencia/${a.slug}`}
-                            className="inline-flex items-center gap-1 rounded-md bg-background px-2 py-0.5 text-[11px] font-semibold text-primary hover:underline"
-                          >
-                            <MapPin className="h-3 w-3" />
-                            {stripSystemGeoCodes(a.name)}
-                          </Link>
-                        ))}
-                      </div>
-                    )}
+              {zonesForStateView.map((z) => (
+                <div key={z.id} className="hard-card flex items-center justify-between gap-3 p-3.5">
+                  <div className="min-w-0">
+                    <Link
+                      to={`/zona/${z.slug}`}
+                      className="block truncate text-[15px] font-extrabold text-foreground hover:text-primary"
+                    >
+                      {z.short_name}
+                    </Link>
+                    <p className="truncate text-[11.5px] font-semibold text-muted-foreground">
+                      {z.city} · {z.state}
+                    </p>
                   </div>
-                );
-              })}
+                  <button
+                    type="button"
+                    onClick={() => handleOpenLivePortal(z.slug, z.domain)}
+                    className="enc-cta h-9 shrink-0 px-3 text-[11.5px]"
+                  >
+                    Ver ofertas
+                  </button>
+                </div>
+              ))}
             </div>
           </section>
         )}
 
-      {/* Ofertas y Comercios Activos en el lugar consultado */}
+      {/* PASO 2: Ofertas activas hoy en esta ubicación */}
       {matchingOffers.length > 0 && (
-        <section aria-labelledby="heading-ofertas-seo" className="space-y-3">
-          <h2
-            id="heading-ofertas-seo"
-            className="font-display text-xl font-black text-foreground uppercase sm:text-2xl"
-          >
-            <Sparkles className="mr-1.5 inline h-5 w-5 text-accent-flash" />
-            Ofertas Calientes Activas en esta Ubicación
-          </h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <section aria-labelledby="heading-ofertas-seo" className="space-y-2.5">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-accent-flash" />
+            <h2 id="heading-ofertas-seo" className="enc-display text-[24px] font-black text-foreground">
+              Ofertas activas aquí
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {matchingOffers.map((offer) => (
               <OfferCard key={offer.id} offer={offer} />
             ))}
@@ -851,266 +788,179 @@ export function ExploreVenezuelaPage() {
         </section>
       )}
 
-      {matchingBusinesses.length > 0 && (
+      {/* PASO 3: Negocios verificados y comunitarios */}
+      {filteredBusinesses.length > 0 && (
         <section aria-labelledby="heading-comercios-seo" className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2
-              id="heading-comercios-seo"
-              className="font-display text-xl font-black text-foreground uppercase sm:text-2xl"
-            >
-              <Building2 className="mr-1.5 inline h-5 w-5 text-primary" />
-              Comercios y Talleres Registrados ({matchingBusinesses.length})
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="heading-comercios-seo" className="enc-display text-[24px] font-black text-foreground">
+              <Store className="mr-1.5 inline h-5 w-5 text-primary" />
+              Negocios aquí ({filteredBusinesses.length})
             </h2>
             <Link to="/publicar" className="text-xs font-extrabold text-primary hover:underline">
-              + Publicar mi negocio aquí
+              + Publicar mi negocio
             </Link>
           </div>
+
           {verifiedBiz.length > 0 && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {verifiedBiz.slice(0, 8).map((biz) => (
-                <BusinessCard key={biz.id} business={biz} />
-              ))}
+            <div className="space-y-2">
+              <h3 className="text-xs font-extrabold tracking-wider text-muted-foreground uppercase">
+                Comercios recomendados ({verifiedBiz.length})
+              </h3>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {verifiedBiz.slice(0, 6).map((biz) => (
+                  <BusinessCard key={biz.id} business={biz} />
+                ))}
+              </div>
             </div>
           )}
+
           {communityBiz.length > 0 && (
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-              {communityBiz.slice(0, 12).map((biz) => (
-                <CompactBusinessCard key={biz.id} business={biz} />
-              ))}
+            <div className="space-y-2.5 border-t border-border-subtle pt-3">
+              <div className="flex items-center gap-2">
+                <h3 className="enc-display text-[19px] font-black text-muted-foreground">
+                  Otros comercios ({communityBiz.length})
+                </h3>
+                <span className="rounded-[6px] border border-border-subtle bg-muted px-2 py-0.5 text-[9.5px] font-extrabold text-muted-foreground uppercase">
+                  Sin confirmar
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {(() => {
+                  const zoneIdFilter = resolvedContext?.zone?.id;
+                  const inlineAds = filterActivePublicidades(allPublicidades, zoneIdFilter, 'inline');
+                  return buildRowAlignedCommunityEntries(
+                    visibleCommunity,
+                    inlineAds,
+                    `explore-${zoneIdFilter ?? 'all'}-${quickSearch}`,
+                  ).map((entry) =>
+                    entry.kind === 'ad' ? (
+                      <InlineAdBanner
+                        key={entry.key}
+                        ad={entry.ad}
+                        businesses={businesses}
+                        colSpan={entry.colSpan}
+                      />
+                    ) : (
+                      <CompactBusinessCard key={entry.business.id} business={entry.business} />
+                    ),
+                  );
+                })()}
+              </div>
+              {communityBiz.length > 6 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllCommunity((prev) => !prev)}
+                  className="hard-pill mx-auto flex"
+                >
+                  {showAllCommunity
+                    ? 'Ver menos negocios'
+                    : `Ver más negocios (${communityBiz.length - 6} restantes)`}
+                </button>
+              )}
             </div>
           )}
         </section>
       )}
 
-      {/* Índice Rastreable de Categorías Comerciales y Especialidades (#Tags Indexables) */}
-      <section
-        aria-labelledby="heading-categorias-tags"
-        className="urban-card space-y-4 rounded-2xl p-5"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* PASO 4: Lugares conocidos cerca (simple, en chips tocables) */}
+      {filteredAnchors.length > 0 && (
+        <section aria-labelledby="heading-referencias" className="space-y-2.5">
           <div>
-            <h2
-              id="heading-categorias-tags"
-              className="font-display text-xl font-black text-foreground uppercase sm:text-2xl"
-            >
-              <Layers className="mr-1.5 inline h-5 w-5 text-primary" />
-              Categorías de Negocios y Especialidades Indexadas
+            <h2 id="heading-referencias" className="enc-display text-[22px] font-black text-foreground">
+              Buscar cerca de un lugar conocido
             </h2>
-            <p className="text-xs text-muted-foreground">
-              Explora comercios verificados por rubro oficial o por especialidad (#tag) en toda Venezuela.
+            <p className="text-xs font-medium text-muted-foreground">
+              Toca una estación de Metro, plaza o punto de referencia para ver lo que está a pasos.
             </p>
           </div>
-          <Link to="/publicar" className="text-xs font-extrabold text-primary hover:underline">
-            + Agregar mi negocio y tags →
-          </Link>
-        </div>
 
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          {categorySummaries.map((cat) => {
-            const isSelected = resolvedContext.category === cat.slug;
-            return (
-              <Link
-                key={cat.slug}
-                to={`/categoria/${cat.slug}`}
-                className={`rounded-xl border p-3 transition-colors ${
-                  isSelected
-                    ? 'border-primary bg-primary/10'
-                    : 'border-border-subtle bg-background hover:border-primary'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold text-foreground">{cat.shortLabel}</span>
-                  <Badge variant={cat.businessCount > 0 ? 'verified' : 'muted'}>
-                    {cat.businessCount}
-                  </Badge>
-                </div>
-                <p className="mt-1 truncate text-[11px] text-muted-foreground">{cat.label}</p>
-              </Link>
-            );
-          })}
-        </div>
-
-        <div className="border-t border-border-subtle pt-3">
-          <p className="mb-2 flex items-center gap-1 text-[11px] font-extrabold tracking-wide text-muted-foreground uppercase">
-            <Hash className="h-3.5 w-3.5 text-primary" />
-            Especialidades y Tags Comerciales Activos (
-            {activeTagSummaries.length > 0
-              ? activeTagSummaries.length
-              : SUGGESTED_BUSINESS_TAGS.length}
-            )
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {(activeTagSummaries.length > 0
-              ? activeTagSummaries.slice(0, 48)
-              : SUGGESTED_BUSINESS_TAGS.map((label) => ({
-                  slug: slugifySeoTag(label),
-                  label,
-                  businessCount: 0,
-                }))
-            ).map((tagItem) => {
-              const isSelected = resolvedContext.tagSlug === tagItem.slug;
-              return (
-                <Link
-                  key={tagItem.slug}
-                  to={`/tag/${tagItem.slug}`}
-                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
-                    isSelected
-                      ? 'border-primary bg-primary text-primary-foreground'
-                      : 'border-border-subtle bg-background text-foreground hover:border-primary hover:text-primary'
-                  }`}
-                >
-                  <span>#{tagItem.label}</span>
-                  {tagItem.businessCount > 0 && (
-                    <span className="font-mono text-[10px] opacity-80">
-                      ({tagItem.businessCount})
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* NIVEL 5: Buscador Multinivel de Puntos de Referencia (por Estado, Zona, Sector, Cuadra y Tipo) */}
-      <section aria-labelledby="heading-referencias" className="urban-card space-y-4 rounded-2xl p-5">
-        <div>
-          <h2
-            id="heading-referencias"
-            className="font-display text-xl font-black text-foreground uppercase sm:text-2xl"
-          >
-            Directorio de Puntos de Referencia ({filteredAnchors.length})
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            Filtra referencias comerciales por estado, zona, sector, cuadra o tipo de hito urbano
-            (estaciones de Metro, plazas, centros comerciales, bancos, hospitales, mercados y terminales).
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-6">
-          <div className="relative lg:col-span-2">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Ej. Metro Pérez Bonalde, Sambil, Traki..."
-              className="h-10 w-full rounded-xl border border-border bg-background pr-3 pl-9 text-xs font-semibold text-foreground"
-            />
-          </div>
-
-          {!resolvedContext.state && (
-            <select
-              aria-label="Filtrar referencias por estado"
-              value={filterStateId}
-              onChange={(e) => {
-                setFilterStateId(e.target.value);
-                setFilterZoneId('all');
-                setFilterSectorId('all');
-                setFilterBlockId('all');
-              }}
-              className="h-10 min-w-0 truncate rounded-xl border border-border bg-background px-2.5 text-xs font-bold text-foreground"
-            >
-              <option value="all">Todos los estados (24)</option>
-              {lib.states.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          )}
-
-          {!resolvedContext.zone && (
-            <select
-              aria-label="Filtrar referencias por zona"
-              value={filterZoneId}
-              onChange={(e) => {
-                setFilterZoneId(e.target.value);
-                setFilterSectorId('all');
-                setFilterBlockId('all');
-              }}
-              className="h-10 min-w-0 truncate rounded-xl border border-border bg-background px-2.5 text-xs font-bold text-foreground"
-            >
-              <option value="all">Todas las zonas</option>
-              {availableZonesInSelector.map((z) => (
-                <option key={z.id} value={z.id}>
-                  {z.short_name} ({z.city})
-                </option>
-              ))}
-            </select>
-          )}
-
-          {!resolvedContext.sector && (
-            <select
-              aria-label="Filtrar referencias por sector"
-              value={filterSectorId}
-              onChange={(e) => {
-                setFilterSectorId(e.target.value);
-                setFilterBlockId('all');
-              }}
-              className="h-10 min-w-0 truncate rounded-xl border border-border bg-background px-2.5 text-xs font-bold text-foreground"
-            >
-              <option value="all">Todos los sectores</option>
-              {availableSectorsInSelector.map((sec) => (
-                <option key={sec.id} value={sec.id}>
-                  {sec.name}
-                </option>
-              ))}
-            </select>
-          )}
-
-          {availableBlocksInSelector.length > 0 && (
-            <select
-              aria-label="Filtrar referencias por cuadra"
-              value={filterBlockId}
-              onChange={(e) => setFilterBlockId(e.target.value)}
-              className="h-10 min-w-0 truncate rounded-xl border border-border bg-background px-2.5 text-xs font-bold text-foreground"
-            >
-              <option value="all">Todas las cuadras</option>
-              {availableBlocksInSelector.map((blk) => (
-                <option key={blk.id} value={blk.id}>
-                  {stripSystemGeoCodes(blk.label) || 'Cuadra comercial'}
-                </option>
-              ))}
-            </select>
-          )}
-
-          <select
-            aria-label="Filtrar por tipo de punto de referencia"
-            value={filterAnchorType}
-            onChange={(e) => setFilterAnchorType(e.target.value as GeoAnchorType | 'all')}
-            className="h-10 min-w-0 truncate rounded-xl border border-border bg-background px-2.5 text-xs font-bold text-foreground"
-          >
-            <option value="all">Todos los tipos</option>
-            {Object.entries(GEO_ANCHOR_TYPE_LABELS).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredAnchors.slice(0, 60).map((anc) => {
-            const z = lib.zones.find((item) => item.id === anc.zone_id);
-            return (
+          <div className="flex flex-wrap gap-2">
+            {visibleAnchors.map((anc) => (
               <Link
                 key={anc.id}
                 to={`/referencia/${anc.slug ?? anc.id}`}
-                className="flex items-start justify-between gap-2 rounded-xl border border-border-subtle bg-background p-3 hover:border-primary"
+                className="hard-pill min-h-[36px] px-3 text-[12px] hover:bg-muted"
+                title={GEO_ANCHOR_TYPE_LABELS[anc.anchor_type]}
               >
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-extrabold text-foreground">{stripSystemGeoCodes(anc.name)}</p>
-                  <p className="truncate text-[11px] text-muted-foreground">{anc.address_short}</p>
-                  <p className="mt-1 text-[10px] font-bold text-primary">
-                    {GEO_ANCHOR_TYPE_LABELS[anc.anchor_type]} {z ? `· ${z.short_name}, ${z.city}` : ''}
-                  </p>
-                </div>
-                <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
+                <span>{stripSystemGeoCodes(anc.name)}</span>
               </Link>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+
+          {filteredAnchors.length > 12 && (
+            <button
+              type="button"
+              onClick={() => setShowAllAnchors((prev) => !prev)}
+              className="text-xs font-extrabold text-primary hover:underline"
+            >
+              {showAllAnchors
+                ? 'Mostrar menos lugares'
+                : `Ver los ${filteredAnchors.length} lugares conocidos`}
+            </button>
+          )}
+        </section>
+      )}
+
+      {/* Bloque discreto y desplegable para explorar por categoría o especialidad (conserva SEO) */}
+      <section className="hard-card overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowCategoriesBlock((prev) => !prev)}
+          aria-expanded={showCategoriesBlock}
+          className="flex w-full cursor-pointer items-center justify-between gap-2 px-4 py-3 text-left"
+        >
+          <div>
+            <p className="text-[13px] font-extrabold text-foreground">
+              Explorar por categoría o especialidad
+            </p>
+            <p className="text-[11px] font-medium text-muted-foreground">
+              Comida, talleres, farmacias, peluquerías y más en toda Venezuela
+            </p>
+          </div>
+          <ChevronDown
+            className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${
+              showCategoriesBlock ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+
+        {showCategoriesBlock && (
+          <div className="space-y-3 border-t border-border-subtle px-4 py-3.5">
+            <div className="flex flex-wrap gap-2">
+              {categorySummaries.map((cat) => (
+                <Link
+                  key={cat.slug}
+                  to={`/categoria/${cat.slug}`}
+                  className={`hard-pill min-h-[34px] px-3 text-[11.5px] ${
+                    resolvedContext.category === cat.slug ? 'hard-pill-active' : ''
+                  }`}
+                >
+                  {cat.shortLabel}
+                </Link>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap gap-1.5 border-t border-border-subtle/60 pt-3">
+              {(activeTagSummaries.length > 0
+                ? activeTagSummaries.slice(0, 24)
+                : SUGGESTED_BUSINESS_TAGS.map((label) => ({
+                    slug: slugifySeoTag(label),
+                    label,
+                    businessCount: 0,
+                  }))
+              ).map((tagItem) => (
+                <Link
+                  key={tagItem.slug}
+                  to={`/tag/${tagItem.slug}`}
+                  className="rounded-full border border-border-subtle bg-background-elevated px-2.5 py-1 text-[11px] font-bold text-foreground hover:border-primary hover:text-primary"
+                >
+                  #{tagItem.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );

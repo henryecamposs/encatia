@@ -284,16 +284,14 @@ export function getMergedBusinessCategories(
   usageCount?: number;
 }> {
   const sourceList = dynamicList ?? dynamicCategoriesRegistry;
-  const bySlug = new Map<
-    string,
-    {
-      value: BusinessCategory;
-      label: string;
-      shortLabel: string;
-      fallbackImage: string;
-      usageCount?: number;
-    }
-  >();
+  type MergedCategory = {
+    value: BusinessCategory;
+    label: string;
+    shortLabel: string;
+    fallbackImage: string;
+    usageCount?: number;
+  };
+  const bySlug = new Map<string, MergedCategory>();
 
   for (const base of BUSINESS_CATEGORIES) {
     bySlug.set(base.value, { ...base });
@@ -309,7 +307,29 @@ export function getMergedBusinessCategories(
       usageCount: dyn.usage_count ?? prev?.usageCount,
     });
   }
-  return Array.from(bySlug.values()).sort((a, b) => a.label.localeCompare(b.label, 'es'));
+
+  // Deduplicar categorías que representan el mismo rubro (ej. "abogado" y "abogados" con igual etiqueta)
+  const normalizeKey = (raw: string) =>
+    raw
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  const byLabel = new Map<string, MergedCategory>();
+  for (const cat of bySlug.values()) {
+    const key = `${normalizeKey(cat.label)}|${normalizeKey(cat.shortLabel)}`;
+    const existing = byLabel.get(key);
+    if (!existing || (cat.usageCount ?? 0) > (existing.usageCount ?? 0)) {
+      byLabel.set(key, cat);
+    }
+  }
+
+  // Primero los rubros con uso real en la zona (mayor a menor), luego el resto por etiqueta
+  return Array.from(byLabel.values()).sort((a, b) => {
+    const usageDiff = (b.usageCount ?? 0) - (a.usageCount ?? 0);
+    if (usageDiff !== 0) return usageDiff;
+    return a.label.localeCompare(b.label, 'es');
+  });
 }
 
 export function slugifyBusinessCategory(rawName: string): string {

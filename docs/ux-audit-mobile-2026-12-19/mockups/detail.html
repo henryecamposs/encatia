@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="es-VE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>enCatia · Propuesta móvil · Vitrina</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+  .appbar {
+    height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 14px;
+    background: rgba(255,255,255,.95); border-bottom: 1.5px solid var(--line); position: relative; z-index: 6;
+  }
+  .appbar .icon-btn { width: 36px; height: 36px; box-shadow: 2px 2px 0 var(--line); }
+  .appbar .t { min-width: 0; flex: 1; line-height: 1.1; }
+  .appbar .t b { display: block; font-size: 13.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .appbar .t span { font-size: 10px; font-weight: 700; color: var(--muted); }
+  .content { position: absolute; top: 52px; left: 0; right: 0; bottom: 78px; overflow: hidden; padding: 11px 14px 0; }
+  .biz-row { display: flex; align-items: center; gap: 10px; }
+  .biz-logo {
+    width: 52px; height: 52px; border-radius: 13px; border: 1.5px solid var(--line); box-shadow: 2px 2px 0 var(--line);
+    background: radial-gradient(circle at 35% 30%, #fff7e0, #efe0b8); display: flex; align-items: center; justify-content: center;
+    font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 30px; color: #1c1a12;
+  }
+  .biz-info { min-width: 0; flex: 1; }
+  .biz-info h1 { font-family: 'Barlow Condensed', sans-serif; font-size: 25px; font-weight: 800; line-height: 1; text-transform: uppercase; letter-spacing: .2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .biz-meta { display: flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 700; color: var(--muted); margin-top: 3px; }
+  .biz-meta .open { color: var(--green); display: inline-flex; align-items: center; gap: 3px; }
+  .biz-meta .open i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); display: inline-block; }
+  .offer-hero {
+    margin-top: 11px; background: #fff; border: 2px solid var(--line); border-radius: 16px;
+    box-shadow: 3px 3px 0 var(--line); padding: 11px 12px 12px;
+  }
+  .hero-top { display: flex; align-items: center; justify-content: space-between; }
+  .stamp { background: var(--red); color: #fff; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 13px; letter-spacing: .4px; padding: 3px 8px; border-radius: 7px; border: 1.5px solid #8a031a; transform: rotate(-1.5deg); text-transform: uppercase; }
+  .hero-top .left { font-size: 10px; font-weight: 700; color: var(--muted); }
+  .hero-title { font-family: 'Barlow Condensed', sans-serif; font-size: 27px; font-weight: 800; line-height: 1.02; margin-top: 7px; text-transform: uppercase; }
+  .price-row { display: flex; align-items: baseline; gap: 7px; margin-top: 2px; }
+  .price-row .big { font-family: 'Barlow Condensed', sans-serif; font-size: 42px; font-weight: 900; line-height: .95; }
+  .price-row .old { font-size: 13px; font-weight: 700; color: var(--muted); text-decoration: line-through; }
+  .price-row .save { font-size: 9.5px; font-weight: 800; background: var(--green-tint); color: var(--green); padding: 3px 6px; border-radius: 6px; margin-left: 2px; }
+  .hero-desc { font-size: 11.5px; font-weight: 600; color: var(--muted); line-height: 1.35; margin-top: 4px; }
+  .pays { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+  .pay { font-size: 9.5px; font-weight: 800; border: 1px solid var(--line-soft); background: #f7f8fa; color: #1f2937; border-radius: 7px; padding: 3px 7px; }
+  .pay.cashea { background: var(--red-tint); border-color: rgba(217, 4, 41, .35); color: #a1021f; }
+  .hero-ctas { display: grid; grid-template-columns: 1.25fr 1fr; gap: 7px; margin-top: 10px; }
+  .btn-main {
+    height: 42px; border-radius: 11px; border: 1.5px solid var(--line); box-shadow: 2px 2px 0 var(--line);
+    background: var(--orange-cta); color: #fff; font-size: 12px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .btn-ghost-green {
+    height: 42px; border-radius: 11px; border: 1.5px solid var(--green); box-shadow: 2px 2px 0 var(--line);
+    background: var(--green-tint); color: var(--green); font-size: 12px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .second-offer {
+    margin-top: 9px; background: #fff; border: 1.5px solid var(--line); border-radius: 13px; box-shadow: 2px 2px 0 var(--line);
+    padding: 8px 10px; display: flex; align-items: center; gap: 9px;
+  }
+  .second-offer .zero { width: 38px; height: 38px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--red-tint); color: var(--red); font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 17px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .second-offer .txt { min-width: 0; flex: 1; }
+  .second-offer .txt b { display: block; font-size: 12px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .second-offer .txt span { font-size: 10px; font-weight: 600; color: var(--muted); }
+  .second-offer .go { font-size: 10.5px; font-weight: 800; color: var(--orange-cta); display: inline-flex; align-items: center; gap: 1px; white-space: nowrap; }
+  .loc-card {
+    margin-top: 9px; background: #fff; border: 1.5px solid var(--line); border-radius: 13px; box-shadow: 2px 2px 0 var(--line);
+    padding: 9px 10px; display: flex; align-items: center; gap: 9px;
+  }
+  .loc-ic { width: 34px; height: 34px; border-radius: 10px; background: var(--orange-tint); color: var(--orange-cta); display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--line); flex: none; }
+  .loc-txt { min-width: 0; flex: 1; }
+  .loc-txt b { display: block; font-size: 11.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .loc-txt span { font-size: 10px; font-weight: 600; color: var(--muted); }
+  .loc-go { height: 30px; padding: 0 9px; border-radius: 8px; border: 1.5px solid var(--line); background: #fff; font-size: 10.5px; font-weight: 800; display: inline-flex; align-items: center; gap: 3px; flex: none; }
+  .tabs { display: flex; gap: 16px; margin-top: 12px; border-bottom: 1.5px solid var(--line-soft); }
+  .tab { font-size: 11px; font-weight: 800; color: var(--muted); padding-bottom: 7px; position: relative; }
+  .tab.active { color: var(--ink); }
+  .tab.active::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1.5px; height: 3px; background: var(--orange-cta); border-radius: 2px; }
+  .about { font-size: 11px; font-weight: 600; color: var(--muted); line-height: 1.4; margin-top: 8px; }
+  .about b { color: var(--ink); font-weight: 800; }
+  .bottom-bar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 78px; background: #fff; border-top: 2px solid var(--line);
+    display: flex; align-items: center; gap: 8px; padding: 0 14px 8px; z-index: 20;
+  }
+  .save-btn { width: 46px; height: 46px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; box-shadow: 2px 2px 0 var(--line); display: flex; align-items: center; justify-content: center; color: var(--red); flex: none; }
+  .wa-btn {
+    flex: 1; height: 46px; border-radius: 12px; border: 1.5px solid var(--line); box-shadow: 2px 2px 0 var(--line);
+    background: var(--green); color: #fff; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 7px;
+  }
+</style>
+</head>
+<body>
+  <header class="appbar">
+    <button class="icon-btn" aria-label="Volver">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <div class="t"><b>El Campanario de Catia</b><span>Comida · Plaza Sucre</span></div>
+    <button class="icon-btn" aria-label="Compartir">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
+    </button>
+  </header>
+
+  <main class="content">
+    <div class="biz-row">
+      <div class="biz-logo">C</div>
+      <div class="biz-info">
+        <h1>El Campanario de Catia</h1>
+        <div class="biz-meta">
+          <span class="open"><i></i> Abierto hasta 9:00 p. m.</span>
+          <span>·</span>
+          <span>a 180 m de ti</span>
+          <span>·</span>
+          <span>★ 4.5</span>
+        </div>
+      </div>
+    </div>
+
+    <section class="offer-hero">
+      <div class="hero-top">
+        <span class="stamp">Oferta hoy</span>
+        <span class="left">Quedan 4 días</span>
+      </div>
+      <div class="hero-title">Pollo asado solo</div>
+      <div class="price-row">
+        <span class="big">$7.99</span>
+        <span class="old">$12.00</span>
+        <span class="save">Ahorras $4</span>
+      </div>
+      <p class="hero-desc">Pollo asado entero. Válido presentando el código en el local.</p>
+      <div class="pays">
+        <span class="pay cashea">Cashea 0% inicial</span>
+        <span class="pay">Pago Móvil</span>
+        <span class="pay">Efectivo $</span>
+        <span class="pay">Punto de venta</span>
+      </div>
+      <div class="hero-ctas">
+        <button class="btn-main">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg>
+          Ver código
+        </button>
+        <button class="btn-ghost-green">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5Z"/></svg>
+          Preguntar
+        </button>
+      </div>
+    </section>
+
+    <section class="second-offer">
+      <div class="zero">0%</div>
+      <div class="txt">
+        <b>0% inicial con Cashea</b>
+        <span>Come hoy y paga el año que viene</span>
+      </div>
+      <span class="go">Ver oferta
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+      </span>
+    </section>
+
+    <section class="loc-card">
+      <div class="loc-ic">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+      </div>
+      <div class="loc-txt">
+        <b>Av. Sucre con Calle Mauri</b>
+        <span>a 180 m · 2 min caminando</span>
+      </div>
+      <button class="loc-go">Cómo llegar</button>
+    </section>
+
+    <div class="tabs">
+      <span class="tab active">Ofertas (2)</span>
+      <span class="tab">Servicios</span>
+      <span class="tab">Opiniones (0)</span>
+    </div>
+    <p class="about"><b>Sobre este local:</b> Pollos asados, comida rápida y atención inmediata en Plaza Sucre. Servicio a domicilio disponible.</p>
+  </main>
+
+  <div class="bottom-bar">
+    <button class="save-btn" aria-label="Guardar en mi lista">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+    </button>
+    <button class="wa-btn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.4 15.1L2 22l5.05-1.6A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.1 8.1 0 0 1-4.13-1.13l-.3-.18-3 .95.96-2.92-.2-.3a8.1 8.1 0 1 1 6.67 3.58Zm4.45-6.07c-.24-.12-1.44-.71-1.66-.79-.22-.08-.39-.12-.55.12-.16.24-.63.79-.77.95-.14.16-.28.18-.53.06a6.6 6.6 0 0 1-1.94-1.2 7.3 7.3 0 0 1-1.34-1.67c-.14-.24-.02-.37.1-.5.11-.11.25-.28.37-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.55-1.32-.75-1.81-.2-.48-.4-.42-.55-.42h-.47c-.16 0-.42.06-.65.3-.22.24-.85.83-.85 2.02 0 1.2.87 2.35.99 2.51.12.16 1.7 2.6 4.13 3.65.58.25 1.03.4 1.38.51.58.19 1.11.16 1.53.1.47-.07 1.44-.59 1.64-1.16.2-.57.2-1.06.14-1.16-.06-.1-.22-.16-.46-.28Z"/></svg>
+      Escribir por WhatsApp
+    </button>
+  </div>
+</body>
+</html>
