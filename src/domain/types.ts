@@ -1359,3 +1359,46 @@ export interface PortalSectionBanner {
   is_active: boolean;
   updated_at: string;
 }
+
+export type ContactMessageChannel = 'whatsapp_mobile' | 'web_notification';
+export type ContactMessageStatus = 'new' | 'contacted' | 'resolved';
+
+export interface ContactMessageRecord {
+  id: string;
+  zone_id: string;
+  channel: ContactMessageChannel;
+  sender_name: string;
+  sender_contact: string;
+  message: string;
+  device_id?: string | null;
+  status: ContactMessageStatus;
+  admin_notes?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateContactMessageInput {
+  zone_id?: string;
+  channel: ContactMessageChannel;
+  sender_name: string;
+  sender_contact?: string;
+  message: string;
+  device_id?: string | null;
+}
+
+export interface NewsletterSubscriberRecord {
+  id: string;
+  zone_id: string;
+  email: string;
+  device_id?: string | null;
+  source: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface CreateNewsletterSubscriberInput {
+  zone_id?: string;
+  email: string;
+  device_id?: string | null;
+  source?: string;
+}

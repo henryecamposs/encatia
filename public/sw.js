@@ -12,8 +12,7 @@ const DATA_CACHE = `encatia-data-${SW_VERSION}`;
 const IMAGE_CACHE = 'encatia-images-v1';
 
 const HTML_MAX_AGE_MS = 5 * 60 * 1000; // 5 minutos
-const DATA_FRESH_MS = 5 * 60 * 1000; // 5 minutos
-const DATA_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 horas
+const DATA_MAX_AGE_MS = 8 * 60 * 60 * 1000; // 8 horas de retención Cache-First + revalidación en segundo plano
 const IMAGE_MIN_AGE_MS = 24 * 60 * 60 * 1000; // 24 horas mínimo
 const MEDIA_IMMUTABLE_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 días para /media/*.webp inmutables
 const HEADER_CACHED_AT = 'x-sw-cached-at';
@@ -170,10 +169,8 @@ async function handleApiDataCacheFirst(request, event) {
   const cached = await cache.match(request);
   if (cached) {
     const age = getCachedAgeMs(cached);
-    if (age <= DATA_FRESH_MS) {
-      return cached;
-    }
     if (age <= DATA_MAX_AGE_MS) {
+      // Cache-First hasta 8 horas: responde al instante y actualiza la caché en segundo plano
       event.waitUntil(fetchAndCacheApiData(request).catch(() => undefined));
       return cached;
     }

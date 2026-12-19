@@ -15,6 +15,7 @@ import {
   Globe,
   KeyRound,
   LogOut,
+  Mail,
   Megaphone,
   MessageSquareText,
   Pause,
@@ -87,6 +88,7 @@ import { CANONICAL_ROOT_DOMAIN, DEFAULT_OG_IMAGE } from '@/domain/seo';
 import { AdminAccessGate, RegisterAdminForm } from './AdminAccessGate';
 import { AdminBusinessDetailModal } from './AdminBusinessDetailModal';
 import { AdsManagerPanel } from './AdsManagerPanel';
+import { ContactsNewsletterPanel } from './ContactsNewsletterPanel';
 import { GeoScannerPanel } from './GeoScannerPanel';
 import { LocationHygienePanel } from './LocationHygienePanel';
 import { MessagingTemplatesPanel } from './MessagingTemplatesPanel';
@@ -99,6 +101,7 @@ import { ZonesMasterPanel } from './ZonesMasterPanel';
 type AdminTab =
   | 'businesses'
   | 'ads'
+  | 'contacts-newsletter'
   | 'hygiene'
   | 'scanner'
   | 'quick-add'
@@ -956,6 +959,7 @@ export function AdminPage() {
           },
           { id: 'hygiene', label: 'Limpieza Inteligente', icon: EyeOff },
           { id: 'ads', label: 'Publicidad & Ads', icon: Megaphone },
+          { id: 'contacts-newsletter', label: 'Boletines & Contacto', icon: Mail },
           {
             id: 'scanner',
             label: `Búsqueda & Prospectos (${readyProspectsCount})`,
@@ -1181,6 +1185,10 @@ export function AdminPage() {
           zones={zones}
           onNotify={showToast}
         />
+      )}
+
+      {tab === 'contacts-newsletter' && (
+        <ContactsNewsletterPanel zones={zones} onNotify={showToast} />
       )}
 
       {tab === 'scanner' && (

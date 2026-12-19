@@ -2,7 +2,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 export const DATA_FRESHNESS_MS = 5 * 60 * 1000; // 5 minutos
-export const DATA_RETENTION_MS = 24 * 60 * 60 * 1000; // 24 horas
+export const DATA_RETENTION_MS = 8 * 60 * 60 * 1000; // 8 horas en storage local
 export const IMAGE_MIN_CACHE_MS = 24 * 60 * 60 * 1000; // 24 horas mínimo
 
 export const PERSIST_CACHE_STORAGE_KEY = 'encatia_rq_cache_v2';

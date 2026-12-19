@@ -2,6 +2,26 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.31] - 2026-12-19 (`America/Caracas`, `UTC-4`)
+
+### Añadido
+- **Sección `Contáctanos` y `Boletines por Email` ([`specs/31-contactanos-boletines-admin.spec.md`](specs/31-contactanos-boletines-admin.spec.md), [`ContactNewsletterSection.tsx`](src/features/directory/ContactNewsletterSection.tsx), [`ContactsNewsletterPanel.tsx`](src/features/admin/ContactsNewsletterPanel.tsx)):**
+  - En portada (entre `Negocios recomendados` y la publicidad de 2 columnas): botón WhatsApp directo en móvil, formulario de notificación al sistema en web y suscripción de correo electrónico al boletín.
+  - Tablas `contact_messages` y `newsletter_subscribers` creadas y activas en PostgreSQL ([`20261219090500_contact_messages_and_newsletter.sql`](supabase/migrations/20261219090500_contact_messages_and_newsletter.sql)) junto a la pestaña **Boletines & Contacto** en `/admin` con exportación CSV.
+
+### Modificado y Optimizado
+- **Service Worker Cache-First 8h + Revalidación en Segundo Plano ([`sw.js`](public/sw.js), [`query-persister.ts`](src/data/query-persister.ts)):** Retención de datos API y `localStorage` por 8 horas sirviendo caché al instante y refrescando en segundo plano.
+- **Publicidad de 4 columnas dividida ([`InlineAdBanner.tsx`](src/features/directory/InlineAdBanner.tsx)):** Columna izquierda con empresa, badges, oferta y tags; columna derecha con dirección, referencias, delivery y CTA.
+- **Paginación con tope cada 100 registros ([`HomePage.tsx`](src/features/directory/HomePage.tsx)):** Auto-carga de 25 en 25 hasta 100 registros y botón centrado `Cargar 100 más`.
+- **Scroll al inicio automático ([`AppShell.tsx`](src/components/layout/AppShell.tsx), [`HomePage.tsx`](src/features/directory/HomePage.tsx)):** Al abrir cualquier ficha/ruta o ejecutar búsqueda.
+
+### Corregido
+- **Codificación UTF-8 en PostgreSQL (`publicidades` y `portal_section_banners`):** Re-sembrados los registros en UTF-8 puro (`TECNOLOGÍA`, `Páginas`, `Barbería`, `Alineación`) eliminando caracteres corruptos.
+
+### Recomendaciones y Pruebas de QA
+- **Limpieza de caché local:** En navegadores que ya habían cacheado la respuesta previa antes del re-sembrado UTF-8, la revalidación en segundo plano del Service Worker (`8h Cache-First`) actualizará automáticamente el texto limpio al recargar.
+- **Validación RLS:** Verificar en entorno público que el envío de `Contáctanos` (web/móvil) y suscripción por email inserten en PostgreSQL y se reflejen inmediatamente en `/admin` → `Boletines & Contacto`.
+
 ## [0.9.30] - 2026-12-19 (`America/Caracas`, `UTC-4`)
 
 ### Añadido

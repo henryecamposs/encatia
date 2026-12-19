@@ -1,7 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   AiposLeadStatus,
+  ContactMessageStatus,
+  CreateContactMessageInput,
   CreateMessageQueueInput,
+  CreateNewsletterSubscriberInput,
   CreateOutboundLogInput,
   CreatePublicidadInput,
   GeoAnchor,
@@ -1065,6 +1068,65 @@ export function useUpsertSectionBannerMutation() {
     mutationFn: (banner: PortalSectionBanner) => getRepository().upsertSectionBanner(banner),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['portal-section-banners'] });
+    },
+  });
+}
+
+export function useContactMessages() {
+  return useQuery({
+    queryKey: ['contact-messages'] as const,
+    queryFn: () => getRepository().listContactMessages(),
+  });
+}
+
+export function useCreateContactMessageMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateContactMessageInput) => getRepository().createContactMessage(input),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['contact-messages'] });
+    },
+  });
+}
+
+export function useUpdateContactMessageStatusMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (params: {
+      id: string;
+      status: ContactMessageStatus;
+      adminNotes?: string;
+    }) => getRepository().updateContactMessageStatus(params.id, params.status, params.adminNotes),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['contact-messages'] });
+    },
+  });
+}
+
+export function useNewsletterSubscribers() {
+  return useQuery({
+    queryKey: ['newsletter-subscribers'] as const,
+    queryFn: () => getRepository().listNewsletterSubscribers(),
+  });
+}
+
+export function useSubscribeNewsletterMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateNewsletterSubscriberInput) =>
+      getRepository().subscribeNewsletter(input),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['newsletter-subscribers'] });
+    },
+  });
+}
+
+export function useDeleteNewsletterSubscriberMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => getRepository().deleteNewsletterSubscriber(id),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['newsletter-subscribers'] });
     },
   });
 }

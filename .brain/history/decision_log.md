@@ -1,5 +1,11 @@
 # Decision Log — `enCatia`
 
+## 2026-12-19 (`America/Caracas`, `UTC-4`) — Contáctanos, Boletines, Cache-First 8h y UTF-8 DB
+
+25. **Caché 8h Cache-First + Revalidación en Segundo Plano:** `sw.js` y `query-persister.ts` retienen datos por 8 horas sirviendo al instante desde caché/storage y actualizando en background (`event.waitUntil`).
+26. **Contáctanos & Boletines (`contact_messages`, `newsletter_subscribers`):** Canal dual (WhatsApp en móvil, notificación al sistema en web) + suscripción por email administrados desde `/admin` → `Boletines & Contacto`.
+27. **Despliegue de Migraciones UTF-8:** Se utiliza `scp` + redirección directa en `psql` para preservar bytes UTF-8 sin alteración de encoding en PowerShell.
+
 ## 2026-12-19 (`America/Caracas`, `UTC-4`) — Publicidades Full-Bleed, Grilla 4-Columnas y Banners de Sección
 
 22. **Módulo de Publicidades (`publicidades`) + Fallback Local:** Se implementa la tabla `public.publicidades` con soporte de columnas (`1 | 2 | 4`), ubicación (`hero | inline | both`), tiempo de muestra (`display_duration_sec`), costo USD y métricas (`impressions_count`, `clicks_count`), respaldado por fallback en `localStorage` con 20 campañas semilla para operación continua en desarrollo.

@@ -14,7 +14,11 @@ import type {
   BusinessTermsAcceptance,
   ChatConversation,
   ChatMessage,
+  ContactMessageRecord,
+  ContactMessageStatus,
+  CreateContactMessageInput,
   CreateMessageQueueInput,
+  CreateNewsletterSubscriberInput,
   CreateOutboundLogInput,
   CreatePublicidadInput,
   DynamicBusinessCategory,
@@ -29,6 +33,7 @@ import type {
   MessageTemplateKey,
   MetricEventType,
   MigrateRawBusinessOverrides,
+  NewsletterSubscriberRecord,
   Offer,
   OfferModerationStatus,
   OutboundMessageLog,
@@ -341,6 +346,20 @@ export interface EnCatiaRepository {
   seedPublicidades(): Promise<PublicidadAd[]>;
   listSectionBanners(): Promise<PortalSectionBanner[]>;
   upsertSectionBanner(banner: PortalSectionBanner): Promise<PortalSectionBanner>;
+
+  // Contáctanos y Boletines por Email
+  listContactMessages(): Promise<ContactMessageRecord[]>;
+  createContactMessage(input: CreateContactMessageInput): Promise<ContactMessageRecord>;
+  updateContactMessageStatus(
+    id: string,
+    status: ContactMessageStatus,
+    adminNotes?: string,
+  ): Promise<ContactMessageRecord>;
+  listNewsletterSubscribers(): Promise<NewsletterSubscriberRecord[]>;
+  subscribeNewsletter(
+    input: CreateNewsletterSubscriberInput,
+  ): Promise<NewsletterSubscriberRecord>;
+  deleteNewsletterSubscriber(id: string): Promise<void>;
 
   // Utilidad demo
   resetDemoData?(): Promise<void>;

@@ -140,86 +140,170 @@ export function InlineAdBanner({ ad, businesses, colSpan, className }: InlineAdB
         </span>
       </div>
 
-      {/* Contenido apilado sin columna estrecha: Título empresa arriba -> Copy + Dirección -> Footer tags + CTA */}
-      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-3 sm:px-4 sm:py-3">
-        {/* Cabecera: Nombre grande del comercio + badge + calificación */}
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h4
-                className={`enc-display truncate leading-none font-black text-foreground ${
-                  effectiveSpan === 4 ? 'text-[22px] sm:text-[26px]' : 'text-[19px] sm:text-[21px]'
-                }`}
-              >
-                {ad.business_name}
-              </h4>
-              {ad.badge_label && (
-                <span className="shrink-0 rounded-md border border-border-subtle bg-amber-tint px-2 py-0.5 text-[9.5px] font-black text-foreground uppercase">
-                  {ad.badge_label}
+      {/* Contenido: en 4 columnas se divide en 2 columnas equilibradas (Empresa+badges | Dirección+info+CTA); en 2 columnas se apila limpio */}
+      {effectiveSpan === 4 ? (
+        <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 p-3.5 sm:px-5 sm:py-3.5 md:grid-cols-2 md:items-center md:gap-5">
+          {/* Columna 1: Empresa, badges, oferta y tags */}
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <h4 className="enc-display truncate text-[22px] leading-none font-black text-foreground sm:text-[26px]">
+                  {ad.business_name}
+                </h4>
+                {ad.badge_label && (
+                  <span className="shrink-0 rounded-md border border-border-subtle bg-amber-tint px-2 py-0.5 text-[9.5px] font-black text-foreground uppercase">
+                    {ad.badge_label}
+                  </span>
+                )}
+              </div>
+              {typeof rating === 'number' && rating > 0 && (
+                <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-extrabold text-foreground">
+                  <Star className="h-3.5 w-3.5 fill-warning text-warning" />
+                  {rating.toFixed(1)}
                 </span>
               )}
             </div>
-            {typeof rating === 'number' && rating > 0 && (
-              <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-extrabold text-foreground">
-                <Star className="h-3.5 w-3.5 fill-warning text-warning" />
-                {rating.toFixed(1)}
+
+            <p className="line-clamp-1 text-sm font-extrabold text-primary">{ad.title}</p>
+            {ad.subtitle && (
+              <p className="line-clamp-1 text-[11.5px] font-medium text-muted-foreground">
+                {ad.subtitle}
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center gap-1 pt-0.5">
+              {categoryLabel && (
+                <span className="rounded-md bg-muted px-1.5 py-0.5 text-[9.5px] font-bold text-foreground">
+                  {categoryLabel}
+                </span>
+              )}
+              {openNow !== null && (
+                <span
+                  className={`rounded-md px-1.5 py-0.5 text-[9.5px] font-extrabold ${
+                    openNow ? 'bg-green-tint text-success' : 'bg-muted text-muted-foreground'
+                  }`}
+                >
+                  {openNow ? '● Abierto' : '● Cerrado'}
+                </span>
+              )}
+              {acceptsCashea && <span className="enc-cashea">Cashea</span>}
+              {tags.map((t) => (
+                <span
+                  key={t}
+                  className="inline-flex items-center gap-0.5 rounded-md border border-border-subtle bg-background px-1.5 py-0.5 text-[9.5px] font-semibold text-muted-foreground"
+                >
+                  <Tag className="h-2.5 w-2.5 text-primary" />
+                  {t}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* Columna 2: Dirección, puntos de referencia, info adicional y CTA */}
+          <div className="flex min-w-0 flex-col justify-between gap-2.5 border-t border-border-subtle/60 pt-2.5 md:border-t-0 md:border-l md:pt-0 md:pl-5">
+            <div className="space-y-1">
+              {(cleanAddress || sectorLabel) && (
+                <p className="flex items-start gap-1.5 text-xs font-semibold text-foreground/85">
+                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                  <span className="line-clamp-2">
+                    {cleanAddress
+                      ? `${cleanAddress}${sectorLabel ? ` · ${sectorLabel}` : ''}`
+                      : sectorLabel}
+                  </span>
+                </p>
+              )}
+              {matchedBiz?.has_delivery && (
+                <p className="text-[11px] font-bold text-success">
+                  ✓ Servicio de delivery disponible
+                </p>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end">
+              <span className="enc-cta h-8 shrink-0 px-3.5 text-[11.5px]">
+                <span>{ad.cta_label || 'Ver comercio'}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
               </span>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-3 sm:px-4 sm:py-3">
+          {/* Cabecera: Nombre grande del comercio + badge + calificación */}
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <h4 className="enc-display truncate text-[19px] leading-none font-black text-foreground sm:text-[21px]">
+                  {ad.business_name}
+                </h4>
+                {ad.badge_label && (
+                  <span className="shrink-0 rounded-md border border-border-subtle bg-amber-tint px-2 py-0.5 text-[9.5px] font-black text-foreground uppercase">
+                    {ad.badge_label}
+                  </span>
+                )}
+              </div>
+              {typeof rating === 'number' && rating > 0 && (
+                <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-extrabold text-foreground">
+                  <Star className="h-3.5 w-3.5 fill-warning text-warning" />
+                  {rating.toFixed(1)}
+                </span>
+              )}
+            </div>
+
+            <p className="line-clamp-1 text-sm font-extrabold text-primary">{ad.title}</p>
+            {ad.subtitle && (
+              <p className="line-clamp-1 text-[11.5px] font-medium text-muted-foreground">
+                {ad.subtitle}
+              </p>
+            )}
+            {(cleanAddress || sectorLabel) && (
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground/80">
+                <MapPin className="h-3 w-3 shrink-0 text-primary" />
+                <span className="truncate">
+                  {cleanAddress
+                    ? `${cleanAddress}${sectorLabel ? ` · ${sectorLabel}` : ''}`
+                    : sectorLabel}
+                </span>
+              </p>
             )}
           </div>
 
-          <p className="line-clamp-1 text-sm font-extrabold text-primary">{ad.title}</p>
-          {ad.subtitle && (
-            <p className="line-clamp-1 text-[11.5px] font-medium text-muted-foreground">
-              {ad.subtitle}
-            </p>
-          )}
-          {(cleanAddress || sectorLabel) && (
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground/80">
-              <MapPin className="h-3 w-3 shrink-0 text-primary" />
-              <span className="truncate">
-                {cleanAddress
-                  ? `${cleanAddress}${sectorLabel ? ` · ${sectorLabel}` : ''}`
-                  : sectorLabel}
-              </span>
-            </p>
-          )}
-        </div>
+          {/* Footer: Tags + estado a la izquierda, CTA a la derecha */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle/60 pt-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-1">
+              {categoryLabel && (
+                <span className="rounded-md bg-muted px-1.5 py-0.5 text-[9.5px] font-bold text-foreground">
+                  {categoryLabel}
+                </span>
+              )}
+              {openNow !== null && (
+                <span
+                  className={`rounded-md px-1.5 py-0.5 text-[9.5px] font-extrabold ${
+                    openNow ? 'bg-green-tint text-success' : 'bg-muted text-muted-foreground'
+                  }`}
+                >
+                  {openNow ? '● Abierto' : '● Cerrado'}
+                </span>
+              )}
+              {acceptsCashea && <span className="enc-cashea">Cashea</span>}
+              {tags.map((t) => (
+                <span
+                  key={t}
+                  className="inline-flex items-center gap-0.5 rounded-md border border-border-subtle bg-background px-1.5 py-0.5 text-[9.5px] font-semibold text-muted-foreground"
+                >
+                  <Tag className="h-2.5 w-2.5 text-primary" />
+                  {t}
+                </span>
+              ))}
+            </div>
 
-        {/* Footer: Tags + estado a la izquierda, CTA a la derecha */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle/60 pt-2">
-          <div className="flex min-w-0 flex-wrap items-center gap-1">
-            {categoryLabel && (
-              <span className="rounded-md bg-muted px-1.5 py-0.5 text-[9.5px] font-bold text-foreground">
-                {categoryLabel}
-              </span>
-            )}
-            {openNow !== null && (
-              <span
-                className={`rounded-md px-1.5 py-0.5 text-[9.5px] font-extrabold ${
-                  openNow ? 'bg-green-tint text-success' : 'bg-muted text-muted-foreground'
-                }`}
-              >
-                {openNow ? '● Abierto' : '● Cerrado'}
-              </span>
-            )}
-            {acceptsCashea && <span className="enc-cashea">Cashea</span>}
-            {tags.map((t) => (
-              <span
-                key={t}
-                className="inline-flex items-center gap-0.5 rounded-md border border-border-subtle bg-background px-1.5 py-0.5 text-[9.5px] font-semibold text-muted-foreground"
-              >
-                <Tag className="h-2.5 w-2.5 text-primary" />
-                {t}
-              </span>
-            ))}
+            <span className="enc-cta h-8 shrink-0 px-3 text-[11px]">
+              <span>{ad.cta_label || 'Ver comercio'}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </span>
           </div>
-
-          <span className="enc-cta h-8 shrink-0 px-3 text-[11px]">
-            <span>{ad.cta_label || 'Ver comercio'}</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </span>
         </div>
-      </div>
+      )}
     </Link>
   );
 }

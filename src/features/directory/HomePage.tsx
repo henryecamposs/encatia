@@ -82,6 +82,7 @@ import { SectionPagination } from '@/components/ui/SectionPagination';
 import { AdHeroCarousel } from './AdHeroCarousel';
 import { BusinessCard } from './BusinessCard';
 import { CompactBusinessCard } from './CompactBusinessCard';
+import { ContactNewsletterSection } from './ContactNewsletterSection';
 import {
   CompactBusinessCardSkeleton,
   OfferCardSkeleton,
@@ -99,6 +100,7 @@ import { RadarBanner } from '@/features/radar/RadarBanner';
 const OFFERS_PAGE_SIZE = 25;
 const VERIFIED_PAGE_SIZE = 25;
 const COMMUNITY_PAGE_SIZE = 25;
+const COMMUNITY_AUTO_BATCH_CAP = 100;
 const SEARCH_BATCH_SIZE = 25;
 
 const VERIFIED_CATEGORY_PHRASES: Record<BusinessCategory | 'all', string> = {
@@ -382,6 +384,7 @@ export function HomePage() {
   const [offersPage, setOffersPage] = useState(1);
   const [verifiedPage, setVerifiedPage] = useState(1);
   const [communityVisibleCount, setCommunityVisibleCount] = useState(COMMUNITY_PAGE_SIZE);
+  const [communityAutoCap, setCommunityAutoCap] = useState(COMMUNITY_AUTO_BATCH_CAP);
   const [searchVisibleCount, setSearchVisibleCount] = useState(SEARCH_BATCH_SIZE);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const communitySentinelRef = useRef<HTMLDivElement>(null);
@@ -390,7 +393,11 @@ export function HomePage() {
     setOffersPage(1);
     setVerifiedPage(1);
     setCommunityVisibleCount(COMMUNITY_PAGE_SIZE);
+    setCommunityAutoCap(COMMUNITY_AUTO_BATCH_CAP);
     setSearchVisibleCount(SEARCH_BATCH_SIZE);
+    if (filters.query.trim().length > 0) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }, [filters, activeZone.id]);
 
   useEffect(() => {
@@ -834,16 +841,17 @@ export function HomePage() {
     [unverifiedBusinesses, communityVisibleCount],
   );
   const hasMoreCommunity = visibleCommunity.length < unverifiedBusinesses.length;
+  const isAtAutoCap = communityVisibleCount >= communityAutoCap;
 
   useEffect(() => {
-    if (!hasMoreCommunity) return;
+    if (!hasMoreCommunity || isAtAutoCap) return;
     const node = communitySentinelRef.current;
     if (!node || typeof IntersectionObserver === 'undefined') return;
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
           setCommunityVisibleCount((prev) =>
-            Math.min(prev + COMMUNITY_PAGE_SIZE, unverifiedBusinesses.length),
+            Math.min(prev + COMMUNITY_PAGE_SIZE, communityAutoCap, unverifiedBusinesses.length),
           );
         }
       },
@@ -851,7 +859,7 @@ export function HomePage() {
     );
     io.observe(node);
     return () => io.disconnect();
-  }, [hasMoreCommunity, unverifiedBusinesses.length]);
+  }, [hasMoreCommunity, isAtAutoCap, communityAutoCap, unverifiedBusinesses.length]);
 
   const hasActiveFilters =
     filters.query !== '' ||
@@ -2016,6 +2024,16 @@ export function HomePage() {
       )}
 
       {/* ================================================================
+          SECCIÓN CONTÁCTANOS Y BOLETÍN (entre Negocios recomendados y Publicidad)
+          ================================================================ */}
+      {!isSearchFocusedView && (
+        <ContactNewsletterSection
+          zoneId={activeZone.id || 'zone-catia'}
+          zoneName={activeZone.short_name || activeZone.name}
+        />
+      )}
+
+      {/* ================================================================
           SECCIÓN PUBLICIDAD DE 2 COLUMNAS (entre Comercios y Otros Comercios)
           ================================================================ */}
       {!isSearchFocusedView && twoColSectionAds.length > 0 && (
@@ -2091,25 +2109,49 @@ export function HomePage() {
               </div>
 
               {hasMoreCommunity && (
-                <div ref={communitySentinelRef} className="space-y-3 pt-1">
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                    {[1, 2, 3, 4].map((n) => (
-                      <CompactBusinessCardSkeleton key={`more-${n}`} />
-                    ))}
-                  </div>
-                  <div className="flex justify-center">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setCommunityVisibleCount((prev) =>
-                          Math.min(prev + COMMUNITY_PAGE_SIZE, unverifiedBusinesses.length),
-                        )
-                      }
-                      className="hard-pill"
-                    >
-                      Mostrar 25 más ({visibleCommunity.length} de {unverifiedBusinesses.length})
-                    </button>
-                  </div>
+                <div ref={communitySentinelRef} className="space-y-3 pt-2">
+                  {isAtAutoCap ? (
+                    <div className="flex justify-center">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextCap = communityAutoCap + COMMUNITY_AUTO_BATCH_CAP;
+                          setCommunityAutoCap(nextCap);
+                          setCommunityVisibleCount((prev) =>
+                            Math.min(prev + COMMUNITY_PAGE_SIZE, nextCap, unverifiedBusinesses.length),
+                          );
+                        }}
+                        className="enc-cta h-10 px-5 text-xs"
+                      >
+                        Cargar 100 más ({visibleCommunity.length} de {unverifiedBusinesses.length})
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                        {[1, 2, 3, 4].map((n) => (
+                          <CompactBusinessCardSkeleton key={`more-${n}`} />
+                        ))}
+                      </div>
+                      <div className="flex justify-center">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCommunityVisibleCount((prev) =>
+                              Math.min(
+                                prev + COMMUNITY_PAGE_SIZE,
+                                communityAutoCap,
+                                unverifiedBusinesses.length,
+                              ),
+                            )
+                          }
+                          className="hard-pill"
+                        >
+                          Mostrar 25 más ({visibleCommunity.length} de {unverifiedBusinesses.length})
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
             </>

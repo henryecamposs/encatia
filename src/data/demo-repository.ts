@@ -2165,4 +2165,80 @@ export class DemoLocalRepository implements EnCatiaRepository {
     else this.sectionBannersStore[idx] = updated;
     return updated;
   }
+
+  private contactMessagesStore: import('@/domain/types').ContactMessageRecord[] = [];
+  private newsletterSubscribersStore: import('@/domain/types').NewsletterSubscriberRecord[] = [];
+
+  async listContactMessages(): Promise<import('@/domain/types').ContactMessageRecord[]> {
+    return [...this.contactMessagesStore];
+  }
+
+  async createContactMessage(
+    input: import('@/domain/types').CreateContactMessageInput,
+  ): Promise<import('@/domain/types').ContactMessageRecord> {
+    const nowIso = new Date().toISOString();
+    const record: import('@/domain/types').ContactMessageRecord = {
+      id: `msg-demo-${Date.now()}`,
+      zone_id: input.zone_id ?? 'zone-catia',
+      channel: input.channel,
+      sender_name: input.sender_name,
+      sender_contact: input.sender_contact ?? '',
+      message: input.message,
+      device_id: input.device_id ?? null,
+      status: 'new',
+      admin_notes: null,
+      created_at: nowIso,
+      updated_at: nowIso,
+    };
+    this.contactMessagesStore = [record, ...this.contactMessagesStore];
+    return record;
+  }
+
+  async updateContactMessageStatus(
+    id: string,
+    status: import('@/domain/types').ContactMessageStatus,
+    adminNotes?: string,
+  ): Promise<import('@/domain/types').ContactMessageRecord> {
+    const idx = this.contactMessagesStore.findIndex((m) => m.id === id);
+    if (idx === -1) throw new Error('Mensaje no encontrado');
+    const updated = {
+      ...this.contactMessagesStore[idx]!,
+      status,
+      admin_notes: adminNotes ?? this.contactMessagesStore[idx]!.admin_notes ?? null,
+      updated_at: new Date().toISOString(),
+    };
+    this.contactMessagesStore[idx] = updated;
+    return updated;
+  }
+
+  async listNewsletterSubscribers(): Promise<
+    import('@/domain/types').NewsletterSubscriberRecord[]
+  > {
+    return [...this.newsletterSubscribersStore];
+  }
+
+  async subscribeNewsletter(
+    input: import('@/domain/types').CreateNewsletterSubscriberInput,
+  ): Promise<import('@/domain/types').NewsletterSubscriberRecord> {
+    const normalized = input.email.trim().toLowerCase();
+    const existing = this.newsletterSubscribersStore.find(
+      (s) => s.email.toLowerCase() === normalized,
+    );
+    if (existing) return existing;
+    const record: import('@/domain/types').NewsletterSubscriberRecord = {
+      id: `sub-demo-${Date.now()}`,
+      zone_id: input.zone_id ?? 'zone-catia',
+      email: normalized,
+      device_id: input.device_id ?? null,
+      source: input.source ?? 'home_banner',
+      is_active: true,
+      created_at: new Date().toISOString(),
+    };
+    this.newsletterSubscribersStore = [record, ...this.newsletterSubscribersStore];
+    return record;
+  }
+
+  async deleteNewsletterSubscriber(id: string): Promise<void> {
+    this.newsletterSubscribersStore = this.newsletterSubscribersStore.filter((s) => s.id !== id);
+  }
 }

@@ -334,6 +334,10 @@ export function AppShell({ children }: AppShellProps) {
 
   // Permite hacer scroll horizontal con la rueda del mouse al colocarse encima de cualquier carrusel en modo web
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
     const handleWheel = (e: WheelEvent) => {
       if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX) || e.deltaY === 0) {
         return;

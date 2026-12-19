@@ -34,7 +34,11 @@ import type {
   BusinessTermsAcceptance,
   ChatConversation,
   ChatMessage,
+  ContactMessageRecord,
+  ContactMessageStatus,
+  CreateContactMessageInput,
   CreateMessageQueueInput,
+  CreateNewsletterSubscriberInput,
   CreateOutboundLogInput,
   CreatePublicidadInput,
   DynamicBusinessCategory,
@@ -49,6 +53,7 @@ import type {
   MessageTemplateKey,
   MetricEventType,
   MigrateRawBusinessOverrides,
+  NewsletterSubscriberRecord,
   Offer,
   OutboundMessageLog,
   OutboundMessageQueueItem,
@@ -1907,5 +1912,142 @@ export class SupabaseRepository implements EnCatiaRepository {
     else current[idx] = payload;
     this.saveLocalSectionBanners(current);
     return payload;
+  }
+
+  private loadLocalList<T>(key: string): T[] {
+    if (typeof window === 'undefined' || !window.localStorage) return [];
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw) as T[];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private saveLocalList<T>(key: string, items: T[]): void {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    try {
+      window.localStorage.setItem(key, JSON.stringify(items));
+    } catch {
+      // ignore storage quota
+    }
+  }
+
+  async listContactMessages(): Promise<ContactMessageRecord[]> {
+    const { data, error } = await this.client
+      .from('contact_messages')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (error) {
+      return this.loadLocalList<ContactMessageRecord>('encatia_contact_messages_v1');
+    }
+    const rows = (data ?? []) as ContactMessageRecord[];
+    return rows.length > 0
+      ? rows
+      : this.loadLocalList<ContactMessageRecord>('encatia_contact_messages_v1');
+  }
+
+  async createContactMessage(input: CreateContactMessageInput): Promise<ContactMessageRecord> {
+    const nowIso = new Date().toISOString();
+    const payload: ContactMessageRecord = {
+      id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      zone_id: input.zone_id ?? 'zone-catia',
+      channel: input.channel,
+      sender_name: input.sender_name.trim() || 'Visitante',
+      sender_contact: (input.sender_contact ?? '').trim(),
+      message: input.message.trim(),
+      device_id: input.device_id ?? null,
+      status: 'new',
+      admin_notes: null,
+      created_at: nowIso,
+      updated_at: nowIso,
+    };
+    const { error } = await this.client.from('contact_messages').insert(payload);
+    if (error) {
+      const current = this.loadLocalList<ContactMessageRecord>('encatia_contact_messages_v1');
+      this.saveLocalList('encatia_contact_messages_v1', [payload, ...current]);
+    }
+    return payload;
+  }
+
+  async updateContactMessageStatus(
+    id: string,
+    status: ContactMessageStatus,
+    adminNotes?: string,
+  ): Promise<ContactMessageRecord> {
+    const nowIso = new Date().toISOString();
+    const patch: Record<string, unknown> = { status, updated_at: nowIso };
+    if (adminNotes !== undefined) patch.admin_notes = adminNotes;
+    const { data, error } = await this.client
+      .from('contact_messages')
+      .update(patch)
+      .eq('id', id)
+      .select('*')
+      .maybeSingle();
+    if (!error && data) return data as ContactMessageRecord;
+
+    const current = this.loadLocalList<ContactMessageRecord>('encatia_contact_messages_v1');
+    const idx = current.findIndex((m) => m.id === id);
+    if (idx !== -1) {
+      const updated = {
+        ...current[idx]!,
+        status,
+        admin_notes: adminNotes ?? current[idx]!.admin_notes ?? null,
+        updated_at: nowIso,
+      };
+      current[idx] = updated;
+      this.saveLocalList('encatia_contact_messages_v1', current);
+      return updated;
+    }
+    throw new Error('Mensaje de contacto no encontrado.');
+  }
+
+  async listNewsletterSubscribers(): Promise<NewsletterSubscriberRecord[]> {
+    const { data, error } = await this.client
+      .from('newsletter_subscribers')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (error) {
+      return this.loadLocalList<NewsletterSubscriberRecord>('encatia_newsletter_subs_v1');
+    }
+    const rows = (data ?? []) as NewsletterSubscriberRecord[];
+    return rows.length > 0
+      ? rows
+      : this.loadLocalList<NewsletterSubscriberRecord>('encatia_newsletter_subs_v1');
+  }
+
+  async subscribeNewsletter(
+    input: CreateNewsletterSubscriberInput,
+  ): Promise<NewsletterSubscriberRecord> {
+    const normalizedEmail = input.email.trim().toLowerCase();
+    const nowIso = new Date().toISOString();
+    const payload: NewsletterSubscriberRecord = {
+      id: `sub-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      zone_id: input.zone_id ?? 'zone-catia',
+      email: normalizedEmail,
+      device_id: input.device_id ?? null,
+      source: input.source ?? 'home_banner',
+      is_active: true,
+      created_at: nowIso,
+    };
+    const { error } = await this.client.from('newsletter_subscribers').insert(payload);
+    if (error) {
+      const current = this.loadLocalList<NewsletterSubscriberRecord>('encatia_newsletter_subs_v1');
+      const existing = current.find((s) => s.email.toLowerCase() === normalizedEmail);
+      if (existing) return existing;
+      this.saveLocalList('encatia_newsletter_subs_v1', [payload, ...current]);
+    }
+    return payload;
+  }
+
+  async deleteNewsletterSubscriber(id: string): Promise<void> {
+    await this.client.from('newsletter_subscribers').delete().eq('id', id);
+    const current = this.loadLocalList<NewsletterSubscriberRecord>('encatia_newsletter_subs_v1');
+    this.saveLocalList(
+      'encatia_newsletter_subs_v1',
+      current.filter((s) => s.id !== id),
+    );
   }
 }
