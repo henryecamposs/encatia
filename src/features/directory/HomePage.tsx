@@ -1002,8 +1002,20 @@ export function HomePage() {
       buildRelatedTagSuggestions({
         businesses: filteredBusinesses.length > 0 ? filteredBusinesses : businesses,
         activeQuery: normalizedQuery,
-        fallbackChips: searchIntent.suggestedChips,
-        limit: 5,
+        fallbackChips: [
+          ...searchIntent.suggestedChips,
+          'peluquería',
+          'farmacia 24h',
+          'cauchos y batería',
+          'ferretería',
+          'repuestos',
+          'comida rápida',
+          'panadería',
+          'electrónica',
+          'pago móvil',
+          'ofertas hoy',
+        ],
+        limit: 15,
       }),
     [filteredBusinesses, businesses, normalizedQuery, searchIntent.suggestedChips],
   );
@@ -2014,7 +2026,7 @@ export function HomePage() {
           ================================================================ */}
       {isSearchFocusedView && (
         <section aria-label="Resultados de búsqueda" className="space-y-3 sm:space-y-4">
-          {/* Matriz dinámica de sugerencias según tags más repetidos en lo explorado (hasta 5) */}
+          {/* Matriz dinámica de sugerencias según tags más repetidos en lo explorado (hasta 15) */}
           <div className="enc-suggest-box space-y-2">
             <p className="text-[12.5px] leading-snug font-semibold text-foreground">
               <strong className="font-extrabold">¿Buscabas otra cosa?</strong>{' '}

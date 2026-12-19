@@ -1,5 +1,9 @@
 # Decision Log — `enCatia`
 
+## 2026-12-19 (`America/Caracas`, `UTC-4`) — Ampliación de Sugerencias en Búsqueda a 15 Términos
+
+36. **Matriz de Sugerencias (`HomePage.tsx`):** Se amplía `relatedSuggestions` de 5 a 15 chips con 10 términos adicionales de respaldo para facilitar la exploración cuando una búsqueda específica arroja pocos o cero resultados.
+
 ## 2026-12-19 (`America/Caracas`, `UTC-4`) — Controles de Búsqueda Arriba y KPIs de Búsquedas en `/admin`
 
 34. **Jerarquía Superior en Búsqueda (`HomePage.tsx`):** En la vista enfocada de resultados (`isSearchFocusedView`), la barra de filtros, el explorador por categoría, las sugerencias relacionadas y el acceso al mapa se renderizan por encima del listado **Resultados cerca de ti**.

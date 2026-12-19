@@ -2,6 +2,14 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.36] - 2026-12-19 (`America/Caracas`, `UTC-4`)
+
+### Modificado
+- **Sugerencias Relacionadas en Búsqueda ([`HomePage.tsx`](src/features/directory/HomePage.tsx)):** Ampliado el bloque **¿Buscabas otra cosa?** de 5 a **15 sugerencias** (`limit: 15`) combinando tags, atributos y servicios frecuentes con 10 términos adicionales de respaldo.
+
+### Recomendaciones y Pruebas de QA
+- **Vista de Búsqueda en `/`:** Realizar una búsqueda y confirmar que **¿Buscabas otra cosa?** muestra hasta 15 chips seleccionables que actualizan la búsqueda al hacer clic.
+
 ## [0.9.35] - 2026-12-19 (`America/Caracas`, `UTC-4`)
 
 ### Añadido y Modificado
