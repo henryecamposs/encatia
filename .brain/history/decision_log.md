@@ -1,5 +1,9 @@
 # Decision Log — `enCatia`
 
+## 2026-12-19 (`America/Caracas`, `UTC-4`) — Orden Alfabético, Miniaturas y Google Maps en Limpieza de Ubicaciones
+
+33. **Moderación Visual en `LocationHygienePanel.tsx`:** Se ordenan las ubicaciones por nombre (`A-Z` natural por defecto, con selector `A-Z` / `Z-A` / `Prioridad`), se añade miniatura `44×44` con fallback tipográfico (`LocationThumb`) y acceso directo a **Google Maps** en cada fila para verificar si una ficha corresponde a vivienda o comercio real antes de ocultarla.
+
 ## 2026-12-19 (`America/Caracas`, `UTC-4`) — Importador Google fuera del Formulario en `/publicar`
 
 32. **Separación de Alta Nueva vs Reclamo en `/publicar`:** El bloque `GoogleBusinessImportBox` se ubica fuera y encima de la tarjeta del formulario únicamente para registros nuevos (`!verifyingBusiness`).

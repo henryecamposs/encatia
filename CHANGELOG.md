@@ -2,6 +2,17 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.34] - 2026-12-19 (`America/Caracas`, `UTC-4`)
+
+### Añadido y Modificado
+- **Limpieza Inteligente de Ubicaciones ([`LocationHygienePanel.tsx`](src/features/admin/LocationHygienePanel.tsx)):**
+  - Ordenamiento alfabético natural por nombre (`localeCompare` en español con `numeric: true`) como orden predeterminado en todas las pestañas (`Sugeridas`, `Sin teléfono`, `Por característica`, `Ocultas` y `Todas`), junto con un selector para alternar entre **Nombre (A-Z)**, **Nombre (Z-A)** y **Prioridad**.
+  - Miniatura de imagen del comercio (`44×44 px`) con respaldo automático a inicial tipográfica si no hay foto o falla la carga (`LocationThumb`).
+  - Botón directo **Google Maps** en cada fila (`maps_url`, coordenadas o búsqueda por nombre/referencia) para inspeccionar la ubicación antes de ocultarla o restaurarla.
+
+### Recomendaciones y Pruebas de QA
+- **Panel `/admin` → Limpieza de Ubicaciones:** Confirmar que todas las pestañas muestran los locales ordenados alfabéticamente por nombre (`A-Z`), que las miniaturas cargan sin iconos rotos y que el botón **Google Maps** abre la ubicación en una nueva pestaña.
+
 ## [0.9.33] - 2026-12-19 (`America/Caracas`, `UTC-4`)
 
 ### Modificado

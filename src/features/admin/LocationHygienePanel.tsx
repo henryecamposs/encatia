@@ -2,8 +2,10 @@
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  ExternalLink,
   Eye,
   EyeOff,
+  MapPin,
   PhoneOff,
   Plus,
   RotateCcw,
@@ -29,6 +31,44 @@ interface LocationHygienePanelProps {
 }
 
 type HygieneFilterMode = 'suggested' | 'no-phone' | 'pattern' | 'hidden' | 'all';
+type HygieneSortMode = 'name-asc' | 'name-desc' | 'severity';
+
+function getGoogleMapsHref(biz: Business, zoneCity?: string): string {
+  if (biz.maps_url?.trim()) return biz.maps_url.trim();
+  if (typeof biz.latitude === 'number' && typeof biz.longitude === 'number') {
+    return `https://www.google.com/maps/search/?api=1&query=${biz.latitude},${biz.longitude}`;
+  }
+  const query = [biz.name, stripSystemGeoCodes(biz.landmark_reference), zoneCity]
+    .filter(Boolean)
+    .join(', ');
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query || biz.name)}`;
+}
+
+function LocationThumb({ name, imageUrl }: { name: string; imageUrl?: string }) {
+  const [failed, setFailed] = useState(false);
+  const initial = (name.trim().charAt(0) || '?').toUpperCase();
+
+  if (imageUrl && !failed) {
+    return (
+      <img
+        src={imageUrl}
+        alt={name}
+        loading="lazy"
+        onError={() => setFailed(true)}
+        className="h-11 w-11 shrink-0 rounded-xl border border-border-subtle bg-background-elevated object-cover"
+      />
+    );
+  }
+
+  return (
+    <div
+      aria-hidden="true"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-background-elevated font-display text-base font-black text-muted-foreground"
+    >
+      {initial}
+    </div>
+  );
+}
 
 export function LocationHygienePanel({
   businesses,
@@ -48,6 +88,7 @@ export function LocationHygienePanel({
 
   const [selectedZoneId, setSelectedZoneId] = useState<string>('all');
   const [filterMode, setFilterMode] = useState<HygieneFilterMode>('suggested');
+  const [sortMode, setSortMode] = useState<HygieneSortMode>('name-asc');
   const [searchQuery, setSearchQuery] = useState('');
   const [newTerm, setNewTerm] = useState('');
   const [bulkProgress, setBulkProgress] = useState<string | null>(null);
@@ -87,6 +128,11 @@ export function LocationHygienePanel({
   }, [evaluated]);
 
   const visibleItems = useMemo(() => {
+    const compareName = (a: Business, b: Business) =>
+      a.name.localeCompare(b.name, 'es', { numeric: true, sensitivity: 'base' });
+    const rank = (sev: string) =>
+      sev === 'high' ? 0 : sev === 'medium' ? 1 : sev === 'low' ? 2 : 3;
+
     return evaluated
       .filter(({ hygiene }) => {
         if (filterMode === 'suggested') return hygiene.suggestedHide;
@@ -96,11 +142,12 @@ export function LocationHygienePanel({
         return true;
       })
       .sort((a, b) => {
-        const rank = (sev: string) =>
-          sev === 'high' ? 0 : sev === 'medium' ? 1 : sev === 'low' ? 2 : 3;
-        return rank(a.hygiene.severity) - rank(b.hygiene.severity);
+        if (sortMode === 'name-asc') return compareName(a.biz, b.biz);
+        if (sortMode === 'name-desc') return compareName(b.biz, a.biz);
+        const sevDiff = rank(a.hygiene.severity) - rank(b.hygiene.severity);
+        return sevDiff !== 0 ? sevDiff : compareName(a.biz, b.biz);
       });
-  }, [evaluated, filterMode]);
+  }, [evaluated, filterMode, sortMode]);
 
   const handleAddTerm = (e: React.FormEvent) => {
     e.preventDefault();
@@ -323,15 +370,27 @@ export function LocationHygienePanel({
             )}
         </div>
 
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filtrar ubicaciones por nombre, descripción o dirección…"
-            className="h-10 w-full rounded-xl border border-border bg-background-elevated pr-3 pl-9 text-xs font-semibold text-foreground focus:border-primary focus:outline-none"
-          />
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-[220px] flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filtrar ubicaciones por nombre, descripción o dirección…"
+              className="h-10 w-full rounded-xl border border-border bg-background-elevated pr-3 pl-9 text-xs font-semibold text-foreground focus:border-primary focus:outline-none"
+            />
+          </div>
+          <select
+            aria-label="Ordenar ubicaciones"
+            value={sortMode}
+            onChange={(e) => setSortMode(e.target.value as HygieneSortMode)}
+            className="h-10 rounded-xl border border-border bg-background-elevated px-3 text-xs font-extrabold text-foreground focus:border-primary focus:outline-none"
+          >
+            <option value="name-asc">Orden: Nombre (A-Z)</option>
+            <option value="name-desc">Orden: Nombre (Z-A)</option>
+            <option value="severity">Orden: Prioridad</option>
+          </select>
         </div>
 
         {/* Lista revisable */}
@@ -343,41 +402,57 @@ export function LocationHygienePanel({
           <div className="space-y-2">
             {visibleItems.slice(0, 80).map(({ biz, hygiene }) => {
               const zoneObj = zoneMap.get(biz.zone_id ?? 'zone-catia');
+              const thumbUrl = biz.cover_image_url?.trim() || biz.gallery_urls?.[0]?.trim() || '';
+              const mapsHref = getGoogleMapsHref(biz, zoneObj?.city);
               return (
                 <div
                   key={biz.id}
                   className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-card p-3"
                 >
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="truncate text-[13.5px] font-extrabold text-foreground">
-                        {biz.name}
-                      </span>
-                      {hygiene.isHidden && <Badge variant="closed">Oculta</Badge>}
-                      {hygiene.isProtected && <Badge variant="verified">Protegida</Badge>}
-                      {hygiene.reasons.map((r) => (
-                        <span
-                          key={r}
-                          className="rounded-md bg-red-tint px-1.5 py-0.5 text-[10px] font-extrabold text-[#9e021d] dark:text-[#ff99aa]"
-                        >
-                          {r}
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <LocationThumb name={biz.name} imageUrl={thumbUrl} />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="truncate text-[13.5px] font-extrabold text-foreground">
+                          {biz.name}
                         </span>
-                      ))}
-                    </div>
+                        {hygiene.isHidden && <Badge variant="closed">Oculta</Badge>}
+                        {hygiene.isProtected && <Badge variant="verified">Protegida</Badge>}
+                        {hygiene.reasons.map((r) => (
+                          <span
+                            key={r}
+                            className="rounded-md bg-red-tint px-1.5 py-0.5 text-[10px] font-extrabold text-[#9e021d] dark:text-[#ff99aa]"
+                          >
+                            {r}
+                          </span>
+                        ))}
+                      </div>
 
-                    <p className="truncate text-[11px] font-semibold text-muted-foreground">
-                      {getCategoryShortLabel(biz.category)} · {getSectorShortLabel(biz.sector)}
-                      {zoneObj ? ` · ${zoneObj.short_name}` : ''}
-                      {' · '}
-                      {biz.whatsapp_phone.trim().length >= 7
-                        ? formatPhoneDisplay(biz.whatsapp_phone)
-                        : 'Sin teléfono'}
-                      {' · '}
-                      {stripSystemGeoCodes(biz.landmark_reference) || 'Sin referencia'}
-                    </p>
+                      <p className="truncate text-[11px] font-semibold text-muted-foreground">
+                        {getCategoryShortLabel(biz.category)} · {getSectorShortLabel(biz.sector)}
+                        {zoneObj ? ` · ${zoneObj.short_name}` : ''}
+                        {' · '}
+                        {biz.whatsapp_phone.trim().length >= 7
+                          ? formatPhoneDisplay(biz.whatsapp_phone)
+                          : 'Sin teléfono'}
+                        {' · '}
+                        {stripSystemGeoCodes(biz.landmark_reference) || 'Sin referencia'}
+                      </p>
+                    </div>
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2">
+                    <a
+                      href={mapsHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={`Abrir ${biz.name} en Google Maps`}
+                      className="inline-flex h-8.5 items-center gap-1.5 rounded-xl border-2 border-border bg-background-elevated px-2.5 text-[11.5px] font-extrabold text-foreground transition-colors hover:border-primary hover:text-primary"
+                    >
+                      <MapPin className="h-3.5 w-3.5 text-primary" />
+                      Google Maps
+                      <ExternalLink className="h-3 w-3 opacity-60" />
+                    </a>
                     {hygiene.isHidden ? (
                       <Button
                         type="button"
