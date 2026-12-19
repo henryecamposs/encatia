@@ -1,5 +1,10 @@
 # Decision Log — `enCatia`
 
+## 2026-12-19 (`America/Caracas`, `UTC-4`) — Controles de Búsqueda Arriba y KPIs de Búsquedas en `/admin`
+
+34. **Jerarquía Superior en Búsqueda (`HomePage.tsx`):** En la vista enfocada de resultados (`isSearchFocusedView`), la barra de filtros, el explorador por categoría, las sugerencias relacionadas y el acceso al mapa se renderizan por encima del listado **Resultados cerca de ti**.
+35. **Analítica y KPIs de Búsquedas (`SearchKpisPanel.tsx`, `get_search_kpis_rpc`):** Se deduplica el tracking de `search_performed` con `results_total` y `zero_results` para alimentar la pestaña **Búsquedas & KPIs** en `/admin`, detectando demanda insatisfecha (`0 resultados`) y términos más buscados.
+
 ## 2026-12-19 (`America/Caracas`, `UTC-4`) — Orden Alfabético, Miniaturas y Google Maps en Limpieza de Ubicaciones
 
 33. **Moderación Visual en `LocationHygienePanel.tsx`:** Se ordenan las ubicaciones por nombre (`A-Z` natural por defecto, con selector `A-Z` / `Z-A` / `Prioridad`), se añade miniatura `44×44` con fallback tipográfico (`LocationThumb`) y acceso directo a **Google Maps** en cada fila para verificar si una ficha corresponde a vivienda o comercio real antes de ocultarla.

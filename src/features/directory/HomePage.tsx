@@ -263,6 +263,7 @@ export function HomePage() {
   });
   const mobileSearchInputRef = useRef<HTMLInputElement>(null);
   const lastExternalQueryRef = useRef(filters.query);
+  const lastTrackedSearchKeyRef = useRef<string>('');
   const mobileDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Sincroniza solo cuando filters.query cambia desde fuera (ej. sugerencias o limpiar filtros), sin pisar escritura rápida
@@ -435,9 +436,31 @@ export function HomePage() {
     setMobileQuery(suggestion);
     setFilter('query', suggestion);
     setSearchViewMode(true);
+    const clean = suggestion.trim();
+    if (clean.length >= 2) {
+      lastTrackedSearchKeyRef.current = `${activeZone.id}|${clean.toLowerCase()}`;
+      trackUserActivity({
+        eventType: 'search_performed',
+        stateId: tenant?.activeState?.id ?? null,
+        zoneId: activeZone.id || null,
+        sectorSlug: filters.sector !== 'all' ? filters.sector : null,
+        searchQuery: clean,
+        filtersSnapshot: { ...filters, query: clean } as unknown as Record<string, unknown>,
+        metadata: {
+          source: 'suggestion_chip',
+          category: filters.category,
+          sector: filters.sector,
+          businesses_found: filteredBusinesses.length,
+          offers_found: filteredOffers.length,
+          results_total: filteredBusinesses.length + filteredOffers.length,
+          zero_results: filteredBusinesses.length + filteredOffers.length === 0,
+        },
+      });
+    }
   };
 
   const clearSearch = () => {
+    lastTrackedSearchKeyRef.current = '';
     setMobileQuery('');
     setFilter('query', '');
     setSearchViewMode(false);
@@ -1093,8 +1116,17 @@ export function HomePage() {
 
   useEffect(() => {
     const q = filters.query.trim();
-    if (q.length < 2) return;
+    if (q.length < 3) {
+      if (q.length === 0) lastTrackedSearchKeyRef.current = '';
+      return;
+    }
+    const trackingKey = `${activeZone.id}|${q.toLowerCase()}`;
+    if (lastTrackedSearchKeyRef.current === trackingKey) return;
+
     const timer = window.setTimeout(() => {
+      if (lastTrackedSearchKeyRef.current === trackingKey) return;
+      lastTrackedSearchKeyRef.current = trackingKey;
+      const resultsTotal = filteredBusinesses.length + filteredOffers.length;
       trackUserActivity({
         eventType: 'search_performed',
         stateId: tenant?.activeState?.id ?? null,
@@ -1103,14 +1135,20 @@ export function HomePage() {
         searchQuery: q,
         filtersSnapshot: filters as unknown as Record<string, unknown>,
         metadata: {
+          source: 'typed',
+          category: filters.category,
+          sector: filters.sector,
           businesses_found: filteredBusinesses.length,
           offers_found: filteredOffers.length,
+          results_total: resultsTotal,
+          zero_results: resultsTotal === 0,
         },
       });
-    }, 700);
+    }, 800);
     return () => window.clearTimeout(timer);
   }, [
     filters.query,
+    filters.category,
     filters.sector,
     activeZone.id,
     tenant?.activeState?.id,
@@ -1493,6 +1531,105 @@ export function HomePage() {
         )}
       </section>
 
+      {/* ================================================================
+          SECCIÓN ESCRITORIO: Barra Unificada de Filtros ("Un Solo Volante")
+          Categorías en desplegable + Referencias bajo demanda + Filtros rápidos
+          ================================================================ */}
+      <section
+        aria-label="Filtros por categoría y pagos"
+        className="hidden w-full max-w-full min-w-0 space-y-2.5 sm:block"
+      >
+        {siteFavNotice && (
+          <div className="hard-card flex flex-wrap items-center justify-between gap-2 border-accent-flash bg-red-tint px-3 py-2 text-xs font-bold text-foreground">
+            <span>{siteFavNotice}</span>
+            <div className="flex items-center gap-2">
+              {!notificationsOptIn && (
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={() => void handleActivateNotifFromBanner()}
+                >
+                  Recibir notificaciones
+                </Button>
+              )}
+              <button
+                type="button"
+                onClick={() => setSiteFavNotice(null)}
+                aria-label="Cerrar aviso"
+                className="cursor-pointer rounded p-0.5 text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="hard-card flex flex-wrap items-center gap-1.5 p-2">
+          <span className="inline-flex items-center gap-1 pr-0.5 text-[10.5px] font-extrabold text-muted-foreground uppercase">
+            <SlidersHorizontal className="h-3 w-3 text-primary" />
+            Filtros:
+          </span>
+
+          <CategoryFilterPills mode="dropdown" />
+          <LandmarkFilterButton
+            anchors={zoneAnchors}
+            zoneName={activeZone.short_name}
+          />
+
+          <span className="mx-0.5 hidden h-4 w-px bg-border-subtle lg:inline-block" aria-hidden="true" />
+
+          <QuickFilterButtons showReset={hasActiveFilters} />
+
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10.5px] font-bold text-muted-foreground">
+              <strong className="font-mono text-foreground">{filteredBusinesses.length}</strong>{' '}
+              locales ·{' '}
+              <strong className="font-mono text-foreground">{filteredOffers.length}</strong>{' '}
+              ofertas
+            </span>
+
+            <button
+              type="button"
+              onClick={openRadarDrawer}
+              className="hard-pill min-h-[28px] border-border bg-amber-tint px-2 text-[10.5px] text-foreground hover:bg-warning/30"
+              title="Activar avisos de ofertas cercanas"
+            >
+              <Bell className="h-3 w-3 text-primary" />
+              Avisos
+            </button>
+
+            <button
+              type="button"
+              onClick={handleShareSite}
+              aria-label={`Compartir ${activeZone.name}`}
+              title={`Compartir ${activeZone.name}`}
+              className="hard-icon-btn h-7 w-7 text-success"
+            >
+              <Share2 className="h-3.5 w-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                void handleToggleSiteFavorite();
+              }}
+              aria-label={
+                siteFavorited
+                  ? 'Quitar sitio web de favoritos'
+                  : 'Me gusta · Agregar sitio web a favoritos'
+              }
+              aria-pressed={siteFavorited}
+              className={`hard-icon-btn h-7 w-7 ${
+                siteFavorited ? 'bg-red-tint text-accent-flash' : 'text-foreground'
+              }`}
+            >
+              <Heart className={`h-3.5 w-3.5 ${siteFavorited ? 'fill-accent-flash' : ''}`} />
+            </button>
+          </div>
+        </div>
+      </section>
+
       {/* Barra de filtros activos (visible siempre que haya filtros o búsqueda para quitar en 1 clic) */}
       {hasActiveFilters && (
         <div
@@ -1661,281 +1798,6 @@ export function HomePage() {
       {/* ================================================================
           SECCIÓN 2: OFERTAS CERCA DE TI (arriba de Explora por categoría)
           ================================================================ */}
-
-      {/* ================================================================
-          VISTA RESULTADOS ENFOCADA (con contexto visible y salida clara atrás)
-          ================================================================ */}
-      {isSearchFocusedView && (
-        <section aria-label="Resultados de búsqueda" className="space-y-3 sm:space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-card px-3 py-2 text-xs">
-            <span className="font-semibold text-muted-foreground">
-              Explorando:{' '}
-              <strong className="font-extrabold text-foreground">
-                {activeExploreTile?.fullTitle || normalizedQuery || 'Búsqueda'}
-              </strong>{' '}
-              en {activeZone.short_name}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                resetFilters();
-                clearSearch();
-              }}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-orange-tint px-2.5 py-1 text-[11px] font-extrabold text-primary hover:opacity-90"
-            >
-              <ChevronLeft className="h-3.5 w-3.5" />
-              Ver todo {activeZone.short_name}
-            </button>
-          </div>
-
-          <div className="flex items-end justify-between gap-2">
-            <div className="min-w-0">
-              <h2 className="enc-display text-[27px] font-black text-foreground sm:text-[32px]">
-                Resultados cerca de ti
-              </h2>
-              <p className="mt-0.5 text-[12px] font-semibold text-muted-foreground">
-                <strong className="font-extrabold text-foreground">
-                  {filteredOffers.length} {filteredOffers.length === 1 ? 'oferta' : 'ofertas'}
-                </strong>{' '}
-                y{' '}
-                <strong className="font-extrabold text-foreground">
-                  {filteredBusinesses.length}{' '}
-                  {filteredBusinesses.length === 1 ? 'negocio' : 'negocios'}
-                </strong>{' '}
-                · {activeZone.short_name}
-              </p>
-            </div>
-
-            <label className="inline-flex shrink-0 items-center gap-1 text-[11.5px] font-extrabold text-foreground">
-              <span className="sr-only">Ordenar resultados</span>
-              <select
-                value={searchSort}
-                onChange={(e) => setSearchSort(e.target.value as SearchSortMode)}
-                className="h-9 shrink-0 cursor-pointer rounded-full border-[1.5px] border-border bg-card px-2.5 pr-6 text-[11.5px] font-extrabold text-foreground shadow-[1.5px_1.5px_0_var(--border)] focus:border-primary focus:outline-none"
-              >
-                <option value="nearest">Más cercanos</option>
-                <option value="relevant">Más relevantes</option>
-                <option value="cheapest">Más económicos</option>
-                <option value="rating">Mejor calificados</option>
-              </select>
-            </label>
-          </div>
-
-          {/* Lista unificada de Ofertas + Negocios (lotes de 25) */}
-          {loadingOffers || loadingBusinesses ? (
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {[1, 2, 3, 4, 5, 6].map((n) => (
-                <OfferCardSkeleton key={n} />
-              ))}
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredOffers.slice(0, searchVisibleCount).map((offer) => (
-                  <OfferCard
-                    key={`srch-off-${offer.id}`}
-                    offer={offer}
-                    showTypeBadge
-                    distanceLabel={
-                      formatDistance(
-                        distanceTo(offer.business.latitude, offer.business.longitude),
-                      ) ?? undefined
-                    }
-                  />
-                ))}
-
-                {verifiedBusinesses.slice(0, searchVisibleCount).map((biz) => (
-                  <BusinessCard
-                    key={`srch-biz-${biz.id}`}
-                    business={biz}
-                    showTypeBadge
-                    activeOffersCount={activeOffersCountByBiz.get(biz.id) ?? 0}
-                    distanceLabel={
-                      formatDistance(distanceTo(biz.latitude, biz.longitude)) ?? undefined
-                    }
-                  />
-                ))}
-
-                {unverifiedBusinesses.slice(0, searchVisibleCount).map((biz) => (
-                  <CompactBusinessCard
-                    key={`srch-com-${biz.id}`}
-                    business={biz}
-                    showTypeBadge
-                    distanceLabel={
-                      formatDistance(distanceTo(biz.latitude, biz.longitude)) ?? undefined
-                    }
-                  />
-                ))}
-              </div>
-
-              {(verifiedBusinesses.length > searchVisibleCount ||
-                unverifiedBusinesses.length > searchVisibleCount) && (
-                <div className="flex justify-center">
-                  <button
-                    type="button"
-                    onClick={() => setSearchVisibleCount((prev) => prev + SEARCH_BATCH_SIZE)}
-                    className="hard-pill"
-                  >
-                    Mostrar 25 más
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Matriz dinámica de sugerencias según tags más repetidos en lo explorado (hasta 5) */}
-          <div className="enc-suggest-box space-y-2">
-            <p className="text-[12.5px] leading-snug font-semibold text-foreground">
-              <strong className="font-extrabold">¿Buscabas otra cosa?</strong>{' '}
-              <span className="text-muted-foreground">
-                Relacionado con lo que exploras:
-              </span>
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {relatedSuggestions.map((chip) => (
-                <button
-                  key={chip}
-                  type="button"
-                  onClick={() => applySuggestion(chip)}
-                  className="inline-flex h-8 cursor-pointer items-center rounded-full border border-border-subtle bg-card px-3 text-[11.5px] font-extrabold text-foreground hover:border-primary hover:text-primary"
-                >
-                  {chip}
-                </button>
-              ))}
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    resetFilters();
-                    setSearchViewMode(false);
-                  }}
-                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-3 text-[11.5px] font-extrabold text-primary"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  Ver todo
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Banner celeste Ver resultados en el mapa */}
-          <Link to={exploreMapUrl} className="enc-map-banner">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border-[1.5px] border-border bg-card text-primary">
-              <MapPin className="h-5 w-5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[13.5px] font-extrabold text-foreground">
-                Ver resultados en el mapa
-              </p>
-              <p className="text-[11.5px] font-semibold text-muted-foreground">
-                {totalSearchPlaces} {totalSearchPlaces === 1 ? 'lugar' : 'lugares'} en {activeZone.short_name}
-              </p>
-            </div>
-            <ChevronRight className="h-5 w-5 shrink-0 text-primary" />
-          </Link>
-        </section>
-      )}
-
-      {/* ================================================================
-          SECCIÓN ESCRITORIO: Barra Unificada de Filtros ("Un Solo Volante")
-          Categorías en desplegable + Referencias bajo demanda + Filtros rápidos
-          ================================================================ */}
-      <section
-        aria-label="Filtros por categoría y pagos"
-        className="hidden w-full max-w-full min-w-0 space-y-2.5 sm:block"
-      >
-        {siteFavNotice && (
-          <div className="hard-card flex flex-wrap items-center justify-between gap-2 border-accent-flash bg-red-tint px-3 py-2 text-xs font-bold text-foreground">
-            <span>{siteFavNotice}</span>
-            <div className="flex items-center gap-2">
-              {!notificationsOptIn && (
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  onClick={() => void handleActivateNotifFromBanner()}
-                >
-                  Recibir notificaciones
-                </Button>
-              )}
-              <button
-                type="button"
-                onClick={() => setSiteFavNotice(null)}
-                aria-label="Cerrar aviso"
-                className="cursor-pointer rounded p-0.5 text-muted-foreground hover:text-foreground"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div className="hard-card flex flex-wrap items-center gap-1.5 p-2">
-          <span className="inline-flex items-center gap-1 pr-0.5 text-[10.5px] font-extrabold text-muted-foreground uppercase">
-            <SlidersHorizontal className="h-3 w-3 text-primary" />
-            Filtros:
-          </span>
-
-          <CategoryFilterPills mode="dropdown" />
-          <LandmarkFilterButton
-            anchors={zoneAnchors}
-            zoneName={activeZone.short_name}
-          />
-
-          <span className="mx-0.5 hidden h-4 w-px bg-border-subtle lg:inline-block" aria-hidden="true" />
-
-          <QuickFilterButtons showReset={hasActiveFilters} />
-
-          <div className="ml-auto flex shrink-0 items-center gap-1">
-            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10.5px] font-bold text-muted-foreground">
-              <strong className="font-mono text-foreground">{filteredBusinesses.length}</strong>{' '}
-              locales ·{' '}
-              <strong className="font-mono text-foreground">{filteredOffers.length}</strong>{' '}
-              ofertas
-            </span>
-
-            <button
-              type="button"
-              onClick={openRadarDrawer}
-              className="hard-pill min-h-[28px] border-border bg-amber-tint px-2 text-[10.5px] text-foreground hover:bg-warning/30"
-              title="Activar avisos de ofertas cercanas"
-            >
-              <Bell className="h-3 w-3 text-primary" />
-              Avisos
-            </button>
-
-            <button
-              type="button"
-              onClick={handleShareSite}
-              aria-label={`Compartir ${activeZone.name}`}
-              title={`Compartir ${activeZone.name}`}
-              className="hard-icon-btn h-7 w-7 text-success"
-            >
-              <Share2 className="h-3.5 w-3.5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                void handleToggleSiteFavorite();
-              }}
-              aria-label={
-                siteFavorited
-                  ? 'Quitar sitio web de favoritos'
-                  : 'Me gusta · Agregar sitio web a favoritos'
-              }
-              aria-pressed={siteFavorited}
-              className={`hard-icon-btn h-7 w-7 ${
-                siteFavorited ? 'bg-red-tint text-accent-flash' : 'text-foreground'
-              }`}
-            >
-              <Heart className={`h-3.5 w-3.5 ${siteFavorited ? 'fill-accent-flash' : ''}`} />
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* (El bloque de íconos por categoría se renderiza debajo de Ofertas Calientes Hoy) */}
       <section
         ref={offersSectionRef}
         id="ofertas-cerca"
@@ -2146,6 +2008,180 @@ export function HomePage() {
           </p>
         </div>
       </section>
+
+      {/* ================================================================
+          VISTA RESULTADOS ENFOCADA (con sugerencias, mapa y salida clara arriba)
+          ================================================================ */}
+      {isSearchFocusedView && (
+        <section aria-label="Resultados de búsqueda" className="space-y-3 sm:space-y-4">
+          {/* Matriz dinámica de sugerencias según tags más repetidos en lo explorado (hasta 5) */}
+          <div className="enc-suggest-box space-y-2">
+            <p className="text-[12.5px] leading-snug font-semibold text-foreground">
+              <strong className="font-extrabold">¿Buscabas otra cosa?</strong>{' '}
+              <span className="text-muted-foreground">
+                Relacionado con lo que exploras:
+              </span>
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {relatedSuggestions.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => applySuggestion(chip)}
+                  className="inline-flex h-8 cursor-pointer items-center rounded-full border border-border-subtle bg-card px-3 text-[11.5px] font-extrabold text-foreground hover:border-primary hover:text-primary"
+                >
+                  {chip}
+                </button>
+              ))}
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetFilters();
+                    setSearchViewMode(false);
+                  }}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-3 text-[11.5px] font-extrabold text-primary"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Ver todo
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Banner celeste Ver resultados en el mapa */}
+          <Link to={exploreMapUrl} className="enc-map-banner">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border-[1.5px] border-border bg-card text-primary">
+              <MapPin className="h-5 w-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[13.5px] font-extrabold text-foreground">
+                Ver resultados en el mapa
+              </p>
+              <p className="text-[11.5px] font-semibold text-muted-foreground">
+                {totalSearchPlaces} {totalSearchPlaces === 1 ? 'lugar' : 'lugares'} en {activeZone.short_name}
+              </p>
+            </div>
+            <ChevronRight className="h-5 w-5 shrink-0 text-primary" />
+          </Link>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-card px-3 py-2 text-xs">
+            <span className="font-semibold text-muted-foreground">
+              Explorando:{' '}
+              <strong className="font-extrabold text-foreground">
+                {activeExploreTile?.fullTitle || normalizedQuery || 'Búsqueda'}
+              </strong>{' '}
+              en {activeZone.short_name}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                resetFilters();
+                clearSearch();
+              }}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-orange-tint px-2.5 py-1 text-[11px] font-extrabold text-primary hover:opacity-90"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              Ver todo {activeZone.short_name}
+            </button>
+          </div>
+
+          <div className="flex items-end justify-between gap-2">
+            <div className="min-w-0">
+              <h2 className="enc-display text-[27px] font-black text-foreground sm:text-[32px]">
+                Resultados cerca de ti
+              </h2>
+              <p className="mt-0.5 text-[12px] font-semibold text-muted-foreground">
+                <strong className="font-extrabold text-foreground">
+                  {filteredOffers.length} {filteredOffers.length === 1 ? 'oferta' : 'ofertas'}
+                </strong>{' '}
+                y{' '}
+                <strong className="font-extrabold text-foreground">
+                  {filteredBusinesses.length}{' '}
+                  {filteredBusinesses.length === 1 ? 'negocio' : 'negocios'}
+                </strong>{' '}
+                · {activeZone.short_name}
+              </p>
+            </div>
+
+            <label className="inline-flex shrink-0 items-center gap-1 text-[11.5px] font-extrabold text-foreground">
+              <span className="sr-only">Ordenar resultados</span>
+              <select
+                value={searchSort}
+                onChange={(e) => setSearchSort(e.target.value as SearchSortMode)}
+                className="h-9 shrink-0 cursor-pointer rounded-full border-[1.5px] border-border bg-card px-2.5 pr-6 text-[11.5px] font-extrabold text-foreground shadow-[1.5px_1.5px_0_var(--border)] focus:border-primary focus:outline-none"
+              >
+                <option value="nearest">Más cercanos</option>
+                <option value="relevant">Más relevantes</option>
+                <option value="cheapest">Más económicos</option>
+                <option value="rating">Mejor calificados</option>
+              </select>
+            </label>
+          </div>
+
+          {/* Lista unificada de Ofertas + Negocios (lotes de 25) */}
+          {loadingOffers || loadingBusinesses ? (
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <OfferCardSkeleton key={n} />
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredOffers.slice(0, searchVisibleCount).map((offer) => (
+                  <OfferCard
+                    key={`srch-off-${offer.id}`}
+                    offer={offer}
+                    showTypeBadge
+                    distanceLabel={
+                      formatDistance(
+                        distanceTo(offer.business.latitude, offer.business.longitude),
+                      ) ?? undefined
+                    }
+                  />
+                ))}
+
+                {verifiedBusinesses.slice(0, searchVisibleCount).map((biz) => (
+                  <BusinessCard
+                    key={`srch-biz-${biz.id}`}
+                    business={biz}
+                    showTypeBadge
+                    activeOffersCount={activeOffersCountByBiz.get(biz.id) ?? 0}
+                    distanceLabel={
+                      formatDistance(distanceTo(biz.latitude, biz.longitude)) ?? undefined
+                    }
+                  />
+                ))}
+
+                {unverifiedBusinesses.slice(0, searchVisibleCount).map((biz) => (
+                  <CompactBusinessCard
+                    key={`srch-com-${biz.id}`}
+                    business={biz}
+                    showTypeBadge
+                    distanceLabel={
+                      formatDistance(distanceTo(biz.latitude, biz.longitude)) ?? undefined
+                    }
+                  />
+                ))}
+              </div>
+
+              {(verifiedBusinesses.length > searchVisibleCount ||
+                unverifiedBusinesses.length > searchVisibleCount) && (
+                <div className="flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setSearchVisibleCount((prev) => prev + SEARCH_BATCH_SIZE)}
+                    className="hard-pill"
+                  >
+                    Mostrar 25 más
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* ================================================================
           SECCIÓN 3: COMERCIOS Y TALLERES VERIFICADOS

@@ -1664,6 +1664,41 @@ export class SupabaseRepository implements EnCatiaRepository {
     return data as import('@/domain/types').UserAnalyticsSummary;
   }
 
+  async getSearchKpis(
+    zoneId?: string,
+    days = 30,
+  ): Promise<import('@/domain/types').SearchKpisSummary> {
+    const { data, error } = await this.client.rpc('get_search_kpis_rpc', {
+      p_zone_id: zoneId ?? null,
+      p_days: days,
+    });
+    if (!error && data) {
+      return data as import('@/domain/types').SearchKpisSummary;
+    }
+
+    // Fallback si aún no se ha aplicado la migración get_search_kpis_rpc
+    const summary = await this.getUserAnalyticsSummary(zoneId, days);
+    const total = summary.top_searches.reduce((acc, s) => acc + s.searches_count, 0);
+    return {
+      period_days: days,
+      total_searches: total,
+      unique_searchers: summary.unique_devices,
+      zero_result_searches: 0,
+      zero_result_rate: 0,
+      avg_results_per_search: 0,
+      top_queries: summary.top_searches.map((s) => ({
+        query: s.query,
+        searches_count: s.searches_count,
+        unique_devices: 1,
+        avg_results: 0,
+        zero_results_count: 0,
+        last_searched_at: new Date().toISOString(),
+      })),
+      zero_result_queries: [],
+      daily_trend: [],
+    };
+  }
+
   private loadLocalPublicidades(): PublicidadAd[] {
     if (typeof window === 'undefined' || !window.localStorage) {
       return createSeedPublicidades();

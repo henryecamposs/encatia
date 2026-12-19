@@ -1855,6 +1855,112 @@ export class DemoLocalRepository implements EnCatiaRepository {
     };
   }
 
+  async getSearchKpis(
+    zoneId?: string,
+    days = 30,
+  ): Promise<import('@/domain/types').SearchKpisSummary> {
+    const db = this.load();
+    const cutoff = Date.now() - Math.max(1, days) * 86_400_000;
+    const events = (db.userActivityEvents ?? []).filter((e) => {
+      if (e.event_type !== 'search_performed' || !e.search_query?.trim()) return false;
+      if (zoneId && e.zone_id !== zoneId) return false;
+      const ts = new Date(e.created_at ?? Date.now()).getTime();
+      return !Number.isNaN(ts) && ts >= cutoff;
+    });
+
+    const devices = new Set<string>();
+    const byQuery = new Map<
+      string,
+      {
+        count: number;
+        devices: Set<string>;
+        resultsSum: number;
+        zeroCount: number;
+        lastAt: string;
+      }
+    >();
+    const byDay = new Map<string, { searches: number; zeros: number }>();
+    let zeroTotal = 0;
+    let resultsSum = 0;
+
+    for (const ev of events) {
+      devices.add(ev.device_id);
+      const q = (ev.search_query ?? '').trim().toLowerCase();
+      if (q.length < 2) continue;
+      const meta = ev.metadata ?? {};
+      const resTotal =
+        typeof meta.results_total === 'number'
+          ? meta.results_total
+          : Number(meta.businesses_found ?? 0) + Number(meta.offers_found ?? 0);
+      const isZero = resTotal === 0;
+      if (isZero) zeroTotal += 1;
+      resultsSum += resTotal;
+
+      const createdAt = ev.created_at ?? new Date().toISOString();
+      const entry = byQuery.get(q) ?? {
+        count: 0,
+        devices: new Set<string>(),
+        resultsSum: 0,
+        zeroCount: 0,
+        lastAt: createdAt,
+      };
+      entry.count += 1;
+      entry.devices.add(ev.device_id);
+      entry.resultsSum += resTotal;
+      if (isZero) entry.zeroCount += 1;
+      if (createdAt > entry.lastAt) entry.lastAt = createdAt;
+      byQuery.set(q, entry);
+
+      const day = createdAt.slice(0, 10);
+      const dEntry = byDay.get(day) ?? { searches: 0, zeros: 0 };
+      dEntry.searches += 1;
+      if (isZero) dEntry.zeros += 1;
+      byDay.set(day, dEntry);
+    }
+
+    const total = events.length;
+    const topQueries = [...byQuery.entries()]
+      .map(([query, v]) => ({
+        query,
+        searches_count: v.count,
+        unique_devices: v.devices.size,
+        avg_results: Math.round((v.resultsSum / Math.max(1, v.count)) * 10) / 10,
+        zero_results_count: v.zeroCount,
+        last_searched_at: v.lastAt,
+      }))
+      .sort((a, b) => b.searches_count - a.searches_count)
+      .slice(0, 25);
+
+    const zeroResultQueries = topQueries
+      .filter((q) => q.zero_results_count > 0)
+      .map((q) => ({
+        query: q.query,
+        searches_count: q.zero_results_count,
+        last_searched_at: q.last_searched_at,
+      }))
+      .sort((a, b) => b.searches_count - a.searches_count)
+      .slice(0, 15);
+
+    return {
+      period_days: days,
+      total_searches: total,
+      unique_searchers: devices.size,
+      zero_result_searches: zeroTotal,
+      zero_result_rate: total > 0 ? Math.round((zeroTotal / total) * 1000) / 10 : 0,
+      avg_results_per_search: total > 0 ? Math.round((resultsSum / total) * 10) / 10 : 0,
+      top_queries: topQueries,
+      zero_result_queries: zeroResultQueries,
+      daily_trend: [...byDay.entries()]
+        .map(([day, v]) => ({
+          day,
+          searches_count: v.searches,
+          zero_results_count: v.zeros,
+        }))
+        .sort((a, b) => a.day.localeCompare(b.day))
+        .slice(-14),
+    };
+  }
+
   async replyBusinessReviewByPin(params: {
     businessId: string;
     phone: string;

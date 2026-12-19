@@ -94,6 +94,7 @@ import { LocationHygienePanel } from './LocationHygienePanel';
 import { MessagingTemplatesPanel } from './MessagingTemplatesPanel';
 import { PushMonitoringCenter } from './PushMonitoringCenter';
 import { QuickFieldRegisterForm } from './QuickFieldRegisterForm';
+import { SearchKpisPanel } from './SearchKpisPanel';
 import { SeoAndGbpPanel } from './SeoAndGbpPanel';
 import { StickerQrPrinter } from './StickerQrPrinter';
 import { ZonesMasterPanel } from './ZonesMasterPanel';
@@ -102,6 +103,7 @@ type AdminTab =
   | 'businesses'
   | 'ads'
   | 'contacts-newsletter'
+  | 'kpis'
   | 'hygiene'
   | 'scanner'
   | 'quick-add'
@@ -960,6 +962,7 @@ export function AdminPage() {
           { id: 'hygiene', label: 'Limpieza Inteligente', icon: EyeOff },
           { id: 'ads', label: 'Publicidad & Ads', icon: Megaphone },
           { id: 'contacts-newsletter', label: 'Boletines & Contacto', icon: Mail },
+          { id: 'kpis', label: 'Búsquedas & KPIs', icon: BarChart3 },
           {
             id: 'scanner',
             label: `Búsqueda & Prospectos (${readyProspectsCount})`,
@@ -1190,6 +1193,8 @@ export function AdminPage() {
       {tab === 'contacts-newsletter' && (
         <ContactsNewsletterPanel zones={zones} onNotify={showToast} />
       )}
+
+      {tab === 'kpis' && <SearchKpisPanel zones={zones} />}
 
       {tab === 'scanner' && (
         <GeoScannerPanel

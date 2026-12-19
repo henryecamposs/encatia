@@ -948,6 +948,13 @@ export function useUserAnalyticsSummary(zoneId?: string, days = 30) {
   });
 }
 
+export function useSearchKpis(zoneId?: string, days = 30) {
+  return useQuery({
+    queryKey: ['search-kpis', zoneId ?? 'all', days] as const,
+    queryFn: () => getRepository().getSearchKpis(zoneId, days),
+  });
+}
+
 export function useMerchantTrafficBreakdown(businessId?: string, days = 30) {
   return useQuery({
     queryKey: ['merchant-traffic-breakdown', businessId ?? 'none', days] as const,

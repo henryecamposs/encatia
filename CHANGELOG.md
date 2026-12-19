@@ -2,6 +2,18 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.35] - 2026-12-19 (`America/Caracas`, `UTC-4`)
+
+### Añadido y Modificado
+- **Reorganización Superior en Vista de Búsqueda ([`HomePage.tsx`](src/features/directory/HomePage.tsx)):** Al buscar un producto o servicio, la barra de **Filtros**, la tira **Filtrar por categoría**, las sugerencias **`¿Buscabas otra cosa?`** y el acceso **`Ver resultados en el mapa`** ahora aparecen en la parte superior, encima de **Resultados cerca de ti**.
+- **Control de Búsquedas de Usuarios y KPIs ([`HomePage.tsx`](src/features/directory/HomePage.tsx), [`20261219105000_search_kpis_rpc.sql`](supabase/migrations/20261219105000_search_kpis_rpc.sql), [`SearchKpisPanel.tsx`](src/features/admin/SearchKpisPanel.tsx), [`AdminPage.tsx`](src/features/admin/AdminPage.tsx)):**
+  - Registro deduplicado de `search_performed` con conteo total de resultados, bandera `zero_results`, categoría, sector y origen (`typed` / `suggestion_chip`).
+  - Nueva pestaña **`Búsquedas & KPIs`** en `/admin` con métricas de búsquedas totales, buscadores únicos, tasa sin resultados (demanda insatisfecha), promedio de resultados, **Top búsquedas**, **Oportunidades (0 resultados)** y **Filtros más usados**.
+
+### Recomendaciones y Pruebas de QA
+- **Vista de Búsqueda en `/`:** Buscar un término (ej. `casa`) y confirmar que **Filtros**, **Filtrar por categoría**, **`¿Buscabas otra cosa?`** y **Ver resultados en el mapa** aparecen encima de **Resultados cerca de ti**.
+- **Panel `/admin` → Búsquedas & KPIs:** Verificar que se muestran las búsquedas registradas y aplicar la migración `20261219105000_search_kpis_rpc.sql` en Supabase si se requiere el detalle completo de `zero_result_queries` y tendencia de 14 días en producción.
+
 ## [0.9.34] - 2026-12-19 (`America/Caracas`, `UTC-4`)
 
 ### Añadido y Modificado

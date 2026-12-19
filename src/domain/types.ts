@@ -1225,6 +1225,33 @@ export interface UserAnalyticsSummary {
   }>;
 }
 
+export interface SearchKpisSummary {
+  period_days: number;
+  total_searches: number;
+  unique_searchers: number;
+  zero_result_searches: number;
+  zero_result_rate: number;
+  avg_results_per_search: number;
+  top_queries: Array<{
+    query: string;
+    searches_count: number;
+    unique_devices: number;
+    avg_results: number;
+    zero_results_count: number;
+    last_searched_at: string;
+  }>;
+  zero_result_queries: Array<{
+    query: string;
+    searches_count: number;
+    last_searched_at: string;
+  }>;
+  daily_trend: Array<{
+    day: string;
+    searches_count: number;
+    zero_results_count: number;
+  }>;
+}
+
 export interface VisitedBusinessEntry {
   business_id: string;
   slug: string;

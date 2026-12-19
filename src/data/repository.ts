@@ -337,6 +337,10 @@ export interface EnCatiaRepository {
     zoneId?: string,
     days?: number,
   ): Promise<import('@/domain/types').UserAnalyticsSummary>;
+  getSearchKpis(
+    zoneId?: string,
+    days?: number,
+  ): Promise<import('@/domain/types').SearchKpisSummary>;
 
   // Módulo de Publicidades (Hero Carrusel + Inline en Otros Negocios + Admin)
   listPublicidades(zoneId?: string): Promise<PublicidadAd[]>;
