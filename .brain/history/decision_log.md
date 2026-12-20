@@ -1,5 +1,11 @@
 # Decision Log — `enCatia`
 
+## 2026-12-20 (`America/Caracas`, `UTC-4`) — Hero de Zona, Fichas Prototipo, Categorías Scroll y Geolocalización en Mapa
+
+40. **Hero con Ofertas de la Zona (`HomePage.tsx`, `HomeDesktopHero.tsx`):** Se separa `zoneOffers` de `filteredOffers` para que el carrusel del Hero siempre muestre las ofertas activas de la zona sin depender de `nearMe` ni otros filtros.
+41. **Fichas Prototipo y Categorías Scroll (`OfferCard.tsx`, `HomeDesktopHero.tsx`, `HomePage.tsx`):** Se unifica el layout prototipo (descripción sobre precio, deduplicación título/precio, footer vigencia + `Ver oferta` + WhatsApp) y se elimina la paginación `Más`/`Menos` de categorías dejando todas visibles en scroll horizontal.
+42. **Estabilidad y GPS en `ZoneConnectedMapSection.tsx`:** `MapViewportController` solo centra al cambiar de zona o por `selectionSeq` explícito, y el botón **Mi ubicación** usa `navigator.geolocation.getCurrentPosition` con marcador azul del usuario.
+
 ## 2026-12-20 (`America/Caracas`, `UTC-4`) — Sistema Visual Limpio, Detalle 03+04, Mapa Zoom 15, Filtros Bajo Header y Footer Interactivo
 
 37. **Sistema Visual Limpio (`HomePage.tsx`, `BusinessDetailPage.tsx`, `AdminPage.tsx`):** Se adopta el diseño limpio en Light y Dark mode con tarjetas sin bordes duros, hero con carrusel de ofertas, tira de categorías paginada (`Más`/`Menos`), mapa conectado Leaflet (`DEFAULT_MAP_ZOOM = 15`), dashboard administrativo con sidebar y estados vacíos con enlace **`Destacar tu comercio`** (`/publicar?plan=vip`).

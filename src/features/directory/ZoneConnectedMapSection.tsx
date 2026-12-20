@@ -7,6 +7,7 @@ import 'leaflet/dist/leaflet.css';
 import { ArrowRight, BadgeCheck, LocateFixed, Map as MapIcon, Minus, Plus } from 'lucide-react';
 import { formatOfferPriceDisplay } from '@/domain/semantic-search';
 import { isBusinessOpenNow } from '@/domain/time-caracas';
+import { saveDeviceLocationIfStale } from '@/domain/location-storage';
 import type { Business, RankedOffer } from '@/domain/types';
 import { isGenericCategoryFallbackUrl } from '@/components/ui/SmartBusinessImage';
 
@@ -17,6 +18,8 @@ interface ZoneConnectedMapSectionProps {
   exploreMapUrl: string;
   offers: RankedOffer[];
   businesses: Business[];
+  userCoords?: { lat: number; lng: number } | null;
+  onUserCoordsChange?: (coords: { lat: number; lng: number }) => void;
   formatDistanceFor: (lat?: number, lng?: number) => string | undefined;
 }
 
@@ -54,35 +57,62 @@ function createPricePinIcon(label: string, isActive: boolean): L.DivIcon {
   });
 }
 
+function createUserLocationIcon(): L.DivIcon {
+  return L.divIcon({
+    className: 'enc-leaflet-user-pin',
+    html: `<div style="position:relative;width:18px;height:18px;border-radius:999px;background:#2563EB;border:3px solid #FFFFFF;box-shadow:0 0 0 6px rgba(37,99,235,0.22),0 4px 10px rgba(16,24,40,0.25);"></div>`,
+    iconSize: [18, 18],
+    iconAnchor: [9, 9],
+  });
+}
+
 function MapViewportController({
+  zoneShortName,
   centerLat,
   centerLng,
   selectedLat,
   selectedLng,
+  selectionSeq,
   onMapReady,
 }: {
+  zoneShortName: string;
   centerLat: number;
   centerLng: number;
   selectedLat?: number;
   selectedLng?: number;
+  selectionSeq: number;
   onMapReady: (map: L.Map) => void;
 }) {
   const map = useMap();
+  const lastZoneRef = useRef<string>(zoneShortName);
+  const lastSeqRef = useRef<number>(0);
 
   useEffect(() => {
     onMapReady(map);
   }, [map, onMapReady]);
 
+  // Solo centra en la zona cuando cambia la zona activa (no en cada re-render)
   useEffect(() => {
-    if (typeof selectedLat === 'number' && typeof selectedLng === 'number') {
-      map.panTo([selectedLat, selectedLng], { animate: true });
+    if (lastZoneRef.current !== zoneShortName) {
+      lastZoneRef.current = zoneShortName;
+      map.setView([centerLat, centerLng], DEFAULT_MAP_ZOOM, { animate: false });
     }
-  }, [map, selectedLat, selectedLng]);
+  }, [map, zoneShortName, centerLat, centerLng]);
 
+  // Solo mueve el mapa cuando el usuario selecciona explícitamente un comercio/oferta
   useEffect(() => {
-    map.setView([centerLat, centerLng], map.getZoom(), { animate: false });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [centerLat, centerLng]);
+    if (
+      selectionSeq > 0 &&
+      selectionSeq !== lastSeqRef.current &&
+      typeof selectedLat === 'number' &&
+      typeof selectedLng === 'number'
+    ) {
+      lastSeqRef.current = selectionSeq;
+      map.setView([selectedLat, selectedLng], Math.max(map.getZoom(), DEFAULT_MAP_ZOOM), {
+        animate: true,
+      });
+    }
+  }, [map, selectionSeq, selectedLat, selectedLng]);
 
   return null;
 }
@@ -94,12 +124,25 @@ export function ZoneConnectedMapSection({
   exploreMapUrl,
   offers,
   businesses,
+  userCoords,
+  onUserCoordsChange,
   formatDistanceFor,
 }: ZoneConnectedMapSectionProps) {
   const [mapTab, setMapTab] = useState<MapTab>('offers');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectionSeq, setSelectionSeq] = useState(0);
   const [leafletMap, setLeafletMap] = useState<L.Map | null>(null);
+  const [userPinCoords, setUserPinCoords] = useState<{ lat: number; lng: number } | null>(
+    userCoords ?? null,
+  );
+  const [locatingUser, setLocatingUser] = useState(false);
   const mapBoxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (userCoords) {
+      setUserPinCoords(userCoords);
+    }
+  }, [userCoords]);
 
   const items = useMemo<ConnectedMapItem[]>(() => {
     if (mapTab === 'businesses') {
@@ -196,7 +239,33 @@ export function ZoneConnectedMapSection({
 
   const handleSelectItem = (id: string) => {
     setSelectedId(id);
+    setSelectionSeq((n) => n + 1);
     mapBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+
+  const handleCenterOnMyLocation = () => {
+    if (typeof navigator !== 'undefined' && 'geolocation' in navigator) {
+      setLocatingUser(true);
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          setUserPinCoords(coords);
+          onUserCoordsChange?.(coords);
+          saveDeviceLocationIfStale(coords.lat, coords.lng, true);
+          leafletMap?.setView([coords.lat, coords.lng], DEFAULT_MAP_ZOOM, { animate: true });
+          setLocatingUser(false);
+        },
+        () => {
+          setLocatingUser(false);
+          const fallback = userPinCoords ?? { lat: centerLat, lng: centerLng };
+          leafletMap?.setView([fallback.lat, fallback.lng], DEFAULT_MAP_ZOOM, { animate: true });
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 60_000 },
+      );
+      return;
+    }
+    const fallback = userPinCoords ?? { lat: centerLat, lng: centerLng };
+    leafletMap?.setView([fallback.lat, fallback.lng], DEFAULT_MAP_ZOOM, { animate: true });
   };
 
   if (items.length === 0) return null;
@@ -325,12 +394,21 @@ export function ZoneConnectedMapSection({
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
             <MapViewportController
+              zoneShortName={zoneShortName}
               centerLat={centerLat}
               centerLng={centerLng}
               selectedLat={activeItem?.lat}
               selectedLng={activeItem?.lng}
+              selectionSeq={selectionSeq}
               onMapReady={setLeafletMap}
             />
+            {userPinCoords && (
+              <Marker
+                position={[userPinCoords.lat, userPinCoords.lng]}
+                icon={createUserLocationIcon()}
+                zIndexOffset={900}
+              />
+            )}
             {items.map((item) => {
               const isSelected = activeItem?.id === item.id;
               return (
@@ -340,7 +418,10 @@ export function ZoneConnectedMapSection({
                   icon={createPricePinIcon(item.priceText, isSelected)}
                   zIndexOffset={isSelected ? 500 : 10}
                   eventHandlers={{
-                    click: () => setSelectedId(item.id),
+                    click: () => {
+                      setSelectedId(item.id);
+                      setSelectionSeq((n) => n + 1);
+                    },
                   }}
                 />
               );
@@ -376,9 +457,12 @@ export function ZoneConnectedMapSection({
             </button>
             <button
               type="button"
-              onClick={() => leafletMap?.setView([centerLat, centerLng], DEFAULT_MAP_ZOOM, { animate: true })}
-              aria-label="Centrar mapa"
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[10px] bg-white text-[#344054] shadow-[0_3px_10px_rgba(16,24,40,0.16)] hover:text-primary"
+              onClick={handleCenterOnMyLocation}
+              aria-label="Mi ubicación"
+              title="Centrar en mi ubicación"
+              className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-[10px] bg-white shadow-[0_3px_10px_rgba(16,24,40,0.16)] hover:text-primary ${
+                locatingUser ? 'animate-pulse text-primary' : 'text-[#344054]'
+              }`}
             >
               <LocateFixed className="h-4 w-4" />
             </button>

@@ -461,94 +461,83 @@ export function OfferCard({
           {offer.title}
         </Link>
 
-        {/* Precio protagonista + precio anterior + chip ahorro (Card 02 img4) */}
-        <div className="mt-1.5 flex items-baseline gap-2">
-          <span className="font-display text-[28px] leading-none font-extrabold tracking-[-0.03em] text-foreground tabular-nums">
-            {priceFormatted.text}
-          </span>
-          {oldPriceLabel && (
-            <span className="text-[12.5px] font-semibold text-muted-2 line-through">
-              {oldPriceLabel}
-            </span>
-          )}
-          {savingsLabel && (
-            <span className="rounded-[6px] bg-green-tint px-1.5 py-0.5 text-[10px] font-extrabold text-success">
-              {savingsLabel}
-            </span>
-          )}
-        </div>
-
-        {/* Descripción corta */}
-        <p className="mt-1.5 line-clamp-1 text-[11.5px] font-medium text-muted-foreground">
-          {offer.description || `Válido presentando el código en ${offer.business.name}.`}
+        {/* Descripción corta encima del precio (como en prototipo) */}
+        <p className="mt-1 line-clamp-1 text-[11.5px] font-medium text-muted-foreground">
+          {offer.description &&
+          offer.description.trim().toLowerCase() !== offer.title.trim().toLowerCase()
+            ? offer.description
+            : `Válido presentando el código en ${offer.business.name}.`}
         </p>
 
-        {/* Estado abierto + distancia + Cashea + acceso compacto a código */}
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-bold text-muted-foreground">
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            {showTypeBadge && <span className="enc-chip-type-offer">OFERTA</span>}
-            {hasConfiguredSchedule && (
-              <span className={openNow ? 'enc-open font-extrabold' : 'inline-flex items-center gap-1'}>
-                <i
-                  className={`inline-block h-1.5 w-1.5 rounded-full ${
-                    openNow ? 'bg-success' : 'bg-muted-2'
-                  }`}
-                />
-                {openNow ? 'Abierto' : 'Cerrado'}
+        {/* Precio protagonista + precio anterior + chip ahorro (sin duplicar si coincide con el título) */}
+        {priceFormatted.text.trim().toLowerCase() !== offer.title.trim().toLowerCase() && (
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="font-display text-[28px] leading-none font-extrabold tracking-[-0.03em] text-foreground tabular-nums">
+              {priceFormatted.text}
+            </span>
+            {oldPriceLabel && (
+              <span className="text-[12.5px] font-semibold text-muted-2 line-through">
+                {oldPriceLabel}
               </span>
             )}
-            {distanceLabel && (
-              <>
-                <span>·</span>
-                <span>{distanceLabel}</span>
-              </>
-            )}
-            {acceptsCashea && (
-              <span className="rounded-[6px] bg-cashea px-1.5 py-0.5 text-[9.5px] font-extrabold text-cashea-ink">
-                {noInitial ? 'Cashea 0%' : 'Cashea'}
+            {savingsLabel && (
+              <span className="rounded-[6px] bg-green-tint px-1.5 py-0.5 text-[10px] font-extrabold text-success">
+                {savingsLabel}
               </span>
             )}
           </div>
+        )}
 
-          {isRevealed ? (
-            <button
-              type="button"
-              onClick={() => void handleCopyCoupon()}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-[6px] bg-brand-soft px-2 py-0.5 font-mono text-[10px] font-extrabold text-brand-strong hover:opacity-85"
-            >
-              {copied ? <Check className="h-3 w-3 text-success" /> : <Copy className="h-3 w-3" />}
-              {offer.coupon_code}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => void handleDiscoverCoupon()}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-[10.5px] font-extrabold text-brand-strong hover:underline"
-            >
-              <Eye className="h-3 w-3" />
-              Descubrir código
-            </button>
+        {/* Estado abierto + distancia + Cashea */}
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
+          {showTypeBadge && <span className="enc-chip-type-offer">OFERTA</span>}
+          {hasConfiguredSchedule && (
+            <span className={openNow ? 'enc-open font-extrabold' : 'inline-flex items-center gap-1'}>
+              <i
+                className={`inline-block h-1.5 w-1.5 rounded-full ${
+                  openNow ? 'bg-success' : 'bg-muted-2'
+                }`}
+              />
+              {openNow ? 'Abierto' : 'Cerrado'}
+            </span>
+          )}
+          {distanceLabel && (
+            <>
+              <span>·</span>
+              <span>{distanceLabel}</span>
+            </>
+          )}
+          {acceptsCashea && (
+            <span className="rounded-[6px] bg-cashea px-1.5 py-0.5 text-[9.5px] font-extrabold text-cashea-ink">
+              {noInitial ? 'Cashea 0%' : 'Cashea'}
+            </span>
           )}
         </div>
 
-        {/* Acciones: Ver oferta ancho completo + WhatsApp cuadrado verde (Card 02 img4) */}
-        <div className="mt-auto flex items-center gap-2 pt-3.5">
-          <Link
-            to={`/comercio/${offer.business.slug}`}
-            className="inline-flex h-[42px] flex-1 items-center justify-center gap-1.5 rounded-[12px] bg-primary px-3 text-[12.5px] font-extrabold text-primary-foreground shadow-[0_6px_14px_rgba(201,52,14,0.22)] transition-colors hover:bg-primary-hover"
-          >
-            <Ticket className="h-4 w-4" />
-            Ver oferta
-          </Link>
-          <button
-            type="button"
-            onClick={handleOpenOfferChat}
-            aria-label="Chat directo"
-            title={`Preguntar por WhatsApp · ${remainingLabel}`}
-            className="inline-flex h-[42px] w-[42px] shrink-0 cursor-pointer items-center justify-center rounded-[12px] bg-green-tint text-success transition-opacity hover:opacity-85"
-          >
-            <MessageCircle className="h-4.5 w-4.5" />
-          </button>
+        {/* Footer prototipo: Quedan X días a la izquierda + [Ver oferta] [WhatsApp] a la derecha */}
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-border-subtle pt-3">
+          <span className="truncate text-[11px] font-semibold text-muted-foreground">
+            {remainingLabel}
+          </span>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Link
+              to={`/comercio/${offer.business.slug}`}
+              className="inline-flex h-[36px] items-center justify-center gap-1.5 rounded-[11px] bg-primary px-4 text-[12px] font-extrabold text-primary-foreground shadow-[0_5px_12px_rgba(201,52,14,0.22)] transition-colors hover:bg-primary-hover"
+            >
+              <Ticket className="h-3.5 w-3.5" />
+              Ver oferta
+            </Link>
+            <button
+              type="button"
+              onClick={handleOpenOfferChat}
+              aria-label="Chat directo"
+              title="Preguntar por WhatsApp"
+              className="inline-flex h-[36px] w-[36px] shrink-0 cursor-pointer items-center justify-center rounded-[11px] bg-green-tint text-success transition-opacity hover:opacity-85"
+            >
+              <MessageCircle className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       </div>
     </article>

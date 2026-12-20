@@ -2,6 +2,20 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.38] - 2026-12-20 (`America/Caracas`, `UTC-4`)
+
+### Modificado
+- **Ofertas de la Zona en el Hero ([`HomePage.tsx`](src/features/directory/HomePage.tsx), [`HomeDesktopHero.tsx`](src/features/directory/HomeDesktopHero.tsx)):** El carrusel principal ahora muestra exclusivamente las ofertas activas de la zona (`zoneOffers`) sin verse afectado por filtros como `Cerca de mí`, y el contador indica **`ofertas activas en {zoneShortName}`**.
+- **Fichas de Oferta Alineadas al Prototipo ([`OfferCard.tsx`](src/features/directory/OfferCard.tsx), [`HomeDesktopHero.tsx`](src/features/directory/HomeDesktopHero.tsx)):** Descripción corta encima del precio (sin duplicar el título), precio oculto si coincide con el título, estado limpio y footer con vigencia (`Quedan X días` / badge) a la izquierda + botones compactos **`Ver oferta`** y **WhatsApp** a la derecha.
+- **Tira Completa de Categorías con Scroll ([`HomePage.tsx`](src/features/directory/HomePage.tsx)):** Eliminados los botones `Más` / `Menos`; todas las categorías se muestran en una sola fila con scroll horizontal en móvil y web.
+
+### Corregido
+- **Estabilidad y Geolocalización del Mapa Conectado ([`ZoneConnectedMapSection.tsx`](src/features/directory/ZoneConnectedMapSection.tsx)):** `MapViewportController` ya no re-centra ni interrumpe el desplazamiento manual del usuario en cada re-render, y el botón **Mi ubicación** (`LocateFixed`) ahora solicita la posición GPS real del dispositivo (`navigator.geolocation.getCurrentPosition`), centra el mapa y dibuja el marcador azul del usuario.
+
+### Recomendaciones y Pruebas de QA
+- **Hero y Tira de Categorías:** Activar el filtro `Cerca de mí` y confirmar que el Hero mantiene las ofertas de la zona; validar en móvil el scroll horizontal fluido de todas las categorías sin botones `Más`/`Menos`.
+- **Mapa Conectado:** Arrastrar el mapa manualmente y comprobar que no rebota; pulsar **Mi ubicación** y verificar que centra en la coordenada GPS del dispositivo con el punto azul.
+
 ## [0.9.37] - 2026-12-20 (`America/Caracas`, `UTC-4`)
 
 ### Añadido

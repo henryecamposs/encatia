@@ -16,10 +16,8 @@ import {
   LayoutGrid,
   MapPin,
   Mic,
-  Minus,
   Navigation,
   Pill,
-  Plus,
   RotateCcw,
   Scissors,
   Search,
@@ -194,8 +192,6 @@ export function HomePage() {
   const openChat = useAppStore((s) => s.openChat);
   const favoriteOfferIds = useAppStore((s) => s.favoriteOfferIds);
   const toggleFavoriteOffer = useAppStore((s) => s.toggleFavoriteOffer);
-  const [categoryPage, setCategoryPage] = useState(0);
-  const CATEGORIES_PER_PAGE = 6;
   const hiddenLocationTerms = useAppStore((s) => s.hiddenLocationTerms);
   const hideNoPhonePublic = useAppStore((s) => s.hideNoPhonePublic);
   const hideLowConfidencePublic = useAppStore((s) => s.hideLowConfidencePublic);
@@ -496,6 +492,14 @@ export function HomePage() {
   );
 
   const { data: allHubBusinesses = [] } = useBusinesses(false, undefined);
+
+  const zoneOffers = useMemo(
+    () =>
+      rankedOffers.filter(
+        (offer) => !allowedZoneIds || allowedZoneIds.has(offer.business.zone_id ?? 'zone-catia'),
+      ),
+    [rankedOffers, allowedZoneIds],
+  );
 
   const filteredOffers = useMemo(() => {
     const catSet = new Set(selectedCategoryIds);
@@ -1148,7 +1152,7 @@ export function HomePage() {
           }}
           nearMeActive={filters.nearMe}
           onToggleNearMe={() => setFilter('nearMe', !filters.nearMe)}
-          offers={filteredOffers}
+          offers={zoneOffers}
           fallbackAd={heroFallbackAd}
           getDistance={(lat, lng) => formatDistance(distanceTo(lat, lng)) ?? undefined}
           favoriteOfferIds={favoriteOfferIds}
@@ -1328,34 +1332,12 @@ export function HomePage() {
       </section>
 
       {/* ================================================================
-          TIRA BLANCA DE CATEGORÍAS (1 sola fila paginada con Menos / Más)
+          TIRA BLANCA DE CATEGORÍAS (todas visibles con scroll horizontal)
           ================================================================ */}
       <section aria-label="Explora por categoría" className="border-y border-border bg-card">
         <div className="mx-auto max-w-[1220px] px-2.5 py-3 sm:px-5 sm:py-4">
-          <div className="flex flex-nowrap items-start justify-between gap-2 overflow-x-auto no-scrollbar sm:gap-3">
-            {categoryPage > 0 && (
-              <button
-                type="button"
-                aria-label="Ver menos categorías"
-                onClick={() => setCategoryPage((prev) => Math.max(0, prev - 1))}
-                className="group flex w-[58px] shrink-0 cursor-pointer flex-col items-center gap-1.5 sm:w-[104px]"
-              >
-                <span className="flex h-[46px] w-[46px] items-center justify-center rounded-[16px] bg-[#EEF1F5] text-[#475467] transition-transform group-hover:scale-105 sm:h-[54px] sm:w-[54px] sm:rounded-[18px] dark:bg-soft-2 dark:text-ink-2">
-                  <Minus className="h-5 w-5 sm:h-[23px] sm:w-[23px]" />
-                </span>
-                <b className="text-[10px] leading-none font-bold text-ink-2 sm:text-[11.5px]">
-                  Menos
-                </b>
-                <span className="hidden text-[9.5px] font-semibold text-muted-2 sm:block">
-                  Anteriores
-                </span>
-              </button>
-            )}
-
-            {EXPLORE_CATEGORY_TILES.slice(
-              categoryPage * CATEGORIES_PER_PAGE,
-              categoryPage * CATEGORIES_PER_PAGE + CATEGORIES_PER_PAGE,
-            ).map(({ id, category, label, fullTitle, icon: Icon, bg, color }) => {
+          <div className="flex flex-nowrap items-start gap-2.5 overflow-x-auto no-scrollbar sm:gap-3.5">
+            {EXPLORE_CATEGORY_TILES.map(({ id, category, label, fullTitle, icon: Icon, bg, color }) => {
               const active = selectedCategoryIds.includes(category);
               const sub = CATEGORY_SUBTITLES[id];
               return (
@@ -1366,7 +1348,7 @@ export function HomePage() {
                   aria-pressed={active}
                   title={fullTitle}
                   onClick={() => toggleCategoryFilter(category)}
-                  className="group flex w-[58px] shrink-0 cursor-pointer flex-col items-center gap-1.5 sm:w-[104px]"
+                  className="group flex w-[62px] shrink-0 cursor-pointer flex-col items-center gap-1.5 sm:w-[96px]"
                 >
                   <span
                     className={`flex h-[46px] w-[46px] items-center justify-center rounded-[16px] transition-transform group-hover:scale-105 sm:h-[54px] sm:w-[54px] sm:rounded-[18px] ${bg} ${color} ${
@@ -1386,25 +1368,6 @@ export function HomePage() {
                 </button>
               );
             })}
-
-            {(categoryPage + 1) * CATEGORIES_PER_PAGE < EXPLORE_CATEGORY_TILES.length && (
-              <button
-                type="button"
-                aria-label="Más categorías"
-                onClick={() => setCategoryPage((prev) => prev + 1)}
-                className="group flex w-[58px] shrink-0 cursor-pointer flex-col items-center gap-1.5 sm:w-[104px]"
-              >
-                <span className="flex h-[46px] w-[46px] items-center justify-center rounded-[16px] bg-[#EEF1F5] text-[#475467] transition-transform group-hover:scale-105 sm:h-[54px] sm:w-[54px] sm:rounded-[18px] dark:bg-soft-2 dark:text-ink-2">
-                  <Plus className="h-5 w-5 sm:h-[23px] sm:w-[23px]" />
-                </span>
-                <b className="text-[10px] leading-none font-bold text-ink-2 sm:text-[11.5px]">
-                  Más
-                </b>
-                <span className="hidden text-[9.5px] font-semibold text-muted-2 sm:block">
-                  Siguientes
-                </span>
-              </button>
-            )}
           </div>
         </div>
       </section>
@@ -1679,6 +1642,8 @@ export function HomePage() {
           exploreMapUrl={exploreMapUrl}
           offers={filteredOffers}
           businesses={verifiedBusinesses}
+          userCoords={userCoords}
+          onUserCoordsChange={setUserCoords}
           formatDistanceFor={(lat, lng) => formatDistance(distanceTo(lat, lng)) ?? undefined}
         />
       )}

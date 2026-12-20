@@ -227,7 +227,7 @@ export function HomeDesktopHero({
           <div className="mt-5 flex flex-wrap items-center gap-3.5 text-xs font-bold text-muted-foreground">
             <span className="inline-flex items-center gap-1.5 text-success">
               <i className="h-1.5 w-1.5 rounded-full bg-success shadow-[0_0_0_3px_rgba(11,122,86,0.14)]" />
-              {safeLen} {safeLen === 1 ? 'oferta activa' : 'ofertas activas'} cerca de ti
+              {safeLen} {safeLen === 1 ? 'oferta activa' : 'ofertas activas'} en {zoneShortName}
             </span>
             <span className="h-3.5 w-px bg-[var(--line-2)]" aria-hidden="true" />
             <span className="inline-flex items-center gap-1.5">
@@ -349,29 +349,37 @@ export function HomeDesktopHero({
 
                 <Link
                   to={`/comercio/${featuredOffer.business.slug}`}
-                  className="font-display mt-3 line-clamp-1 block text-[26px] leading-[1.06] font-bold tracking-[-0.025em] text-foreground hover:text-primary"
+                  className="font-display mt-3 line-clamp-1 block text-[24px] leading-[1.08] font-bold tracking-[-0.025em] text-foreground hover:text-primary"
                 >
                   {featuredOffer.title}
                 </Link>
                 <p className="mt-1 line-clamp-1 text-[11.5px] font-medium text-muted-foreground">
-                  {featuredOffer.description || `Válido presentando el código en ${featuredOffer.business.name}.`}
+                  {featuredOffer.description &&
+                  featuredOffer.description.trim().toLowerCase() !==
+                    featuredOffer.title.trim().toLowerCase()
+                    ? featuredOffer.description
+                    : `Válido presentando el código en ${featuredOffer.business.name}.`}
                 </p>
 
-                <div className="mt-2 flex items-baseline gap-2">
-                  <span className="font-display text-[32px] leading-none font-extrabold tracking-[-0.035em] text-foreground tabular-nums">
-                    {heroPrice?.text}
-                  </span>
-                  {heroOldPrice && (
-                    <span className="text-[13px] font-semibold text-muted-2 line-through">
-                      {heroOldPrice}
-                    </span>
+                {heroPrice?.text &&
+                  heroPrice.text.trim().toLowerCase() !==
+                    featuredOffer.title.trim().toLowerCase() && (
+                    <div className="mt-2 flex items-baseline gap-2">
+                      <span className="font-display text-[32px] leading-none font-extrabold tracking-[-0.035em] text-foreground tabular-nums">
+                        {heroPrice.text}
+                      </span>
+                      {heroOldPrice && (
+                        <span className="text-[13px] font-semibold text-muted-2 line-through">
+                          {heroOldPrice}
+                        </span>
+                      )}
+                      {heroSavings && (
+                        <span className="rounded-[6px] bg-green-tint px-2 py-0.5 text-[10px] font-extrabold text-success">
+                          {heroSavings}
+                        </span>
+                      )}
+                    </div>
                   )}
-                  {heroSavings && (
-                    <span className="rounded-[6px] bg-green-tint px-2 py-0.5 text-[10px] font-extrabold text-success">
-                      {heroSavings}
-                    </span>
-                  )}
-                </div>
 
                 <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
                   <span className={heroOpen ? 'enc-open font-extrabold' : 'inline-flex items-center gap-1'}>
@@ -391,22 +399,27 @@ export function HomeDesktopHero({
                   )}
                 </div>
 
-                <div className="mt-3.5 flex gap-2">
-                  <Link
-                    to={`/comercio/${featuredOffer.business.slug}`}
-                    className="inline-flex h-[44px] flex-1 items-center justify-center gap-1.5 rounded-[13px] bg-primary text-[13px] font-extrabold text-primary-foreground shadow-[0_6px_14px_rgba(201,52,14,0.22)] transition-colors hover:bg-primary-hover"
-                  >
-                    <Ticket className="h-4 w-4" />
-                    Ver oferta
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => onOpenFeaturedChat(featuredOffer.business_id, featuredOffer.id)}
-                    aria-label={`Preguntar por WhatsApp a ${featuredOffer.business.name}`}
-                    className="inline-flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[13px] bg-green-tint text-success hover:opacity-85"
-                  >
-                    <MessageCircle className="h-4.5 w-4.5" />
-                  </button>
+                <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-border-subtle pt-3">
+                  <span className="truncate text-[11.5px] font-semibold text-muted-foreground">
+                    {featuredOffer.badge_label}
+                  </span>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Link
+                      to={`/comercio/${featuredOffer.business.slug}`}
+                      className="inline-flex h-[38px] items-center justify-center gap-1.5 rounded-[11px] bg-primary px-4 text-[12.5px] font-extrabold text-primary-foreground shadow-[0_6px_14px_rgba(201,52,14,0.22)] transition-colors hover:bg-primary-hover"
+                    >
+                      <Ticket className="h-3.5 w-3.5" />
+                      Ver oferta
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => onOpenFeaturedChat(featuredOffer.business_id, featuredOffer.id)}
+                      aria-label={`Preguntar por WhatsApp a ${featuredOffer.business.name}`}
+                      className="inline-flex h-[38px] w-[38px] shrink-0 cursor-pointer items-center justify-center rounded-[11px] bg-green-tint text-success hover:opacity-85"
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
                 </div>
               </article>
