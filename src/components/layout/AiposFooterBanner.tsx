@@ -213,7 +213,7 @@ export function AiposFooterBanner() {
                   to="/publicar"
                   className="inline-flex items-center gap-1 py-0.5 font-extrabold text-brand-strong hover:underline"
                 >
-                  Trabaja con nosotros
+                  Publica tu negocio
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </li>
@@ -257,7 +257,7 @@ export function AiposFooterBanner() {
               Soporte
             </a>
             <Link to="/publicar" className="font-bold text-ink-2 hover:text-primary">
-              Trabaja con nosotros
+              Publica tu negocio
             </Link>
           </div>
         </div>

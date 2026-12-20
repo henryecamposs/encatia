@@ -757,7 +757,7 @@ export function AppShell({ children }: AppShellProps) {
             </button>
           </nav>
 
-          {/* Acciones derecha: Favoritos · Avisos · Tema · Trabaja con nosotros · Entrar */}
+          {/* Acciones derecha: Favoritos · Avisos · Tema · Publica tu negocio · Entrar */}
           <div className="ml-auto flex items-center gap-2">
             <button
               type="button"
@@ -809,7 +809,7 @@ export function AppShell({ children }: AppShellProps) {
               className="inline-flex h-[38px] items-center gap-1.5 rounded-[11px] bg-brand-soft px-3.5 text-xs font-extrabold whitespace-nowrap text-brand-strong transition-opacity hover:opacity-90"
             >
               <Store className="h-4 w-4" />
-              <span>Trabaja con nosotros</span>
+              <span>Publica tu negocio</span>
             </Link>
 
             <button

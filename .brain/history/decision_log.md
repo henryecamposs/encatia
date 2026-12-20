@@ -1,5 +1,9 @@
 # Decision Log — `enCatia`
 
+## 2026-12-20 (`America/Caracas`, `UTC-4`) — Copy Comercial “Publica tu negocio”
+
+43. **Reemplazo de Copy CTA (`AppShell.tsx`, `AiposFooterBanner.tsx`, `HomePage.tsx`):** Se sustituye `"Trabaja con nosotros"` por **`"Publica tu negocio"`** en header, footer y banner CTA para comunicar valor directo al comerciante.
+
 ## 2026-12-20 (`America/Caracas`, `UTC-4`) — Hero de Zona, Fichas Prototipo, Categorías Scroll y Geolocalización en Mapa
 
 40. **Hero con Ofertas de la Zona (`HomePage.tsx`, `HomeDesktopHero.tsx`):** Se separa `zoneOffers` de `filteredOffers` para que el carrusel del Hero siempre muestre las ofertas activas de la zona sin depender de `nearMe` ni otros filtros.

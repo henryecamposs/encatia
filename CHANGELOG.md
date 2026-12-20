@@ -2,6 +2,14 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.39] - 2026-12-20 (`America/Caracas`, `UTC-4`)
+
+### Modificado
+- **Copy Comercial en Header, Footer y CTA ([`AppShell.tsx`](src/components/layout/AppShell.tsx), [`AiposFooterBanner.tsx`](src/components/layout/AiposFooterBanner.tsx), [`HomePage.tsx`](src/features/directory/HomePage.tsx)):** Reemplazado `"Trabaja con nosotros"` por **`"Publica tu negocio"`** para un llamado a la acción más directo y atractivo para comerciantes.
+
+### Recomendaciones y Pruebas de QA
+- **Navegación y CTAs:** Verificar que el botón del header, los enlaces del footer y el banner CTA muestran **`Publica tu negocio`** y dirigen correctamente a `/publicar`.
+
 ## [0.9.38] - 2026-12-20 (`America/Caracas`, `UTC-4`)
 
 ### Modificado

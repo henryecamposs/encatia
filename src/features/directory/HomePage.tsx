@@ -1958,7 +1958,7 @@ export function HomePage() {
           ================================================================ */}
       {!isSearchFocusedView && (
         <section
-          aria-label="Trabaja con nosotros"
+          aria-label="Publica tu negocio"
           className="relative flex flex-col justify-between gap-6 overflow-hidden rounded-[26px] border border-[#FFDDD0] bg-gradient-to-br from-[#FFF5F0] via-[#FFEDE4] to-[#FFE2D4] p-6 sm:p-8 lg:flex-row lg:items-center dark:border-brand-border dark:from-[#261813] dark:via-[#221612] dark:to-[#1C1310]"
         >
           <div
@@ -1984,7 +1984,7 @@ export function HomePage() {
               to="/publicar"
               className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-[14px] bg-primary px-5 text-[13px] font-extrabold whitespace-nowrap text-primary-foreground shadow-[0_6px_14px_rgba(201,52,14,0.24)] transition-colors hover:bg-primary-hover sm:flex-none"
             >
-              Trabaja con nosotros
+              Publica tu negocio
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
