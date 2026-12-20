@@ -1,0 +1,946 @@
+<!doctype html>
+<html lang="es-VE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>enCatia · Sistema de componentes y fichas de producto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F4F5F7;
+    --surface: #FFFFFF;
+    --soft: #F8F9FB;
+    --soft-2: #F2F4F7;
+    --ink: #111827;
+    --ink-2: #344054;
+    --muted: #667085;
+    --muted-2: #98A2B3;
+    --line: #E7EAF0;
+    --line-2: #D0D5DD;
+    --brand: #FF5C33;
+    --brand-strong: #C9340E;
+    --brand-soft: #FFF1EB;
+    --green: #0B7A56;
+    --green-soft: #E8F6F0;
+    --red: #D90429;
+    --red-soft: #FDECEF;
+    --amber: #FFB800;
+    --amber-soft: #FFF5D6;
+    --blue: #1D5FBF;
+    --blue-soft: #EAF2FF;
+    --pink: #B42362;
+    --pink-soft: #FDECF4;
+    --cashea-bg: #FFF2B8;
+    --cashea-ink: #5C4400;
+    --shadow-card: 0 1px 2px rgba(16,24,40,.04), 0 8px 22px rgba(16,24,40,.055);
+    --shadow-soft: 0 1px 2px rgba(16,24,40,.05);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; }
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(880px 340px at 92% -8%, rgba(255, 92, 51, .14), transparent 62%),
+      radial-gradient(760px 300px at 2% 0%, rgba(29, 95, 191, .06), transparent 64%),
+      var(--bg);
+    padding: 42px 52px 30px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+  img { display: block; }
+  .ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ic.sm { width: 16px; height: 16px; }
+  .ic.xs { width: 13px; height: 13px; stroke-width: 2.4; }
+  .ic.lg { width: 24px; height: 24px; }
+  .ic.fill { fill: currentColor; stroke: none; }
+  .num { font-family: 'Outfit', sans-serif; }
+
+  /* ---------- Header ---------- */
+  .board-head { display: flex; align-items: center; justify-content: space-between; gap: 32px; min-height: 132px; }
+  .brand-lockup { display: flex; align-items: center; gap: 10px; }
+  .pin-mark { width: 38px; height: 38px; flex: none; }
+  .wordmark { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 31px; line-height: 1; letter-spacing: -.04em; color: var(--ink); }
+  .brand-sub { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 700; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; margin-top: 9px; }
+  .brand-sub i { width: 4px; height: 4px; border-radius: 50%; background: var(--brand); }
+  .head-copy { flex: 1; min-width: 0; }
+  .head-title { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 45px; line-height: 1.03; letter-spacing: -.032em; margin-top: 8px; }
+  .head-title em { font-style: normal; color: var(--brand-strong); }
+  .head-sub { font-size: 14.5px; font-weight: 500; color: var(--muted); margin-top: 8px; line-height: 1.35; }
+  .head-sub b { color: var(--ink-2); font-weight: 700; }
+  .principles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 560px; flex: none; }
+  .principle { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.78); border: 1px solid rgba(231,234,240,.9); border-radius: 16px; padding: 10px 12px; box-shadow: var(--shadow-soft); backdrop-filter: blur(8px); }
+  .principle .p-ico { width: 34px; height: 34px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .principle b { display: block; font-size: 12px; font-weight: 800; line-height: 1.2; color: var(--ink); }
+  .principle span { display: block; font-size: 10.5px; font-weight: 600; color: var(--muted); margin-top: 2px; line-height: 1.2; }
+
+  /* ---------- Panels ---------- */
+  .panel { background: var(--surface); border-radius: 28px; padding: 24px 26px 26px; box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 10px 28px rgba(16,24,40,.045); margin-top: 22px; }
+  .panel-head { display: flex; align-items: center; gap: 13px; margin-bottom: 18px; }
+  .step { width: 38px; height: 38px; border-radius: 12px; background: var(--brand-soft); color: var(--brand-strong); font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .panel-head h2 { font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 24px; letter-spacing: -.02em; line-height: 1; }
+  .panel-head p { font-size: 12.5px; font-weight: 500; color: var(--muted); margin-top: 5px; line-height: 1.25; }
+  .head-tags { margin-left: auto; display: flex; gap: 7px; flex-wrap: nowrap; }
+  .head-tag { height: 30px; padding: 0 11px; border-radius: 999px; background: var(--soft); border: 1px solid var(--line); display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+  .head-tag svg { color: var(--brand-strong); }
+
+  /* ---------- Section 1: component groups ---------- */
+  .comp-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; }
+  .comp-group { background: #F8F9FB; border: 1px solid #EFF1F5; border-radius: 20px; padding: 16px; min-height: 372px; display: flex; flex-direction: column; gap: 13px; }
+  .group-title { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+  .group-title span { font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--muted-2); font-size: 10px; }
+  .group-note { font-size: 10.5px; font-weight: 600; color: var(--muted); line-height: 1.35; margin-top: auto; padding-top: 2px; }
+
+  .searchbar { height: 50px; border-radius: 15px; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow-soft); display: flex; align-items: center; gap: 9px; padding: 0 8px 0 13px; color: var(--muted); }
+  .searchbar .q { flex: 1; font-size: 13.5px; font-weight: 600; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mic-btn { width: 36px; height: 36px; border-radius: 11px; background: var(--brand-soft); color: var(--brand-strong); display: flex; align-items: center; justify-content: center; flex: none; border: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { height: 31px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: 11px; font-weight: 700; color: var(--ink-2); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .chip.active { background: var(--ink); border-color: var(--ink); color: #fff; box-shadow: 0 3px 8px rgba(17,24,39,.18); }
+  .chip.active svg { color: #FF8E6C; }
+  .chip.tint { background: var(--brand-soft); border-color: #FFD9CB; color: var(--brand-strong); }
+  .cats { display: flex; justify-content: space-between; gap: 4px; margin-top: 2px; }
+  .cat { width: 50px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .cat .bubble { width: 45px; height: 45px; border-radius: 16px; display: flex; align-items: center; justify-content: center; }
+  .cat b { font-size: 10px; font-weight: 700; color: var(--ink-2); line-height: 1; }
+  .b-orange { background: #FFE9DF; color: var(--brand-strong); }
+  .b-blue { background: #E7F0FF; color: #1D5FBF; }
+  .b-green { background: #E3F4ED; color: #0B7A56; }
+  .b-pink { background: #FCE7F1; color: #B42362; }
+  .b-amber { background: #FFF1C9; color: #8A5A00; }
+  .b-gray { background: #EEF1F5; color: #475467; }
+  .util-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .util-pill { height: 28px; padding: 0 9px; border-radius: 9px; background: #fff; border: 1px solid var(--line); display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; color: var(--ink-2); }
+  .util-pill svg { color: var(--brand-strong); }
+
+  .btn { border: 0; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-weight: 800; white-space: nowrap; font-family: inherit; }
+  .btn.lg { height: 48px; border-radius: 14px; font-size: 13.5px; padding: 0 16px; }
+  .btn.md { height: 42px; border-radius: 12px; font-size: 12.5px; padding: 0 14px; }
+  .btn.sm { height: 34px; border-radius: 10px; font-size: 11px; padding: 0 11px; gap: 5px; }
+  .btn.block { width: 100%; }
+  .btn.primary { background: var(--brand-strong); color: #fff; box-shadow: 0 6px 14px rgba(201,52,14,.24), inset 0 1px 0 rgba(255,255,255,.18); }
+  .btn.whatsapp { background: var(--green); color: #fff; box-shadow: 0 6px 14px rgba(11,122,86,.2), inset 0 1px 0 rgba(255,255,255,.16); }
+  .btn.secondary { background: #fff; color: var(--ink); border: 1px solid var(--line-2); box-shadow: var(--shadow-soft); }
+  .btn.soft-green { background: var(--green-soft); color: var(--green); }
+  .btn.soft-orange { background: var(--brand-soft); color: var(--brand-strong); }
+  .icon-row { display: flex; gap: 8px; align-items: center; }
+  .icon-sq { width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--ink-2); display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-soft); position: relative; flex: none; }
+  .icon-sq.green { background: var(--green-soft); border-color: #CDEBDF; color: var(--green); box-shadow: none; }
+  .icon-sq.red { background: var(--red-soft); border-color: #F8D3DA; color: var(--red); box-shadow: none; }
+  .icon-sq .dot { position: absolute; top: 8px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--red); border: 1.5px solid #fff; }
+  .btn-demo-label { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 700; color: var(--muted-2); }
+  .text-link { font-size: 12px; font-weight: 800; color: var(--brand-strong); display: inline-flex; align-items: center; gap: 3px; }
+
+  .badge-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
+  .badge { height: 28px; padding: 0 9px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 800; white-space: nowrap; line-height: 1; }
+  .badge i.dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+  .badge.open { background: var(--green-soft); color: var(--green); }
+  .badge.open i { background: var(--green); }
+  .badge.closed { background: #EEF1F5; color: #667085; }
+  .badge.closed i { background: #98A2B3; }
+  .badge.flash { background: var(--red); color: #fff; border-radius: 8px; box-shadow: 0 3px 8px rgba(217,4,41,.2); }
+  .badge.cashea { background: var(--cashea-bg); color: var(--cashea-ink); border-radius: 8px; }
+  .badge.verified { background: var(--blue-soft); color: var(--blue); }
+  .badge.neutral { background: #fff; border: 1px solid var(--line); color: var(--ink-2); }
+  .badge.soft-orange { background: var(--brand-soft); color: var(--brand-strong); }
+  .badge.soft-amber { background: var(--amber-soft); color: #7A5200; }
+  .trust-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 11px 12px; display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow-soft); }
+  .stars { display: inline-flex; gap: 1px; color: #FFB800; }
+  .stars svg { width: 14px; height: 14px; fill: currentColor; stroke: none; }
+  .stars .off { color: #E4E7EC; }
+  .trust-card b { font-family: 'Outfit', sans-serif; font-size: 16px; font-weight: 700; line-height: 1; }
+  .trust-card span { font-size: 10.5px; font-weight: 600; color: var(--muted); }
+  .pay-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .pay { height: 25px; padding: 0 8px; border-radius: 8px; background: #fff; border: 1px solid var(--line); font-size: 9.5px; font-weight: 800; color: var(--ink-2); display: inline-flex; align-items: center; gap: 4px; }
+  .pay.cashea { background: var(--cashea-bg); border-color: #F1DE8B; color: var(--cashea-ink); }
+
+  .mini-appbar { height: 46px; border-radius: 14px; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow-soft); display: flex; align-items: center; gap: 6px; padding: 0 8px; }
+  .mini-appbar .pin-mark { width: 25px; height: 25px; }
+  .mini-appbar .wm { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 15px; letter-spacing: -.03em; }
+  .mini-loc { margin-left: auto; height: 27px; border-radius: 999px; background: var(--soft); border: 1px solid var(--line); padding: 0 8px; display: inline-flex; align-items: center; gap: 3px; font-size: 9.5px; font-weight: 700; color: var(--ink-2); }
+  .mini-loc svg { color: var(--brand-strong); }
+  .mini-bell { width: 28px; height: 28px; border-radius: 9px; border: 1px solid var(--line); background: #fff; display: flex; align-items: center; justify-content: center; color: var(--ink-2); position: relative; }
+  .mini-bell i { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--red); border: 1px solid #fff; }
+  .mini-nav { height: 62px; border-radius: 18px; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow-card); display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; padding: 0 4px; }
+  .mini-nav .ni { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 9px; font-weight: 700; color: #7A8699; line-height: 1; }
+  .mini-nav .ni.on { color: var(--brand-strong); }
+  .mini-nav .ni .nicon { width: 23px; height: 23px; display: flex; align-items: center; justify-content: center; position: relative; }
+  .mini-nav .ni .nicon .nb { position: absolute; top: -3px; right: -4px; min-width: 12px; height: 12px; border-radius: 999px; background: var(--red); color: #fff; font-size: 7px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 1.5px solid #fff; padding: 0 2px; }
+  .mini-nav .fab { width: 38px; height: 38px; border-radius: 50%; background: var(--brand-strong); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(201,52,14,.28); margin-top: -16px; border: 2.5px solid #fff; }
+  .mini-tabs { display: flex; align-items: center; gap: 18px; border-bottom: 1px solid var(--line); padding: 0 2px; }
+  .mini-tab { font-size: 11.5px; font-weight: 700; color: var(--muted); padding-bottom: 8px; position: relative; }
+  .mini-tab.active { color: var(--ink); }
+  .mini-tab.active::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2.5px; border-radius: 2px; background: var(--brand-strong); }
+  .mini-input { height: 42px; border-radius: 12px; border: 1.5px solid var(--brand); background: #fff; display: flex; align-items: center; gap: 8px; padding: 0 11px; font-size: 12px; font-weight: 600; color: var(--muted); box-shadow: 0 0 0 3px rgba(255,92,51,.12); }
+  .mini-input svg { color: var(--muted-2); }
+  .theme-chips { display: flex; gap: 6px; }
+  .theme-chip { height: 29px; border-radius: 9px; padding: 0 9px; display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 800; border: 1px solid var(--line); background: #fff; color: var(--ink-2); }
+  .theme-chip.dark { background: #111827; border-color: #111827; color: #fff; }
+  .theme-chip.dark svg { color: #FFB800; }
+
+  /* ---------- Section 2: fichas ---------- */
+  .cards-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; }
+  .ficha-col { min-width: 0; display: flex; flex-direction: column; }
+  .stage { flex: 1; }
+  .ficha-cap { display: flex; align-items: center; gap: 8px; padding: 0 2px 9px; }
+  .ficha-cap .n { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 12px; color: var(--brand-strong); background: var(--brand-soft); border-radius: 8px; padding: 3px 7px; line-height: 1; }
+  .ficha-cap b { font-size: 12.5px; font-weight: 800; color: var(--ink); line-height: 1.1; display: block; }
+  .ficha-cap span { font-size: 10px; font-weight: 600; color: var(--muted); display: block; margin-top: 2px; }
+  .ficha-cap .insp { margin-left: auto; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 9px; font-weight: 800; display: inline-flex; align-items: center; letter-spacing: .02em; white-space: nowrap; }
+  .insp.y { background: var(--red-soft); color: #B00321; }
+  .insp.g { background: var(--green-soft); color: var(--green); }
+  .insp.c { background: var(--amber-soft); color: #7A5200; }
+  .stage { background: #F6F7F9; border: 1px solid #EFF1F5; border-radius: 22px; padding: 16px; min-height: 488px; display: flex; flex-direction: column; gap: 11px; }
+  .ficha-card { background: #fff; border: 1px solid #ECEFF3; border-radius: 18px; box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 7px 18px rgba(16,24,40,.055); overflow: hidden; }
+  .micro-label { display: flex; align-items: center; gap: 6px; font-size: 9px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-2); padding: 2px 3px 0; }
+  .micro-label::after { content: ''; flex: 1; height: 1px; background: #E4E8EE; }
+  .design-note { margin-top: auto; display: flex; align-items: flex-start; gap: 7px; background: #fff; border: 1px dashed #DDE2E9; border-radius: 13px; padding: 9px 10px; font-size: 10.5px; font-weight: 600; color: var(--muted); line-height: 1.4; }
+  .design-note svg { color: var(--brand-strong); margin-top: 1px; }
+  .design-note b { color: var(--ink-2); font-weight: 800; }
+
+  /* Offer row */
+  .offer-row { padding: 11px; }
+  .offer-top { display: flex; gap: 11px; }
+  .offer-thumb { width: 94px; height: 94px; border-radius: 14px; overflow: hidden; flex: none; background: var(--soft-2); }
+  .offer-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .offer-thumb.bright img { filter: brightness(1.22) contrast(1.02) saturate(1.05); }
+  .offer-info { flex: 1; min-width: 0; padding-top: 1px; }
+  .merchant-line { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .mini-logo { width: 19px; height: 19px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 11px; flex: none; }
+  .merchant-name { font-size: 10.5px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .verified-ic { color: var(--blue); flex: none; }
+  .offer-name { font-size: 14.5px; font-weight: 800; line-height: 1.18; letter-spacing: -.01em; margin-top: 3px; color: var(--ink); }
+  .price-line { display: flex; align-items: baseline; gap: 5px; margin-top: 4px; }
+  .price { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 19px; line-height: 1; letter-spacing: -.02em; color: var(--ink); }
+  .old { font-size: 11px; font-weight: 600; color: var(--muted-2); text-decoration: line-through; }
+  .save { font-size: 9px; font-weight: 800; background: var(--green-soft); color: var(--green); padding: 2.5px 5px; border-radius: 6px; margin-left: 2px; }
+  .meta-line { display: flex; align-items: center; gap: 4px; margin-top: 5px; font-size: 9.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .open-txt { color: var(--green); display: inline-flex; align-items: center; gap: 3px; }
+  .open-txt i { width: 5px; height: 5px; border-radius: 50%; background: var(--green); display: inline-block; }
+  .cashea-mini { background: var(--cashea-bg); color: var(--cashea-ink); border-radius: 5px; padding: 2px 5px; font-size: 8.5px; font-weight: 800; }
+  .offer-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 9px; border-top: 1px solid #F0F2F5; }
+  .foot-actions { display: flex; gap: 5px; align-items: center; }
+  .chat-sq { width: 34px; height: 34px; border-radius: 10px; background: var(--green-soft); color: var(--green); display: flex; align-items: center; justify-content: center; flex: none; }
+
+  /* Compact offer */
+  .offer-compact { display: flex; align-items: center; gap: 9px; padding: 8px; border-radius: 15px; }
+  .offer-compact .thumb-sm { width: 56px; height: 56px; border-radius: 11px; overflow: hidden; flex: none; }
+  .offer-compact .thumb-sm img { width: 100%; height: 100%; object-fit: cover; }
+  .offer-compact .oc-body { flex: 1; min-width: 0; }
+  .offer-compact .oc-body b { display: block; font-size: 11.5px; font-weight: 800; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .offer-compact .oc-body span { display: block; font-size: 9.5px; font-weight: 600; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .oc-price { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 15px; color: var(--brand-strong); flex: none; }
+  .chev { width: 26px; height: 26px; border-radius: 8px; background: var(--soft); color: var(--muted); display: flex; align-items: center; justify-content: center; flex: none; }
+
+  /* Map demo */
+  .map-demo { position: relative; height: 130px; border-radius: 16px; overflow: hidden; border: 1px solid #E3E8E1; background: #E8F0E8; }
+  .map-demo svg.map-bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .map-pin-price { position: absolute; left: 42%; top: 26px; display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 9px; border-radius: 999px 999px 999px 4px; background: var(--brand-strong); color: #fff; font-size: 11px; font-weight: 800; box-shadow: 0 5px 12px rgba(17,24,39,.22); border: 2px solid #fff; }
+  .map-pin-dot { position: absolute; left: 47%; top: 58px; width: 10px; height: 10px; border-radius: 50%; background: var(--brand-strong); border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+  .map-tip { position: absolute; left: 10px; right: 10px; bottom: 9px; background: rgba(255,255,255,.96); border: 1px solid #E7EAF0; border-radius: 12px; padding: 7px 9px; display: flex; align-items: center; gap: 8px; box-shadow: 0 5px 14px rgba(16,24,40,.12); backdrop-filter: blur(6px); }
+  .map-tip img { width: 30px; height: 30px; border-radius: 8px; object-fit: cover; filter: brightness(1.22); }
+  .map-tip .mt-txt { min-width: 0; flex: 1; }
+  .map-tip b { display: block; font-size: 10px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .map-tip span { display: block; font-size: 9px; font-weight: 600; color: var(--muted); margin-top: 1px; }
+  .map-tip .go { font-size: 9px; font-weight: 800; color: var(--brand-strong); white-space: nowrap; }
+
+  /* Featured offer card */
+  .offer-feature .hero-img { position: relative; height: 164px; background: #222; overflow: hidden; border-radius: 18px 18px 0 0; }
+  .offer-feature .hero-img img { width: 100%; height: 100%; object-fit: cover; object-position: center 56%; }
+  .offer-feature .hero-img::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.18) 0%, transparent 38%, rgba(0,0,0,.08) 100%); }
+  .badge-overlay { position: absolute; left: 11px; top: 11px; z-index: 2; }
+  .heart-btn { position: absolute; right: 10px; top: 10px; z-index: 2; width: 33px; height: 33px; border-radius: 50%; background: rgba(255,255,255,.94); display: flex; align-items: center; justify-content: center; color: var(--ink-2); box-shadow: 0 3px 10px rgba(0,0,0,.12); }
+  .offer-feature .body { padding: 12px 14px 14px; }
+  .biz-row { display: flex; align-items: center; gap: 7px; }
+  .biz-logo { width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 16px; flex: none; }
+  .biz-row .bt { flex: 1; min-width: 0; }
+  .biz-row .bt b { display: flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .biz-row .bt span { display: block; font-size: 9.5px; font-weight: 600; color: var(--muted); margin-top: 1px; }
+  .rating-mini { display: inline-flex; align-items: center; gap: 3px; font-family: 'Outfit', sans-serif; font-size: 12px; font-weight: 700; color: var(--ink); flex: none; }
+  .rating-mini svg { color: #FFB800; fill: #FFB800; }
+  .feature-title { font-family: 'Outfit', sans-serif; font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; margin-top: 10px; color: var(--ink); }
+  .feature-price { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; }
+  .feature-price .big { font-family: 'Outfit', sans-serif; font-size: 27px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+  .feature-price .old { font-size: 12px; }
+  .feature-price .save { font-size: 9.5px; padding: 3px 6px; }
+  .feature-desc { font-size: 10.5px; font-weight: 500; color: var(--muted); line-height: 1.4; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .feature-meta { display: flex; align-items: center; gap: 5px; margin-top: 7px; font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .feature-actions { display: flex; gap: 6px; margin-top: 10px; }
+  .feature-actions .btn { flex: 1; }
+  .feature-actions .chat-sq { width: 42px; height: 42px; border-radius: 12px; }
+
+  /* Business card */
+  .biz-card .cover { position: relative; height: 132px; overflow: hidden; }
+  .biz-card .cover img { width: 100%; height: 100%; object-fit: cover; }
+  .biz-card .cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.14), transparent 45%, rgba(0,0,0,.14)); }
+  .cover-chip { position: absolute; left: 10px; top: 10px; z-index: 2; height: 26px; padding: 0 8px; border-radius: 999px; background: rgba(255,255,255,.95); color: var(--blue); font-size: 9.5px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
+  .biz-card .body { padding: 12px 14px 14px; }
+  .biz-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .biz-title { font-family: 'Outfit', sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -.02em; line-height: 1.08; }
+  .biz-cat { font-size: 10.5px; font-weight: 600; color: var(--muted); margin-top: 3px; }
+  .biz-rating-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 10px; font-weight: 700; color: var(--ink-2); }
+  .biz-rating-row .muted { color: var(--muted); font-weight: 600; }
+  .openline { display: flex; align-items: center; gap: 5px; margin-top: 7px; font-size: 10px; font-weight: 700; color: var(--ink-2); }
+  .openline .open-txt { font-weight: 800; }
+  .addrline { display: flex; align-items: flex-start; gap: 5px; margin-top: 4px; font-size: 10px; font-weight: 600; color: var(--muted); line-height: 1.35; }
+  .addrline svg { color: var(--brand-strong); margin-top: 1px; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .tag { height: 24px; padding: 0 8px; border-radius: 8px; background: #fff; border: 1px solid var(--line); font-size: 9.5px; font-weight: 700; color: var(--ink-2); display: inline-flex; align-items: center; gap: 4px; }
+  .tag.cashea { background: var(--cashea-bg); border-color: #F0DD8A; color: var(--cashea-ink); }
+  .deal-strip { margin-top: 9px; background: var(--brand-soft); border: 1px solid #FFE0D4; border-radius: 12px; padding: 7px 9px; display: flex; align-items: center; gap: 7px; }
+  .deal-strip .di { width: 27px; height: 27px; border-radius: 8px; background: #fff; color: var(--brand-strong); display: flex; align-items: center; justify-content: center; flex: none; }
+  .deal-strip .dt { flex: 1; min-width: 0; }
+  .deal-strip b { display: block; font-size: 9.5px; font-weight: 800; color: var(--brand-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .deal-strip span { display: block; font-size: 9px; font-weight: 700; color: var(--ink-2); margin-top: 1px; }
+  .biz-actions { display: flex; gap: 6px; margin-top: 10px; }
+  .biz-actions .btn { flex: 1; padding: 0 8px; font-size: 11px; }
+
+  /* Detail card */
+  .detail-card { padding: 12px 13px 13px; }
+  .detail-top { display: flex; align-items: center; gap: 7px; }
+  .detail-top .bt { flex: 1; min-width: 0; }
+  .detail-top .bt b { display: flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .detail-top .bt span { display: block; font-size: 9.5px; font-weight: 600; color: var(--muted); margin-top: 1px; }
+  .detail-ic { width: 30px; height: 30px; border-radius: 9px; background: var(--soft); color: var(--ink-2); display: flex; align-items: center; justify-content: center; flex: none; }
+  .detail-tabs { display: flex; gap: 14px; border-bottom: 1px solid var(--line); margin-top: 10px; }
+  .detail-tab { font-size: 10.5px; font-weight: 700; color: var(--muted); padding-bottom: 7px; position: relative; }
+  .detail-tab.active { color: var(--ink); }
+  .detail-tab.active::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2.5px; border-radius: 2px; background: var(--brand-strong); }
+  .hero-deal { margin-top: 10px; border-radius: 15px; background: linear-gradient(180deg, #FFF8F5 0%, #FFFFFF 100%); border: 1px solid #FFE3D8; padding: 11px 11px 12px; }
+  .hero-deal-top { display: flex; align-items: center; justify-content: space-between; }
+  .hero-deal-top .left { font-size: 9px; font-weight: 700; color: var(--muted); }
+  .hero-deal h4 { font-family: 'Outfit', sans-serif; font-size: 19px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; margin-top: 7px; }
+  .hero-deal .price-line { margin-top: 3px; }
+  .hero-deal .price-line .price { font-size: 28px; }
+  .hero-deal .price-line .old { font-size: 12px; }
+  .hero-deal .p { font-size: 10.5px; font-weight: 500; color: var(--muted); line-height: 1.4; margin-top: 4px; }
+  .hero-ctas { display: grid; grid-template-columns: 1.15fr 1fr; gap: 6px; margin-top: 10px; }
+  .hero-ctas .btn { height: 39px; font-size: 11.5px; border-radius: 11px; padding: 0 8px; gap: 5px; }
+  .loc-row { display: flex; align-items: center; gap: 8px; margin-top: 9px; padding: 8px 9px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+  .loc-row .li { width: 29px; height: 29px; border-radius: 9px; background: var(--brand-soft); color: var(--brand-strong); display: flex; align-items: center; justify-content: center; flex: none; }
+  .loc-row .lt { flex: 1; min-width: 0; }
+  .loc-row b { display: block; font-size: 10px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .loc-row span { display: block; font-size: 9px; font-weight: 600; color: var(--muted); margin-top: 1px; }
+  .loc-row .go { font-size: 9.5px; font-weight: 800; color: var(--brand-strong); white-space: nowrap; }
+
+  /* ---------- Section 3: brand / theme ---------- */
+  .brand-grid { display: grid; grid-template-columns: 1.12fr 1.16fr 1fr; gap: 15px; }
+  .brand-group { background: #F8F9FB; border: 1px solid #EFF1F5; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: 254px; }
+  .brand-hero { display: flex; align-items: center; gap: 11px; }
+  .brand-hero .pin-mark { width: 50px; height: 50px; }
+  .brand-hero .wordmark { font-size: 37px; }
+  .brand-hero-side { margin-left: auto; text-align: right; font-size: 9.5px; font-weight: 700; color: var(--muted); line-height: 1.45; }
+  .brand-hero-side b { color: var(--ink-2); font-weight: 800; display: block; font-size: 10px; }
+  .zone-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .zone { height: 34px; padding: 0 10px 0 7px; border-radius: 11px; background: #fff; border: 1px solid var(--line); display: inline-flex; align-items: center; gap: 5px; font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 12.5px; letter-spacing: -.02em; color: var(--ink); box-shadow: var(--shadow-soft); }
+  .zone .pin-mark { width: 20px; height: 20px; }
+  .zone.dark { background: #111827; border-color: #111827; color: #fff; }
+  .brand-copy { font-size: 10.5px; font-weight: 600; color: var(--muted); line-height: 1.45; margin-top: auto; }
+  .brand-copy b { color: var(--ink-2); font-weight: 800; }
+
+  .swatch-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .swatch .chip-c { height: 42px; border-radius: 11px; border: 1px solid rgba(17,24,39,.06); margin-bottom: 5px; }
+  .swatch b { display: block; font-size: 9.5px; font-weight: 800; color: var(--ink-2); line-height: 1.15; }
+  .swatch span { display: block; font-family: 'Outfit', sans-serif; font-size: 10px; font-weight: 600; color: var(--muted); margin-top: 1px; letter-spacing: .01em; }
+
+  .type-sample { display: flex; align-items: center; gap: 12px; }
+  .type-aa { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 54px; line-height: .9; letter-spacing: -.04em; color: var(--ink); }
+  .type-meta { flex: 1; }
+  .type-meta b { display: block; font-family: 'Outfit', sans-serif; font-size: 13.5px; font-weight: 700; line-height: 1.1; }
+  .type-meta span { display: block; font-size: 9.5px; font-weight: 600; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+  .type-meta .second { margin-top: 7px; padding-top: 7px; border-top: 1px solid #E6E9EE; }
+  .type-meta .second b { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 800; }
+  .search-sample { height: 38px; border-radius: 12px; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow-soft); display: flex; align-items: center; gap: 7px; padding: 0 10px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+  .search-sample svg { color: var(--muted-2); }
+  .theme-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .theme-card { height: 42px; border-radius: 11px; border: 1px solid var(--line); background: #fff; padding: 0 9px; display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; color: var(--ink-2); }
+  .theme-card .tdot { width: 16px; height: 16px; border-radius: 50%; background: var(--brand); border: 2px solid #FFE1D6; flex: none; }
+  .theme-card.dark { background: #0E131A; border-color: #0E131A; color: #F3F4F6; }
+  .theme-card.dark .tdot { background: #FFB800; border-color: #3A2E06; }
+  .type-note { font-size: 10.5px; font-weight: 600; color: var(--muted); line-height: 1.45; margin-top: auto; }
+  .type-note b { color: var(--ink-2); font-weight: 800; }
+
+  /* Footer */
+  .board-foot { display: flex; align-items: center; justify-content: space-between; padding: 18px 4px 0; font-size: 10.5px; font-weight: 600; color: var(--muted); }
+  .board-foot b { color: var(--ink-2); font-weight: 800; }
+  .foot-brand { display: inline-flex; align-items: center; gap: 6px; }
+  .foot-brand .pin-mark { width: 16px; height: 16px; }
+  .foot-brand .fw { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 13px; color: var(--ink); letter-spacing: -.02em; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="pin" viewBox="0 0 64 64">
+      <path d="M32 4.5C20.1 4.5 10.5 14.1 10.5 26c0 15.1 17.4 30.8 20.2 33.2a2 2 0 0 0 2.6 0C36.1 56.8 53.5 41.1 53.5 26 53.5 14.1 43.9 4.5 32 4.5Z" fill="#FF5C33"/>
+      <text x="32" y="33.2" text-anchor="middle" font-family="Outfit, sans-serif" font-weight="800" font-size="21" letter-spacing="-0.7" fill="#FFFFFF">en</text>
+    </symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></symbol>
+    <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></symbol>
+    <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M12.04 2a9.9 9.9 0 0 0-8.4 15.1L2 22l5.05-1.6A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.1 8.1 0 0 1-4.13-1.13l-.3-.18-3 .95.96-2.92-.2-.3a8.1 8.1 0 1 1 6.67 3.58Zm4.45-6.07c-.24-.12-1.44-.71-1.66-.79-.22-.08-.39-.12-.55.12-.16.24-.63.79-.77.95-.14.16-.28.18-.53.06a6.6 6.6 0 0 1-1.94-1.2 7.3 7.3 0 0 1-1.34-1.67c-.14-.24-.02-.37.1-.5.11-.11.25-.28.37-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.55-1.32-.75-1.81-.2-.48-.4-.42-.55-.42h-.47c-.16 0-.42.06-.65.3-.22.24-.85.83-.85 2.02 0 1.2.87 2.35.99 2.51.12.16 1.7 2.6 4.13 3.65.58.25 1.03.4 1.38.51.58.19 1.11.16 1.53.1.47-.07 1.44-.59 1.64-1.16.2-.57.2-1.06.14-1.16-.06-.1-.22-.16-.46-.28Z"/></symbol>
+    <symbol id="i-navigation" viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol>
+    <symbol id="i-heart-fill" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-badge-check" viewBox="0 0 24 24"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></symbol>
+    <symbol id="i-store" viewBox="0 0 24 24"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2 2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/></symbol>
+    <symbol id="i-food" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></symbol>
+    <symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></symbol>
+    <symbol id="i-pill" viewBox="0 0 24 24"><path d="m10.5 20.5 10-10a4.95 4.950 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+  </defs>
+</svg>
+
+<header class="board-head">
+  <div class="head-copy">
+    <div class="brand-lockup">
+      <svg class="pin-mark"><use href="#pin"/></svg>
+      <span class="wordmark">Catia</span>
+    </div>
+    <div class="brand-sub">enCatia · Propuesta visual v3 <i></i> limpio + útil <i></i> 20 dic 2026</div>
+    <h1 class="head-title">Limpio para encontrar. <em>Útil para decidir.</em></h1>
+    <p class="head-sub"><b>La claridad de Glovo + la utilidad de Yelp</b>, aplicadas a la calle venezolana. Menos ruido visual, más datos que ayudan a comprar.</p>
+  </div>
+  <div class="principles">
+    <div class="principle">
+      <span class="p-ico b-orange"><svg class="ic"><use href="#i-sparkles"/></svg></span>
+      <div><b>Menos ruido visual</b><span>Superficies blancas, borde 1 px, sombra suave</span></div>
+    </div>
+    <div class="principle">
+      <span class="p-ico b-green"><svg class="ic"><use href="#i-compass"/></svg></span>
+      <div><b>Datos para decidir</b><span>Precio, distancia, abierto, pagos y confianza</span></div>
+    </div>
+    <div class="principle">
+      <span class="p-ico b-blue"><svg class="ic"><use href="#i-map"/></svg></span>
+      <div><b>Móvil primero</b><span>Mapa, lista y ficha conectados en un toque</span></div>
+    </div>
+    <div class="principle">
+      <span class="p-ico b-amber"><svg class="ic"><use href="#i-store"/></svg></span>
+      <div><b>Marca en evolución</b><span>Pin «en» + zona: más simple, más cercano</span></div>
+    </div>
+  </div>
+</header>
+<section class="panel">
+  <div class="panel-head">
+    <span class="step">01</span>
+    <div>
+      <h2>Sistema de componentes</h2>
+      <p>Piezas base para toda la app: superficies suaves, un solo acento fuerte y estados siempre visibles.</p>
+    </div>
+    <div class="head-tags">
+      <span class="head-tag"><svg class="ic xs"><use href="#i-check"/></svg> Radio 12–20 px</span>
+      <span class="head-tag">Borde 1 px</span>
+      <span class="head-tag">Sombra suave</span>
+      <span class="head-tag">Toque mín. 44 px</span>
+    </div>
+  </div>
+  <div class="comp-grid">
+    <div class="comp-group">
+      <div class="group-title">Búsqueda y filtros <span>tipo Yelp</span></div>
+      <div class="searchbar">
+        <svg class="ic"><use href="#i-search"/></svg>
+        <span class="q">¿Qué buscas en Catia?</span>
+        <button class="mic-btn" aria-label="Buscar por voz"><svg class="ic sm"><use href="#i-mic"/></svg></button>
+      </div>
+      <div class="chips">
+        <span class="chip active"><svg class="ic xs"><use href="#i-sliders"/></svg> Todos</span>
+        <span class="chip">Ofertas</span>
+        <span class="chip">Abierto ahora</span>
+        <span class="chip">Cashea</span>
+        <span class="chip">Con descuento</span>
+        <span class="chip tint"><svg class="ic xs"><use href="#i-navigation"/></svg> Cerca de mí</span>
+      </div>
+      <div class="cats">
+        <span class="cat"><span class="bubble b-orange"><svg class="ic"><use href="#i-food"/></svg></span><b>Comida</b></span>
+        <span class="cat"><span class="bubble b-blue"><svg class="ic"><use href="#i-car"/></svg></span><b>Auto</b></span>
+        <span class="cat"><span class="bubble b-green"><svg class="ic"><use href="#i-pill"/></svg></span><b>Salud</b></span>
+        <span class="cat"><span class="bubble b-pink"><svg class="ic"><use href="#i-scissors"/></svg></span><b>Belleza</b></span>
+        <span class="cat"><span class="bubble b-amber"><svg class="ic"><use href="#i-bag"/></svg></span><b>Hogar</b></span>
+        <span class="cat"><span class="bubble b-gray"><svg class="ic"><use href="#i-plus"/></svg></span><b>Más</b></span>
+      </div>
+      <div class="util-row">
+        <span class="util-pill"><svg class="ic xs"><use href="#i-sliders"/></svg> 2 filtros activos</span>
+        <span class="util-pill"><svg class="ic xs"><use href="#i-list"/></svg> Orden: más cerca</span>
+      </div>
+      <div class="group-note">Buscador héroe con voz es-VE, chips de un toque y categorías circulares con ícono (sin depender de fotos).</div>
+    </div>
+
+    <div class="comp-group">
+      <div class="group-title">Botones y acciones <span>jerarquía clara</span></div>
+      <button class="btn lg primary block"><svg class="ic sm"><use href="#i-ticket"/></svg> Ver oferta</button>
+      <button class="btn lg whatsapp block"><svg class="ic sm"><use href="#i-whatsapp"/></svg> Preguntar por WhatsApp</button>
+      <button class="btn md secondary block"><svg class="ic sm"><use href="#i-navigation"/></svg> Cómo llegar</button>
+      <div class="icon-row">
+        <span class="icon-sq red"><svg class="ic sm fill"><use href="#i-heart-fill"/></svg></span>
+        <span class="icon-sq"><svg class="ic sm"><use href="#i-share"/></svg></span>
+        <span class="icon-sq"><svg class="ic sm"><use href="#i-bell"/></svg><i class="dot"></i></span>
+        <span class="icon-sq green"><svg class="ic sm"><use href="#i-whatsapp"/></svg></span>
+        <span class="text-link" style="margin-left:4px">Ver todas <svg class="ic xs"><use href="#i-arrow"/></svg></span>
+      </div>
+      <div class="btn-demo-label">PRIMARIO #C9340E · AA con texto blanco</div>
+      <div class="group-note">Naranja solo para la acción principal de compra; verde para WhatsApp y abierto; secundarias en blanco con borde 1 px.</div>
+    </div>
+
+    <div class="comp-group">
+      <div class="group-title">Badges y señales <span>texto + color</span></div>
+      <div class="badge-wrap">
+        <span class="badge open"><i class="dot"></i> Abierto</span>
+        <span class="badge closed"><i class="dot"></i> Cerrado</span>
+        <span class="badge flash"><svg class="ic xs"><use href="#i-ticket"/></svg> 2x1 HOY</span>
+        <span class="badge cashea">Cashea 0%</span>
+        <span class="badge verified"><svg class="ic xs"><use href="#i-badge-check"/></svg> Verificado</span>
+        <span class="badge neutral"><svg class="ic xs"><use href="#i-pin"/></svg> A 180 m</span>
+        <span class="badge soft-orange">Oferta</span>
+        <span class="badge soft-amber">Últimos cupos</span>
+      </div>
+      <div class="trust-card">
+        <div>
+          <div class="stars">
+            <svg viewBox="0 0 24 24"><use href="#i-star"/></svg>
+            <svg viewBox="0 0 24 24"><use href="#i-star"/></svg>
+            <svg viewBox="0 0 24 24"><use href="#i-star"/></svg>
+            <svg viewBox="0 0 24 24"><use href="#i-star"/></svg>
+            <svg viewBox="0 0 24 24" class="off"><use href="#i-star"/></svg>
+          </div>
+          <span style="display:block;margin-top:3px">Confianza visible</span>
+        </div>
+        <b>4.5</b>
+        <span>(23 reseñas)</span>
+      </div>
+      <div class="pay-row">
+        <span class="pay cashea">Cashea 0%</span>
+        <span class="pay">Pago Móvil</span>
+        <span class="pay">Efectivo $</span>
+        <span class="pay">Punto de venta</span>
+        <span class="pay">Binance</span>
+      </div>
+      <div class="group-note">Cada señal responde una duda real: ¿abre?, ¿cómo pago?, ¿queda cerca?, ¿es confiable? Nunca solo color.</div>
+    </div>
+
+    <div class="comp-group">
+      <div class="group-title">Navegación y campos <span>móvil</span></div>
+      <div class="mini-appbar">
+        <svg class="pin-mark"><use href="#pin"/></svg>
+        <span class="wm">Catia</span>
+        <span class="mini-loc"><svg class="ic xs"><use href="#i-pin"/></svg> Plaza Sucre</span>
+        <span class="mini-bell"><svg class="ic xs"><use href="#i-bell"/></svg><i></i></span>
+      </div>
+      <div class="mini-nav">
+        <span class="ni on"><span class="nicon"><svg class="ic sm"><use href="#i-home"/></svg></span>Inicio</span>
+        <span class="ni"><span class="nicon"><svg class="ic sm"><use href="#i-search"/></svg></span>Buscar</span>
+        <span class="ni"><span class="fab"><svg class="ic sm"><use href="#i-compass"/></svg></span>Cerca</span>
+        <span class="ni"><span class="nicon"><svg class="ic sm"><use href="#i-bell"/></svg><span class="nb">3</span></span>Avisos</span>
+        <span class="ni"><span class="nicon"><svg class="ic sm fill"><use href="#i-heart-fill"/></svg></span>Mi lista</span>
+      </div>
+      <div class="mini-tabs">
+        <span class="mini-tab active">Ofertas (2)</span>
+        <span class="mini-tab">Servicios</span>
+        <span class="mini-tab">Reseñas</span>
+        <span class="mini-tab">Cómo llegar</span>
+      </div>
+      <div class="mini-input"><svg class="ic sm"><use href="#i-user"/></svg> Tu nombre</div>
+      <div class="theme-chips">
+        <span class="theme-chip"><svg class="ic xs"><use href="#i-sun"/></svg> Claro · defecto</span>
+        <span class="theme-chip dark"><svg class="ic xs"><use href="#i-moon"/></svg> Oscuro · opcional</span>
+      </div>
+      <div class="group-note">Barra inferior fija de 5 accesos; el botón central abre Cerca. Foco visible y campos de 44 px.</div>
+    </div>
+  </div>
+</section>
+<section class="panel">
+  <div class="panel-head">
+    <span class="step">02</span>
+    <div>
+      <h2>Fichas de producto y comercio</h2>
+      <p>La oferta se entiende en 3 segundos: qué es · cuánto cuesta · a cuántos metros · abierto · cómo actuar.</p>
+    </div>
+    <div class="head-tags">
+      <span class="head-tag">Superficie blanca</span>
+      <span class="head-tag">Foto 14–18 px</span>
+      <span class="head-tag">1 CTA principal</span>
+      <span class="head-tag">Jerarquía por tamaño</span>
+    </div>
+  </div>
+  <div class="cards-grid">
+
+    <div class="ficha-col">
+      <div class="ficha-cap">
+        <span class="n">01</span>
+        <div><b>Oferta en lista</b><span>Resultados, búsqueda y mapa</span></div>
+        <span class="insp y">Yelp · lista</span>
+      </div>
+      <div class="stage">
+        <div class="ficha-card offer-row">
+          <div class="offer-top">
+            <div class="offer-thumb bright"><img src="assets/barberia.jpg" alt="Barbería"></div>
+            <div class="offer-info">
+              <div class="merchant-line">
+                <span class="mini-logo" style="background:#FFF1EB;color:#C9340E">B</span>
+                <span class="merchant-name">Barbería El Bulevar</span>
+                <svg class="ic xs verified-ic"><use href="#i-badge-check"/></svg>
+              </div>
+              <div class="offer-name">Afeitado + Corte 2x1 Hoy</div>
+              <div class="price-line">
+                <span class="price">Hoy $6</span>
+                <span class="old">$12</span>
+                <span class="save">-50%</span>
+              </div>
+              <div class="meta-line">
+                <span class="open-txt"><i></i>Abierto</span><span>·</span><span>350 m</span>
+                <span class="cashea-mini">Cashea</span>
+              </div>
+            </div>
+          </div>
+          <div class="offer-foot">
+            <span class="badge flash"><svg class="ic xs"><use href="#i-ticket"/></svg> 2x1 HOY</span>
+            <div class="foot-actions">
+              <button class="btn sm primary"><svg class="ic xs"><use href="#i-ticket"/></svg> Ver oferta</button>
+              <span class="chat-sq"><svg class="ic sm"><use href="#i-whatsapp"/></svg></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="micro-label">Variante compacta</div>
+        <div class="ficha-card offer-compact">
+          <div class="thumb-sm"><img src="assets/panaderia.jpg" alt="Panadería"></div>
+          <div class="oc-body">
+            <b>Combo Desayuno: 2 Cachitos + 2 Cafés</b>
+            <span>Panadería Plaza Sucre · Abierto · 500 m</span>
+          </div>
+          <span class="oc-price">$4</span>
+          <span class="chev"><svg class="ic xs"><use href="#i-chev"/></svg></span>
+        </div>
+
+        <div class="micro-label">Lista + mapa (hover / tap)</div>
+        <div class="map-demo">
+          <svg class="map-bg" viewBox="0 0 390 130" preserveAspectRatio="none" aria-hidden="true">
+            <rect width="390" height="130" fill="#E9F0E7"/>
+            <path d="M-10 86 C70 72 140 98 220 82 S330 66 400 86 L400 130 L-10 130Z" fill="#D5E7F4"/>
+            <path d="M-10 42 L128 28 L286 58 L410 44" stroke="#FFFFFF" stroke-width="12" fill="none"/>
+            <path d="M100 -10 L132 145" stroke="#FFFFFF" stroke-width="8" fill="none"/>
+            <path d="M292 -10 L248 145" stroke="#FFFFFF" stroke-width="8" fill="none"/>
+            <path d="M-10 108 L410 94" stroke="#FFFFFF" stroke-width="6" fill="none"/>
+            <rect x="20" y="8" width="76" height="26" rx="7" fill="#D8E8D5"/>
+            <rect x="274" y="66" width="96" height="24" rx="7" fill="#D8E8D5"/>
+            <text x="31" y="24" font-size="9" fill="#648469" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">Plaza Sucre</text>
+          </svg>
+          <span class="map-pin-price">Hoy $6</span>
+          <span class="map-pin-dot"></span>
+          <div class="map-tip">
+            <img src="assets/barberia.jpg" alt="">
+            <div class="mt-txt"><b>Barbería El Bulevar</b><span>A 350 m · Abierto hasta 7:00 p. m.</span></div>
+            <span class="go">Ver ficha</span>
+          </div>
+        </div>
+
+        <div class="design-note">
+          <svg class="ic xs"><use href="#i-sparkles"/></svg>
+          <div><b>Ficha = decisión.</b> Foto, comercio, oferta, precio y estado compiten en ese orden. El mapa reutiliza la misma ficha.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ficha-col">
+      <div class="ficha-cap">
+        <span class="n">02</span>
+        <div><b>Oferta destacada</b><span>Home, carrusel y descubrimiento</span></div>
+        <span class="insp g">Glovo · visual</span>
+      </div>
+      <div class="stage">
+        <div class="ficha-card offer-feature">
+          <div class="hero-img">
+            <img src="assets/pollo2.jpg" alt="Pollo asado">
+            <span class="badge flash badge-overlay">Oferta hoy</span>
+            <span class="heart-btn"><svg class="ic sm"><use href="#i-heart"/></svg></span>
+          </div>
+          <div class="body">
+            <div class="biz-row">
+              <span class="biz-logo" style="background:#FFF1E0;color:#9A5B00">C</span>
+              <div class="bt">
+                <b>El Campanario de Catia <svg class="ic xs verified-ic"><use href="#i-badge-check"/></svg></b>
+                <span>Comida · Plaza Sucre</span>
+              </div>
+              <span class="rating-mini"><svg class="ic xs"><use href="#i-star"/></svg>4.5</span>
+            </div>
+            <div class="feature-title">Pollo asado solo</div>
+            <div class="feature-price">
+              <span class="big">$7.99</span>
+              <span class="old">$12.00</span>
+              <span class="save">Ahorras $4</span>
+            </div>
+            <div class="feature-desc">Pollo asado entero. Válido presentando el código en el local.</div>
+            <div class="feature-meta">
+              <span class="open-txt"><i></i>Abierto hasta 9:00 p. m.</span><span>·</span><span>A 180 m</span>
+              <span class="cashea-mini">Cashea 0%</span>
+            </div>
+            <div class="feature-actions">
+              <button class="btn md primary"><svg class="ic sm"><use href="#i-ticket"/></svg> Ver oferta</button>
+              <span class="chat-sq"><svg class="ic sm"><use href="#i-whatsapp"/></svg></span>
+            </div>
+          </div>
+        </div>
+        <div class="design-note">
+          <svg class="ic xs"><use href="#i-sparkles"/></svg>
+          <div><b>Como Glovo:</b> una sola oferta héroe por tarjeta, foto grande y precio protagonista. El sello rojo solo aparece cuando hay urgencia real.</div>
+        </div>
+        <div class="design-note" style="margin-top:0">
+          <svg class="ic xs"><use href="#i-clock"/></svg>
+          <div><b>Estados:</b> cerrado → badge gris y CTA «Ver horarios»; agotado → botón deshabilitado y aviso claro.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ficha-col">
+      <div class="ficha-cap">
+        <span class="n">03</span>
+        <div><b>Ficha de comercio</b><span>Perfil, confianza y acciones</span></div>
+        <span class="insp y">Yelp · ficha</span>
+      </div>
+      <div class="stage">
+        <div class="ficha-card biz-card">
+          <div class="cover">
+            <img src="assets/comercio.jpg" alt="El Campanario de Catia">
+            <span class="cover-chip"><svg class="ic xs"><use href="#i-badge-check"/></svg> Verificado</span>
+            <span class="heart-btn" style="top:9px"><svg class="ic sm"><use href="#i-heart"/></svg></span>
+          </div>
+          <div class="body">
+            <div class="biz-title-row">
+              <div>
+                <div class="biz-title">El Campanario de Catia</div>
+                <div class="biz-cat">Comida · Pollo asado, rápida y delivery</div>
+              </div>
+              <span class="biz-logo" style="background:#FFF1E0;color:#9A5B00">C</span>
+            </div>
+            <div class="biz-rating-row">
+              <span class="stars">
+                <svg viewBox="0 0 24 24"><use href="#i-star"/></svg>
+                <svg viewBox="0 0 24 24"><use href="#i-star"/></svg>
+                <svg viewBox="0 0 24 24"><use href="#i-star"/></svg>
+                <svg viewBox="0 0 24 24"><use href="#i-star"/></svg>
+                <svg viewBox="0 0 24 24" class="off"><use href="#i-star"/></svg>
+              </span>
+              <span>4.5</span><span class="muted">(23 reseñas)</span>
+            </div>
+            <div class="openline">
+              <span class="open-txt"><i></i>Abierto hasta 9:00 p. m.</span><span>·</span><span>A 180 m de ti</span>
+            </div>
+            <div class="addrline">
+              <svg class="ic xs"><use href="#i-pin"/></svg>
+              <span>Av. Sucre con Calle Mauri, Plaza Sucre · 2 min caminando</span>
+            </div>
+            <div class="tag-row">
+              <span class="tag cashea">Cashea 0%</span>
+              <span class="tag">Delivery</span>
+              <span class="tag">Pago Móvil</span>
+              <span class="tag">Para llevar</span>
+            </div>
+            <div class="deal-strip">
+              <span class="di"><svg class="ic sm"><use href="#i-ticket"/></svg></span>
+              <div class="dt"><b>Oferta en este local</b><span>Pollo asado solo · $7.99 antes $12</span></div>
+              <svg class="ic xs" style="color:var(--brand-strong)"><use href="#i-chev"/></svg>
+            </div>
+            <div class="biz-actions">
+              <button class="btn sm whatsapp"><svg class="ic xs"><use href="#i-whatsapp"/></svg> Preguntar</button>
+              <button class="btn sm secondary"><svg class="ic xs"><use href="#i-store"/></svg> Ver vitrina</button>
+            </div>
+          </div>
+        </div>
+        <div class="micro-label">Acciones rápidas</div>
+        <div class="util-row">
+          <span class="util-pill"><svg class="ic xs"><use href="#i-phone"/></svg> Llamar</span>
+          <span class="util-pill"><svg class="ic xs"><use href="#i-navigation"/></svg> Cómo llegar</span>
+          <span class="util-pill"><svg class="ic xs"><use href="#i-share"/></svg> Compartir</span>
+          <span class="util-pill"><svg class="ic xs"><use href="#i-camera"/></svg> Fotos</span>
+        </div>
+        <div class="design-note">
+          <svg class="ic xs"><use href="#i-sparkles"/></svg>
+          <div><b>Como Yelp:</b> la ficha reúne identidad, reseñas, horario, ubicación, etiquetas útiles y acciones sin salir de la pantalla.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ficha-col">
+      <div class="ficha-cap">
+        <span class="n">04</span>
+        <div><b>Detalle de oferta</b><span>Producto, pagos y ubicación</span></div>
+        <span class="insp c">Cashea · limpio</span>
+      </div>
+      <div class="stage">
+        <div class="ficha-card detail-card">
+          <div class="detail-top">
+            <span class="biz-logo" style="background:#FFF1E0;color:#9A5B00;width:30px;height:30px;border-radius:9px;font-size:15px">C</span>
+            <div class="bt">
+              <b>El Campanario de Catia <svg class="ic xs verified-ic"><use href="#i-badge-check"/></svg></b>
+              <span>Comida · Abierto · A 180 m</span>
+            </div>
+            <span class="detail-ic"><svg class="ic sm"><use href="#i-share"/></svg></span>
+            <span class="detail-ic" style="color:var(--red);background:var(--red-soft)"><svg class="ic sm fill"><use href="#i-heart-fill"/></svg></span>
+          </div>
+          <div class="detail-tabs">
+            <span class="detail-tab active">Oferta</span>
+            <span class="detail-tab">Servicios</span>
+            <span class="detail-tab">Reseñas</span>
+            <span class="detail-tab">Cómo llegar</span>
+          </div>
+          <div class="hero-deal">
+            <div class="hero-deal-top">
+              <span class="badge flash">Oferta hoy</span>
+              <span class="left">Quedan 4 días</span>
+            </div>
+            <h4>Pollo asado solo</h4>
+            <div class="price-line">
+              <span class="price">$7.99</span>
+              <span class="old">$12.00</span>
+              <span class="save">Ahorras $4</span>
+            </div>
+            <p class="p">Pollo asado entero. Válido presentando el código en el local.</p>
+            <div class="pay-row" style="margin-top:8px">
+              <span class="pay cashea">Cashea 0% inicial</span>
+              <span class="pay">Pago Móvil</span>
+              <span class="pay">Efectivo $</span>
+              <span class="pay">Punto de venta</span>
+            </div>
+            <div class="hero-ctas">
+              <button class="btn primary"><svg class="ic sm"><use href="#i-ticket"/></svg> Ver código</button>
+              <button class="btn soft-green"><svg class="ic sm"><use href="#i-whatsapp"/></svg> Preguntar</button>
+            </div>
+          </div>
+          <div class="loc-row">
+            <span class="li"><svg class="ic sm"><use href="#i-pin"/></svg></span>
+            <div class="lt"><b>Av. Sucre con Calle Mauri</b><span>a 180 m · 2 min caminando</span></div>
+            <span class="go">Cómo llegar</span>
+          </div>
+        </div>
+        <div class="micro-label">Más de este local</div>
+        <div class="ficha-card offer-compact">
+          <span class="biz-logo" style="background:#FFF2B8;color:#5C4400;width:38px;height:38px;border-radius:11px;font-size:12px">0%</span>
+          <div class="oc-body">
+            <b>0% inicial con Cashea</b>
+            <span>Come hoy y paga el año que viene</span>
+          </div>
+          <span class="chev"><svg class="ic xs"><use href="#i-chev"/></svg></span>
+        </div>
+        <div class="design-note">
+          <svg class="ic xs"><use href="#i-sparkles"/></svg>
+          <div><b>Oferta como héroe:</b> precio y ahorro primero, métodos de pago antes del CTA y ubicación lista para caminar. Sin bordes negros ni sombras duras.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+<section class="panel">
+  <div class="panel-head">
+    <span class="step">03</span>
+    <div>
+      <h2>Marca, color y tema</h2>
+      <p>Una evolución, no un borrón: se conserva el ADN «en[Zona]» y se limpia la ejecución para parecer más cercana y confiable.</p>
+    </div>
+    <div class="head-tags">
+      <span class="head-tag">1 marca · N zonas</span>
+      <span class="head-tag">Claro por defecto</span>
+      <span class="head-tag">AA / WCAG 2.2</span>
+    </div>
+  </div>
+  <div class="brand-grid">
+
+    <div class="brand-group">
+      <div class="group-title">Marca y red de zonas <span>evolución</span></div>
+      <div class="brand-hero">
+        <svg class="pin-mark"><use href="#pin"/></svg>
+        <span class="wordmark">Catia</span>
+        <div class="brand-hero-side"><b>Antes</b>Mira rasgada + Impact<br>+ Comic Sans + ruido</div>
+      </div>
+      <div class="zone-row">
+        <span class="zone"><svg class="pin-mark"><use href="#pin"/></svg> Petare</span>
+        <span class="zone"><svg class="pin-mark"><use href="#pin"/></svg> Chacao</span>
+        <span class="zone"><svg class="pin-mark"><use href="#pin"/></svg> El Valle</span>
+        <span class="zone"><svg class="pin-mark"><use href="#pin"/></svg> Maiquetía</span>
+        <span class="zone"><svg class="pin-mark"><use href="#pin"/></svg> El Silencio</span>
+      </div>
+      <div class="zone-row">
+        <span class="zone" style="font-family:'Plus Jakarta Sans',sans-serif;font-size:9px;font-weight:800;height:25px;border-radius:8px;color:var(--muted);box-shadow:none;background:var(--soft-2);border-color:transparent">Favicon</span>
+        <span class="zone" style="font-family:'Plus Jakarta Sans',sans-serif;font-size:9px;font-weight:800;height:25px;border-radius:8px;color:var(--muted);box-shadow:none;background:var(--soft-2);border-color:transparent">Ícono de app</span>
+        <span class="zone" style="font-family:'Plus Jakarta Sans',sans-serif;font-size:9px;font-weight:800;height:25px;border-radius:8px;color:var(--muted);box-shadow:none;background:var(--soft-2);border-color:transparent">Cabecera web</span>
+        <span class="zone" style="font-family:'Plus Jakarta Sans',sans-serif;font-size:9px;font-weight:800;height:25px;border-radius:8px;color:var(--muted);box-shadow:none;background:var(--soft-2);border-color:transparent">Footer de zonas</span>
+        <span class="zone" style="font-family:'Plus Jakarta Sans',sans-serif;font-size:9px;font-weight:800;height:25px;border-radius:8px;color:var(--muted);box-shadow:none;background:var(--soft-2);border-color:transparent">Redes</span>
+      </div>
+      <div class="brand-copy"><b>Qué cambia:</b> sale la mira táctica, Impact y Comic Sans; entra un pin con «en» y el nombre de la zona en Outfit. Un solo componente <b>ZoneLogo</b> alimenta todas las zonas, el favicon y el ícono de app. <b>Qué se conserva:</b> el nombre en[Zona] y el naranja.</div>
+    </div>
+
+    <div class="brand-group">
+      <div class="group-title">Paleta y superficies <span>tokens</span></div>
+      <div class="swatch-grid">
+        <div class="swatch"><div class="chip-c" style="background:#FF5C33"></div><b>Naranja marca</b><span>#FF5C33</span></div>
+        <div class="swatch"><div class="chip-c" style="background:#C9340E"></div><b>CTA accesible</b><span>#C9340E</span></div>
+        <div class="swatch"><div class="chip-c" style="background:#111827"></div><b>Tinta</b><span>#111827</span></div>
+        <div class="swatch"><div class="chip-c" style="background:#F6F7F9"></div><b>Fondo app</b><span>#F6F7F9</span></div>
+        <div class="swatch"><div class="chip-c" style="background:#E5E7EB"></div><b>Borde</b><span>#E5E7EB</span></div>
+        <div class="swatch"><div class="chip-c" style="background:#0B7A56"></div><b>Éxito / WhatsApp</b><span>#0B7A56</span></div>
+        <div class="swatch"><div class="chip-c" style="background:#D90429"></div><b>Urgencia</b><span>#D90429</span></div>
+        <div class="swatch"><div class="chip-c" style="background:#FFF2B8"></div><b>Cashea</b><span>#FFF2B8</span></div>
+      </div>
+      <div class="brand-copy"><b>Menos es más:</b> se eliminan el fondo punteado, los bordes negros de 2 px y las sombras duras. Superficie blanca, borde 1 px, radio 16–20 px y sombra suave. El naranja vivo solo decora; el naranja accesible <b>#C9340E</b> se usa para texto y CTA con blanco.</div>
+    </div>
+
+    <div class="brand-group">
+      <div class="group-title">Tipografía y tema <span>2 fuentes</span></div>
+      <div class="type-sample">
+        <span class="type-aa">Aa</span>
+        <div class="type-meta">
+          <b>Outfit · 700 / 800</b>
+          <span>Titulares, precios, marca</span>
+          <div class="second">
+            <b>Plus Jakarta Sans · 400–800</b>
+            <span>Interfaz, filtros y texto corrido</span>
+          </div>
+        </div>
+      </div>
+      <div class="search-sample"><svg class="ic sm"><use href="#i-search"/></svg> ¿Qué buscas en Catia?</div>
+      <div class="theme-cards">
+        <span class="theme-card"><i class="tdot"></i> Claro · defecto</span>
+        <span class="theme-card dark"><i class="tdot"></i> Oscuro · opcional</span>
+      </div>
+      <div class="type-note"><b>Más liviano:</b> se retiran Barlow Condensed, Caveat y JetBrains Mono del tema principal. Menos familias = menos peso de fuentes y una lectura más calmada. Títulos en caja de oración, no en mayúsculas gritadas.</div>
+    </div>
+
+  </div>
+</section>
+
+<footer class="board-foot">
+  <span class="foot-brand">
+    <svg class="pin-mark"><use href="#pin"/></svg>
+    <span class="fw">enCatia</span>
+    &nbsp;· Propuesta visual limpia y útil · 20 dic 2026
+  </span>
+  <span>Fuente: bóveda Obsidian «07 Performance apps» · referencias Glovo, Yelp, Cashea, Rappi, Brownbook y Páginas Amarillas</span>
+</footer>
+
+
+
+
+</body>
+</html>

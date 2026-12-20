@@ -157,8 +157,8 @@ export function RegisterAdminForm({ requireSetupKey, onSuccess }: RegisterAdminF
   return (
     <div className="space-y-3.5">
       {createdCredentials ? (
-        <div className="space-y-3 rounded-2xl border-2 border-success/40 bg-success/10 p-4">
-          <p className="text-xs font-black uppercase text-success">
+        <div className="space-y-3 rounded-2xl border border-success/40 bg-success/10 p-4">
+          <p className="text-xs font-extrabold text-success">
             Administrador registrado en base de datos
           </p>
           <div className="space-y-1 font-mono text-xs text-foreground">
@@ -183,19 +183,19 @@ export function RegisterAdminForm({ requireSetupKey, onSuccess }: RegisterAdminF
       ) : (
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-3" noValidate>
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+            <label className="mb-1 block text-xs font-bold text-foreground">
               Tipo de usuario a registrar
             </label>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setRole('data_loader')}
-                className={`flex cursor-pointer flex-col items-start rounded-xl border-2 p-2.5 text-left transition ${role === 'data_loader'
+                className={`flex cursor-pointer flex-col items-start rounded-xl border p-2.5 text-left transition ${role === 'data_loader'
                   ? 'border-primary bg-primary/10 text-foreground'
                   : 'border-border-subtle bg-card text-muted-foreground hover:bg-muted'
                   }`}
               >
-                <span className="inline-flex items-center gap-1 text-xs font-black text-foreground">
+                <span className="inline-flex items-center gap-1 text-xs font-extrabold text-foreground">
                   <Database className="h-3.5 w-3.5 text-primary" />
                   Cargador de Datos
                 </span>
@@ -204,12 +204,12 @@ export function RegisterAdminForm({ requireSetupKey, onSuccess }: RegisterAdminF
               <button
                 type="button"
                 onClick={() => setRole('super_admin')}
-                className={`flex cursor-pointer flex-col items-start rounded-xl border-2 p-2.5 text-left transition ${role === 'super_admin'
+                className={`flex cursor-pointer flex-col items-start rounded-xl border p-2.5 text-left transition ${role === 'super_admin'
                   ? 'border-primary bg-primary/10 text-foreground'
                   : 'border-border-subtle bg-card text-muted-foreground hover:bg-muted'
                   }`}
               >
-                <span className="inline-flex items-center gap-1 text-xs font-black text-foreground">
+                <span className="inline-flex items-center gap-1 text-xs font-extrabold text-foreground">
                   <Sliders className="h-3.5 w-3.5 text-primary" />
                   Admin Maestro
                 </span>
@@ -219,7 +219,7 @@ export function RegisterAdminForm({ requireSetupKey, onSuccess }: RegisterAdminF
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+            <label className="mb-1 block text-xs font-bold text-foreground">
               Nombre completo
             </label>
             <input
@@ -227,7 +227,7 @@ export function RegisterAdminForm({ requireSetupKey, onSuccess }: RegisterAdminF
               type="text"
               autoComplete="name"
               placeholder="Ej: Henry Campos"
-              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+              className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
             />
             {errors.full_name && (
               <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -238,7 +238,7 @@ export function RegisterAdminForm({ requireSetupKey, onSuccess }: RegisterAdminF
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+              <label className="mb-1 block text-xs font-bold text-foreground">
                 Correo Admin
               </label>
               <input
@@ -246,7 +246,7 @@ export function RegisterAdminForm({ requireSetupKey, onSuccess }: RegisterAdminF
                 type="email"
                 autoComplete="email"
                 placeholder="admin@esmasbarato.com"
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
               />
               {errors.email && (
                 <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -256,7 +256,7 @@ export function RegisterAdminForm({ requireSetupKey, onSuccess }: RegisterAdminF
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+              <label className="mb-1 block text-xs font-bold text-foreground">
                 Teléfono (opcional)
               </label>
               <input
@@ -264,13 +264,13 @@ export function RegisterAdminForm({ requireSetupKey, onSuccess }: RegisterAdminF
                 type="tel"
                 autoComplete="tel"
                 placeholder="0414-7462136"
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+            <label className="mb-1 block text-xs font-bold text-foreground">
               Contraseña
             </label>
             <PasswordInput
@@ -287,7 +287,7 @@ export function RegisterAdminForm({ requireSetupKey, onSuccess }: RegisterAdminF
 
           {requireSetupKey && (
             <div>
-              <label className="mb-1 flex items-center gap-1 text-xs font-bold uppercase text-foreground">
+              <label className="mb-1 flex items-center gap-1 text-xs font-bold text-foreground">
                 <KeyRound className="h-3.5 w-3.5 text-primary" />
                 Clave Maestra de Autorización
               </label>
@@ -397,8 +397,8 @@ function RecoverAdminForm({ onRecovered }: { onRecovered: (email: string) => voi
 
   if (recoveredEmail) {
     return (
-      <div className="space-y-3 rounded-2xl border-2 border-success/40 bg-success/10 p-4 text-xs">
-        <p className="font-black uppercase text-success">Contraseña actualizada</p>
+      <div className="space-y-3 rounded-2xl border border-success/40 bg-success/10 p-4 text-xs">
+        <p className="font-extrabold text-success">Contraseña actualizada</p>
         <p className="text-foreground">
           Ya puedes iniciar sesión con <strong>{recoveredEmail}</strong> usando tu nueva contraseña.
         </p>
@@ -409,14 +409,14 @@ function RecoverAdminForm({ onRecovered }: { onRecovered: (email: string) => voi
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-3" noValidate>
       <div>
-        <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+        <label className="mb-1 block text-xs font-bold text-foreground">
           Correo Admin registrado
         </label>
         <input
           {...register('email')}
           type="email"
           autoComplete="email"
-          className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+          className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
         />
         {errors.email && (
           <p className="mt-1 text-xs font-semibold text-accent-flash">{errors.email.message}</p>
@@ -424,7 +424,7 @@ function RecoverAdminForm({ onRecovered }: { onRecovered: (email: string) => voi
       </div>
 
       <div>
-        <label className="mb-1 flex items-center gap-1 text-xs font-bold uppercase text-foreground">
+        <label className="mb-1 flex items-center gap-1 text-xs font-bold text-foreground">
           <KeyRound className="h-3.5 w-3.5 text-primary" />
           Clave Maestra de Autorización
         </label>
@@ -438,7 +438,7 @@ function RecoverAdminForm({ onRecovered }: { onRecovered: (email: string) => voi
       </div>
 
       <div>
-        <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+        <label className="mb-1 block text-xs font-bold text-foreground">
           Nueva Contraseña
         </label>
         <PasswordInput
@@ -566,10 +566,10 @@ export function AdminAccessGate() {
     <div className="mx-auto max-w-md py-6">
       <div className="urban-card space-y-5 rounded-2xl p-6">
         <div className="space-y-1 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-border bg-asphalt text-primary">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[16px] border border-brand-border bg-brand-soft text-primary">
             <ShieldCheck className="h-6 w-6" />
           </div>
-          <h1 className="font-display text-3xl font-black uppercase text-foreground">
+          <h1 className="font-display text-3xl font-extrabold text-foreground">
             Admin de Campo esmasbarato
           </h1>
           <p className="text-xs text-muted-foreground">
@@ -581,8 +581,8 @@ export function AdminAccessGate() {
           <button
             type="button"
             onClick={() => setMode('login')}
-            className={`cursor-pointer rounded-lg py-2 text-[11px] font-black uppercase transition ${mode === 'login'
-              ? 'bg-asphalt text-asphalt-foreground shadow-xs'
+            className={`cursor-pointer rounded-lg py-2 text-[11px] font-extrabold transition ${mode === 'login'
+              ? 'bg-card text-foreground shadow-[var(--shadow-soft)]'
               : 'text-muted-foreground hover:text-foreground'
               }`}
           >
@@ -591,7 +591,7 @@ export function AdminAccessGate() {
           <button
             type="button"
             onClick={() => setMode('register')}
-            className={`cursor-pointer rounded-lg py-2 text-[11px] font-black uppercase transition ${mode === 'register'
+            className={`cursor-pointer rounded-lg py-2 text-[11px] font-extrabold transition ${mode === 'register'
               ? 'bg-primary text-primary-foreground shadow-xs'
               : 'text-muted-foreground hover:text-foreground'
               }`}
@@ -601,8 +601,8 @@ export function AdminAccessGate() {
           <button
             type="button"
             onClick={() => setMode('recover')}
-            className={`cursor-pointer rounded-lg py-2 text-[11px] font-black uppercase transition ${mode === 'recover'
-              ? 'bg-asphalt text-asphalt-foreground shadow-xs'
+            className={`cursor-pointer rounded-lg py-2 text-[11px] font-extrabold transition ${mode === 'recover'
+              ? 'bg-card text-foreground shadow-[var(--shadow-soft)]'
               : 'text-muted-foreground hover:text-foreground'
               }`}
           >
@@ -613,14 +613,14 @@ export function AdminAccessGate() {
         {mode === 'login' ? (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5" noValidate>
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+              <label className="mb-1 block text-xs font-bold text-foreground">
                 Correo Admin
               </label>
               <input
                 {...register('email')}
                 type="email"
                 autoComplete="email"
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
               />
               {errors.email && (
                 <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -630,7 +630,7 @@ export function AdminAccessGate() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+              <label className="mb-1 block text-xs font-bold text-foreground">
                 Contraseña
               </label>
               <PasswordInput

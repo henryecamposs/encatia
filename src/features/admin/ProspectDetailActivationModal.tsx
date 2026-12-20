@@ -483,7 +483,7 @@ export function ProspectDetailActivationModal({
         {activeTab === 'ficha' && (
           <div className="space-y-4">
             <div className="space-y-1.5 rounded-xl border border-border-subtle bg-background-elevated p-3">
-              <p className="font-black text-foreground uppercase">
+              <p className="font-extrabold text-foreground">
                 Puntos de referencia cercanos
               </p>
               {prospect.nearest_anchors.length === 0 ? (
@@ -499,22 +499,22 @@ export function ProspectDetailActivationModal({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   WhatsApp / Teléfono *
                 </label>
                 <input
                   value={whatsappPhone}
                   onChange={(e) => setWhatsappPhone(e.target.value)}
                   placeholder="0414-1234567"
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 font-mono text-xs font-bold text-foreground focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-border bg-card px-3 font-mono text-xs font-bold text-foreground focus:border-primary focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">Categoría</label>
+                <label className="mb-1 block font-bold text-foreground">Categoría</label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as BusinessCategory)}
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-2.5 text-xs font-bold text-foreground"
+                  className="h-10 w-full rounded-xl border border-border bg-card px-2.5 text-xs font-bold text-foreground"
                 >
                   {categories.map((c) => (
                     <option key={c.value} value={c.value}>
@@ -526,18 +526,18 @@ export function ProspectDetailActivationModal({
             </div>
 
             <div>
-              <label className="mb-1 block font-bold text-foreground uppercase">
+              <label className="mb-1 block font-bold text-foreground">
                 Dirección o Punto de Referencia
               </label>
               <input
                 value={landmarkReference}
                 onChange={(e) => setLandmarkReference(e.target.value)}
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground"
+                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground"
               />
             </div>
 
             <div>
-              <label className="mb-1 block font-bold text-foreground uppercase">
+              <label className="mb-1 block font-bold text-foreground">
                 Descripción completa del comercio
               </label>
               <textarea
@@ -545,13 +545,13 @@ export function ProspectDetailActivationModal({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Describe servicios, horarios destacados, promociones o especialidad del local..."
-                className="w-full rounded-xl border-2 border-border bg-card p-3 text-xs text-foreground focus:border-primary focus:outline-none"
+                className="w-full rounded-xl border border-border bg-card p-3 text-xs text-foreground focus:border-primary focus:outline-none"
               />
             </div>
 
             <div className="grid gap-3 rounded-xl border border-border-subtle bg-background-elevated p-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   Plan Inicial
                 </label>
                 <select
@@ -581,7 +581,7 @@ export function ProspectDetailActivationModal({
 
             {/* Métodos de pago & Características adicionales */}
             <div className="space-y-2 rounded-xl border border-border-subtle bg-background-elevated p-3">
-              <p className="inline-flex items-center gap-1.5 font-black text-foreground uppercase">
+              <p className="inline-flex items-center gap-1.5 font-extrabold text-foreground">
                 <Layers className="h-3.5 w-3.5 text-primary" />
                 Métodos de Pago y Características Adicionales
               </p>
@@ -608,7 +608,7 @@ export function ProspectDetailActivationModal({
                   onClick={() => setHasDelivery((v) => !v)}
                   className={`h-7 cursor-pointer rounded-full border px-2.5 text-[11px] font-bold transition-colors ${
                     hasDelivery
-                      ? 'border-border bg-asphalt text-asphalt-foreground'
+                      ? 'border-transparent bg-primary text-primary-foreground'
                       : 'border-border-subtle bg-card text-foreground hover:bg-muted'
                   }`}
                 >
@@ -685,7 +685,7 @@ export function ProspectDetailActivationModal({
                     return (
                       <div
                         key={`${url}-${idx}`}
-                        className={`relative overflow-hidden rounded-xl border-2 bg-card transition-opacity ${
+                        className={`relative overflow-hidden rounded-xl border bg-card transition-opacity ${
                           isCover
                             ? 'border-primary shadow-md'
                             : isSelected
@@ -704,7 +704,7 @@ export function ProspectDetailActivationModal({
                           <button
                             type="button"
                             onClick={() => handleSelectCover(url)}
-                            className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg px-2 py-1 text-[10px] font-black uppercase ${
+                            className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg px-2 py-1 text-[10px] font-extrabold ${
                               isCover
                                 ? 'bg-primary text-primary-foreground'
                                 : 'bg-muted text-foreground hover:bg-primary hover:text-primary-foreground'
@@ -734,7 +734,7 @@ export function ProspectDetailActivationModal({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-2 rounded-xl border border-border-subtle bg-card p-3">
-                <label className="block font-bold text-foreground uppercase">
+                <label className="block font-bold text-foreground">
                   Pegar URL de foto desde Google Maps
                 </label>
                 <div className="flex gap-2">
@@ -808,7 +808,7 @@ export function ProspectDetailActivationModal({
               </p>
             </div>
 
-            <div className="overflow-hidden rounded-2xl border-2 border-border bg-muted">
+            <div className="overflow-hidden rounded-2xl border border-border bg-muted">
               <iframe
                 title={`Mapa Google Maps de ${prospect.name}`}
                 src={mapsEmbedUrl}
@@ -826,7 +826,7 @@ export function ProspectDetailActivationModal({
             {/* Ofertas detectadas automáticamente */}
             {prospect.detected_promos.length > 0 && (
               <div className="space-y-2 rounded-xl border border-border-subtle bg-background-elevated p-3">
-                <p className="font-black text-foreground uppercase">
+                <p className="font-extrabold text-foreground">
                   Ofertas y Servicios Detectados en Google
                 </p>
                 <div className="space-y-2">
@@ -836,7 +836,7 @@ export function ProspectDetailActivationModal({
                       className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-card p-2.5"
                     >
                       <p className="min-w-0 flex-1 text-muted-foreground">
-                        <strong className="text-accent-flash uppercase">[{pr.keyword}]</strong>{' '}
+                        <strong className="text-accent-flash">[{pr.keyword}]</strong>{' '}
                         {pr.snippet}
                       </p>
                       <Button
@@ -855,9 +855,9 @@ export function ProspectDetailActivationModal({
             )}
 
             {/* Crear o pegar ofertas antes de publicar (cualquier plan) */}
-            <div className="space-y-3 rounded-xl border-2 border-primary/40 bg-primary/5 p-3.5">
+            <div className="space-y-3 rounded-xl border border-primary/40 bg-primary/5 p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="inline-flex items-center gap-1.5 font-black text-foreground uppercase">
+                <p className="inline-flex items-center gap-1.5 font-extrabold text-foreground">
                   <Flame className="h-4 w-4 text-accent-flash" />
                   Ofertas a Publicar con la Ficha (Aplica a todos los planes, incluido Gratis)
                 </p>
@@ -906,7 +906,7 @@ export function ProspectDetailActivationModal({
 
               <div className="grid gap-2.5 sm:grid-cols-4">
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block font-bold text-foreground uppercase">
+                  <label className="mb-1 block font-bold text-foreground">
                     Título de la oferta
                   </label>
                   <input
@@ -917,7 +917,7 @@ export function ProspectDetailActivationModal({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block font-bold text-foreground uppercase">
+                  <label className="mb-1 block font-bold text-foreground">
                     Etiqueta / Badge
                   </label>
                   <input
@@ -928,7 +928,7 @@ export function ProspectDetailActivationModal({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block font-bold text-foreground uppercase">
+                  <label className="mb-1 block font-bold text-foreground">
                     Precio / Ref.
                   </label>
                   <input
@@ -942,7 +942,7 @@ export function ProspectDetailActivationModal({
 
               <div className="grid gap-2.5 sm:grid-cols-4">
                 <div className="sm:col-span-3">
-                  <label className="mb-1 block font-bold text-foreground uppercase">
+                  <label className="mb-1 block font-bold text-foreground">
                     Detalle / Condiciones (puedes pegar texto de Google Business)
                   </label>
                   <textarea
@@ -955,7 +955,7 @@ export function ProspectDetailActivationModal({
                 </div>
                 <div className="flex flex-col justify-between gap-2">
                   <div>
-                    <label className="mb-1 block font-bold text-foreground uppercase">
+                    <label className="mb-1 block font-bold text-foreground">
                       Vigencia (días)
                     </label>
                     <input
@@ -983,7 +983,7 @@ export function ProspectDetailActivationModal({
 
             {/* Reseñas adicionales */}
             <div className="space-y-3 rounded-xl border border-border-subtle bg-background-elevated p-3">
-              <p className="inline-flex items-center gap-1.5 font-black text-foreground uppercase">
+              <p className="inline-flex items-center gap-1.5 font-extrabold text-foreground">
                 <MessageSquarePlus className="h-4 w-4 text-primary" />
                 Reseñas de Google y Adicionales ({combinedReviews.length})
               </p>

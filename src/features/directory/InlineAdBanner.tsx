@@ -58,22 +58,22 @@ export function InlineAdBanner({ ad, businesses, colSpan, className }: InlineAdB
       <Link
         to={`/comercio/${targetSlug}`}
         onClick={() => recordAdEvent({ adId: ad.id, event: 'click' })}
-        className="group relative flex flex-col justify-between overflow-hidden rounded-xl border-2 border-primary/70 bg-card shadow-[2px_2px_0_var(--border)] transition-transform hover:-translate-y-0.5"
+        className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-primary/70 bg-card transition-transform hover:-translate-y-0.5"
         aria-label={`Publicidad de ${ad.business_name}: ${ad.title}`}
       >
-        <div className="relative h-20 w-full overflow-hidden bg-[#121417]">
+        <div className="relative h-20 w-full overflow-hidden bg-soft-2">
           <img
             src={ad.mobile_banner_url || '/ads/inline-ad-seed.jpg'}
             alt={ad.title}
             loading="lazy"
             className="h-full w-full object-cover opacity-90 transition-transform duration-300 group-hover:scale-105"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#121417]/85 via-transparent to-transparent" />
-          <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded bg-primary px-1.5 py-0.5 text-[8.5px] font-black text-primary-foreground uppercase">
+          <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-transparent to-transparent" />
+          <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[8.5px] font-extrabold text-primary-foreground">
             <Megaphone className="h-2.5 w-2.5" />
             Patrocinado
           </span>
-          <p className="enc-display absolute right-2 bottom-1.5 left-2 truncate text-[16px] leading-none font-black text-white drop-shadow">
+          <p className="enc-display absolute right-2 bottom-1.5 left-2 truncate text-[16px] leading-none font-extrabold text-white drop-shadow">
             {ad.business_name}
           </p>
         </div>
@@ -90,11 +90,11 @@ export function InlineAdBanner({ ad, businesses, colSpan, className }: InlineAdB
           </div>
           <div className="flex items-center justify-between gap-1 border-t border-border-subtle/50 pt-1">
             {categoryLabel && (
-              <span className="truncate text-[9.5px] font-bold text-primary uppercase">
+              <span className="truncate text-[9.5px] font-bold text-primary">
                 {categoryLabel}
               </span>
             )}
-            <span className="ml-auto inline-flex items-center gap-1 rounded-md bg-primary px-2 py-0.5 text-[10px] font-black text-primary-foreground">
+            <span className="ml-auto inline-flex items-center gap-1 rounded-md bg-primary px-2 py-0.5 text-[10px] font-extrabold text-primary-foreground">
               {ad.cta_label || 'Ver'}
               <ArrowRight className="h-2.5 w-2.5" />
             </span>
@@ -113,12 +113,12 @@ export function InlineAdBanner({ ad, businesses, colSpan, className }: InlineAdB
     <Link
       to={`/comercio/${targetSlug}`}
       onClick={() => recordAdEvent({ adId: ad.id, event: 'click' })}
-      className={`${spanClass} group flex flex-col overflow-hidden rounded-2xl border-2 border-border bg-card shadow-[3px_3px_0_var(--border)] transition-transform hover:-translate-y-0.5 sm:flex-row sm:items-stretch`}
+      className={`${spanClass} group flex flex-col overflow-hidden rounded-[18px] border border-border bg-card shadow-[var(--shadow-soft)] transition-transform hover:-translate-y-0.5 sm:flex-row sm:items-stretch`}
       aria-label={`Publicidad de ${ad.business_name}: ${ad.title}`}
     >
       {/* Arte visual izquierdo */}
       <div
-        className={`relative h-32 w-full shrink-0 overflow-hidden bg-[#121417] sm:h-auto ${
+        className={`relative h-32 w-full shrink-0 overflow-hidden bg-soft-2 sm:h-auto ${
           effectiveSpan === 2 ? 'sm:w-40 md:w-44' : 'sm:w-56 md:w-64'
         }`}
       >
@@ -134,7 +134,7 @@ export function InlineAdBanner({ ad, businesses, colSpan, className }: InlineAdB
           loading="lazy"
           className="hidden h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 sm:block"
         />
-        <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-md border border-border bg-primary px-2 py-0.5 text-[9px] font-black text-primary-foreground uppercase shadow-sm">
+        <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-[9px] font-extrabold text-primary-foreground shadow-[0_3px_8px_rgba(201,52,14,0.25)]">
           <Megaphone className="h-2.5 w-2.5" />
           Publicidad
         </span>
@@ -147,11 +147,11 @@ export function InlineAdBanner({ ad, businesses, colSpan, className }: InlineAdB
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <h4 className="enc-display truncate text-[22px] leading-none font-black text-foreground sm:text-[26px]">
+                <h4 className="enc-display truncate text-[22px] leading-none font-extrabold text-foreground sm:text-[26px]">
                   {ad.business_name}
                 </h4>
                 {ad.badge_label && (
-                  <span className="shrink-0 rounded-md border border-border-subtle bg-amber-tint px-2 py-0.5 text-[9.5px] font-black text-foreground uppercase">
+                  <span className="shrink-0 rounded-full bg-amber-tint px-2 py-0.5 text-[9.5px] font-extrabold text-cashea-ink">
                     {ad.badge_label}
                   </span>
                 )}
@@ -233,11 +233,11 @@ export function InlineAdBanner({ ad, businesses, colSpan, className }: InlineAdB
           <div className="space-y-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <h4 className="enc-display truncate text-[19px] leading-none font-black text-foreground sm:text-[21px]">
+                <h4 className="enc-display truncate text-[19px] leading-none font-extrabold text-foreground sm:text-[21px]">
                   {ad.business_name}
                 </h4>
                 {ad.badge_label && (
-                  <span className="shrink-0 rounded-md border border-border-subtle bg-amber-tint px-2 py-0.5 text-[9.5px] font-black text-foreground uppercase">
+                  <span className="shrink-0 rounded-full bg-amber-tint px-2 py-0.5 text-[9.5px] font-extrabold text-cashea-ink">
                     {ad.badge_label}
                   </span>
                 )}

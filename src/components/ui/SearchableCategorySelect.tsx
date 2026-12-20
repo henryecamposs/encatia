@@ -66,14 +66,14 @@ export function SearchableCategorySelect({
         onClick={() => {
           if (!disabled) setOpen((prev) => !prev);
         }}
-        className="flex h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border-2 border-border bg-card px-3 text-left text-xs font-bold text-foreground transition-colors hover:border-primary/60 focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 text-left text-xs font-bold text-foreground transition-colors hover:border-primary/60 focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
       >
         <span className="truncate">{selectedOption?.label ?? value ?? placeholder}</span>
         <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
       </button>
 
       {open && (
-        <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-xl border-2 border-border bg-card p-1.5 shadow-2xl">
+        <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-xl border border-border bg-card p-1.5 shadow-[var(--shadow-pop)]">
           <div className="relative mb-1.5">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
             <input

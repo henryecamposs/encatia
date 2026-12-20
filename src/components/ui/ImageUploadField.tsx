@@ -47,7 +47,7 @@ export function ImageUploadField({
 
   return (
     <div className="space-y-2">
-      <label className="block text-xs font-bold tracking-wide text-foreground uppercase">
+      <label className="block text-xs font-bold tracking-[0.02em] text-ink-2">
         {label}
       </label>
 
@@ -112,7 +112,7 @@ export function ImageUploadField({
               onChange(e.target.value);
             }}
             placeholder="O pega una URL de imagen (opcional)"
-            className="h-10 w-full rounded-xl border-2 border-border-subtle bg-card pr-3 pl-8 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+            className="h-10 w-full rounded-xl border border-border-subtle bg-card pr-3 pl-8 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
           />
         </div>
 
@@ -145,7 +145,7 @@ export function ImageUploadField({
             }
           }}
           title="Clic para ver en grande / pantalla completa"
-          className="group relative h-32 w-full cursor-zoom-in overflow-hidden rounded-xl border-2 border-border bg-muted transition-all hover:border-primary"
+          className="group relative h-32 w-full cursor-zoom-in overflow-hidden rounded-xl border border-border bg-muted transition-all hover:border-primary"
         >
           <img
             src={value}

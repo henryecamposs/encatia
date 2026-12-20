@@ -46,11 +46,11 @@ export function TermsPage() {
 
       <article className="urban-card space-y-5 rounded-2xl p-6 sm:p-8">
         <div className="flex items-center gap-3 border-b border-border-subtle pb-4">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-border bg-primary text-primary-foreground">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-primary text-primary-foreground">
             <FileText className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="font-display text-3xl font-black uppercase text-foreground">
+            <h1 className="font-display text-3xl font-extrabold text-foreground">
               Términos y Condiciones de Uso
             </h1>
             <p className="text-xs text-muted-foreground">
@@ -60,7 +60,7 @@ export function TermsPage() {
         </div>
 
         <section className="space-y-2 text-sm leading-relaxed text-foreground">
-          <h2 className="font-display text-xl font-black uppercase text-primary">
+          <h2 className="font-display text-xl font-extrabold text-primary">
             1. Naturaleza del Servicio
           </h2>
           <p className="text-muted-foreground">
@@ -69,7 +69,7 @@ export function TermsPage() {
         </section>
 
         <section className="space-y-2 text-sm leading-relaxed text-foreground">
-          <h2 className="font-display text-xl font-black uppercase text-primary">
+          <h2 className="font-display text-xl font-extrabold text-primary">
             2. Registro de Comercios, Verificación y Período de Gracia
           </h2>
           <p className="text-muted-foreground">
@@ -78,7 +78,7 @@ export function TermsPage() {
         </section>
 
         <section className="space-y-2 text-sm leading-relaxed text-foreground">
-          <h2 className="font-display text-xl font-black uppercase text-primary">
+          <h2 className="font-display text-xl font-extrabold text-primary">
             3. Contenido, Ofertas y Propiedad Intelectual
           </h2>
           <p className="text-muted-foreground">
@@ -87,7 +87,7 @@ export function TermsPage() {
         </section>
 
         <section className="space-y-2 text-sm leading-relaxed text-foreground">
-          <h2 className="font-display text-xl font-black uppercase text-primary">
+          <h2 className="font-display text-xl font-extrabold text-primary">
             4. Privacidad y Ubicación
           </h2>
           <p className="text-muted-foreground">

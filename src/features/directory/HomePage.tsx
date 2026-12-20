@@ -2,29 +2,30 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigationType } from 'react-router-dom';
 import {
+  ArrowRight,
   ArrowUp,
-  Bell,
   Building2,
   Bus,
   Car,
   ChevronLeft,
   ChevronRight,
   Cog,
-  Flame,
   Fuel,
   Gamepad2,
-  Heart,
   Home as HomeIcon,
   LayoutGrid,
   MapPin,
   Mic,
+  Minus,
+  Navigation,
   Pill,
+  Plus,
   RotateCcw,
   Scissors,
   Search,
-  Share2,
   ShoppingBag,
   SlidersHorizontal,
+  Store,
   UtensilsCrossed,
   Wrench,
   X,
@@ -33,7 +34,6 @@ import {
   EMPTY_ZONE_PLACEHOLDER,
   getCategoryShortLabel,
   getPaymentLabel,
-  getSectorLabel,
   getSectorShortLabel,
 } from '@/domain/constants';
 import { haversineMeters, resolveZoneRedirectUrl, stripSystemGeoCodes } from '@/domain/geo-scanner';
@@ -50,14 +50,8 @@ import {
   offerHasNoInitial,
   scoreBusinessSemanticMatch,
 } from '@/domain/semantic-search';
-import { appendUtmToUrl } from '@/domain/message-templates';
-import {
-  activateSiteNotifications,
-  promptInstallOrBookmarkSite,
-  trackUserActivity,
-} from '@/domain/user-analytics';
-import type { Business, BusinessCategory } from '@/domain/types';
-import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
+import { trackUserActivity } from '@/domain/user-analytics';
+import type { Business, BusinessCategory, CatiaSector } from '@/domain/types';
 import { isBusinessOpenNow } from '@/domain/time-caracas';
 import { buildHomeSeo } from '@/domain/seo';
 import { SeoHead } from '@/components/seo/SeoHead';
@@ -68,23 +62,16 @@ import {
   useRankedOffers,
   useResolvedTenant,
   useResolvedZone,
-  useSectionBanners,
   useVerifiedBusinesses,
   useZones,
 } from '@/data/queries';
-import {
-  buildRowAlignedCommunityEntries,
-  createDefaultSectionBanners,
-  filterActivePublicidades,
-  resolvePublicidadBusiness,
-} from '@/data/seed-ads';
+import { filterActivePublicidades } from '@/data/seed-ads';
 import {
   loadLastSavedDeviceLocation,
   saveDeviceLocationIfStale,
 } from '@/domain/location-storage';
 import { type SearchSortMode, useAppStore } from '@/store/useAppStore';
 import { Button } from '@/components/ui/Button';
-import { AdHeroCarousel } from './AdHeroCarousel';
 import { BusinessCard } from './BusinessCard';
 import { CompactBusinessCard } from './CompactBusinessCard';
 import { ContactNewsletterSection } from './ContactNewsletterSection';
@@ -92,22 +79,17 @@ import {
   CompactBusinessCardSkeleton,
   OfferCardSkeleton,
 } from './DirectorySkeletons';
-import {
-  CategoryFilterPills,
-  LandmarkFilterButton,
-  QuickFilterButtons,
-} from './DirectoryFiltersControls';
-import { InlineAdBanner } from './InlineAdBanner';
+import { HomeDesktopHero } from './HomeDesktopHero';
 import { OfferCard } from './OfferCard';
-import { SectionHeaderBanner } from './SectionHeaderBanner';
+import { ZoneConnectedMapSection } from './ZoneConnectedMapSection';
 import { RadarBanner } from '@/features/radar/RadarBanner';
 
 const OFFERS_PAGE_SIZE = 25;
 const OFFERS_AUTO_BATCH_CAP = 50;
 const VERIFIED_PAGE_SIZE = 25;
 const VERIFIED_AUTO_BATCH_CAP = 50;
-const COMMUNITY_PAGE_SIZE = 25;
-const COMMUNITY_AUTO_BATCH_CAP = 100;
+const COMMUNITY_INITIAL_COUNT = 12;
+const COMMUNITY_PAGE_SIZE = 24;
 const SEARCH_BATCH_SIZE = 25;
 
 const VERIFIED_CATEGORY_PHRASES: Record<BusinessCategory | 'all', string> = {
@@ -129,6 +111,22 @@ const EXPLORE_VIRTUAL_CATEGORY_KEYWORDS: Record<string, string> = {
   ocio: 'recreacion',
 };
 
+const CATEGORY_SUBTITLES: Record<string, string> = {
+  comida: 'Pollo, panaderías',
+  auto: 'Talleres, repuestos',
+  salud: 'Farmacias',
+  belleza: 'Barberías',
+  hogar: 'Tiendas',
+  servicios: 'Técnicos',
+  tiendas: 'Bodegas',
+  repuestos: 'Ferreterías',
+  transporte: 'Fletes, grúas',
+  malls: 'Centros',
+  gasolina: 'Estaciones',
+  ocio: 'Recreación',
+  otros: 'Todas',
+};
+
 const EXPLORE_CATEGORY_TILES: Array<{
   id: string;
   category: BusinessCategory;
@@ -138,19 +136,19 @@ const EXPLORE_CATEGORY_TILES: Array<{
   bg: string;
   color: string;
 }> = [
-  { id: 'comida', category: 'comida', label: 'Comida', fullTitle: 'Comida y panaderías', icon: UtensilsCrossed, bg: 'bg-[#ffe1d5]', color: 'text-orange-cta' },
-  { id: 'belleza', category: 'barberias-estetica', label: 'Belleza', fullTitle: 'Barberías y estética', icon: Scissors, bg: 'bg-[#fde3ec]', color: 'text-[#b41e57]' },
-  { id: 'auto', category: 'talleres', label: 'Auto', fullTitle: 'Talleres y automotriz', icon: Car, bg: 'bg-[#dcebff]', color: 'text-[#165fae]' },
-  { id: 'salud', category: 'salud-farmacia', label: 'Salud', fullTitle: 'Salud y farmacias', icon: Pill, bg: 'bg-[#d9f1e7]', color: 'text-success' },
-  { id: 'hogar', category: 'hogar-servicios', label: 'Hogar', fullTitle: 'Servicios del hogar', icon: HomeIcon, bg: 'bg-[#fff0c2]', color: 'text-[#8a5a00]' },
-  { id: 'tiendas', category: 'comercio-general', label: 'Tiendas', fullTitle: 'Comercio y tiendas', icon: ShoppingBag, bg: 'bg-[#d8f0f2]', color: 'text-[#0b6670]' },
-  { id: 'servicios', category: 'tecnicos-reparacion', label: 'Servicios', fullTitle: 'Técnicos y servicios', icon: Wrench, bg: 'bg-[#ece4ff]', color: 'text-[#5b21b6]' },
-  { id: 'repuestos', category: 'repuestos', label: 'Repuestos', fullTitle: 'Repuestos y ferretería', icon: Cog, bg: 'bg-[#ffebd6]', color: 'text-[#9a3412]' },
-  { id: 'transporte', category: 'transporte', label: 'Transp.', fullTitle: 'Transporte, fletes y grúas', icon: Bus, bg: 'bg-[#ddf0ff]', color: 'text-[#0369a1]' },
-  { id: 'malls', category: 'malls', label: 'Malls', fullTitle: 'Centros comerciales', icon: Building2, bg: 'bg-[#ffe5ea]', color: 'text-[#9f1239]' },
-  { id: 'gasolina', category: 'gasolina', label: 'Gasolina', fullTitle: 'Estaciones de servicio', icon: Fuel, bg: 'bg-[#e3f6d5]', color: 'text-[#3f6212]' },
-  { id: 'ocio', category: 'ocio', label: 'Ocio', fullTitle: 'Recreación y entretenimiento', icon: Gamepad2, bg: 'bg-[#fff3d6]', color: 'text-[#a16207]' },
-  { id: 'otros', category: 'otros', label: 'Otros', fullTitle: 'Otros comercios y rubros', icon: LayoutGrid, bg: 'bg-[#edece8]', color: 'text-[#475569]' },
+  { id: 'comida', category: 'comida', label: 'Comida', fullTitle: 'Comida y panaderías', icon: UtensilsCrossed, bg: 'bg-[#FFE9DF] dark:bg-[#2E1B14]', color: 'text-brand-strong' },
+  { id: 'auto', category: 'talleres', label: 'Auto', fullTitle: 'Talleres y automotriz', icon: Car, bg: 'bg-[#E7F0FF] dark:bg-[#142338]', color: 'text-blue' },
+  { id: 'salud', category: 'salud-farmacia', label: 'Salud', fullTitle: 'Salud y farmacias', icon: Pill, bg: 'bg-[#E3F4ED] dark:bg-[#112B22]', color: 'text-success' },
+  { id: 'belleza', category: 'barberias-estetica', label: 'Belleza', fullTitle: 'Barberías y estética', icon: Scissors, bg: 'bg-[#FCE7F1] dark:bg-[#2E1622]', color: 'text-pink' },
+  { id: 'hogar', category: 'hogar-servicios', label: 'Hogar', fullTitle: 'Servicios del hogar', icon: HomeIcon, bg: 'bg-[#FFF1C9] dark:bg-[#2E2510]', color: 'text-[#8A5A00] dark:text-[#FFCC66]' },
+  { id: 'servicios', category: 'tecnicos-reparacion', label: 'Servicios', fullTitle: 'Técnicos y servicios', icon: Wrench, bg: 'bg-[#EFEAFE] dark:bg-[#211A36]', color: 'text-[#5B3EC8] dark:text-[#B5A3FF]' },
+  { id: 'tiendas', category: 'comercio-general', label: 'Comercio', fullTitle: 'Comercio y tiendas', icon: ShoppingBag, bg: 'bg-[#E1F4F4] dark:bg-[#112A2A]', color: 'text-[#0A7A7A] dark:text-[#6EE7E7]' },
+  { id: 'repuestos', category: 'repuestos', label: 'Repuestos', fullTitle: 'Repuestos y ferretería', icon: Cog, bg: 'bg-[#FFEBD6] dark:bg-[#2E2012]', color: 'text-[#9A3412] dark:text-[#FDBA74]' },
+  { id: 'transporte', category: 'transporte', label: 'Transp.', fullTitle: 'Transporte, fletes y grúas', icon: Bus, bg: 'bg-[#DDF0FF] dark:bg-[#122636]', color: 'text-[#0369A1] dark:text-[#7DD3FC]' },
+  { id: 'malls', category: 'malls', label: 'Malls', fullTitle: 'Centros comerciales', icon: Building2, bg: 'bg-[#FFE5EA] dark:bg-[#2E151B]', color: 'text-[#9F1239] dark:text-[#FDA4AF]' },
+  { id: 'gasolina', category: 'gasolina', label: 'Gasolina', fullTitle: 'Estaciones de servicio', icon: Fuel, bg: 'bg-[#E3F6D5] dark:bg-[#192B12]', color: 'text-[#3F6212] dark:text-[#BEF264]' },
+  { id: 'ocio', category: 'ocio', label: 'Ocio', fullTitle: 'Recreación y entretenimiento', icon: Gamepad2, bg: 'bg-[#FFF3D6] dark:bg-[#2D2410]', color: 'text-[#A16207] dark:text-[#FDE047]' },
+  { id: 'otros', category: 'otros', label: 'Otros', fullTitle: 'Otros comercios y rubros', icon: LayoutGrid, bg: 'bg-[#EEF1F5] dark:bg-[#1E242E]', color: 'text-[#475467] dark:text-[#CBD5E1]' },
 ];
 
 function matchesExploreCategorySet(
@@ -193,20 +191,17 @@ export function HomePage() {
   const searchSort = useAppStore((s) => s.searchSort);
   const setSearchSort = useAppStore((s) => s.setSearchSort);
   const openRadarDrawer = useAppStore((s) => s.openRadarDrawer);
+  const openChat = useAppStore((s) => s.openChat);
+  const favoriteOfferIds = useAppStore((s) => s.favoriteOfferIds);
+  const toggleFavoriteOffer = useAppStore((s) => s.toggleFavoriteOffer);
+  const [categoryPage, setCategoryPage] = useState(0);
+  const CATEGORIES_PER_PAGE = 6;
   const hiddenLocationTerms = useAppStore((s) => s.hiddenLocationTerms);
   const hideNoPhonePublic = useAppStore((s) => s.hideNoPhonePublic);
   const hideLowConfidencePublic = useAppStore((s) => s.hideLowConfidencePublic);
   const setFilter = useAppStore((s) => s.setFilter);
   const toggleCategoryFilter = useAppStore((s) => s.toggleCategoryFilter);
   const toggleAnchorFilter = useAppStore((s) => s.toggleAnchorFilter);
-  const siteFavorited = useAppStore((s) => s.siteFavorited);
-  const toggleSiteFavorite = useAppStore((s) => s.toggleSiteFavorite);
-  const notificationsOptIn = useAppStore((s) => s.notificationsOptIn);
-  const setNotificationsOptIn = useAppStore((s) => s.setNotificationsOptIn);
-  const setNotifMenuOpen = useAppStore((s) => s.setNotifMenuOpen);
-  const addNotification = useAppStore((s) => s.addNotification);
-
-  const { dispatchMessage } = useProgrammedMessenger();
 
   const { data: activeZone = EMPTY_ZONE_PLACEHOLDER } = useResolvedZone(activeZoneSlug);
   const { data: tenant } = useResolvedTenant(activeZoneSlug, activeStateSlug);
@@ -224,6 +219,11 @@ export function HomePage() {
 
   const zoneFilterId = isAllZonesMode || isStateHubMode ? undefined : activeZone.id || undefined;
   const { data: allPublicidades = [] } = usePublicidades(zoneFilterId);
+  const heroFallbackAd = useMemo(() => {
+    const heroList = filterActivePublicidades(allPublicidades, zoneFilterId, 'hero');
+    if (heroList.length > 0) return heroList[0];
+    return allPublicidades.find((a) => a.is_active) ?? allPublicidades[0];
+  }, [allPublicidades, zoneFilterId]);
   const {
     data: rankedOffers = [],
     isLoading: loadingOffers,
@@ -245,17 +245,7 @@ export function HomePage() {
     () => (fullBusinesses.length > 0 ? fullBusinesses : verifiedBusinessesFast),
     [fullBusinesses, verifiedBusinessesFast],
   );
-  const { data: sectionBannersList = [] } = useSectionBanners();
-  const sectionBanners = useMemo(() => {
-    const defaults = createDefaultSectionBanners();
-    for (const item of sectionBannersList) {
-      defaults[item.section_key] = item;
-    }
-    return defaults;
-  }, [sectionBannersList]);
 
-  const [siteFavNotice, setSiteFavNotice] = useState<string | null>(null);
-  const siteFavTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [mobileQuery, setMobileQuery] = useState(filters.query);
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(() => {
     const saved = loadLastSavedDeviceLocation();
@@ -339,54 +329,6 @@ export function HomePage() {
     return null;
   }, [userCoords, activeZone.center_lat, activeZone.center_lng]);
 
-  const sortAdsByNearest = (adsList: typeof allPublicidades) => {
-    if (!originCoords) return adsList;
-    return [...adsList].sort((a, b) => {
-      const bizA = resolvePublicidadBusiness(a, businesses);
-      const bizB = resolvePublicidadBusiness(b, businesses);
-      const distA =
-        bizA && typeof bizA.latitude === 'number' && typeof bizA.longitude === 'number'
-          ? haversineMeters(originCoords.lat, originCoords.lng, bizA.latitude, bizA.longitude)
-          : Number.POSITIVE_INFINITY;
-      const distB =
-        bizB && typeof bizB.latitude === 'number' && typeof bizB.longitude === 'number'
-          ? haversineMeters(originCoords.lat, originCoords.lng, bizB.latitude, bizB.longitude)
-          : Number.POSITIVE_INFINITY;
-      if (distA !== distB) return distA - distB;
-      return b.priority_weight - a.priority_weight;
-    });
-  };
-
-  const heroAds = useMemo(
-    () =>
-      sortAdsByNearest(
-        filterActivePublicidades(
-          allPublicidades,
-          isAllZonesMode || isStateHubMode ? undefined : activeZone.id || undefined,
-          'hero',
-        ),
-      ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [allPublicidades, isAllZonesMode, isStateHubMode, activeZone.id, originCoords, businesses],
-  );
-  const inlineAds = useMemo(
-    () =>
-      sortAdsByNearest(
-        filterActivePublicidades(
-          allPublicidades,
-          isAllZonesMode || isStateHubMode ? undefined : activeZone.id || undefined,
-          'inline',
-        ),
-      ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [allPublicidades, isAllZonesMode, isStateHubMode, activeZone.id, originCoords, businesses],
-  );
-  const twoColSectionAds = useMemo(() => {
-    const preferred = inlineAds.filter((a) => (a.col_span ?? 4) === 2);
-    const pool = preferred.length >= 2 ? preferred : inlineAds;
-    return pool.slice(0, 2);
-  }, [inlineAds]);
-
   const distanceTo = (lat?: number, lng?: number): number | null => {
     if (!originCoords || typeof lat !== 'number' || typeof lng !== 'number') return null;
     return haversineMeters(originCoords.lat, originCoords.lng, lat, lng);
@@ -466,14 +408,6 @@ export function HomePage() {
     setSearchViewMode(false);
   };
 
-  useEffect(() => {
-    return () => {
-      if (siteFavTimerRef.current !== null) {
-        clearTimeout(siteFavTimerRef.current);
-      }
-    };
-  }, []);
-
   const { data: rawZoneAnchors = [] } = useGeoAnchors(
     activeZone.id ? { zoneId: activeZone.id } : undefined,
   );
@@ -513,48 +447,10 @@ export function HomePage() {
   const [verifiedAutoCap, setVerifiedAutoCap] = useState(VERIFIED_AUTO_BATCH_CAP);
   const offersSentinelRef = useRef<HTMLDivElement>(null);
   const verifiedSentinelRef = useRef<HTMLDivElement>(null);
-  const [communityVisibleCount, setCommunityVisibleCount] = useState(() => {
-    if (typeof window === 'undefined' || !window.sessionStorage) return COMMUNITY_PAGE_SIZE;
-    try {
-      const raw = window.sessionStorage.getItem('encatia_home_community_state_v1');
-      if (!raw) return COMMUNITY_PAGE_SIZE;
-      const parsed = JSON.parse(raw) as { visible?: number };
-      return typeof parsed.visible === 'number' && parsed.visible >= COMMUNITY_PAGE_SIZE
-        ? parsed.visible
-        : COMMUNITY_PAGE_SIZE;
-    } catch {
-      return COMMUNITY_PAGE_SIZE;
-    }
-  });
-  const [communityAutoCap, setCommunityAutoCap] = useState(() => {
-    if (typeof window === 'undefined' || !window.sessionStorage) return COMMUNITY_AUTO_BATCH_CAP;
-    try {
-      const raw = window.sessionStorage.getItem('encatia_home_community_state_v1');
-      if (!raw) return COMMUNITY_AUTO_BATCH_CAP;
-      const parsed = JSON.parse(raw) as { cap?: number };
-      return typeof parsed.cap === 'number' && parsed.cap >= COMMUNITY_AUTO_BATCH_CAP
-        ? parsed.cap
-        : COMMUNITY_AUTO_BATCH_CAP;
-    } catch {
-      return COMMUNITY_AUTO_BATCH_CAP;
-    }
-  });
+  const [communityVisibleCount, setCommunityVisibleCount] = useState(COMMUNITY_INITIAL_COUNT);
   const [searchVisibleCount, setSearchVisibleCount] = useState(SEARCH_BATCH_SIZE);
   const [showBackToTop, setShowBackToTop] = useState(false);
-  const communitySentinelRef = useRef<HTMLDivElement>(null);
   const isFirstFilterEffectRef = useRef(true);
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.sessionStorage) return;
-    try {
-      window.sessionStorage.setItem(
-        'encatia_home_community_state_v1',
-        JSON.stringify({ visible: communityVisibleCount, cap: communityAutoCap }),
-      );
-    } catch {
-      // ignore storage restrictions
-    }
-  }, [communityVisibleCount, communityAutoCap]);
 
   useEffect(() => {
     if (isFirstFilterEffectRef.current) {
@@ -565,8 +461,7 @@ export function HomePage() {
     setOffersAutoCap(OFFERS_AUTO_BATCH_CAP);
     setVerifiedVisibleCount(VERIFIED_PAGE_SIZE);
     setVerifiedAutoCap(VERIFIED_AUTO_BATCH_CAP);
-    setCommunityVisibleCount(COMMUNITY_PAGE_SIZE);
-    setCommunityAutoCap(COMMUNITY_AUTO_BATCH_CAP);
+    setCommunityVisibleCount(COMMUNITY_INITIAL_COUNT);
     setSearchVisibleCount(SEARCH_BATCH_SIZE);
     if (filters.query.trim().length > 0) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -804,107 +699,6 @@ export function HomePage() {
     searchSort,
   ]);
 
-  const totalZoneBusinessesCount = useMemo(() => {
-    let total = 0;
-    for (const biz of businesses) {
-      if (allowedZoneIds && !allowedZoneIds.has(biz.zone_id ?? 'zone-catia')) continue;
-      if (
-        shouldHideLocationPublicly(biz, {
-          hideNoPhonePublic,
-          hideLowConfidencePublic,
-          hiddenLocationTerms,
-        })
-      ) {
-        continue;
-      }
-      total += 1;
-    }
-    return total;
-  }, [
-    businesses,
-    allowedZoneIds,
-    hideNoPhonePublic,
-    hideLowConfidencePublic,
-    hiddenLocationTerms,
-  ]);
-
-  const exploreTileCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    const baseMatched: typeof businesses = [];
-    for (const biz of businesses) {
-      if (allowedZoneIds && !allowedZoneIds.has(biz.zone_id ?? 'zone-catia')) continue;
-      if (
-        shouldHideLocationPublicly(biz, {
-          hideNoPhonePublic,
-          hideLowConfidencePublic,
-          hiddenLocationTerms,
-        })
-      ) {
-        continue;
-      }
-      if (filters.onlyWithPhone && !biz.is_verified && !businessHasValidPhone(biz)) continue;
-      if (filters.sector !== 'all' && biz.sector !== filters.sector) continue;
-      if (selectedAnchors.length > 0) {
-        const refLower = (biz.landmark_reference ?? '').toLowerCase();
-        const matchesAnyAnchor = selectedAnchors.some((anchor) => {
-          const refMatch = refLower.includes(stripSystemGeoCodes(anchor.name).toLowerCase());
-          const distMatch =
-            typeof biz.latitude === 'number' &&
-            typeof biz.longitude === 'number' &&
-            haversineMeters(biz.latitude, biz.longitude, anchor.latitude, anchor.longitude) <= 350;
-          return refMatch || distMatch;
-        });
-        if (!matchesAnyAnchor) continue;
-      }
-      if (
-        filters.paymentMethod !== 'all' &&
-        !biz.payment_methods.includes(filters.paymentMethod)
-      ) {
-        continue;
-      }
-      if (filters.onlyOpenNow && !isBusinessOpenNow(biz.schedule)) continue;
-      if (filters.onlyVerified && !biz.is_verified) continue;
-      if (filters.onlyCommunity && biz.is_verified) continue;
-      if (filters.onlyVip && biz.plan !== 'vip') continue;
-      if (filters.onlyNoInitial && !biz.payment_methods.includes('cashea')) continue;
-      if (filters.onlyDelivery && !biz.has_delivery) continue;
-      if (
-        filters.onlyDiscounted &&
-        !rankedOffers.some((offer) => offer.business_id === biz.id)
-      ) {
-        continue;
-      }
-      if (hasSemanticQuery && scoreBusinessSemanticMatch(biz, normalizedQuery) <= 0) continue;
-      baseMatched.push(biz);
-    }
-
-    for (const tile of EXPLORE_CATEGORY_TILES) {
-      const tileSet = new Set([tile.category]);
-      counts[tile.id] = baseMatched.filter((b) => matchesExploreCategorySet(b, tileSet)).length;
-    }
-    return counts;
-  }, [
-    businesses,
-    allowedZoneIds,
-    hideNoPhonePublic,
-    hideLowConfidencePublic,
-    hiddenLocationTerms,
-    filters.onlyWithPhone,
-    filters.sector,
-    selectedAnchors,
-    filters.paymentMethod,
-    filters.onlyOpenNow,
-    filters.onlyVerified,
-    filters.onlyCommunity,
-    filters.onlyVip,
-    filters.onlyNoInitial,
-    filters.onlyDelivery,
-    filters.onlyDiscounted,
-    rankedOffers,
-    hasSemanticQuery,
-    normalizedQuery,
-  ]);
-
   const nearbyZoneMatches = useMemo(() => {
     if (!hasSemanticQuery || isAllZonesMode || isStateHubMode) return [];
     const excluded = allowedZoneIds ?? new Set(activeZone.id ? [activeZone.id] : []);
@@ -1050,25 +844,6 @@ export function HomePage() {
     [unverifiedBusinesses, communityVisibleCount],
   );
   const hasMoreCommunity = visibleCommunity.length < unverifiedBusinesses.length;
-  const isAtAutoCap = communityVisibleCount >= communityAutoCap;
-
-  useEffect(() => {
-    if (!hasMoreCommunity || isAtAutoCap) return;
-    const node = communitySentinelRef.current;
-    if (!node || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setCommunityVisibleCount((prev) =>
-            Math.min(prev + COMMUNITY_PAGE_SIZE, communityAutoCap, unverifiedBusinesses.length),
-          );
-        }
-      },
-      { rootMargin: '280px 0px' },
-    );
-    io.observe(node);
-    return () => io.disconnect();
-  }, [hasMoreCommunity, isAtAutoCap, communityAutoCap, unverifiedBusinesses.length]);
 
   const hasActiveFilters =
     filters.query !== '' ||
@@ -1087,38 +862,6 @@ export function HomePage() {
     filters.onlyDiscounted;
 
   const stripAnchorCode = (name: string) => stripSystemGeoCodes(name);
-
-  const activeFilterDetails = useMemo(() => {
-    const parts: string[] = [];
-    if (filters.sector !== 'all') parts.push(`en ${getSectorLabel(filters.sector)}`);
-    if (selectedAnchors.length > 0) {
-      parts.push(
-        `cerca de ${selectedAnchors.map((a) => stripAnchorCode(a.name)).join(' o ')}`,
-      );
-    }
-    if (filters.paymentMethod !== 'all') parts.push(`con ${getPaymentLabel(filters.paymentMethod)}`);
-    if (filters.onlyNoInitial) parts.push('0% inicial');
-    if (filters.onlyVip) parts.push('VIP');
-    if (filters.onlyCommunity) parts.push('comunitarios');
-    if (filters.onlyOpenNow) parts.push('abiertos ahora');
-    if (filters.onlyDelivery) parts.push('con delivery');
-    if (filters.nearMe) parts.push('cerca de ti');
-    if (filters.onlyDiscounted) parts.push('con descuento');
-    if (filters.query.trim()) parts.push(`para "${filters.query.trim()}"`);
-    return parts.length > 0 ? ` ${parts.join(' · ')}` : '';
-  }, [
-    filters.sector,
-    selectedAnchors,
-    filters.paymentMethod,
-    filters.onlyNoInitial,
-    filters.onlyVip,
-    filters.onlyCommunity,
-    filters.onlyOpenNow,
-    filters.onlyDelivery,
-    filters.nearMe,
-    filters.onlyDiscounted,
-    filters.query,
-  ]);
 
   const verifiedCategoryPhrase =
     selectedCategoryIds.length === 1
@@ -1169,80 +912,6 @@ export function HomePage() {
     filters,
   ]);
 
-  const handleShareSite = () => {
-    const originUrl =
-      typeof window !== 'undefined' ? window.location.origin : 'https://esmasbarato.com';
-    const hubHost =
-      typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';
-    const sectorName =
-      filters.sector !== 'all' ? getSectorLabel(filters.sector) : activeZone.short_name;
-    const shareUrl = appendUtmToUrl(originUrl, 'whatsapp', 'compartir_portada');
-    trackUserActivity({
-      eventType: 'site_shared',
-      stateId: tenant?.activeState?.id ?? null,
-      zoneId: activeZone.id || null,
-      sectorSlug: filters.sector !== 'all' ? filters.sector : null,
-      metadata: { share_url: shareUrl, source: 'top_bar' },
-    });
-    void dispatchMessage({
-      templateKey: 'share_site_with_users',
-      recipientLabel: `Compartir ${activeZone.name}`,
-      shareUrl,
-      useNativeShare: true,
-      sourceContext: 'home_top_bar_share_site',
-      variables: {
-        nombre_zona: activeZone.name,
-        dominio_hub: hubHost,
-        nombre_sector: sectorName,
-        url_sitio: shareUrl,
-      },
-    });
-  };
-
-  const handleToggleSiteFavorite = async () => {
-    const isFav = toggleSiteFavorite(
-      isAllZonesMode ? null : activeZone.id || null,
-      isAllZonesMode ? 'esmasbarato.com' : activeZone.name,
-    );
-    const label = isAllZonesMode ? 'esmasbarato.com' : activeZone.name;
-    if (isFav) {
-      const outcome = await promptInstallOrBookmarkSite();
-      const favText =
-        outcome === 'installed'
-          ? `¡Gracias por tu Me gusta! ${label} instalado y agregado a favoritos.`
-          : `¡Gracias por tu Me gusta! ${label} guardado en favoritos.`;
-
-      if (!notificationsOptIn) {
-        setSiteFavNotice(`${favText} ¿Quieres también recibir notificaciones de ofertas?`);
-        setNotifMenuOpen(true);
-      } else {
-        setSiteFavNotice(favText);
-      }
-    } else {
-      setSiteFavNotice(`${label} quitado de tus sitios favoritos.`);
-    }
-    if (siteFavTimerRef.current !== null) {
-      clearTimeout(siteFavTimerRef.current);
-    }
-    siteFavTimerRef.current = setTimeout(() => setSiteFavNotice(null), 6000);
-  };
-
-  const handleActivateNotifFromBanner = async () => {
-    const res = await activateSiteNotifications({
-      preferredZoneId: isAllZonesMode ? null : activeZone.id || null,
-      zoneName: isAllZonesMode ? 'esmasbarato.com' : activeZone.name,
-    });
-    setNotificationsOptIn(res.optedIn);
-    if (res.optedIn) {
-      addNotification({
-        title: `Notificaciones activadas · ${isAllZonesMode ? 'esmasbarato.com' : activeZone.short_name}`,
-        body: 'Recibirás avisos de ofertas calientes, cupones y nuevos comercios verificados.',
-      });
-      setSiteFavNotice('¡Notificaciones activadas y sitio guardado en favoritos!');
-      setNotifMenuOpen(false);
-    }
-  };
-
   const homeSeo = useMemo(
     () =>
       buildHomeSeo({
@@ -1259,54 +928,276 @@ export function HomePage() {
   const totalSearchPlaces = filteredOffers.length + filteredBusinesses.length;
 
   return (
-    <div className="w-full max-w-full min-w-0 space-y-4 sm:space-y-6">
+    <div className="w-full max-w-full min-w-0">
       <SeoHead seo={homeSeo} />
-      <h1 className="sr-only">{homeSeo.h1}</h1>
 
       {/* Servicio silencioso GPS en background */}
       <RadarBanner />
 
-      {(errorOffers || errorBusinesses) && (
-        <div
-          role="alert"
-          className="hard-card flex flex-wrap items-center justify-between gap-3 border-accent-flash bg-red-tint px-4 py-3 text-xs font-bold text-foreground"
-        >
-          <span>No se pudo actualizar la información. Verifica tu conexión.</span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              void refetchOffers();
-              void refetchBusinesses();
-            }}
+      {/* Barra de filtros activos (siempre debajo del header cuando hay filtros o búsqueda) */}
+      {hasActiveFilters && (
+        <div className="mx-auto w-full max-w-[1220px] px-3.5 pt-2.5 sm:px-5">
+          <div
+            aria-label="Filtros activos"
+            className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-primary/35 bg-orange-tint/45 px-3 py-2"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Reintentar
-          </Button>
+            <span className="pr-1 text-[11.5px] font-extrabold text-foreground">
+              Filtros activos:
+            </span>
+            {filters.query.trim() && (
+              <button
+                type="button"
+                onClick={clearSearch}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
+              >
+                “{filters.query.trim()}”
+                <X className="h-3 w-3 text-primary" />
+              </button>
+            )}
+            {selectedCategoryIds.map((catSlug) => (
+              <button
+                key={`act-cat-${catSlug}`}
+                type="button"
+                onClick={() => toggleCategoryFilter(catSlug)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-primary/40 bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
+              >
+                {getCategoryShortLabel(catSlug)}
+                <X className="h-3 w-3 text-primary" />
+              </button>
+            ))}
+            {filters.sector !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setFilter('sector', 'all')}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
+              >
+                {activeZone.sectors?.find((s) => s.value === filters.sector)?.shortLabel ||
+                  activeZone.sectors?.find((s) => s.value === filters.sector)?.label ||
+                  getSectorShortLabel(filters.sector)}
+                <X className="h-3 w-3 text-primary" />
+              </button>
+            )}
+            {selectedAnchors.map((anc) => (
+              <button
+                key={`act-anc-${anc.id}`}
+                type="button"
+                onClick={() => toggleAnchorFilter(anc.id)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
+              >
+                {stripAnchorCode(anc.name)}
+                <X className="h-3 w-3 text-primary" />
+              </button>
+            ))}
+            {filters.paymentMethod !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setFilter('paymentMethod', 'all')}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
+              >
+                {getPaymentLabel(filters.paymentMethod)}
+                <X className="h-3 w-3 text-primary" />
+              </button>
+            )}
+            {filters.nearMe && (
+              <button
+                type="button"
+                onClick={() => setFilter('nearMe', false)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
+              >
+                Cerca de mí
+                <X className="h-3 w-3 text-primary" />
+              </button>
+            )}
+            {filters.onlyDiscounted && (
+              <button
+                type="button"
+                onClick={() => setFilter('onlyDiscounted', false)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
+              >
+                Con descuento
+                <X className="h-3 w-3 text-primary" />
+              </button>
+            )}
+            {filters.onlyNoInitial && (
+              <button
+                type="button"
+                onClick={() => setFilter('onlyNoInitial', false)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
+              >
+                0% inicial
+                <X className="h-3 w-3 text-primary" />
+              </button>
+            )}
+            {filters.onlyVip && (
+              <button
+                type="button"
+                onClick={() => setFilter('onlyVip', false)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
+              >
+                VIP
+                <X className="h-3 w-3 text-primary" />
+              </button>
+            )}
+            {filters.onlyCommunity && (
+              <button
+                type="button"
+                onClick={() => setFilter('onlyCommunity', false)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
+              >
+                Comunitarios
+                <X className="h-3 w-3 text-primary" />
+              </button>
+            )}
+            {filters.onlyWithPhone && (
+              <button
+                type="button"
+                onClick={() => setFilter('onlyWithPhone', false)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
+              >
+                Con teléfono
+                <X className="h-3 w-3 text-primary" />
+              </button>
+            )}
+            {filters.onlyVerified && (
+              <button
+                type="button"
+                onClick={() => setFilter('onlyVerified', false)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
+              >
+                Solo verificados
+                <X className="h-3 w-3 text-primary" />
+              </button>
+            )}
+            {filters.onlyOpenNow && (
+              <button
+                type="button"
+                onClick={() => setFilter('onlyOpenNow', false)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
+              >
+                Abierto ahora
+                <X className="h-3 w-3 text-primary" />
+              </button>
+            )}
+            {filters.onlyDelivery && (
+              <button
+                type="button"
+                onClick={() => setFilter('onlyDelivery', false)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
+              >
+                Delivery
+                <X className="h-3 w-3 text-primary" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                resetFilters();
+                clearSearch();
+              }}
+              className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-full border border-border-subtle bg-card px-2.5 py-0.5 text-[11px] font-extrabold text-primary hover:border-primary"
+            >
+              <RotateCcw className="h-3 w-3" />
+              Limpiar todo
+            </button>
+          </div>
         </div>
       )}
 
-      {/* Hero Carrusel de Publicidades: sin bordes, ancho completo, encima de los filtros */}
-      {!isSearchFocusedView && heroAds.length > 0 && (
-        <AdHeroCarousel ads={heroAds} businesses={businesses} />
+      {/* ================================================================
+          HERO ESCRITORIO (100% sitio-web.html)
+          ================================================================ */}
+      {!isSearchFocusedView && (
+        <HomeDesktopHero
+          zoneShortName={activeZone.short_name || 'Catia'}
+          stateName={tenant?.activeState?.name || 'Distrito Capital'}
+          query={mobileQuery}
+          onQueryChange={(nextVal) => {
+            setMobileQuery(nextVal);
+            if (mobileDebounceRef.current !== null) clearTimeout(mobileDebounceRef.current);
+            const trimmed = nextVal.trim();
+            if (trimmed.length === 0) {
+              lastExternalQueryRef.current = '';
+              setFilter('query', '');
+            } else if (trimmed.length > 3) {
+              mobileDebounceRef.current = setTimeout(() => {
+                lastExternalQueryRef.current = nextVal;
+                setFilter('query', nextVal);
+              }, 380);
+            }
+          }}
+          onSubmitSearch={() => {
+            const trimmed = mobileQuery.trim();
+            if (trimmed.length === 0) {
+              document.getElementById('ofertas-cerca')?.scrollIntoView({ behavior: 'smooth' });
+              return;
+            }
+            if (mobileDebounceRef.current !== null) clearTimeout(mobileDebounceRef.current);
+            lastExternalQueryRef.current = mobileQuery;
+            setFilter('query', mobileQuery);
+            setSearchViewMode(true);
+          }}
+          onClearSearch={clearSearch}
+          onVoiceSearch={handleVoiceSearch}
+          onPickPopular={(term) => {
+            if (term.toLowerCase() === 'cashea') {
+              setFilter('paymentMethod', filters.paymentMethod === 'cashea' ? 'all' : 'cashea');
+              document.getElementById('ofertas-cerca')?.scrollIntoView({ behavior: 'smooth' });
+              return;
+            }
+            applySuggestion(term);
+          }}
+          nearMeActive={filters.nearMe}
+          onToggleNearMe={() => setFilter('nearMe', !filters.nearMe)}
+          offers={filteredOffers}
+          fallbackAd={heroFallbackAd}
+          getDistance={(lat, lng) => formatDistance(distanceTo(lat, lng)) ?? undefined}
+          favoriteOfferIds={favoriteOfferIds}
+          onToggleFeaturedFavorite={(offerId) => toggleFavoriteOffer(offerId)}
+          onOpenFeaturedChat={(businessId, offerId) => openChat({ businessId, offerId })}
+        />
       )}
 
       {/* ================================================================
-          HERO MÓVIL: Buscador (Image 1/2) + Barra rica de filtros + Cinta radar
+          HERO MÓVIL LIMPIO (100% sitio-movil-pagina.html)
           ================================================================ */}
-      <section aria-label="Buscar ofertas cerca de ti" className="space-y-2.5 sm:hidden">
+      <section
+        aria-label="Buscar ofertas cerca de ti"
+        className="border-b border-border bg-card px-3.5 pt-1 pb-3 sm:hidden"
+      >
+        <h1 className="sr-only">{homeSeo.h1}</h1>
+
+        {/* Estás cerca de [Sector, Zona] */}
+        <div className="flex items-center gap-2 px-0.5">
+          <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[10px] bg-brand-soft text-brand-strong">
+            <MapPin className="h-4 w-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <span className="block text-[8.5px] leading-none font-extrabold tracking-[0.06em] text-muted-foreground uppercase">
+              Estás cerca de
+            </span>
+            <select
+              aria-label={`Cambiar sector en ${activeZone.short_name}`}
+              value={filters.sector}
+              onChange={(e) => setFilter('sector', e.target.value as CatiaSector | 'all')}
+              className="mt-0.5 max-w-full cursor-pointer bg-transparent text-xs leading-tight font-extrabold text-foreground focus:outline-none"
+            >
+              <option value="all">Todo {activeZone.short_name}</option>
+              {(activeZone.sectors ?? []).map((s, idx) => (
+                <option key={`m-sec-${s.value}-${idx}`} value={s.value}>
+                  {s.shortLabel}, {activeZone.short_name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Buscador móvil limpio */}
         <div
-          className={`enc-searchbox ${
-            isSearchFocusedView ? 'enc-searchbox-active' : ''
+          className={`mt-2.5 flex h-[46px] items-center gap-2 rounded-[15px] border bg-card pr-1.5 pl-3 shadow-[var(--shadow-soft)] transition-all ${
+            isSearchFocusedView ? 'border-brand ring-4 ring-[var(--focus-halo)]' : 'border-border'
           }`}
         >
-          <Search
-            className={`h-[19px] w-[19px] shrink-0 ${
-              isSearchFocusedView ? 'text-primary' : 'text-foreground'
-            }`}
-            strokeWidth={2.4}
-          />
+          <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
           <input
             ref={mobileSearchInputRef}
             type="search"
@@ -1341,15 +1232,15 @@ export function HomePage() {
             aria-label={`Buscar ofertas en ${activeZone.short_name}`}
             enterKeyHint="search"
             autoComplete="off"
-            placeholder="¿Qué buscas? pollo, faros…"
-            className="h-11 min-w-0 flex-1 bg-transparent text-base font-semibold text-foreground placeholder:text-muted-foreground focus:outline-none"
+            placeholder={`¿Qué buscas en ${activeZone.short_name}?`}
+            className="h-full min-w-0 flex-1 bg-transparent text-base font-semibold text-foreground placeholder:text-muted-foreground focus:outline-none"
           />
           {mobileQuery.length > 0 ? (
             <button
               type="button"
               onClick={clearSearch}
               aria-label="Limpiar búsqueda"
-              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-muted text-foreground"
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-soft-2 text-foreground"
             >
               <X className="h-4 w-4" />
             </button>
@@ -1359,519 +1250,376 @@ export function HomePage() {
               onClick={handleVoiceSearch}
               aria-label="Buscar por voz"
               title="Buscar por voz"
-              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[10px] bg-orange-tint text-primary"
+              className="flex h-[34px] w-[34px] shrink-0 cursor-pointer items-center justify-center rounded-[11px] bg-brand-soft text-brand-strong"
             >
-              <Mic className="h-4.5 w-4.5" />
+              <Mic className="h-4 w-4" />
             </button>
           )}
         </div>
 
-        {/* BARRA RICA DE FILTROS DE OFERTAS (Cerca, Cashea, 0% inicial, VIP, Comunitarios, Verificados, Descuento, Abierto, Delivery, Pago Móvil, Categorías) */}
-        <div className="-mx-3.5 flex gap-1.5 overflow-x-auto px-3.5 pb-1 no-scrollbar">
+        {/* Chips limpios móvil: Ofertas · Cashea · Abierto ahora · Con descuento · Cerca de mí */}
+        <div className="mt-2.5 flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
           <button
             type="button"
-            onClick={() => setFilter('nearMe', !filters.nearMe)}
-            aria-pressed={filters.nearMe}
-            className={`hard-pill ${
-              isSearchFocusedView
-                ? filters.nearMe
-                  ? 'hard-pill-active-green'
-                  : 'text-foreground'
-                : filters.nearMe ||
-                    (filters.paymentMethod === 'all' &&
-                      !filters.onlyNoInitial &&
-                      !filters.onlyVip &&
-                      !filters.onlyCommunity &&
-                      !filters.onlyVerified &&
-                      !filters.onlyDiscounted &&
-                      !filters.onlyOpenNow &&
-                      !filters.onlyDelivery &&
-                      selectedCategoryIds.length === 0)
-                  ? 'hard-pill-active'
-                  : 'text-foreground'
+            onClick={() => {
+              resetFilters();
+              setSearchViewMode(false);
+            }}
+            className={`inline-flex h-[30px] shrink-0 cursor-pointer items-center rounded-full border px-3 text-[11px] font-bold ${
+              !hasActiveFilters
+                ? 'border-foreground bg-foreground text-background'
+                : 'border-border bg-card text-ink-2'
             }`}
           >
-            {isSearchFocusedView ? (
-              <MapPin className="h-3.5 w-3.5" />
-            ) : (
-              <Flame className="h-3.5 w-3.5 text-[#ff7a52]" />
-            )}
-            {isSearchFocusedView ? 'Cerca de mí' : 'Ofertas cerca'}
+            Ofertas
           </button>
-
-          <button
-            type="button"
-            onClick={() => setFilter('onlyDiscounted', !filters.onlyDiscounted)}
-            aria-pressed={filters.onlyDiscounted}
-            className={`hard-pill ${filters.onlyDiscounted ? 'hard-pill-active' : ''}`}
-          >
-            Con descuento
-          </button>
-
           <button
             type="button"
             onClick={() =>
               setFilter('paymentMethod', filters.paymentMethod === 'cashea' ? 'all' : 'cashea')
             }
             aria-pressed={filters.paymentMethod === 'cashea'}
-            className={`hard-pill ${
-              filters.paymentMethod === 'cashea' ? 'hard-pill-active-flash' : ''
+            className={`inline-flex h-[30px] shrink-0 cursor-pointer items-center rounded-full border px-3 text-[11px] font-bold ${
+              filters.paymentMethod === 'cashea'
+                ? 'border-[#F0DD8A] bg-cashea text-cashea-ink'
+                : 'border-border bg-card text-ink-2'
             }`}
           >
             Cashea
           </button>
-
-          <button
-            type="button"
-            onClick={() => setFilter('onlyNoInitial', !filters.onlyNoInitial)}
-            aria-pressed={filters.onlyNoInitial}
-            className={`hard-pill ${filters.onlyNoInitial ? 'hard-pill-active-flash' : ''}`}
-          >
-            0% inicial
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilter('onlyVip', !filters.onlyVip)}
-            aria-pressed={filters.onlyVip}
-            className={`hard-pill ${
-              filters.onlyVip
-                ? 'border-border bg-warning text-[#121417] shadow-[2px_2px_0_var(--border)]'
-                : ''
-            }`}
-          >
-            VIP
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilter('onlyCommunity', !filters.onlyCommunity)}
-            aria-pressed={filters.onlyCommunity}
-            className={`hard-pill ${filters.onlyCommunity ? 'hard-pill-active' : ''}`}
-          >
-            Comunitarios
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilter('onlyWithPhone', !filters.onlyWithPhone)}
-            aria-pressed={filters.onlyWithPhone}
-            className={`hard-pill ${filters.onlyWithPhone ? 'hard-pill-active-green' : ''}`}
-          >
-            Con teléfono
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilter('onlyVerified', !filters.onlyVerified)}
-            aria-pressed={filters.onlyVerified}
-            className={`hard-pill ${filters.onlyVerified ? 'hard-pill-active-green' : ''}`}
-          >
-            Verificados
-          </button>
-
           <button
             type="button"
             onClick={() => setFilter('onlyOpenNow', !filters.onlyOpenNow)}
             aria-pressed={filters.onlyOpenNow}
-            className={`hard-pill ${filters.onlyOpenNow ? 'hard-pill-active-green' : ''}`}
+            className={`inline-flex h-[30px] shrink-0 cursor-pointer items-center rounded-full border px-3 text-[11px] font-bold ${
+              filters.onlyOpenNow
+                ? 'border-success bg-success text-white'
+                : 'border-border bg-card text-ink-2'
+            }`}
           >
             Abierto ahora
           </button>
-
           <button
             type="button"
-            onClick={() => setFilter('onlyDelivery', !filters.onlyDelivery)}
-            aria-pressed={filters.onlyDelivery}
-            className={`hard-pill ${filters.onlyDelivery ? 'hard-pill-active' : ''}`}
-          >
-            Delivery
-          </button>
-
-          <button
-            type="button"
-            onClick={() =>
-              setFilter('paymentMethod', filters.paymentMethod === 'pago-movil' ? 'all' : 'pago-movil')
-            }
-            aria-pressed={filters.paymentMethod === 'pago-movil'}
-            className={`hard-pill ${
-              filters.paymentMethod === 'pago-movil' ? 'hard-pill-active' : ''
+            onClick={() => setFilter('onlyDiscounted', !filters.onlyDiscounted)}
+            aria-pressed={filters.onlyDiscounted}
+            className={`inline-flex h-[30px] shrink-0 cursor-pointer items-center rounded-full border px-3 text-[11px] font-bold ${
+              filters.onlyDiscounted
+                ? 'border-foreground bg-foreground text-background'
+                : 'border-border bg-card text-ink-2'
             }`}
           >
-            Pago Móvil
+            Con descuento
           </button>
-
-          {EXPLORE_CATEGORY_TILES.filter((t) => Boolean(t.category)).map((cat) => {
-            const active = selectedCategoryIds.includes(cat.category!);
-            return (
-              <button
-                key={`mob-chip-${cat.id}`}
-                type="button"
-                onClick={() => toggleCategoryFilter(cat.category!)}
-                aria-pressed={active}
-                className={`hard-pill ${active ? 'hard-pill-active' : ''}`}
-              >
-                {cat.label}
-              </button>
-            );
-          })}
+          <button
+            type="button"
+            onClick={() => setFilter('nearMe', !filters.nearMe)}
+            aria-pressed={filters.nearMe}
+            className={`inline-flex h-[30px] shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 text-[11px] font-bold ${
+              filters.nearMe
+                ? 'border-[#FFD9CB] bg-brand-soft text-brand-strong'
+                : 'border-border bg-card text-ink-2'
+            }`}
+          >
+            <Navigation className="h-3 w-3" />
+            Cerca de mí
+          </button>
         </div>
+      </section>
 
-        {/* Cinta contextual crema (Image 2) que abre el Bottom Sheet Drawer (Image 5) */}
+      {/* ================================================================
+          TIRA BLANCA DE CATEGORÍAS (1 sola fila paginada con Menos / Más)
+          ================================================================ */}
+      <section aria-label="Explora por categoría" className="border-y border-border bg-card">
+        <div className="mx-auto max-w-[1220px] px-2.5 py-3 sm:px-5 sm:py-4">
+          <div className="flex flex-nowrap items-start justify-between gap-2 overflow-x-auto no-scrollbar sm:gap-3">
+            {categoryPage > 0 && (
+              <button
+                type="button"
+                aria-label="Ver menos categorías"
+                onClick={() => setCategoryPage((prev) => Math.max(0, prev - 1))}
+                className="group flex w-[58px] shrink-0 cursor-pointer flex-col items-center gap-1.5 sm:w-[104px]"
+              >
+                <span className="flex h-[46px] w-[46px] items-center justify-center rounded-[16px] bg-[#EEF1F5] text-[#475467] transition-transform group-hover:scale-105 sm:h-[54px] sm:w-[54px] sm:rounded-[18px] dark:bg-soft-2 dark:text-ink-2">
+                  <Minus className="h-5 w-5 sm:h-[23px] sm:w-[23px]" />
+                </span>
+                <b className="text-[10px] leading-none font-bold text-ink-2 sm:text-[11.5px]">
+                  Menos
+                </b>
+                <span className="hidden text-[9.5px] font-semibold text-muted-2 sm:block">
+                  Anteriores
+                </span>
+              </button>
+            )}
+
+            {EXPLORE_CATEGORY_TILES.slice(
+              categoryPage * CATEGORIES_PER_PAGE,
+              categoryPage * CATEGORIES_PER_PAGE + CATEGORIES_PER_PAGE,
+            ).map(({ id, category, label, fullTitle, icon: Icon, bg, color }) => {
+              const active = selectedCategoryIds.includes(category);
+              const sub = CATEGORY_SUBTITLES[id];
+              return (
+                <button
+                  key={`tile-cat-${id}`}
+                  type="button"
+                  aria-label={label}
+                  aria-pressed={active}
+                  title={fullTitle}
+                  onClick={() => toggleCategoryFilter(category)}
+                  className="group flex w-[58px] shrink-0 cursor-pointer flex-col items-center gap-1.5 sm:w-[104px]"
+                >
+                  <span
+                    className={`flex h-[46px] w-[46px] items-center justify-center rounded-[16px] transition-transform group-hover:scale-105 sm:h-[54px] sm:w-[54px] sm:rounded-[18px] ${bg} ${color} ${
+                      active ? 'ring-2 ring-primary ring-offset-2 ring-offset-card' : ''
+                    }`}
+                  >
+                    <Icon className="h-5 w-5 sm:h-[23px] sm:w-[23px]" strokeWidth={2} />
+                  </span>
+                  <b className="max-w-full truncate text-[10px] leading-none font-bold text-ink-2 sm:text-[11.5px]">
+                    {label}
+                  </b>
+                  {sub && (
+                    <span className="hidden max-w-full truncate text-[9.5px] font-semibold text-muted-2 sm:block">
+                      {sub}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+
+            {(categoryPage + 1) * CATEGORIES_PER_PAGE < EXPLORE_CATEGORY_TILES.length && (
+              <button
+                type="button"
+                aria-label="Más categorías"
+                onClick={() => setCategoryPage((prev) => prev + 1)}
+                className="group flex w-[58px] shrink-0 cursor-pointer flex-col items-center gap-1.5 sm:w-[104px]"
+              >
+                <span className="flex h-[46px] w-[46px] items-center justify-center rounded-[16px] bg-[#EEF1F5] text-[#475467] transition-transform group-hover:scale-105 sm:h-[54px] sm:w-[54px] sm:rounded-[18px] dark:bg-soft-2 dark:text-ink-2">
+                  <Plus className="h-5 w-5 sm:h-[23px] sm:w-[23px]" />
+                </span>
+                <b className="text-[10px] leading-none font-bold text-ink-2 sm:text-[11.5px]">
+                  Más
+                </b>
+                <span className="hidden text-[9.5px] font-semibold text-muted-2 sm:block">
+                  Siguientes
+                </span>
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================
+          CONTENEDOR PRINCIPAL CENTRADO (max-w-1220px, aire limpio)
+          ================================================================ */}
+      <div className="mx-auto w-full max-w-[1220px] space-y-7 px-3.5 pt-3.5 pb-6 sm:space-y-9 sm:px-5 sm:pt-8">
+        {(errorOffers || errorBusinesses) && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-accent-flash/30 bg-red-tint px-4 py-3 text-xs font-bold text-foreground"
+          >
+            <span>No se pudo actualizar la información. Verifica tu conexión.</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void refetchOffers();
+                void refetchBusinesses();
+              }}
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Reintentar
+            </Button>
+          </div>
+        )}
+
+        {/* Banner cálido de cercanía móvil (100% sitio-movil-pagina.html) */}
         {!isSearchFocusedView && (
-          <div className="flex h-[42px] items-center gap-2 rounded-[13px] border-[1.5px] border-border bg-amber-tint pr-1.5 pl-3 text-[11px] font-semibold text-foreground shadow-[2px_2px_0_var(--border)]">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-success shadow-[0_0_0_3px_rgba(11,122,86,0.18)]" />
+          <div className="flex h-[38px] items-center gap-2 rounded-[12px] border border-[#F6E5A8] bg-amber-tint pr-1.5 pl-2.5 text-[10.5px] font-semibold text-[#5A4300] sm:hidden dark:border-warning/30 dark:text-cashea-ink">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-success shadow-[0_0_0_3px_rgba(11,122,86,0.18)]" />
             <span className="min-w-0 flex-1 truncate">
               <b className="font-extrabold">
-                Estás en{' '}
-                {filters.sector !== 'all'
-                  ? getSectorShortLabel(filters.sector)
-                  : activeZone.short_name}
+                {filteredOffers.length} {filteredOffers.length === 1 ? 'oferta' : 'ofertas'}
               </b>{' '}
-              · {filteredOffers.length} {filteredOffers.length === 1 ? 'oferta' : 'ofertas'}{' '}
-              {filters.nearMe ? 'a menos de 500 m' : 'cerca'}
+              a menos de 500 m
             </span>
             <button
               type="button"
               onClick={openRadarDrawer}
-              className="inline-flex h-[30px] shrink-0 cursor-pointer items-center gap-1 rounded-[9px] border-[1.5px] border-border bg-primary px-2.5 text-[10.5px] font-extrabold text-primary-foreground shadow-[1.5px_1.5px_0_var(--border)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+              className="h-[26px] shrink-0 cursor-pointer rounded-[8px] bg-foreground px-2.5 text-[9.5px] font-extrabold whitespace-nowrap text-background"
             >
-              <Bell className="h-3 w-3" />
               Activar avisos
             </button>
           </div>
         )}
-      </section>
 
       {/* ================================================================
-          SECCIÓN ESCRITORIO: Barra Unificada de Filtros ("Un Solo Volante")
-          Categorías en desplegable + Referencias bajo demanda + Filtros rápidos
-          ================================================================ */}
-      <section
-        aria-label="Filtros por categoría y pagos"
-        className="hidden w-full max-w-full min-w-0 space-y-2.5 sm:block"
-      >
-        {siteFavNotice && (
-          <div className="hard-card flex flex-wrap items-center justify-between gap-2 border-accent-flash bg-red-tint px-3 py-2 text-xs font-bold text-foreground">
-            <span>{siteFavNotice}</span>
-            <div className="flex items-center gap-2">
-              {!notificationsOptIn && (
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  onClick={() => void handleActivateNotifFromBanner()}
-                >
-                  Recibir notificaciones
-                </Button>
-              )}
-              <button
-                type="button"
-                onClick={() => setSiteFavNotice(null)}
-                aria-label="Cerrar aviso"
-                className="cursor-pointer rounded p-0.5 text-muted-foreground hover:text-foreground"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div className="hard-card flex flex-wrap items-center gap-1.5 p-2">
-          <span className="inline-flex items-center gap-1 pr-0.5 text-[10.5px] font-extrabold text-muted-foreground uppercase">
-            <SlidersHorizontal className="h-3 w-3 text-primary" />
-            Filtros:
-          </span>
-
-          <CategoryFilterPills mode="dropdown" />
-          <LandmarkFilterButton
-            anchors={zoneAnchors}
-            zoneName={activeZone.short_name}
-          />
-
-          <span className="mx-0.5 hidden h-4 w-px bg-border-subtle lg:inline-block" aria-hidden="true" />
-
-          <QuickFilterButtons showReset={hasActiveFilters} />
-
-          <div className="ml-auto flex shrink-0 items-center gap-1">
-            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10.5px] font-bold text-muted-foreground">
-              <strong className="font-mono text-foreground">{filteredBusinesses.length}</strong>{' '}
-              locales ·{' '}
-              <strong className="font-mono text-foreground">{filteredOffers.length}</strong>{' '}
-              ofertas
-            </span>
-
-            <button
-              type="button"
-              onClick={openRadarDrawer}
-              className="hard-pill min-h-[28px] border-border bg-amber-tint px-2 text-[10.5px] text-foreground hover:bg-warning/30"
-              title="Activar avisos de ofertas cercanas"
-            >
-              <Bell className="h-3 w-3 text-primary" />
-              Avisos
-            </button>
-
-            <button
-              type="button"
-              onClick={handleShareSite}
-              aria-label={`Compartir ${activeZone.name}`}
-              title={`Compartir ${activeZone.name}`}
-              className="hard-icon-btn h-7 w-7 text-success"
-            >
-              <Share2 className="h-3.5 w-3.5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                void handleToggleSiteFavorite();
-              }}
-              aria-label={
-                siteFavorited
-                  ? 'Quitar sitio web de favoritos'
-                  : 'Me gusta · Agregar sitio web a favoritos'
-              }
-              aria-pressed={siteFavorited}
-              className={`hard-icon-btn h-7 w-7 ${
-                siteFavorited ? 'bg-red-tint text-accent-flash' : 'text-foreground'
-              }`}
-            >
-              <Heart className={`h-3.5 w-3.5 ${siteFavorited ? 'fill-accent-flash' : ''}`} />
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* Barra de filtros activos (visible siempre que haya filtros o búsqueda para quitar en 1 clic) */}
-      {hasActiveFilters && (
-        <div
-          aria-label="Filtros activos"
-          className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-primary/35 bg-orange-tint/45 px-3 py-2"
-        >
-          <span className="pr-1 text-[11.5px] font-extrabold text-foreground">
-            Filtros activos:
-          </span>
-          {filters.query.trim() && (
-            <button
-              type="button"
-              onClick={clearSearch}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
-            >
-              “{filters.query.trim()}”
-              <X className="h-3 w-3 text-primary" />
-            </button>
-          )}
-          {selectedCategoryIds.map((catSlug) => (
-            <button
-              key={`act-cat-${catSlug}`}
-              type="button"
-              onClick={() => toggleCategoryFilter(catSlug)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-primary/40 bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
-            >
-              {getCategoryShortLabel(catSlug)}
-              <X className="h-3 w-3 text-primary" />
-            </button>
-          ))}
-          {filters.sector !== 'all' && (
-            <button
-              type="button"
-              onClick={() => setFilter('sector', 'all')}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
-            >
-              {getSectorShortLabel(filters.sector)}
-              <X className="h-3 w-3 text-primary" />
-            </button>
-          )}
-          {selectedAnchors.map((anc) => (
-            <button
-              key={`act-anc-${anc.id}`}
-              type="button"
-              onClick={() => toggleAnchorFilter(anc.id)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
-            >
-              {stripAnchorCode(anc.name)}
-              <X className="h-3 w-3 text-primary" />
-            </button>
-          ))}
-          {filters.paymentMethod !== 'all' && (
-            <button
-              type="button"
-              onClick={() => setFilter('paymentMethod', 'all')}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
-            >
-              {getPaymentLabel(filters.paymentMethod)}
-              <X className="h-3 w-3 text-primary" />
-            </button>
-          )}
-          {filters.nearMe && (
-            <button
-              type="button"
-              onClick={() => setFilter('nearMe', false)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
-            >
-              Cerca de mí
-              <X className="h-3 w-3 text-primary" />
-            </button>
-          )}
-          {filters.onlyDiscounted && (
-            <button
-              type="button"
-              onClick={() => setFilter('onlyDiscounted', false)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
-            >
-              Con descuento
-              <X className="h-3 w-3 text-primary" />
-            </button>
-          )}
-          {filters.onlyNoInitial && (
-            <button
-              type="button"
-              onClick={() => setFilter('onlyNoInitial', false)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
-            >
-              0% inicial
-              <X className="h-3 w-3 text-primary" />
-            </button>
-          )}
-          {filters.onlyVip && (
-            <button
-              type="button"
-              onClick={() => setFilter('onlyVip', false)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
-            >
-              VIP
-              <X className="h-3 w-3 text-primary" />
-            </button>
-          )}
-          {filters.onlyCommunity && (
-            <button
-              type="button"
-              onClick={() => setFilter('onlyCommunity', false)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
-            >
-              Comunitarios
-              <X className="h-3 w-3 text-primary" />
-            </button>
-          )}
-          {filters.onlyWithPhone && (
-            <button
-              type="button"
-              onClick={() => setFilter('onlyWithPhone', false)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
-            >
-              Con teléfono
-              <X className="h-3 w-3 text-primary" />
-            </button>
-          )}
-          {filters.onlyVerified && (
-            <button
-              type="button"
-              onClick={() => setFilter('onlyVerified', false)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
-            >
-              Solo verificados
-              <X className="h-3 w-3 text-primary" />
-            </button>
-          )}
-          {filters.onlyOpenNow && (
-            <button
-              type="button"
-              onClick={() => setFilter('onlyOpenNow', false)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
-            >
-              Abierto ahora
-              <X className="h-3 w-3 text-primary" />
-            </button>
-          )}
-          {filters.onlyDelivery && (
-            <button
-              type="button"
-              onClick={() => setFilter('onlyDelivery', false)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-bold text-foreground hover:border-primary"
-            >
-              Delivery
-              <X className="h-3 w-3 text-primary" />
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              resetFilters();
-              clearSearch();
-            }}
-            className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-full border border-border-subtle bg-card px-2.5 py-0.5 text-[11px] font-extrabold text-primary hover:border-primary"
-          >
-            <RotateCcw className="h-3 w-3" />
-            Limpiar todo
-          </button>
-        </div>
-      )}
-
-      {/* ================================================================
-          SECCIÓN 2: OFERTAS CERCA DE TI (arriba de Explora por categoría)
+          SECCIÓN 1: OFERTAS CERCA DE TI (100% sitio-web.html + sitio-movil.html)
           ================================================================ */}
       <section
         ref={offersSectionRef}
         id="ofertas-cerca"
         aria-labelledby="offers-heading"
-        className={`space-y-2.5 scroll-mt-20 sm:space-y-4 ${
+        className={`space-y-3.5 scroll-mt-20 sm:space-y-4 ${
           isSearchFocusedView ? 'hidden' : 'block'
         }`}
       >
-        <SectionHeaderBanner
-          banner={sectionBanners.ofertas}
-          headingId="offers-heading"
-          titleOverride={
-            <>
-              <span className="sm:hidden">Ofertas cerca de ti</span>
-              <span className="hidden sm:inline">
-                {sectionBanners.ofertas.title || 'Ofertas Calientes Hoy'}
-              </span>
-            </>
-          }
-          subtitleOverride={
-            filters.nearMe
-              ? 'Ordenadas por distancia · actualizadas hoy'
-              : sectionBanners.ofertas.subtitle ||
-                `Promociones reales en ${activeZone.short_name} · actualizadas hoy`
-          }
-          rightSlot={
-            <Link
-              to={exploreMapUrl}
-              className="inline-flex items-center gap-1 rounded-full border border-white/30 bg-black/35 px-3 py-1 text-[11px] font-extrabold text-white backdrop-blur-xs hover:bg-black/55 sm:text-xs"
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <h2
+              id="offers-heading"
+              className="font-display text-[22px] leading-[1.06] font-bold tracking-[-0.028em] text-foreground sm:text-[30px]"
             >
-              Ver mapa
-              <ChevronRight className="h-3.5 w-3.5" />
-            </Link>
-          }
-        />
+              Ofertas cerca de ti
+              <span className="sr-only"> · Ofertas Calientes Hoy</span>
+            </h2>
+            <p className="mt-1 text-xs font-medium text-muted-foreground sm:text-[12.5px]">
+              Elegidas en comercios de {activeZone.short_name}. Precio, distancia y estado siempre a
+              la vista.
+            </p>
+          </div>
+          <Link
+            to={exploreMapUrl}
+            className="inline-flex shrink-0 items-center gap-1 pb-0.5 text-xs font-extrabold whitespace-nowrap text-brand-strong hover:underline"
+          >
+            <span className="sm:hidden">Ver mapa</span>
+            <span className="hidden sm:inline">Ver todas las ofertas</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        {/* Fila de filtros limpios en escritorio (100% sitio-web.html) */}
+        <section
+          aria-label="Filtros por categoría y pagos"
+          className="hidden sm:block"
+        >
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={resetFilters}
+            className={`inline-flex h-[32px] cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[11.5px] font-bold transition-colors ${
+              !hasActiveFilters
+                ? 'border-foreground bg-foreground text-background shadow-[0_3px_8px_rgba(17,24,39,0.18)]'
+                : 'border-border bg-card text-ink-2 hover:border-[var(--line-2)]'
+            }`}
+          >
+            <SlidersHorizontal className="h-3 w-3 text-[#FF8E6C]" />
+            Todos
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilter('onlyOpenNow', !filters.onlyOpenNow)}
+            aria-pressed={filters.onlyOpenNow}
+            className={`inline-flex h-[32px] cursor-pointer items-center rounded-full border px-3 text-[11.5px] font-bold transition-colors ${
+              filters.onlyOpenNow
+                ? 'border-success bg-success text-white'
+                : 'border-border bg-card text-ink-2 hover:border-[var(--line-2)]'
+            }`}
+          >
+            Abierto ahora
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setFilter('paymentMethod', filters.paymentMethod === 'cashea' ? 'all' : 'cashea')
+            }
+            aria-pressed={filters.paymentMethod === 'cashea'}
+            className={`inline-flex h-[32px] cursor-pointer items-center rounded-full border px-3 text-[11.5px] font-bold transition-colors ${
+              filters.paymentMethod === 'cashea'
+                ? 'border-[#F0DD8A] bg-cashea text-cashea-ink'
+                : 'border-border bg-card text-ink-2 hover:border-[var(--line-2)]'
+            }`}
+          >
+            Cashea
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilter('onlyDiscounted', !filters.onlyDiscounted)}
+            aria-pressed={filters.onlyDiscounted}
+            className={`inline-flex h-[32px] cursor-pointer items-center rounded-full border px-3 text-[11.5px] font-bold transition-colors ${
+              filters.onlyDiscounted
+                ? 'border-foreground bg-foreground text-background'
+                : 'border-border bg-card text-ink-2 hover:border-[var(--line-2)]'
+            }`}
+          >
+            Con descuento
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilter('nearMe', !filters.nearMe)}
+            aria-pressed={filters.nearMe}
+            className={`inline-flex h-[32px] cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[11.5px] font-bold transition-colors ${
+              filters.nearMe
+                ? 'border-brand-strong bg-brand-strong text-white'
+                : 'border-[#FFD9CB] bg-brand-soft text-brand-strong dark:border-brand-border'
+            }`}
+          >
+            <Navigation className="h-3 w-3" />
+            Cerca de mí
+          </button>
+
+          <label className="ml-auto inline-flex items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-[11px] font-bold text-ink-2">
+            <span>Orden:</span>
+            <select
+              aria-label="Ordenar ofertas"
+              value={searchSort}
+              onChange={(e) => setSearchSort(e.target.value as SearchSortMode)}
+              className="h-[32px] cursor-pointer bg-transparent font-extrabold text-foreground focus:outline-none"
+            >
+              <option value="nearest">más cerca primero</option>
+              <option value="relevant">más relevantes</option>
+              <option value="cheapest">más económicos</option>
+              <option value="rating">mejor calificados</option>
+            </select>
+          </label>
+        </div>
+        </section>
 
         {loadingOffers ? (
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3].map((n) => (
               <OfferCardSkeleton key={n} />
             ))}
           </div>
         ) : filteredOffers.length === 0 ? (
-          <div className="hard-card p-5 text-center text-sm text-muted-foreground">
-            No hay ofertas activas con los filtros actuales.{' '}
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="cursor-pointer font-bold text-primary underline"
-              >
-                Ver todas las ofertas de {activeZone.short_name}
-              </button>
-            )}
+          <div className="flex flex-col items-center gap-2.5 rounded-[20px] border border-border bg-card p-6 text-center text-sm text-muted-foreground shadow-[var(--shadow-card)]">
+            <p>
+              No hay ofertas activas con los filtros actuales.{' '}
+              <Link to="/publicar?plan=vip" className="font-bold text-primary underline">
+                Destacar tu comercio
+              </Link>
+              {hasActiveFilters && (
+                <>
+                  {' · '}
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="cursor-pointer font-bold text-primary underline"
+                  >
+                    Ver todas las ofertas de {activeZone.short_name}
+                  </button>
+                </>
+              )}
+            </p>
+            <Link
+              to="/publicar"
+              className="inline-flex h-9 items-center gap-1.5 rounded-[11px] bg-primary px-4 text-xs font-extrabold text-primary-foreground shadow-[0_4px_10px_rgba(201,52,14,0.2)] hover:bg-primary-hover"
+            >
+              <Store className="h-3.5 w-3.5" />
+              Publicar mi comercio y ofertas
+            </Link>
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-3">
-              {visibleOffers.map((offer) => (
+            {/* Grid responsivo limpio (1 sola lista sin nodos DOM duplicados) */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+              {visibleOffers.map((offer, idx) => (
                 <OfferCard
                   key={offer.id}
                   offer={offer}
+                  variant="featured"
+                  priorityImage={idx < 3}
                   distanceLabel={
                     formatDistance(
                       distanceTo(offer.business.latitude, offer.business.longitude),
@@ -1921,105 +1669,19 @@ export function HomePage() {
       </section>
 
       {/* ================================================================
-          EXPLORADOR POR CATEGORÍA (título de Negocios Recomendados arriba, conteos abajo)
+          SECCIÓN 2: MAPA Y LISTA CONECTADOS (100% sitio-web.html + sitio-movil.html)
           ================================================================ */}
-      <section aria-label="Explora por categoría" className="space-y-2.5">
-        <SectionHeaderBanner
-          banner={sectionBanners.comercios}
-          headingId="businesses-heading"
-          titleOverride={
-            isSearchFocusedView || filters.onlyCommunity
-              ? 'Filtrar por categoría'
-              : sectionBanners.comercios.title || 'Negocios recomendados'
-          }
-          rightSlot={
-            <div className="flex items-center gap-2.5">
-              {isSearchFocusedView && (
-                <button
-                  type="button"
-                  onClick={clearSearch}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-extrabold text-[#121417] hover:bg-white"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                  Volver a todo {activeZone.short_name}
-                </button>
-              )}
-              <Link
-                to={exploreMapUrl}
-                className="inline-flex items-center rounded-full border border-white/30 bg-black/35 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-xs hover:bg-black/55"
-              >
-                Mapa y sectores
-              </Link>
-            </div>
-          }
+      {!isSearchFocusedView && (
+        <ZoneConnectedMapSection
+          zoneShortName={activeZone.short_name || 'Catia'}
+          centerLat={activeZone.center_lat || 10.5117}
+          centerLng={activeZone.center_lng || -66.9422}
+          exploreMapUrl={exploreMapUrl}
+          offers={filteredOffers}
+          businesses={verifiedBusinesses}
+          formatDistanceFor={(lat, lng) => formatDistance(distanceTo(lat, lng)) ?? undefined}
         />
-        <div className="-mx-3.5 flex gap-2.5 overflow-x-auto px-3.5 pt-1 pb-1 no-scrollbar sm:mx-0 sm:px-0 lg:grid lg:grid-cols-[repeat(13,minmax(0,1fr))] lg:gap-1.5 lg:overflow-visible">
-          {EXPLORE_CATEGORY_TILES.map(({ id, category, label, fullTitle, icon: Icon, bg, color }) => {
-            const active = selectedCategoryIds.includes(category);
-            const tileCount = exploreTileCounts[id] ?? 0;
-            return (
-              <button
-                key={`tile-cat-${id}`}
-                type="button"
-                aria-pressed={active}
-                title={fullTitle}
-                onClick={() => toggleCategoryFilter(category)}
-                className="flex w-[64px] shrink-0 cursor-pointer flex-col items-center gap-1.5 lg:w-auto"
-              >
-                <span
-                  className={`relative flex h-12 w-12 items-center justify-center rounded-[15px] border-[1.5px] border-border shadow-[2px_2px_0_var(--border)] transition-transform active:translate-x-[1px] active:translate-y-[1px] active:shadow-none sm:h-13 sm:w-13 lg:w-full lg:max-w-[66px] ${bg} ${color} ${
-                    active ? 'ring-2 ring-primary ring-offset-2' : ''
-                  }`}
-                >
-                  <Icon className="h-5 w-5" strokeWidth={2.2} />
-                  <span
-                    aria-label={`${tileCount} comercios en ${label}`}
-                    className={`absolute -right-1.5 -bottom-1.5 inline-flex min-w-[20px] items-center justify-center rounded-full border border-border px-1 py-0.5 font-mono text-[9.5px] leading-none font-black shadow-[1px_1px_0_var(--border)] ${
-                      tileCount > 0
-                        ? active
-                          ? 'bg-primary text-primary-foreground'
-                          : 'bg-card text-foreground'
-                        : 'bg-muted text-muted-foreground'
-                    }`}
-                  >
-                    {tileCount}
-                  </span>
-                </span>
-                <span className="max-w-full truncate text-[10.5px] font-extrabold text-foreground sm:text-[11px]">
-                  {label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-muted-foreground sm:text-sm">
-          <p>
-            {hasActiveFilters ? (
-              <>
-                <strong className="text-foreground">
-                  {filteredBusinesses.length.toLocaleString('es-VE')}
-                </strong>{' '}
-                ubicados con filtro · Mostrando{' '}
-                <strong className="text-foreground">{visibleVerified.length}</strong> de{' '}
-                <strong className="text-foreground">{totalVerifiedInZone}</strong>{' '}
-                {verifiedCategoryPhrase}
-                {activeFilterDetails} {activeZone.name}.
-              </>
-            ) : (
-              <>
-                Mostrando <strong className="text-foreground">{visibleVerified.length}</strong> de{' '}
-                <strong className="text-foreground">{totalVerifiedInZone}</strong>{' '}
-                {verifiedCategoryPhrase} en {activeZone.name} ·{' '}
-                <strong className="font-mono text-foreground">
-                  {totalZoneBusinessesCount.toLocaleString('es-VE')}
-                </strong>{' '}
-                comercios en BD.
-              </>
-            )}
-          </p>
-        </div>
-      </section>
+      )}
 
       {/* ================================================================
           VISTA RESULTADOS ENFOCADA (con sugerencias, mapa y salida clara arriba)
@@ -2063,7 +1725,7 @@ export function HomePage() {
 
           {/* Banner celeste Ver resultados en el mapa */}
           <Link to={exploreMapUrl} className="enc-map-banner">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border-[1.5px] border-border bg-card text-primary">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border border-border bg-card text-primary">
               <MapPin className="h-5 w-5" />
             </span>
             <div className="min-w-0 flex-1">
@@ -2100,7 +1762,7 @@ export function HomePage() {
 
           <div className="flex items-end justify-between gap-2">
             <div className="min-w-0">
-              <h2 className="enc-display text-[27px] font-black text-foreground sm:text-[32px]">
+              <h2 className="enc-display text-[27px] font-extrabold text-foreground sm:text-[32px]">
                 Resultados cerca de ti
               </h2>
               <p className="mt-0.5 text-[12px] font-semibold text-muted-foreground">
@@ -2121,7 +1783,7 @@ export function HomePage() {
               <select
                 value={searchSort}
                 onChange={(e) => setSearchSort(e.target.value as SearchSortMode)}
-                className="h-9 shrink-0 cursor-pointer rounded-full border-[1.5px] border-border bg-card px-2.5 pr-6 text-[11.5px] font-extrabold text-foreground shadow-[1.5px_1.5px_0_var(--border)] focus:border-primary focus:outline-none"
+                className="h-9 shrink-0 cursor-pointer rounded-full border border-border bg-card px-2.5 pr-6 text-[11.5px] font-extrabold text-foreground focus:border-primary focus:outline-none"
               >
                 <option value="nearest">Más cercanos</option>
                 <option value="relevant">Más relevantes</option>
@@ -2196,37 +1858,76 @@ export function HomePage() {
       )}
 
       {/* ================================================================
-          SECCIÓN 3: COMERCIOS Y TALLERES VERIFICADOS
+          SECCIÓN 3: COMERCIOS VERIFICADOS EN [ZONA] (100% sitio-web.html)
           ================================================================ */}
       {!isSearchFocusedView && !filters.onlyCommunity && (
         <section
           ref={verifiedSectionRef}
+          id="comercios-verificados"
           aria-labelledby="businesses-heading"
-          className="space-y-3 scroll-mt-20 sm:space-y-4"
+          className="space-y-4 scroll-mt-20"
         >
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <h2
+                id="businesses-heading"
+                className="font-display text-[22px] leading-[1.06] font-bold tracking-[-0.028em] text-foreground sm:text-[30px]"
+              >
+                Comercios verificados en {activeZone.short_name}
+              </h2>
+              <p className="mt-1 text-xs font-medium text-muted-foreground sm:text-[12.5px]">
+                Mostrando <strong className="text-foreground">{visibleVerified.length}</strong> de{' '}
+                <strong className="text-foreground">{totalVerifiedInZone}</strong>{' '}
+                {verifiedCategoryPhrase} {activeZone.name} · Con reseñas, horario confirmado y formas
+                de pago reales.
+              </p>
+            </div>
+            <Link
+              to={exploreMapUrl}
+              className="inline-flex shrink-0 items-center gap-1 pb-0.5 text-xs font-extrabold whitespace-nowrap text-brand-strong hover:underline"
+            >
+              Ver todos los comercios
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
 
           {loadingVerified ? (
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {[1, 2, 3].map((n) => (
                 <OfferCardSkeleton key={n} />
               ))}
             </div>
           ) : verifiedBusinesses.length === 0 ? (
-            <div className="hard-card p-5 text-center text-sm text-muted-foreground">
-              No hay {verifiedCategoryPhrase} con ese filtro.{' '}
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  onClick={resetFilters}
-                  className="cursor-pointer font-bold text-primary underline"
-                >
-                  Ver todo {activeZone.short_name}
-                </button>
-              )}
+            <div className="flex flex-col items-center gap-2.5 rounded-[20px] border border-border bg-card p-6 text-center text-sm text-muted-foreground shadow-[var(--shadow-card)]">
+              <p>
+                No hay {verifiedCategoryPhrase} con ese filtro.{' '}
+                <Link to="/publicar?plan=vip" className="font-bold text-primary underline">
+                  Destacar tu comercio
+                </Link>
+                {hasActiveFilters && (
+                  <>
+                    {' · '}
+                    <button
+                      type="button"
+                      onClick={resetFilters}
+                      className="cursor-pointer font-bold text-primary underline"
+                    >
+                      Ver todo {activeZone.short_name}
+                    </button>
+                  </>
+                )}
+              </p>
+              <Link
+                to="/publicar"
+                className="inline-flex h-9 items-center gap-1.5 rounded-[11px] bg-primary px-4 text-xs font-extrabold text-primary-foreground shadow-[0_4px_10px_rgba(201,52,14,0.2)] hover:bg-primary-hover"
+              >
+                <Store className="h-3.5 w-3.5" />
+                Publica tu comercio
+              </Link>
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {visibleVerified.map((biz) => (
                   <BusinessCard
                     key={biz.id}
@@ -2288,129 +1989,107 @@ export function HomePage() {
       )}
 
       {/* ================================================================
-          SECCIÓN CONTÁCTANOS Y BOLETÍN (entre Negocios recomendados y Publicidad)
+          BANNER PARA COMERCIOS (100% sitio-web.html + sitio-movil.html)
           ================================================================ */}
       {!isSearchFocusedView && (
-        <ContactNewsletterSection
-          zoneId={activeZone.id || 'zone-catia'}
-          zoneName={activeZone.short_name || activeZone.name}
-        />
-      )}
+        <section
+          aria-label="Trabaja con nosotros"
+          className="relative flex flex-col justify-between gap-6 overflow-hidden rounded-[26px] border border-[#FFDDD0] bg-gradient-to-br from-[#FFF5F0] via-[#FFEDE4] to-[#FFE2D4] p-6 sm:p-8 lg:flex-row lg:items-center dark:border-brand-border dark:from-[#261813] dark:via-[#221612] dark:to-[#1C1310]"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 right-52 hidden h-64 w-64 rounded-full bg-white/45 lg:block dark:bg-white/5"
+          />
+          <div className="relative z-10">
+            <span className="inline-flex h-[28px] items-center gap-1.5 rounded-full border border-[#FFD3C3] bg-card px-3 text-[10px] font-extrabold tracking-[0.07em] text-brand-strong uppercase dark:border-brand-border">
+              <Store className="h-3.5 w-3.5" />
+              Para comercios
+            </span>
+            <h2 className="font-display mt-3 max-w-[640px] text-[22px] leading-[1.1] font-bold tracking-[-0.028em] text-foreground sm:text-[30px]">
+              ¿Tienes un negocio en {activeZone.short_name}? Haz que los vecinos te encuentren.
+            </h2>
+            <p className="mt-2 max-w-[600px] text-xs leading-relaxed font-medium text-[#6B4A3E] sm:text-[13px] dark:text-muted-foreground">
+              Publica tus ofertas, aparece en el mapa y recibe preguntas por WhatsApp. Sin
+              comisiones por venta y con acompañamiento para subir tus fotos.
+            </p>
+          </div>
 
-      {/* ================================================================
-          SECCIÓN PUBLICIDAD DE 2 COLUMNAS (entre Comercios y Otros Comercios)
-          ================================================================ */}
-      {!isSearchFocusedView && twoColSectionAds.length > 0 && (
-        <section aria-label="Publicidad destacada en 2 columnas" className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          {twoColSectionAds.map((ad) => (
-            <InlineAdBanner
-              key={`two-col-section-${ad.id}`}
-              ad={ad}
-              businesses={businesses}
-              colSpan={2}
-              className="col-span-1"
-            />
-          ))}
+          <div className="relative z-10 flex shrink-0 flex-wrap items-center gap-2.5">
+            <Link
+              to="/publicar"
+              className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-[14px] bg-primary px-5 text-[13px] font-extrabold whitespace-nowrap text-primary-foreground shadow-[0_6px_14px_rgba(201,52,14,0.24)] transition-colors hover:bg-primary-hover sm:flex-none"
+            >
+              Trabaja con nosotros
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              to="/publicar#planes"
+              className="hidden h-12 items-center justify-center rounded-[14px] border border-[var(--line-2)] bg-card px-5 text-[13px] font-extrabold whitespace-nowrap text-foreground shadow-[var(--shadow-soft)] transition-colors hover:border-primary hover:text-primary sm:inline-flex"
+            >
+              Conocer planes
+            </Link>
+          </div>
         </section>
       )}
 
       {/* ================================================================
-          SECCIÓN 4: OTROS NEGOCIOS (4 columnas completas + publicidad 1/2/4 cols)
+          SECCIÓN 4: OTROS NEGOCIOS (10 iniciales, sin publicidad, Ver más +25)
           ================================================================ */}
       {!isSearchFocusedView && !filters.onlyVerified && (loadingBusinesses || unverifiedBusinesses.length > 0) && (
         <section
           ref={communitySectionRef}
           aria-labelledby="community-heading"
-          className="space-y-3 scroll-mt-20 sm:space-y-4"
+          className="space-y-3.5 scroll-mt-20 sm:space-y-4"
         >
-          <SectionHeaderBanner
-            banner={sectionBanners.otros_comercios}
-            headingId="community-heading"
-            titleOverride={
-              sectionBanners.otros_comercios.title || `Otros negocios en ${activeZone.short_name}`
-            }
-          />
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <h2
+                id="community-heading"
+                className="font-display text-[22px] leading-[1.06] font-bold tracking-[-0.025em] text-foreground sm:text-[26px]"
+              >
+                Otros comercios en {activeZone.short_name}
+              </h2>
+              <p className="mt-1 text-xs font-medium text-muted-foreground">
+                Mostrando {visibleCommunity.length} de {unverifiedBusinesses.length} comercios
+                comunitarios · Reclama tu negocio como dueño para destacar.
+              </p>
+            </div>
+          </div>
 
           {loadingVerified ? (
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
                 <CompactBusinessCardSkeleton key={n} />
               ))}
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                {buildRowAlignedCommunityEntries(
-                  visibleCommunity,
-                  inlineAds,
-                  `${activeZone.id}-${filters.sector}-${selectedCategoryIds.join(',')}`,
-                ).map((entry) =>
-                  entry.kind === 'ad' ? (
-                    <InlineAdBanner
-                      key={entry.key}
-                      ad={entry.ad}
-                      businesses={businesses}
-                      colSpan={entry.colSpan}
-                    />
-                  ) : (
-                    <CompactBusinessCard
-                      key={entry.business.id}
-                      business={entry.business}
-                      zoneLogoUrl={activeZoneLogoUrl}
-                      distanceLabel={
-                        formatDistance(
-                          distanceTo(entry.business.latitude, entry.business.longitude),
-                        ) ?? undefined
-                      }
-                    />
-                  ),
-                )}
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                {visibleCommunity.map((biz) => (
+                  <CompactBusinessCard
+                    key={biz.id}
+                    business={biz}
+                    zoneLogoUrl={activeZoneLogoUrl}
+                    distanceLabel={
+                      formatDistance(distanceTo(biz.latitude, biz.longitude)) ?? undefined
+                    }
+                  />
+                ))}
               </div>
 
               {hasMoreCommunity && (
-                <div ref={communitySentinelRef} className="space-y-3 pt-2">
-                  {isAtAutoCap ? (
-                    <div className="flex justify-center">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const nextCap = communityAutoCap + COMMUNITY_AUTO_BATCH_CAP;
-                          setCommunityAutoCap(nextCap);
-                          setCommunityVisibleCount((prev) =>
-                            Math.min(prev + COMMUNITY_PAGE_SIZE, nextCap, unverifiedBusinesses.length),
-                          );
-                        }}
-                        className="enc-cta h-10 px-5 text-xs"
-                      >
-                        Cargar 100 más ({visibleCommunity.length} de {unverifiedBusinesses.length})
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                        {[1, 2, 3, 4].map((n) => (
-                          <CompactBusinessCardSkeleton key={`more-${n}`} />
-                        ))}
-                      </div>
-                      <div className="flex justify-center">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setCommunityVisibleCount((prev) =>
-                              Math.min(
-                                prev + COMMUNITY_PAGE_SIZE,
-                                communityAutoCap,
-                                unverifiedBusinesses.length,
-                              ),
-                            )
-                          }
-                          className="hard-pill"
-                        >
-                          Mostrar 25 más ({visibleCommunity.length} de {unverifiedBusinesses.length})
-                        </button>
-                      </div>
-                    </>
-                  )}
+                <div className="flex justify-center pt-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCommunityVisibleCount((prev) =>
+                        Math.min(prev + COMMUNITY_PAGE_SIZE, unverifiedBusinesses.length),
+                      )
+                    }
+                    className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[12px] border border-[var(--line-2)] bg-card px-5 text-xs font-extrabold text-foreground shadow-[var(--shadow-soft)] transition-colors hover:border-primary hover:text-primary"
+                  >
+                    Ver más ({visibleCommunity.length} de {unverifiedBusinesses.length})
+                  </button>
                 </div>
               )}
             </>
@@ -2422,12 +2101,12 @@ export function HomePage() {
       {nearbyZoneMatches.length > 0 && (
         <section
           aria-labelledby="nearby-zones-heading"
-          className="hard-card space-y-3 border-primary/50 bg-orange-tint/40 p-4"
+          className="hard-card space-y-3 border-brand-border bg-brand-soft/60 p-4"
         >
           <div>
             <h2
               id="nearby-zones-heading"
-              className="enc-display text-xl font-black text-foreground"
+              className="enc-display text-xl font-extrabold text-foreground"
             >
               También en zonas cercanas
             </h2>
@@ -2457,6 +2136,14 @@ export function HomePage() {
         </section>
       )}
 
+      {/* Boletín y Contacto (limpio al final) */}
+      {!isSearchFocusedView && (
+        <ContactNewsletterSection
+          zoneId={activeZone.id || 'zone-catia'}
+          zoneName={activeZone.short_name || activeZone.name}
+        />
+      )}
+
       {/* Botón flotante Subir al inicio tras scroll largo */}
       {showBackToTop && (
         <button
@@ -2464,11 +2151,12 @@ export function HomePage() {
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label="Volver arriba"
           title="Subir al inicio"
-          className="hard-icon-btn fixed right-4 bottom-24 z-30 h-11 w-11 rounded-full bg-asphalt text-asphalt-foreground shadow-[2.5px_2.5px_0_var(--primary)] sm:right-4 sm:bottom-20"
+          className="hard-icon-btn fixed right-4 bottom-24 z-30 h-11 w-11 rounded-full bg-card text-foreground shadow-[var(--shadow-pop)] sm:right-4 sm:bottom-20"
         >
           <ArrowUp className="h-5 w-5" strokeWidth={2.5} />
         </button>
       )}
+      </div>
     </div>
   );
 }

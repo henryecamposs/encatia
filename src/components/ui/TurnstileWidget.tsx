@@ -131,7 +131,7 @@ export function TurnstileWidget({
     return (
       <label
         htmlFor={`turnstile-demo-${id}`}
-        className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border-2 border-border-subtle bg-muted/40 px-3 py-2.5 text-xs font-bold text-foreground"
+        className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-border-subtle bg-muted/40 px-3 py-2.5 text-xs font-bold text-foreground"
       >
         <span className="flex items-center gap-2">
           <input

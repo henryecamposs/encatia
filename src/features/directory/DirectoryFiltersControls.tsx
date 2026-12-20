@@ -218,7 +218,7 @@ export function CategoryFilterPills({
           aria-expanded={modalOpen}
           className={`hard-pill min-h-[36px] px-3 text-[12px] ${
             selectedSet.size > 0
-              ? 'border-border bg-primary text-primary-foreground shadow-[2px_2px_0_var(--border)]'
+              ? 'border-transparent bg-primary text-primary-foreground'
               : 'bg-card text-foreground hover:bg-muted'
           }`}
         >
@@ -270,7 +270,7 @@ export function CategoryFilterPills({
               }}
               className={`hard-pill h-7 px-2.5 text-[10.5px] ${
                 active
-                  ? 'border-border bg-primary text-primary-foreground shadow-[2px_2px_0_var(--border)]'
+                  ? 'border-transparent bg-primary text-primary-foreground'
                   : 'text-foreground hover:bg-muted'
               }`}
               title={cat.label}
@@ -289,14 +289,14 @@ export function CategoryFilterPills({
             title="Explorar todas las categorías (selección múltiple)"
             className={`hard-pill h-7 px-2.5 text-[10.5px] ${
               hiddenSelectedCount > 0
-                ? 'border-border bg-primary text-primary-foreground shadow-[2px_2px_0_var(--border)]'
+                ? 'border-transparent bg-primary text-primary-foreground'
                 : 'text-foreground hover:bg-muted'
             }`}
           >
             <MoreHorizontal className="h-4 w-4" />
             <span>Más</span>
             {hiddenSelectedCount > 0 && (
-              <span className="rounded-full bg-asphalt px-1.5 py-0.5 text-[10px] font-black text-asphalt-foreground">
+              <span className="rounded-full bg-card px-1.5 py-0.5 text-[10px] font-extrabold text-primary">
                 +{hiddenSelectedCount}
               </span>
             )}
@@ -322,7 +322,7 @@ export function CategoryFilterPills({
                 onChange={(e) => setModalSearch(e.target.value)}
                 aria-label="Buscar categoría o rubro"
                 placeholder="Buscar categoría o rubro (ej. farmacia, panadería, taller)..."
-                className="h-11 w-full rounded-xl border-2 border-border bg-card pr-8 pl-9 text-sm font-bold text-foreground focus:border-primary focus:outline-none sm:h-10"
+                className="h-11 w-full rounded-xl border border-border bg-card pr-8 pl-9 text-sm font-bold text-foreground focus:border-primary focus:outline-none sm:h-10"
               />
               {modalSearch && (
                 <button
@@ -369,7 +369,7 @@ export function CategoryFilterPills({
                       }}
                       className={`hard-pill min-h-[36px] px-3.5 text-[12px] ${
                         active
-                          ? 'border-border bg-primary text-primary-foreground shadow-[2px_2px_0_var(--border)]'
+                          ? 'border-transparent bg-primary text-primary-foreground'
                           : 'bg-card text-foreground hover:bg-muted'
                       }`}
                       title={cat.label}
@@ -477,7 +477,7 @@ export function QuickFilterButtons({ showReset = true, onSelect }: QuickFilterBu
         }}
         className={`hard-pill h-7 px-2.5 text-[10.5px] ${
           filters.paymentMethod === 'cashea'
-            ? 'border-border bg-accent-flash text-white shadow-[2px_2px_0_var(--border)]'
+            ? 'border-transparent bg-amber-tint text-cashea-ink hard-pill-active-amber'
             : 'text-foreground hover:bg-muted'
         }`}
       >
@@ -509,7 +509,7 @@ export function QuickFilterButtons({ showReset = true, onSelect }: QuickFilterBu
         aria-pressed={filters.onlyVip}
         className={`hard-pill min-h-[28px] px-2.5 text-[10.5px] ${
           filters.onlyVip
-            ? 'border-border bg-warning text-[#121417] shadow-[2px_2px_0_var(--border)]'
+            ? 'border-transparent bg-amber-tint text-cashea-ink hard-pill-active-amber'
             : 'text-foreground hover:bg-muted'
         }`}
       >
@@ -602,7 +602,7 @@ export function QuickFilterButtons({ showReset = true, onSelect }: QuickFilterBu
         <button
           type="button"
           onClick={resetFilters}
-          className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg px-2.5 text-xs font-bold text-accent-flash hover:bg-accent-flash/10"
+          className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg px-2.5 text-xs font-bold text-primary hover:bg-brand-soft"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           Limpiar filtros
@@ -675,7 +675,7 @@ export function LandmarkFilterButton({ anchors, zoneName }: LandmarkFilterButton
                 onChange={(e) => setSearch(e.target.value)}
                 aria-label={`Buscar punto de referencia en ${zoneName}`}
                 placeholder="Buscar metro, plaza, banco, clínica…"
-                className="h-10 w-full rounded-xl border-2 border-border bg-card pr-8 pl-9 text-sm font-bold text-foreground focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-xl border border-border bg-card pr-8 pl-9 text-sm font-bold text-foreground focus:border-primary focus:outline-none"
               />
               {search && (
                 <button
@@ -719,13 +719,13 @@ export function LandmarkFilterButton({ anchors, zoneName }: LandmarkFilterButton
                       onClick={() => toggleAnchorFilter(anchor.id)}
                       className={`hard-pill min-h-[34px] px-3 text-[11.5px] ${
                         active
-                          ? 'border-border bg-primary text-primary-foreground shadow-[2px_2px_0_var(--border)]'
+                          ? 'border-transparent bg-primary text-primary-foreground'
                           : 'bg-card text-foreground hover:bg-muted'
                       }`}
                     >
                       <MapPin
                         className={`h-3 w-3 shrink-0 ${
-                          active ? 'text-primary-foreground' : 'text-accent-flash'
+                          active ? 'text-primary-foreground' : 'text-primary'
                         }`}
                       />
                       <span>{cleanName}</span>

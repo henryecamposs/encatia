@@ -19,24 +19,24 @@ export function MyMessagesDrawer() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-asphalt/60 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex justify-end bg-asphalt/45 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-label="Mis Mensajes en enCatia"
       onClick={closeMyMessages}
     >
       <div
-        className="flex h-full w-full max-w-md flex-col border-l-2 border-border bg-card shadow-2xl"
+        className="flex h-full w-full max-w-md flex-col border-l border-border bg-card shadow-[var(--shadow-pop)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b-2 border-border bg-asphalt p-4 text-asphalt-foreground">
+        <div className="flex items-center justify-between border-b border-border bg-card p-4 text-foreground">
           <div className="flex items-center gap-2">
             <MessageCircle className="h-5 w-5 text-primary" />
             <div>
-              <h2 className="font-display text-xl font-black uppercase leading-none">
+              <h2 className="font-display text-xl font-extrabold leading-none tracking-[-0.02em]">
                 Mis Mensajes
               </h2>
-              <p className="mt-1 text-[11px] text-asphalt-foreground/75">
+              <p className="mt-1 text-[11px] text-muted-foreground">
                 {visitorIdentity.name
                   ? `Chats de ${visitorIdentity.name}`
                   : 'Tus conversaciones con locales de Catia'}
@@ -47,7 +47,7 @@ export function MyMessagesDrawer() {
             type="button"
             onClick={closeMyMessages}
             aria-label="Cerrar Mis Mensajes"
-            className="cursor-pointer rounded-lg p-1.5 text-asphalt-foreground/80 hover:bg-white/10 hover:text-white"
+            className="cursor-pointer rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-5 w-5" />
           </button>
@@ -64,9 +64,9 @@ export function MyMessagesDrawer() {
               ))}
             </div>
           ) : conversations.length === 0 ? (
-            <div className="rounded-2xl border-2 border-dashed border-border-subtle bg-muted/40 p-6 text-center">
+            <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-6 text-center">
               <Store className="mx-auto h-8 w-8 text-muted-foreground" />
-              <h3 className="mt-2 font-display text-lg font-black uppercase text-foreground">
+              <h3 className="mt-2 font-display text-lg font-extrabold text-foreground">
                 Aún no tienes mensajes
               </h3>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -88,11 +88,11 @@ export function MyMessagesDrawer() {
                         offerId: conv.offer_id,
                       })
                     }
-                    className="w-full cursor-pointer rounded-2xl border-2 border-border bg-background-elevated p-3.5 text-left transition-all hover:border-primary hover:bg-muted/50"
+                    className="w-full cursor-pointer rounded-2xl border border-border bg-background-elevated p-3.5 text-left transition-all hover:border-primary hover:bg-muted/50"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <h3 className="truncate font-display text-base font-black uppercase text-foreground">
+                        <h3 className="truncate font-display text-base font-extrabold text-foreground">
                           {biz?.name ?? 'Comercio en Catia'}
                         </h3>
                         {biz && (

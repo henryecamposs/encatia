@@ -127,22 +127,22 @@ export function OffersThermometerMap({
               center={[pt.lat, pt.lng]}
               radius={7 + Math.round(pt.ratio * 6)}
               pathOptions={{
-                color: '#121417',
-                weight: 1.5,
+                color: '#FFFFFF',
+                weight: 2,
                 fillColor: pt.color,
                 fillOpacity: 0.7,
               }}
             >
               <Popup>
                 <div className="min-w-[140px] space-y-1.5 text-xs">
-                  <p className="font-extrabold text-[#121417]">{pt.name}</p>
-                  <p className="inline-flex items-center gap-1 rounded-full bg-[#fde8ec] px-2 py-0.5 text-[11px] font-black text-[#a1021f]">
+                  <p className="font-extrabold text-[#111827]">{pt.name}</p>
+                  <p className="inline-flex items-center gap-1 rounded-full bg-[#FFF1EB] px-2 py-0.5 text-[11px] font-extrabold text-[#C9340E]">
                     {pt.offerCount} {pt.offerCount === 1 ? 'oferta' : 'ofertas'}
                   </p>
                   <div>
                     <Link
                       to={`/comercio/${pt.slug}`}
-                      className="inline-block font-extrabold text-[#c4330c] underline"
+                      className="inline-block font-extrabold text-[#C9340E] underline"
                     >
                       Ver vitrina
                     </Link>
@@ -156,12 +156,12 @@ export function OffersThermometerMap({
         {/* Termómetro visual con etiqueta compacta Ofertas calientes */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute right-3 bottom-3 z-[400] flex flex-col items-end gap-1 rounded-xl border-2 border-[#121417] bg-white/95 px-2.5 py-1.5 shadow-[2px_2px_0_#121417]"
+          className="pointer-events-none absolute right-3 bottom-3 z-[400] flex flex-col items-end gap-1 rounded-[12px] border border-border bg-card/95 px-2.5 py-1.5 shadow-[var(--shadow-soft)]"
         >
-          <span className="text-[10px] leading-none font-black tracking-wide text-[#121417] uppercase">
+          <span className="text-[10px] leading-none font-extrabold tracking-wide text-ink-2">
             Ofertas calientes
           </span>
-          <div className="flex h-3 w-32 items-center overflow-hidden rounded-full border-[1.5px] border-[#121417] bg-white p-[1px]">
+          <div className="flex h-3 w-32 items-center overflow-hidden rounded-full border border-border bg-card p-[1px]">
             <div
               className="h-full w-full rounded-full"
               style={{

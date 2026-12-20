@@ -198,13 +198,13 @@ export function OfferFormModal({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+          <label className="mb-1 block text-xs font-bold text-ink-2">
             Título de la promoción
           </label>
           <input
             {...register('title')}
             placeholder="Ej. Afeitado + Corte 2x1 hoy martes"
-            className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+            className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
           />
           {errors.title && (
             <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -215,13 +215,13 @@ export function OfferFormModal({
 
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+            <label className="mb-1 block text-xs font-bold text-ink-2">
               Sello corto
             </label>
             <input
               {...register('badge_label')}
               placeholder="2x1 HOY"
-              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm font-bold uppercase text-foreground focus:border-primary focus:outline-none"
+              className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm font-bold text-foreground focus:border-primary focus:outline-none"
             />
             {errors.badge_label && (
               <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -231,18 +231,18 @@ export function OfferFormModal({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+            <label className="mb-1 block text-xs font-bold text-ink-2">
               Precio / Destaque
             </label>
             <input
               {...register('price_label')}
               placeholder="Ej. Hoy $6"
-              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+              className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+            <label className="mb-1 block text-xs font-bold text-ink-2">
               Duración (días)
             </label>
             <input
@@ -250,20 +250,20 @@ export function OfferFormModal({
               min={1}
               max={30}
               {...register('duration_days', { valueAsNumber: true })}
-              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+              className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
             />
           </div>
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+          <label className="mb-1 block text-xs font-bold text-ink-2">
             Condiciones / Detalle
           </label>
           <textarea
             {...register('description')}
             rows={3}
             placeholder="Ej. Vienen dos personas y pagan una sola. Muestra tu código enCatia al llegar."
-            className="w-full rounded-xl border-2 border-border bg-card p-3 text-sm text-foreground focus:border-primary focus:outline-none"
+            className="w-full rounded-xl border border-border bg-card p-3 text-sm text-foreground focus:border-primary focus:outline-none"
           />
           {errors.description && (
             <p className="mt-1 text-xs font-semibold text-accent-flash">

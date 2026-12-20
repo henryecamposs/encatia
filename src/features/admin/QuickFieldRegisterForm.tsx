@@ -157,11 +157,11 @@ export function QuickFieldRegisterForm({ onOpenQr }: QuickFieldRegisterFormProps
 
     return (
       <div className="urban-card space-y-5 rounded-2xl p-6 text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-border bg-success/15 text-success">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-border bg-success/15 text-success">
           <CheckCircle2 className="h-8 w-8" />
         </div>
         <div>
-          <h2 className="font-display text-3xl font-black uppercase text-foreground">
+          <h2 className="font-display text-3xl font-extrabold text-foreground">
             ¡{createdBiz.name} ya está en vivo enCatia!
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -169,15 +169,15 @@ export function QuickFieldRegisterForm({ onOpenQr }: QuickFieldRegisterFormProps
           </p>
         </div>
 
-        <div className="mx-auto max-w-sm rounded-2xl border-2 border-border bg-asphalt p-4 text-asphalt-foreground">
-          <p className="flex items-center justify-center gap-1.5 text-xs font-bold text-primary uppercase">
+        <div className="mx-auto max-w-sm rounded-[18px] border border-brand-border bg-brand-soft p-4 text-foreground">
+          <p className="flex items-center justify-center gap-1.5 text-xs font-bold text-primary">
             <KeyRound className="h-4 w-4" />
             Acceso rápido generado para el dueño
           </p>
-          <p className="mt-1 font-mono text-2xl font-black tracking-widest text-warning">
+          <p className="mt-1 font-mono text-2xl font-extrabold tracking-widest text-cashea-ink">
             PIN: {createdBiz.merchant_pin}
           </p>
-          <p className="mt-1 text-[11px] text-asphalt-foreground/75">
+          <p className="mt-1 text-[11px] text-ink-2">
             Teléfono registrado: +{createdBiz.whatsapp_phone}
           </p>
         </div>
@@ -250,7 +250,7 @@ export function QuickFieldRegisterForm({ onOpenQr }: QuickFieldRegisterFormProps
       <div className="flex items-center gap-2 border-b border-border-subtle pb-3">
         <Zap className="h-5 w-5 text-primary" />
         <div>
-          <h2 className="font-display text-2xl font-black uppercase text-foreground">
+          <h2 className="font-display text-2xl font-extrabold text-foreground">
             Alta Rápida en Calle (&lt; 2 min)
           </h2>
           <p className="text-xs text-muted-foreground">
@@ -261,13 +261,13 @@ export function QuickFieldRegisterForm({ onOpenQr }: QuickFieldRegisterFormProps
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+          <label className="mb-1 block text-xs font-bold text-foreground">
             Nombre del local / taller *
           </label>
           <input
             {...register('name')}
             placeholder="Ej. Latonería El Chamo"
-            className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+            className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
           />
           {errors.name && (
             <p className="mt-1 text-xs font-semibold text-accent-flash">{errors.name.message}</p>
@@ -275,13 +275,13 @@ export function QuickFieldRegisterForm({ onOpenQr }: QuickFieldRegisterFormProps
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+          <label className="mb-1 block text-xs font-bold text-foreground">
             WhatsApp del dueño *
           </label>
           <input
             {...register('whatsapp_phone')}
             placeholder="0414-1234567"
-            className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+            className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
           />
           {errors.whatsapp_phone && (
             <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -291,12 +291,12 @@ export function QuickFieldRegisterForm({ onOpenQr }: QuickFieldRegisterFormProps
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+          <label className="mb-1 block text-xs font-bold text-foreground">
             Rubro / Categoría *
           </label>
           <select
             {...register('category')}
-            className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+            className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
           >
             {categories.map((c) => (
               <option key={c.value} value={c.value}>
@@ -307,12 +307,12 @@ export function QuickFieldRegisterForm({ onOpenQr }: QuickFieldRegisterFormProps
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+          <label className="mb-1 block text-xs font-bold text-foreground">
             Sub-sector de Catia *
           </label>
           <select
             {...register('sector')}
-            className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+            className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
           >
             {CATIA_SECTORS.map((s) => (
               <option key={s.value} value={s.value}>
@@ -324,13 +324,13 @@ export function QuickFieldRegisterForm({ onOpenQr }: QuickFieldRegisterFormProps
       </div>
 
       <div>
-        <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+        <label className="mb-1 block text-xs font-bold text-foreground">
           ¿Qué hacen? (Frase corta) *
         </label>
         <input
           {...register('tagline')}
           placeholder="Ej. Pulitura, latonería y pintura automotriz express"
-          className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+          className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
         />
         {errors.tagline && (
           <p className="mt-1 text-xs font-semibold text-accent-flash">{errors.tagline.message}</p>
@@ -338,13 +338,13 @@ export function QuickFieldRegisterForm({ onOpenQr }: QuickFieldRegisterFormProps
       </div>
 
       <div>
-        <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+        <label className="mb-1 block text-xs font-bold text-foreground">
           Referencia criolla exacta *
         </label>
         <input
           {...register('landmark_reference')}
           placeholder="Ej. Bajando por la esquina de la farmacia, 2da reja azul"
-          className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+          className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
         />
         {errors.landmark_reference && (
           <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -363,12 +363,12 @@ export function QuickFieldRegisterForm({ onOpenQr }: QuickFieldRegisterFormProps
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div>
-          <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+          <label className="mb-1 block text-xs font-bold text-foreground">
             Plan asignado
           </label>
           <select
             {...register('plan')}
-            className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+            className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
           >
             <option value="free">Gratis ($0)</option>
             <option value="comercio">Comercio ($8/mes)</option>
@@ -392,7 +392,7 @@ export function QuickFieldRegisterForm({ onOpenQr }: QuickFieldRegisterFormProps
       </div>
 
       <div>
-        <span className="mb-1.5 block text-xs font-bold uppercase text-foreground">
+        <span className="mb-1.5 block text-xs font-bold text-foreground">
           Métodos de pago
         </span>
         <div className="flex flex-wrap gap-2">

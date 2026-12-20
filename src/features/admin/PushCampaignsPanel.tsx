@@ -226,7 +226,7 @@ export function PushCampaignsPanel({ onToast }: PushCampaignsPanelProps) {
         <div>
           <div className="flex items-center gap-2">
             <Radio className="h-5 w-5 text-primary" />
-            <h2 className="font-display text-2xl font-black uppercase text-foreground">
+            <h2 className="font-display text-2xl font-extrabold text-foreground">
               Monitoreo & Cola de Mensajería Push
             </h2>
           </div>
@@ -265,7 +265,7 @@ export function PushCampaignsPanel({ onToast }: PushCampaignsPanelProps) {
             <span>Dispositivos VAPID Activos</span>
             <Users className="h-4 w-4 text-primary" />
           </div>
-          <p className="mt-1.5 font-display text-3xl font-black text-foreground">
+          <p className="mt-1.5 font-display text-3xl font-extrabold text-foreground">
             {isLoading ? '—' : summary?.active_vapid_subscribers ?? 0}
           </p>
           <p className="text-[11px] text-muted-foreground">
@@ -278,7 +278,7 @@ export function PushCampaignsPanel({ onToast }: PushCampaignsPanelProps) {
             <span>Lugares / Cuadras Visitadas</span>
             <MapPin className="h-4 w-4 text-success" />
           </div>
-          <p className="mt-1.5 font-display text-3xl font-black text-success">
+          <p className="mt-1.5 font-display text-3xl font-extrabold text-success">
             {isLoading ? '—' : summary?.visited_places_records ?? 0}
           </p>
           <p className="text-[11px] text-muted-foreground">
@@ -291,7 +291,7 @@ export function PushCampaignsPanel({ onToast }: PushCampaignsPanelProps) {
             <span>Push Enviados (30d)</span>
             <CheckCircle2 className="h-4 w-4 text-primary" />
           </div>
-          <p className="mt-1.5 font-display text-3xl font-black text-primary">
+          <p className="mt-1.5 font-display text-3xl font-extrabold text-primary">
             {isLoading ? '—' : summary?.sent_count ?? 0}
           </p>
           <p className="text-[11px] text-muted-foreground">
@@ -304,7 +304,7 @@ export function PushCampaignsPanel({ onToast }: PushCampaignsPanelProps) {
             <span>Fallidos / Expirados</span>
             <Activity className="h-4 w-4 text-warning" />
           </div>
-          <p className="mt-1.5 font-display text-3xl font-black text-foreground">
+          <p className="mt-1.5 font-display text-3xl font-extrabold text-foreground">
             {isLoading
               ? '—'
               : `${summary?.failed_count ?? 0} / ${summary?.expired_count ?? 0}`}
@@ -321,7 +321,7 @@ export function PushCampaignsPanel({ onToast }: PushCampaignsPanelProps) {
           <div>
             <div className="flex items-center gap-2">
               <Flame className="h-5 w-5 text-accent-flash" />
-              <h3 className="font-display text-xl font-black uppercase text-foreground">
+              <h3 className="font-display text-xl font-extrabold text-foreground">
                 Cola de Ofertas por Cuadra ({summary?.offer_queue?.length ?? 0})
               </h3>
             </div>
@@ -380,7 +380,7 @@ export function PushCampaignsPanel({ onToast }: PushCampaignsPanelProps) {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-border-subtle text-[11px] uppercase text-muted-foreground">
+                <tr className="border-b border-border-subtle text-[11px] text-muted-foreground">
                   <th className="py-2 pr-3">Cuadra / Sector</th>
                   <th className="py-2 pr-3">Usuario</th>
                   <th className="py-2 pr-3">Oferta / Comercio</th>
@@ -496,7 +496,7 @@ export function PushCampaignsPanel({ onToast }: PushCampaignsPanelProps) {
         {/* Últimos visitantes registrados por cuadra */}
         {(summary?.recent_visitors?.length ?? 0) > 0 && (
           <div className="border-t border-border-subtle pt-3">
-            <p className="mb-2 text-[11px] font-black uppercase text-muted-foreground">
+            <p className="mb-2 text-[11px] font-extrabold text-muted-foreground">
               Últimos usuarios registrados en cuadras ({summary?.recent_visitors?.length})
             </p>
             <div className="flex flex-wrap gap-2">
@@ -511,7 +511,7 @@ export function PushCampaignsPanel({ onToast }: PushCampaignsPanelProps) {
                     {v.device_id.slice(0, 10)}… ({v.visit_count}×)
                   </span>
                   {v.has_vapid && (
-                    <span className="rounded bg-success/15 px-1 text-[9px] font-black text-success">
+                    <span className="rounded bg-success/15 px-1 text-[9px] font-extrabold text-success">
                       PUSH
                     </span>
                   )}
@@ -530,7 +530,7 @@ export function PushCampaignsPanel({ onToast }: PushCampaignsPanelProps) {
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-display text-xl font-black uppercase text-foreground">
+            <h3 className="font-display text-xl font-extrabold text-foreground">
               Crear Campaña Push con Afinidad Geográfica
             </h3>
             <p className="text-xs text-muted-foreground">
@@ -547,12 +547,12 @@ export function PushCampaignsPanel({ onToast }: PushCampaignsPanelProps) {
 
         <div className="grid gap-3 md:grid-cols-4">
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+            <label className="mb-1 block text-xs font-bold text-foreground">
               Zona
             </label>
             <select
               {...register('zone_id')}
-              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+              className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
             >
               <option value="">Todas / Según comercio</option>
               {zones.map((z) => (
@@ -564,12 +564,12 @@ export function PushCampaignsPanel({ onToast }: PushCampaignsPanelProps) {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+            <label className="mb-1 block text-xs font-bold text-foreground">
               Sector visitado
             </label>
             <select
               {...register('sector_slug')}
-              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+              className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
             >
               <option value="">Cualquier sector</option>
               {sectors.map((s) => (
@@ -581,12 +581,12 @@ export function PushCampaignsPanel({ onToast }: PushCampaignsPanelProps) {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+            <label className="mb-1 block text-xs font-bold text-foreground">
               Comercio específico
             </label>
             <select
               {...register('business_id')}
-              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+              className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
             >
               <option value="">Ninguno (por zona/sector)</option>
               {businesses.slice(0, 120).map((b) => (
@@ -598,7 +598,7 @@ export function PushCampaignsPanel({ onToast }: PushCampaignsPanelProps) {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+            <label className="mb-1 block text-xs font-bold text-foreground">
               Radio cercanía (m)
             </label>
             <input
@@ -607,19 +607,19 @@ export function PushCampaignsPanel({ onToast }: PushCampaignsPanelProps) {
               min={100}
               max={2000}
               step={50}
-              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+              className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
             />
           </div>
         </div>
 
         <div className="grid gap-3 md:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+            <label className="mb-1 block text-xs font-bold text-foreground">
               Título del aviso
             </label>
             <input
               {...register('title')}
-              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+              className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
             />
             {errors.title && (
               <p className="mt-1 text-xs font-bold text-accent-flash">{errors.title.message}</p>
@@ -627,13 +627,13 @@ export function PushCampaignsPanel({ onToast }: PushCampaignsPanelProps) {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+            <label className="mb-1 block text-xs font-bold text-foreground">
               URL destino al tocar
             </label>
             <input
               {...register('url')}
               placeholder="/ o /comercio/mi-negocio"
-              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
+              className="h-10 w-full rounded-xl border border-border bg-card px-3 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
             />
             {errors.url && (
               <p className="mt-1 text-xs font-bold text-accent-flash">{errors.url.message}</p>
@@ -642,13 +642,13 @@ export function PushCampaignsPanel({ onToast }: PushCampaignsPanelProps) {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+          <label className="mb-1 block text-xs font-bold text-foreground">
             Mensaje
           </label>
           <textarea
             {...register('body')}
             rows={2}
-            className="w-full rounded-xl border-2 border-border bg-card p-3 text-sm text-foreground focus:border-primary focus:outline-none"
+            className="w-full rounded-xl border border-border bg-card p-3 text-sm text-foreground focus:border-primary focus:outline-none"
           />
           {errors.body && (
             <p className="mt-1 text-xs font-bold text-accent-flash">{errors.body.message}</p>
@@ -676,7 +676,7 @@ export function PushCampaignsPanel({ onToast }: PushCampaignsPanelProps) {
 
       {/* Historial de Campañas */}
       <section className="urban-card rounded-2xl p-4">
-        <h3 className="mb-3 font-display text-xl font-black uppercase text-foreground">
+        <h3 className="mb-3 font-display text-xl font-extrabold text-foreground">
           Campañas Push Recientes ({summary?.campaigns?.length ?? 0})
         </h3>
         {!summary?.campaigns?.length ? (
@@ -687,7 +687,7 @@ export function PushCampaignsPanel({ onToast }: PushCampaignsPanelProps) {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-border-subtle text-[11px] uppercase text-muted-foreground">
+                <tr className="border-b border-border-subtle text-[11px] text-muted-foreground">
                   <th className="py-2 pr-3">Fecha</th>
                   <th className="py-2 pr-3">Campaña</th>
                   <th className="py-2 pr-3">Afines</th>

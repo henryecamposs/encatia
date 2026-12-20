@@ -191,24 +191,19 @@ export function ChatDrawer() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-asphalt/55 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex justify-end bg-asphalt/45 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-label={`Chat directo con ${business.name}`}
       onClick={closeChat}
     >
       <div
-        className="flex h-[100dvh] w-full flex-col bg-background sm:max-w-md sm:border-l-2 sm:border-border sm:shadow-2xl"
-        style={{
-          backgroundImage:
-            'radial-gradient(var(--bg-dot-a) 1px, transparent 0), radial-gradient(var(--bg-dot-b) 1px, transparent 0)',
-          backgroundSize: '20px 20px',
-          backgroundPosition: '0 0, 10px 10px',
-        }}
+        className="flex h-[100dvh] w-full flex-col bg-background sm:max-w-md sm:border-l sm:border-border sm:shadow-[var(--shadow-pop)]"
+
         onClick={(e) => e.stopPropagation()}
       >
         {/* Cabecera blanca táctil estilo mockup 4 */}
-        <header className="flex items-center gap-2.5 border-b-[1.5px] border-border bg-card px-3.5 py-2.5">
+        <header className="flex items-center gap-2.5 border-b border-border bg-card px-3.5 py-2.5">
           <button
             type="button"
             onClick={closeChat}
@@ -224,7 +219,7 @@ export function ChatDrawer() {
             className="flex min-w-0 flex-1 items-center gap-2.5"
             title="Ir a la vitrina de este comercio"
           >
-            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-visible rounded-[11px] border-[1.5px] border-border bg-[#f5efe1] shadow-[1.5px_1.5px_0_var(--border)]">
+            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-visible rounded-[12px] border border-border bg-soft-2">
               {realCover ? (
                 <img
                   src={realCover}
@@ -232,13 +227,13 @@ export function ChatDrawer() {
                   className="h-full w-full rounded-[9px] object-cover"
                 />
               ) : (
-                <span className="font-display text-[22px] font-black text-[#121417]">
+                <span className="font-display text-[22px] font-extrabold text-ink-2">
                   {bizInitial}
                 </span>
               )}
               <span
                 aria-hidden="true"
-                className={`absolute -right-1 -bottom-1 h-3 w-3 rounded-full border-2 border-card ${
+                className={`absolute -right-1 -bottom-1 h-3 w-3 rounded-full border border-card ${
                   !hasSchedule || openNow ? 'bg-success' : 'bg-muted-foreground'
                 }`}
               />
@@ -301,8 +296,8 @@ export function ChatDrawer() {
         {/* Strip crema de oferta anclada */}
         {activeOffer && (
           <div className="px-3.5 pt-2.5">
-            <div className="flex items-center gap-2.5 rounded-[14px] border-[1.5px] border-border bg-amber-tint p-2 shadow-[2px_2px_0_var(--border)]">
-              <span className="inline-flex shrink-0 items-center justify-center rounded-[8px] border border-accent-flash-border bg-accent-flash px-2 py-1.5 font-display text-[12px] font-black tracking-wide text-white uppercase">
+            <div className="flex items-center gap-2.5 rounded-[14px] border border-border bg-amber-tint p-2">
+              <span className="inline-flex shrink-0 items-center justify-center rounded-[8px] bg-accent-flash px-2 py-1.5 font-display text-[12px] font-extrabold tracking-wide text-white">
                 {offerHasNoInitial(activeOffer) ? '0% inicial' : activeOffer.badge_label}
               </span>
 
@@ -332,7 +327,7 @@ export function ChatDrawer() {
               <Link
                 to={`/comercio/${business.slug}`}
                 onClick={closeChat}
-                className="inline-flex h-8 shrink-0 items-center rounded-[9px] border-[1.5px] border-border bg-card px-2.5 text-[11px] font-extrabold text-foreground shadow-[1.5px_1.5px_0_var(--border)] hover:bg-muted"
+                className="inline-flex h-8 shrink-0 items-center rounded-[9px] border border-border bg-card px-2.5 text-[11px] font-extrabold text-foreground hover:bg-muted"
               >
                 Ver oferta
               </Link>
@@ -379,7 +374,7 @@ export function ChatDrawer() {
                 <p className="leading-snug">{msg.body}</p>
                 <span
                   className={`mt-1 block text-right text-[9.5px] font-semibold ${
-                    isVisitor ? 'text-background/70' : 'text-muted-foreground'
+                    isVisitor ? 'text-primary-foreground/80' : 'text-muted-foreground'
                   }`}
                 >
                   {formatCaracasShortDate(msg.created_at)}
@@ -405,7 +400,7 @@ export function ChatDrawer() {
                       className={`hard-pill min-h-[34px] px-3 text-[11.5px] ${
                         idx === 0
                           ? 'hard-pill-active-green'
-                          : 'bg-card text-foreground shadow-[1.5px_1.5px_0_var(--border)] hover:bg-muted'
+                          : 'bg-card text-foreground hover:bg-muted'
                       }`}
                     >
                       {q}
@@ -441,7 +436,7 @@ export function ChatDrawer() {
         {/* Composer compacto inferior */}
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="space-y-2 border-t-[1.5px] border-border bg-card px-3.5 pt-2.5 pb-[calc(0.65rem+env(safe-area-inset-bottom))]"
+          className="space-y-2 border-t border-border bg-card px-3.5 pt-2.5 pb-[calc(0.65rem+env(safe-area-inset-bottom))]"
           noValidate
         >
           {!hasStoredUser && (
@@ -480,13 +475,13 @@ export function ChatDrawer() {
               placeholder="Escribe tu mensaje…"
               aria-label="Escribe tu mensaje"
               enterKeyHint="send"
-              className="h-11 min-w-0 flex-1 rounded-[13px] border-[1.5px] border-border bg-card px-3.5 text-base font-medium text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none sm:text-sm"
+              className="h-11 min-w-0 flex-1 rounded-[13px] border border-border bg-card px-3.5 text-base font-medium text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none sm:text-sm"
             />
             <button
               type="submit"
               disabled={isSubmitting}
               aria-label="Enviar mensaje"
-              className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[12px] border-[1.5px] border-border bg-primary text-primary-foreground shadow-[2px_2px_0_var(--border)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:opacity-50"
+              className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[12px] border border-transparent bg-primary text-primary-foreground shadow-[0_4px_10px_rgba(201,52,14,0.22)] active:scale-[0.98] disabled:opacity-50"
             >
               <Send className="h-4.5 w-4.5" />
             </button>

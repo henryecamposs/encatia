@@ -60,7 +60,7 @@ export function ImageViewerModal() {
         <img
           src={imageViewer.imageUrl}
           alt={imageViewer.title || 'Vista previa ampliada'}
-          className="max-h-[82vh] max-w-[90vw] select-none rounded-xl border border-white/10 object-contain shadow-2xl"
+          className="max-h-[82vh] max-w-[90vw] select-none rounded-xl border border-white/10 object-contain shadow-[var(--shadow-pop)]"
           loading="eager"
         />
 

@@ -447,7 +447,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
           <div className="space-y-3 lg:col-span-6">
             <div className="grid gap-2.5 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   Nombre del Local *
                 </label>
                 <input
@@ -458,7 +458,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
               </div>
 
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   Categoría en Mapa
                 </label>
                 <input
@@ -469,7 +469,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
               </div>
 
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   Categoría Directorio
                 </label>
                 <select
@@ -486,7 +486,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
               </div>
 
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   Teléfono Local
                 </label>
                 <input
@@ -498,7 +498,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
               </div>
 
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   WhatsApp (E.164 / VE)
                 </label>
                 <input
@@ -510,7 +510,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
               </div>
 
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   Página Web del Local
                 </label>
                 <div className="relative">
@@ -525,7 +525,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
               </div>
 
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   Correo Electrónico
                 </label>
                 <input
@@ -537,7 +537,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
               </div>
 
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   Instagram (@usuario)
                 </label>
                 <input
@@ -549,7 +549,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
               </div>
 
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   Seguidores Instagram
                 </label>
                 <input
@@ -562,7 +562,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
               </div>
 
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   TikTok URL
                 </label>
                 <input
@@ -574,7 +574,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
               </div>
 
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   Estado en Escaneo
                 </label>
                 <select
@@ -589,7 +589,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
               </div>
 
               <div className="sm:col-span-2">
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   Dirección Exacta
                 </label>
                 <input
@@ -600,7 +600,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
               </div>
 
               <div className="sm:col-span-2">
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   Descripción del Comercio
                 </label>
                 <textarea
@@ -613,7 +613,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
               </div>
 
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   Google Business Rating
                 </label>
                 <input
@@ -628,7 +628,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
               </div>
 
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   Opiniones Google
                 </label>
                 <input
@@ -641,7 +641,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
               </div>
 
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   Rango de Precios
                 </label>
                 <input
@@ -665,7 +665,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
               </div>
 
               <div className="sm:col-span-2">
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   Palabras Clave / Promos (separadas por coma)
                 </label>
                 <input
@@ -677,7 +677,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
               </div>
 
               <div className="sm:col-span-2">
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   URL Google Maps
                 </label>
                 <input
@@ -692,7 +692,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
           {/* Columna Derecha: Mapa interactivo del local + Puntos de Referencia con nombres */}
           <div className="space-y-3 lg:col-span-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-black text-foreground uppercase">
+              <p className="font-extrabold text-foreground">
                 Ubicación y Puntos de Referencia
               </p>
               <div className="flex items-center gap-1.5">
@@ -721,7 +721,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-2xl border-2 border-border bg-card">
+            <div className="overflow-hidden rounded-2xl border border-border bg-card">
               <MapContainer
                 center={[latitude, longitude]}
                 zoom={17}
@@ -808,7 +808,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
 
             {/* Formulario rápido para agregar múltiples puntos de referencia en el mapa */}
             <div className="space-y-2 rounded-xl border border-border-subtle bg-background-elevated p-3">
-              <p className="flex items-center gap-1.5 font-black text-foreground uppercase">
+              <p className="flex items-center gap-1.5 font-extrabold text-foreground">
                 <Sparkles className="h-3.5 w-3.5 text-primary" />
                 Agregar nuevo punto de referencia
               </p>
@@ -850,7 +850,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
             {/* Lista de puntos de referencia asociados (múltiples) */}
             <div className="space-y-2 rounded-xl border border-border-subtle bg-background-elevated p-3">
               <div className="flex items-center justify-between gap-2">
-                <p className="font-black text-foreground uppercase">
+                <p className="font-extrabold text-foreground">
                   Puntos asociados al local ({nearestAnchors.length})
                 </p>
                 <span className="font-mono text-[10px] text-muted-foreground">
@@ -889,7 +889,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
               )}
 
               <div>
-                <label className="mb-1 block text-[10px] font-bold text-muted-foreground uppercase">
+                <label className="mb-1 block text-[10px] font-bold text-muted-foreground">
                   Referencia Criolla Resultante
                 </label>
                 <input
@@ -904,7 +904,7 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
                 (prospect.photos_urls?.length ?? 0) > 0 ||
                 (prospect.google_reviews?.length ?? 0) > 0) && (
                 <div className="space-y-1.5 rounded-lg border border-border-subtle bg-card p-2.5 text-[11px] text-muted-foreground">
-                  <p className="font-bold text-foreground uppercase">
+                  <p className="font-bold text-foreground">
                     Metadata Google Capturada
                   </p>
                   <div className="flex flex-wrap gap-2">

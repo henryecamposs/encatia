@@ -938,25 +938,25 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
         onToast={onToast}
       />
 
-      {/* 2. Barra de Búsqueda Comercial + Indicadores (Contraste corregido img5) */}
-      <div className="urban-card flex flex-col gap-4 rounded-2xl bg-asphalt p-4 text-asphalt-foreground sm:p-5">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+      {/* 2. Barra de Búsqueda Comercial + Indicadores */}
+      <div className="urban-card flex flex-col gap-4 rounded-[20px] border border-brand-border bg-brand-soft p-4 text-foreground sm:p-5">
+        <div className="flex flex-col gap-3">
           <div>
-            <h2 className="font-display text-2xl font-black text-asphalt-foreground uppercase">
+            <h2 className="font-display text-2xl font-extrabold text-foreground">
               Explorador Comercial por Cuadras
             </h2>
-            <p className="text-xs text-asphalt-foreground/80">
+            <p className="mt-0.5 text-xs text-ink-2">
               Descubre comercios activos en el sector o cuadra seleccionada, ubica sus puntos de referencia cercanos y evita duplicados.
             </p>
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center gap-2 lg:flex-nowrap">
+          <div className="flex flex-wrap items-center gap-2">
             {selectedBlockId === 'all' && (
               <select
                 aria-label="Alcance de búsqueda"
                 value={areaScope}
                 onChange={(e) => setAreaScope(e.target.value as 'sector' | 'zone')}
-                className="h-10 rounded-xl border-2 border-border bg-card px-2.5 text-xs font-extrabold text-foreground"
+                className="h-10 rounded-xl border border-border bg-card px-2.5 text-xs font-extrabold text-foreground"
               >
                 <option value="sector">Sector ({targetCoords.effective_m}m máx.)</option>
                 <option value="zone">Toda la zona</option>
@@ -966,7 +966,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
               aria-label="Seleccionar modo de búsqueda"
               value={engine}
               onChange={(e) => setEngine(e.target.value as ScanEngine)}
-              className="h-10 rounded-xl border-2 border-border bg-card px-3 text-xs font-extrabold text-foreground"
+              className="h-10 rounded-xl border border-border bg-card px-3 text-xs font-extrabold text-foreground"
             >
               <option value="gosom_maps">Búsqueda estándar</option>
               <option value="google_places">Búsqueda Google Places</option>
@@ -1016,7 +1016,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
 
             <label
               title="Si está activo, al aprobar un prospecto el mensaje se guarda en Cola de Envíos para enviarlo luego desde tu móvil"
-              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-asphalt-foreground/25 bg-white/10 px-2.5 text-[11px] font-bold text-asphalt-foreground"
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 text-[11px] font-bold text-ink-2"
             >
               <input
                 type="checkbox"
@@ -1042,7 +1042,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
               className={`inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 text-[11px] font-bold transition ${
                 outboundDeliveryChannel === 'botdpanasoft'
                   ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-asphalt-foreground/25 bg-white/10 text-asphalt-foreground hover:bg-white/15'
+                  : 'border-border bg-card text-ink-2 hover:border-primary/30 hover:text-foreground'
               }`}
               title="Alternar canal de envío entre Bot dPanaSoft API y WhatsApp Web"
             >
@@ -1057,14 +1057,14 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
         </div>
 
         {duplicateJobPrompt && (
-          <div className="flex flex-col justify-between gap-3 rounded-xl border-2 border-warning bg-warning/15 p-3.5 text-xs sm:flex-row sm:items-center">
+          <div className="flex flex-col justify-between gap-3 rounded-xl border border-warning bg-warning/15 p-3.5 text-xs sm:flex-row sm:items-center">
             <div className="flex items-start gap-2.5">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
               <div className="space-y-0.5">
-                <p className="font-black text-asphalt-foreground uppercase">
+                <p className="font-extrabold text-foreground">
                   Ya existe una búsqueda anterior en estas coordenadas
                 </p>
-                <p className="text-asphalt-foreground/85">
+                <p className="text-muted-foreground">
                   Consultado el <strong>{formatCaracasShortDate(duplicateJobPrompt.created_at)}</strong> con{' '}
                   <strong>
                     {duplicateJobPrompt.engine === 'google_places'
@@ -1099,7 +1099,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
         )}
 
         {pollingJobId && (
-          <div className="flex items-center gap-2 rounded-xl border border-primary/40 bg-primary/15 px-3 py-2 text-xs font-bold text-asphalt-foreground">
+          <div className="flex items-center gap-2 rounded-xl border border-brand-border bg-card px-3 py-2 text-xs font-bold text-foreground">
             <RefreshCw className="h-3.5 w-3.5 animate-spin text-primary" />
             <span>
               Extrayendo comercios en vivo para{' '}
@@ -1113,49 +1113,49 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-2.5 border-t border-asphalt-foreground/15 pt-3 text-xs sm:grid-cols-4">
-          <div className="rounded-xl bg-white/10 px-3 py-2">
-            <span className="block text-[10px] font-bold text-asphalt-foreground/75 uppercase">
+        <div className="grid grid-cols-2 gap-2.5 border-t border-border pt-3 text-xs sm:grid-cols-4">
+          <div className="rounded-[12px] border border-border bg-card px-3 py-2">
+            <span className="block text-[10px] font-bold text-muted-foreground">
               Comercios en zona
             </span>
-            <strong className="font-mono text-lg font-black text-primary">
+            <strong className="font-mono text-lg font-extrabold text-primary">
               {stats.total}
             </strong>
-            <span className="ml-1.5 text-[11px] text-asphalt-foreground/85">
+            <span className="ml-1.5 text-[11px] text-muted-foreground">
               (A:{stats.tierA} · B:{stats.tierB} · C:{stats.tierC})
             </span>
           </div>
-          <div className="rounded-xl bg-white/10 px-3 py-2">
-            <span className="block text-[10px] font-bold text-asphalt-foreground/75 uppercase">
+          <div className="rounded-[12px] border border-border bg-card px-3 py-2">
+            <span className="block text-[10px] font-bold text-muted-foreground">
               Con referencia cercana
             </span>
-            <strong className="font-mono text-lg font-black text-success">
+            <strong className="font-mono text-lg font-extrabold text-success">
               {stats.anchorPct}%
             </strong>
-            <span className="ml-1.5 text-[11px] text-asphalt-foreground/85">ubicados</span>
+            <span className="ml-1.5 text-[11px] text-muted-foreground">ubicados</span>
           </div>
-          <div className="rounded-xl bg-white/10 px-3 py-2">
-            <span className="block text-[10px] font-bold text-asphalt-foreground/75 uppercase">
+          <div className="rounded-[12px] border border-border bg-card px-3 py-2">
+            <span className="block text-[10px] font-bold text-muted-foreground">
               Con WhatsApp / Redes
             </span>
-            <strong className="font-mono text-lg font-black text-asphalt-foreground">
+            <strong className="font-mono text-lg font-extrabold text-foreground">
               {stats.waPct}% / {stats.igPct}%
             </strong>
           </div>
-          <div className="rounded-xl bg-white/10 px-3 py-2">
-            <span className="block text-[10px] font-bold text-asphalt-foreground/75 uppercase">
+          <div className="rounded-[12px] border border-border bg-card px-3 py-2">
+            <span className="block text-[10px] font-bold text-muted-foreground">
               Fichas sin reclamar
             </span>
-            <strong className="font-mono text-lg font-black text-warning">
+            <strong className="font-mono text-lg font-extrabold text-warning">
               {stats.unclaimedGbp}
             </strong>
-            <span className="ml-1.5 text-[11px] text-asphalt-foreground/85">disponibles</span>
+            <span className="ml-1.5 text-[11px] text-muted-foreground">disponibles</span>
           </div>
         </div>
 
         {scanJobs.length > 0 && (
-          <div className="space-y-1.5 border-t border-asphalt-foreground/15 pt-3">
-            <div className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-asphalt-foreground/80 uppercase">
+          <div className="space-y-1.5 border-t border-border pt-3">
+            <div className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-ink-2">
               <History className="h-3.5 w-3.5 text-primary" />
               <span>Registro de búsquedas en {activeSector?.name ?? 'este sector'}</span>
             </div>
@@ -1163,12 +1163,12 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
               {scanJobs.slice(0, 6).map((j) => (
                 <div
                   key={j.id}
-                  className="inline-flex items-center gap-2 rounded-lg bg-white/10 px-2.5 py-1 text-[11px] text-asphalt-foreground"
+                  className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] text-foreground"
                 >
                   <span className="font-bold text-primary">
                     {j.engine === 'google_places' ? 'Google Places' : 'Google Maps'}
                   </span>
-                  <span className="font-mono text-[10px] text-asphalt-foreground/75">
+                  <span className="font-mono text-[10px] text-muted-foreground">
                     {j.center_lat != null && j.center_lng != null
                       ? `${j.center_lat.toFixed(4)}, ${j.center_lng.toFixed(4)} (${j.radius_m ?? 100}m)`
                       : `Radio ${j.radius_m ?? 100}m`}
@@ -1180,7 +1180,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
                         ? 'Error'
                         : 'En curso'}
                   </span>
-                  <span className="text-[10px] text-asphalt-foreground/70">
+                  <span className="text-[10px] text-muted-foreground">
                     {formatCaracasShortDate(j.created_at)}
                   </span>
                 </div>
@@ -1266,7 +1266,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
               aria-label="Filtrar por nivel comercial"
               value={tierFilter}
               onChange={(e) => setTierFilter(e.target.value as LeadTier | 'all')}
-              className="h-9 rounded-xl border-2 border-border bg-card px-2.5 text-xs font-bold text-foreground"
+              className="h-9 rounded-xl border border-border bg-card px-2.5 text-xs font-bold text-foreground"
             >
               <option value="all">Todos los niveles</option>
               <option value="A">Nivel A (Alto movimiento)</option>
@@ -1278,7 +1278,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
               aria-label="Filtrar por estado"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as RawBusinessStatus | 'all')}
-              className="h-9 rounded-xl border-2 border-border bg-card px-2.5 text-xs font-bold text-foreground"
+              className="h-9 rounded-xl border border-border bg-card px-2.5 text-xs font-bold text-foreground"
             >
               <option value="all">Todos los estados</option>
               <option value="ENRICHED">Listos</option>
@@ -1298,7 +1298,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
                   key={chip.id}
                   type="button"
                   onClick={() => setKeywordFilter(active ? 'all' : chip.id)}
-                  className={`h-9 cursor-pointer rounded-xl border-2 px-2.5 text-xs font-extrabold transition-colors ${active
+                  className={`h-9 cursor-pointer rounded-xl border px-2.5 text-xs font-extrabold transition-colors ${active
                     ? 'border-border bg-primary text-primary-foreground'
                     : 'border-border-subtle bg-card text-foreground hover:bg-muted'
                     }`}
@@ -1311,7 +1311,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
             <button
               type="button"
               onClick={() => setOnlyUnclaimedGbp((v) => !v)}
-              className={`inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl border-2 px-2.5 text-xs font-extrabold ${onlyUnclaimedGbp
+              className={`inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl border px-2.5 text-xs font-extrabold ${onlyUnclaimedGbp
                 ? 'border-border bg-warning text-warning-foreground'
                 : 'border-border-subtle bg-card text-foreground hover:bg-muted'
                 }`}
@@ -1342,7 +1342,7 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
                 onClick={() => setColumnsMenuOpen((v) => !v)}
                 aria-expanded={columnsMenuOpen}
                 aria-label="Filtrar columnas visibles"
-                className={`inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl border-2 px-2.5 text-xs font-extrabold ${columnsMenuOpen
+                className={`inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl border px-2.5 text-xs font-extrabold ${columnsMenuOpen
                   ? 'border-border bg-primary text-primary-foreground'
                   : 'border-border-subtle bg-card text-foreground hover:bg-muted'
                   }`}
@@ -1351,8 +1351,8 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
                 Columnas
               </button>
               {columnsMenuOpen && (
-                <div className="absolute right-0 z-[9990] mt-1.5 w-56 rounded-xl border-2 border-border bg-card p-2 shadow-xl">
-                  <p className="mb-1.5 px-1.5 text-[10px] font-black text-muted-foreground uppercase">
+                <div className="absolute right-0 z-[9990] mt-1.5 w-56 rounded-xl border border-border bg-card p-2 shadow-[var(--shadow-pop)]">
+                  <p className="mb-1.5 px-1.5 text-[10px] font-extrabold text-muted-foreground">
                     Columnas visibles
                   </p>
                   {[
@@ -1487,13 +1487,13 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
       >
         <form onSubmit={handleSubmit(onSubmitMigrateModal)} className="space-y-3.5" noValidate>
           <div>
-            <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+            <label className="mb-1 block text-xs font-bold text-foreground">
               WhatsApp / Teléfono del Comercio *
             </label>
             <input
               {...register('whatsapp_phone')}
               placeholder="0414-1234567"
-              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+              className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
             />
             {errors.whatsapp_phone && (
               <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -1503,12 +1503,12 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+            <label className="mb-1 block text-xs font-bold text-foreground">
               Dirección o Punto de Referencia
             </label>
             <input
               {...register('landmark_reference')}
-              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground"
+              className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground"
             />
             {errors.landmark_reference && (
               <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -1519,12 +1519,12 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+              <label className="mb-1 block text-xs font-bold text-foreground">
                 Categoría
               </label>
               <select
                 {...register('category')}
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-2.5 text-xs text-foreground"
+                className="h-10 w-full rounded-xl border border-border bg-card px-2.5 text-xs text-foreground"
               >
                 {mergedCategories.map((c) => (
                   <option key={c.value} value={c.value}>
@@ -1534,12 +1534,12 @@ export function GeoScannerPanel({ onOpenQr, onToast }: GeoScannerPanelProps) {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+              <label className="mb-1 block text-xs font-bold text-foreground">
                 Plan Inicial
               </label>
               <select
                 {...register('plan')}
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-2.5 text-xs text-foreground"
+                className="h-10 w-full rounded-xl border border-border bg-card px-2.5 text-xs text-foreground"
               >
                 {(['free', 'comercio', 'vip'] as const).map((pl) => (
                   <option key={pl} value={pl}>

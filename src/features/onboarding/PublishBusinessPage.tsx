@@ -592,30 +592,30 @@ export function PublishBusinessPage() {
     <div className="w-full max-w-full min-w-0 space-y-8">
       <SeoHead seo={PUBLISH_SEO} />
       {/* Banner Principal */}
-      <div className="urban-card rounded-2xl bg-asphalt p-6 text-asphalt-foreground sm:p-8">
+      <div className="urban-card relative overflow-hidden rounded-[22px] bg-card p-6 text-foreground sm:p-8">
         <Badge variant="primary" className="mb-3">
           Cero inventario obligatorio · Activa y publica hoy por 3 días
         </Badge>
-        <h1 className="font-display text-4xl font-black uppercase sm:text-5xl">
+        <h1 className="enc-display text-4xl font-extrabold text-foreground sm:text-5xl">
           Pon tu negocio o taller en <span className="text-primary">{activeZone.name}</span>
         </h1>
-        <p className="mt-2 max-w-2xl text-sm text-asphalt-foreground/85">
+        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
           Elige tu plan, crea tu PIN de acceso y empieza a publicar tus ofertas de inmediato mientras validamos tu cuenta.
         </p>
       </div>
 
       {/* Publicidad Resaltada AIPOS Express */}
-      <section className="urban-card relative overflow-hidden rounded-2xl border-primary bg-gradient-to-r from-asphalt via-asphalt to-primary/25 p-5 text-asphalt-foreground sm:p-6">
+      <section className="urban-card relative overflow-hidden rounded-[22px] border border-brand-border bg-brand-soft p-5 text-foreground sm:p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-black tracking-wider text-primary-foreground uppercase">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-card px-2.5 py-0.5 text-[10px] font-extrabold tracking-[0.02em] text-primary">
               <Sparkles className="h-3 w-3" />
               Impulsa tu negocio con AIPOS Express
             </span>
-            <h2 className="font-display text-2xl font-black uppercase sm:text-3xl">
+            <h2 className="font-display text-2xl font-extrabold sm:text-3xl">
               Factura tu negocio, organiza ventas, inventario y contabilidad desde el móvil
             </h2>
-            <p className="max-w-2xl text-xs text-asphalt-foreground/85 sm:text-sm">
+            <p className="max-w-2xl text-xs text-ink-2 sm:text-sm">
               <strong>Sin complicaciones:</strong> emite comprobantes, lleva caja diaria con tasa BCV automática y controla tu stock desde tu celular con tarifa preferencial por estar en {activeZone.name}.
             </p>
           </div>
@@ -636,7 +636,7 @@ export function PublishBusinessPage() {
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-display text-3xl font-black uppercase text-foreground">
+            <h2 className="font-display text-3xl font-extrabold text-foreground">
               Elige y activa tu plan
             </h2>
             <p className="text-xs text-muted-foreground">
@@ -644,13 +644,13 @@ export function PublishBusinessPage() {
             </p>
           </div>
 
-          <div className="inline-flex rounded-xl border-2 border-border bg-card p-1">
+          <div className="inline-flex rounded-xl border border-border bg-card p-1">
             <button
               type="button"
               onClick={() => setBillingCycle('monthly')}
               className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors ${
                 billingCycle === 'monthly'
-                  ? 'bg-asphalt text-asphalt-foreground'
+                  ? 'bg-card text-foreground shadow-[var(--shadow-soft)] ring-1 ring-border'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -690,14 +690,14 @@ export function PublishBusinessPage() {
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <h3 className="font-display text-2xl font-black uppercase text-foreground">
+                  <h3 className="font-display text-2xl font-extrabold text-foreground">
                     Plan {plan.label}
                   </h3>
                   {isVip && <Badge variant="flash">Más vendido</Badge>}
                 </div>
 
                 <div className="mt-1 flex items-baseline gap-2">
-                  <p className="font-display text-3xl font-black text-primary">{displayPrice}</p>
+                  <p className="font-display text-3xl font-extrabold text-primary">{displayPrice}</p>
                   {billingCycle === 'monthly' && plan.strikePriceLabel && (
                     <span className="text-xs font-bold text-muted-foreground line-through">
                       {plan.strikePriceLabel}
@@ -751,10 +751,10 @@ export function PublishBusinessPage() {
       <section ref={formSectionRef} className="urban-card min-w-0 w-full overflow-hidden rounded-2xl p-5 sm:p-6">
         {createdBiz ? (
           <div className="space-y-4 py-6 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-border bg-success/15 text-success">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-border bg-success/15 text-success">
               <CheckCircle2 className="h-8 w-8" />
             </div>
-            <h2 className="font-display text-3xl font-black uppercase text-foreground">
+            <h2 className="font-display text-3xl font-extrabold text-foreground">
               {verifyingBusiness
                 ? `¡Verificación registrada para ${createdBiz.name}!`
                 : `¡Cuenta activada para ${createdBiz.name}!`}
@@ -831,7 +831,7 @@ export function PublishBusinessPage() {
               <div className="flex items-center gap-2">
                 <Store className="h-5 w-5 text-primary" />
                 <div>
-                  <h2 className="font-display text-2xl font-black uppercase text-foreground">
+                  <h2 className="font-display text-2xl font-extrabold text-foreground">
                     {verifyingBusiness
                       ? `Reclamar como dueño: ${verifyingBusiness.name}`
                       : `Activa tu cuenta · Plan ${BUSINESS_PLANS[selectedPlan].label}`}
@@ -851,7 +851,7 @@ export function PublishBusinessPage() {
             </div>
 
             {loadingVerifyTarget && (
-              <div className="space-y-3 rounded-2xl border-2 border-primary/30 bg-card p-4" aria-busy="true">
+              <div className="space-y-3 rounded-2xl border border-primary/30 bg-card p-4" aria-busy="true">
                 <div className="flex items-center gap-2 text-xs font-bold text-primary">
                   <Loader2 className="h-4 w-4 animate-spin" />
                   Cargando datos del comercio comunitario...
@@ -872,8 +872,8 @@ export function PublishBusinessPage() {
             >
 
             {verifyingBusiness && (
-              <div className="rounded-xl border-2 border-warning/40 bg-warning/10 px-4 py-3 text-xs text-foreground">
-                <p className="font-extrabold uppercase">
+              <div className="rounded-[14px] border border-brand-border bg-amber-tint/60 px-4 py-3 text-xs text-foreground">
+                <p className="font-extrabold">
                   Modo Verificación de Ficha Existente ({verifyingBusiness.slug})
                 </p>
                 <p className="mt-0.5 text-muted-foreground">
@@ -884,8 +884,8 @@ export function PublishBusinessPage() {
 
             {/* Datos de Pago del Hub (si elige Comercio o VIP) */}
             {selectedPlan !== 'free' && (
-              <div className="rounded-2xl border-2 border-primary/50 bg-primary/5 p-4">
-                <div className="flex items-center gap-2 text-xs font-black uppercase text-primary">
+              <div className="rounded-[16px] border border-brand-border bg-brand-soft/60 p-4">
+                <div className="flex items-center gap-2 text-xs font-extrabold text-primary">
                   <CreditCard className="h-4 w-4" />
                   Datos de pago oficiales ({activeZone.name})
                 </div>
@@ -918,7 +918,7 @@ export function PublishBusinessPage() {
 
             <div className="grid min-w-0 gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+                <label className="mb-1 block text-xs font-bold text-foreground">
                   Nombre del local o taller *
                 </label>
                 <input
@@ -927,7 +927,7 @@ export function PublishBusinessPage() {
                   readOnly
                   onFocus={(e) => e.currentTarget.removeAttribute('readOnly')}
                   placeholder="Ej. Taller El Chamo"
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
                 />
                 {errors.name && (
                   <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -937,7 +937,7 @@ export function PublishBusinessPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+                <label className="mb-1 block text-xs font-bold text-foreground">
                   WhatsApp de contacto (será tu usuario y para recuperar PIN) *
                 </label>
                 <input
@@ -946,7 +946,7 @@ export function PublishBusinessPage() {
                   readOnly
                   onFocus={(e) => e.currentTarget.removeAttribute('readOnly')}
                   placeholder="0414-1234567"
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
                 />
                 {errors.whatsapp_phone && (
                   <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -956,18 +956,18 @@ export function PublishBusinessPage() {
               </div>
 
               <div>
-                <label className="mb-1 inline-flex items-center gap-1 text-xs font-bold uppercase text-foreground">
+                <label className="mb-1 inline-flex items-center gap-1 text-xs font-bold text-foreground">
                   <KeyRound className="h-3.5 w-3.5 text-primary" />
                   PIN de acceso rápido
                 </label>
                 <input type="hidden" {...register('merchant_pin')} value="" />
-                <div className="flex h-10 w-full items-center rounded-xl border-2 border-border bg-muted px-3 text-xs font-bold text-muted-foreground">
+                <div className="flex h-10 w-full items-center rounded-xl border border-border bg-muted px-3 text-xs font-bold text-muted-foreground">
                   Generado automáticamente por el sistema al publicar
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+                <label className="mb-1 block text-xs font-bold text-foreground">
                   Categoría / Rubro *
                 </label>
                 <Controller
@@ -985,7 +985,7 @@ export function PublishBusinessPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+                <label className="mb-1 block text-xs font-bold text-foreground">
                   Tu nombre (propietario / encargado) {verifyingBusiness ? '*' : ''}
                 </label>
                 <input
@@ -997,12 +997,12 @@ export function PublishBusinessPage() {
                   value={ownerName}
                   onChange={(e) => setOwnerName(e.target.value)}
                   placeholder="Ej. Carlos Pérez (autocompletado al validar cédula)"
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+                <label className="mb-1 block text-xs font-bold text-foreground">
                   Teléfono directo de contacto {verifyingBusiness ? '*' : '(opcional)'}
                 </label>
                 <input
@@ -1014,12 +1014,12 @@ export function PublishBusinessPage() {
                   value={ownerPhone}
                   onChange={(e) => setOwnerPhone(e.target.value)}
                   placeholder="0414-1234567"
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+                <label className="mb-1 block text-xs font-bold text-foreground">
                   Correo electrónico de contacto {verifyingBusiness ? '*' : '(opcional)'}
                 </label>
                 <input
@@ -1032,12 +1032,12 @@ export function PublishBusinessPage() {
                   value={ownerEmail}
                   onChange={(e) => setOwnerEmail(e.target.value)}
                   placeholder="contacto@negocio.com"
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+                <label className="mb-1 block text-xs font-bold text-foreground">
                   Cargo en el comercio (opcional)
                 </label>
                 <input
@@ -1045,12 +1045,12 @@ export function PublishBusinessPage() {
                   value={ownerRoleTitle}
                   onChange={(e) => setOwnerRoleTitle(e.target.value)}
                   placeholder="Ej. Propietario / Gerente"
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+                <label className="mb-1 block text-xs font-bold text-foreground">
                   Zona del local *
                 </label>
                 <select
@@ -1060,7 +1060,7 @@ export function PublishBusinessPage() {
                     setSelectedZoneId(nextZoneId);
                     setValue('sector', 'otro');
                   }}
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
                 >
                   {allZones.map((z) => (
                     <option key={z.id} value={z.id}>
@@ -1071,12 +1071,12 @@ export function PublishBusinessPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+                <label className="mb-1 block text-xs font-bold text-foreground">
                   Sector en {selectedZone.short_name} *
                 </label>
                 <select
                   {...register('sector')}
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
                 >
                   {(zoneSectors.length > 0
                     ? zoneSectors.map((s) => ({ value: s.slug, label: s.name }))
@@ -1092,13 +1092,13 @@ export function PublishBusinessPage() {
 
               {selectedSector === 'otro' && (
                 <div>
-                  <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+                  <label className="mb-1 block text-xs font-bold text-foreground">
                     Indica tu sector *
                   </label>
                   <input
                     {...register('custom_sector')}
                     placeholder="Ej. Calle Real, Esquina El Cristo..."
-                    className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
                   />
                   {errors.custom_sector && (
                     <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -1110,13 +1110,13 @@ export function PublishBusinessPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+              <label className="mb-1 block text-xs font-bold text-foreground">
                 ¿Qué hacen? (Frase corta) *
               </label>
               <input
                 {...register('tagline')}
                 placeholder="Ej. Reparación de frenos, tren delantero y cambio de aceite"
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
               />
               {errors.tagline && (
                 <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -1126,13 +1126,13 @@ export function PublishBusinessPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+              <label className="mb-1 block text-xs font-bold text-foreground">
                 Punto de referencia exacto en {activeZone.short_name} *
               </label>
               <input
                 {...register('landmark_reference')}
                 placeholder="Ej. A 1 cuadra de la salida del Metro Pérez Bonalde, portón naranja"
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
               />
               {errors.landmark_reference && (
                 <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -1159,7 +1159,7 @@ export function PublishBusinessPage() {
             {/* Tags de tipo de negocio en Grid deslizable de 2 filas */}
             <div className="min-w-0 max-w-full space-y-2">
               <div className="flex items-center justify-between">
-                <label className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-foreground">
+                <label className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground">
                   <Tag className="h-3.5 w-3.5 text-primary" />
                   Etiquetas / Tags del negocio ({selectedTags.length}/10)
                 </label>
@@ -1205,7 +1205,7 @@ export function PublishBusinessPage() {
                     }
                   }}
                   placeholder="Agregar tag personalizado (se añade a globales)..."
-                  className="h-9 flex-1 rounded-xl border-2 border-border-subtle bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+                  className="h-9 flex-1 rounded-xl border border-border-subtle bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
                 />
                 <Button
                   type="button"
@@ -1239,7 +1239,7 @@ export function PublishBusinessPage() {
             />
 
             <div>
-              <span className="mb-1.5 block text-xs font-bold uppercase text-foreground">
+              <span className="mb-1.5 block text-xs font-bold text-foreground">
                 Métodos de pago aceptados
               </span>
               <div className="flex flex-wrap gap-2">
@@ -1250,7 +1250,7 @@ export function PublishBusinessPage() {
                       key={pm.value}
                       type="button"
                       onClick={() => togglePayment(pm.value)}
-                      className={`h-9 cursor-pointer rounded-xl border-2 px-3 text-xs font-bold transition-colors ${
+                      className={`h-9 cursor-pointer rounded-xl border px-3 text-xs font-bold transition-colors ${
                         checked
                           ? 'border-border bg-primary text-primary-foreground'
                           : 'border-border-subtle bg-muted text-foreground'
@@ -1269,11 +1269,11 @@ export function PublishBusinessPage() {
             </div>
 
             {/* Bloque unificado de Validación de Titular + CAPTCHA único de envío */}
-            <div className="space-y-4 rounded-2xl border-2 border-primary/35 bg-background-elevated p-4 sm:p-5">
+            <div className="space-y-4 rounded-2xl border border-primary/35 bg-background-elevated p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2.5">
                 <div className="flex items-center gap-2">
                   <UserCheck className="h-4 w-4 text-primary" />
-                  <h3 className="text-xs font-black uppercase text-foreground">
+                  <h3 className="text-xs font-extrabold text-foreground">
                     Validación de Persona de Contacto por Cédula {verifyingBusiness ? '*' : '(Recomendado)'}
                   </h3>
                 </div>
@@ -1291,7 +1291,7 @@ export function PublishBusinessPage() {
 
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                 <div className="w-full sm:w-56">
-                  <label className="mb-1 block text-[11px] font-bold uppercase text-foreground">
+                  <label className="mb-1 block text-[11px] font-bold text-foreground">
                     Número de Cédula (V- / solo dígitos)
                   </label>
                   <input
@@ -1305,7 +1305,7 @@ export function PublishBusinessPage() {
                       setVerifiedIdentity(null);
                     }}
                     placeholder="Ej. 12764716"
-                    className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 font-mono text-sm font-bold text-foreground focus:border-primary focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-border bg-card px-3 font-mono text-sm font-bold text-foreground focus:border-primary focus:outline-none"
                   />
                 </div>
                 <Button
@@ -1343,7 +1343,7 @@ export function PublishBusinessPage() {
               )}
 
               <div className="border-t border-border-subtle pt-3">
-                <p className="mb-2 text-[11px] font-bold uppercase text-muted-foreground">
+                <p className="mb-2 text-[11px] font-bold text-muted-foreground">
                   Verificación única de seguridad (para enviar el formulario)
                 </p>
                 <TurnstileWidget action="merchant_register" onVerify={setTurnstileToken} />

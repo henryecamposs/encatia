@@ -14,7 +14,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
         <input
           ref={ref}
           type={visible ? 'text' : 'password'}
-          className={`h-10 w-full rounded-xl border-2 border-border bg-card pr-10 pl-3 text-sm text-foreground focus:border-primary focus:outline-none ${inputClassName}`}
+          className={`h-10 w-full rounded-xl border border-border bg-card pr-10 pl-3 text-sm text-foreground focus:border-primary focus:outline-none ${inputClassName}`}
           {...props}
         />
         <button

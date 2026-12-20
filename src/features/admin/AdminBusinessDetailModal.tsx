@@ -431,30 +431,30 @@ export function AdminBusinessDetailModal({
           <div className="space-y-3.5">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   Nombre del comercio *
                 </label>
                 <input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs font-bold text-foreground focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs font-bold text-foreground focus:border-primary focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   WhatsApp / Teléfono *
                 </label>
                 <input
                   value={whatsappPhone}
                   onChange={(e) => setWhatsappPhone(e.target.value)}
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 font-mono text-xs font-bold text-foreground focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-border bg-card px-3 font-mono text-xs font-bold text-foreground focus:border-primary focus:outline-none"
                 />
               </div>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">Categoría</label>
+                <label className="mb-1 block font-bold text-foreground">Categoría</label>
                 <SearchableCategorySelect
                   value={category}
                   onChange={(val) => setCategory(val as BusinessCategory)}
@@ -463,11 +463,11 @@ export function AdminBusinessDetailModal({
                 />
               </div>
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">Sector</label>
+                <label className="mb-1 block font-bold text-foreground">Sector</label>
                 <select
                   value={sector}
                   onChange={(e) => setSector(e.target.value as CatiaSector)}
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-2.5 text-xs font-bold text-foreground"
+                  className="h-10 w-full rounded-xl border border-border bg-card px-2.5 text-xs font-bold text-foreground"
                 >
                   {CATIA_SECTORS.map((s) => (
                     <option key={s.value} value={s.value}>
@@ -480,38 +480,38 @@ export function AdminBusinessDetailModal({
 
             {sector === 'otro' && (
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   Nombre de sector personalizado
                 </label>
                 <input
                   value={customSector}
                   onChange={(e) => setCustomSector(e.target.value)}
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground"
+                  className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground"
                 />
               </div>
             )}
 
             <div>
-              <label className="mb-1 block font-bold text-foreground uppercase">Slogan corto</label>
+              <label className="mb-1 block font-bold text-foreground">Slogan corto</label>
               <input
                 value={tagline}
                 onChange={(e) => setTagline(e.target.value)}
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground"
+                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground"
               />
             </div>
 
             <div>
-              <label className="mb-1 block font-bold text-foreground uppercase">Descripción</label>
+              <label className="mb-1 block font-bold text-foreground">Descripción</label>
               <textarea
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full rounded-xl border-2 border-border bg-card p-3 text-xs text-foreground focus:border-primary focus:outline-none"
+                className="w-full rounded-xl border border-border bg-card p-3 text-xs text-foreground focus:border-primary focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="mb-1 block font-bold text-foreground uppercase">
+              <label className="mb-1 block font-bold text-foreground">
                 Punto de referencia / Dirección
               </label>
               <div className="relative">
@@ -519,14 +519,14 @@ export function AdminBusinessDetailModal({
                 <input
                   value={landmarkReference}
                   onChange={(e) => setLandmarkReference(e.target.value)}
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card pr-3 pl-8 text-xs text-foreground"
+                  className="h-10 w-full rounded-xl border border-border bg-card pr-3 pl-8 text-xs text-foreground"
                 />
               </div>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">Latitud</label>
+                <label className="mb-1 block font-bold text-foreground">Latitud</label>
                 <input
                   value={latitude}
                   onChange={(e) => setLatitude(e.target.value)}
@@ -534,7 +534,7 @@ export function AdminBusinessDetailModal({
                 />
               </div>
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">Longitud</label>
+                <label className="mb-1 block font-bold text-foreground">Longitud</label>
                 <input
                   value={longitude}
                   onChange={(e) => setLongitude(e.target.value)}
@@ -542,7 +542,7 @@ export function AdminBusinessDetailModal({
                 />
               </div>
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   Enlace Google Maps
                 </label>
                 <input
@@ -570,7 +570,7 @@ export function AdminBusinessDetailModal({
 
             <div className="grid gap-3 rounded-xl border border-border-subtle bg-background-elevated p-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">Plan</label>
+                <label className="mb-1 block font-bold text-foreground">Plan</label>
                 <select
                   value={plan}
                   onChange={(e) => setPlan(e.target.value as BusinessPlan)}
@@ -584,7 +584,7 @@ export function AdminBusinessDetailModal({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">Estado</label>
+                <label className="mb-1 block font-bold text-foreground">Estado</label>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as BusinessStatus)}
@@ -619,7 +619,7 @@ export function AdminBusinessDetailModal({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   Instagram (@usuario)
                 </label>
                 <input
@@ -630,7 +630,7 @@ export function AdminBusinessDetailModal({
                 />
               </div>
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   Seguidores Instagram
                 </label>
                 <input
@@ -642,7 +642,7 @@ export function AdminBusinessDetailModal({
                 />
               </div>
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">TikTok</label>
+                <label className="mb-1 block font-bold text-foreground">TikTok</label>
                 <input
                   value={tiktokHandle}
                   onChange={(e) => setTiktokHandle(e.target.value)}
@@ -650,7 +650,7 @@ export function AdminBusinessDetailModal({
                 />
               </div>
               <div>
-                <label className="mb-1 block font-bold text-foreground uppercase">
+                <label className="mb-1 block font-bold text-foreground">
                   Sitio Web / Facebook
                 </label>
                 <input
@@ -666,7 +666,7 @@ export function AdminBusinessDetailModal({
             </div>
 
             <div>
-              <label className="mb-1 block font-bold text-foreground uppercase">
+              <label className="mb-1 block font-bold text-foreground">
                 Mensaje de bienvenida WhatsApp
               </label>
               <input
@@ -697,7 +697,7 @@ export function AdminBusinessDetailModal({
                     return (
                       <div
                         key={`${url}-${idx}`}
-                        className={`relative overflow-hidden rounded-xl border-2 bg-card ${
+                        className={`relative overflow-hidden rounded-xl border bg-card ${
                           isCover ? 'border-primary shadow-md' : 'border-border-subtle'
                         }`}
                       >
@@ -712,7 +712,7 @@ export function AdminBusinessDetailModal({
                           <button
                             type="button"
                             onClick={() => handleSelectCover(url)}
-                            className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg px-2 py-1 text-[10px] font-black uppercase ${
+                            className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg px-2 py-1 text-[10px] font-extrabold ${
                               isCover
                                 ? 'bg-primary text-primary-foreground'
                                 : 'bg-muted text-foreground hover:bg-primary hover:text-primary-foreground'
@@ -739,7 +739,7 @@ export function AdminBusinessDetailModal({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-2 rounded-xl border border-border-subtle bg-card p-3">
-                <label className="block font-bold text-foreground uppercase">
+                <label className="block font-bold text-foreground">
                   Pegar URL de imagen externa
                 </label>
                 <div className="flex gap-2">
@@ -781,7 +781,7 @@ export function AdminBusinessDetailModal({
         {activeTab === 'features' && (
           <div className="space-y-4">
             <div className="space-y-2 rounded-xl border border-border-subtle bg-background-elevated p-3">
-              <p className="font-bold text-foreground uppercase">Métodos de Pago y Delivery</p>
+              <p className="font-bold text-foreground">Métodos de Pago y Delivery</p>
               <div className="flex flex-wrap gap-2">
                 {PAYMENT_METHODS.map((pm) => {
                   const active = paymentMethods.includes(pm.value);
@@ -805,7 +805,7 @@ export function AdminBusinessDetailModal({
                   onClick={() => setHasDelivery((v) => !v)}
                   className={`h-8 cursor-pointer rounded-full border px-3 text-xs font-bold transition-colors ${
                     hasDelivery
-                      ? 'border-border bg-asphalt text-asphalt-foreground'
+                      ? 'border-transparent bg-primary text-primary-foreground'
                       : 'border-border-subtle bg-card text-foreground hover:bg-muted'
                   }`}
                 >
@@ -815,7 +815,7 @@ export function AdminBusinessDetailModal({
             </div>
 
             <div className="space-y-2 rounded-xl border border-border-subtle bg-background-elevated p-3">
-              <p className="font-bold text-foreground uppercase">Características Adicionales</p>
+              <p className="font-bold text-foreground">Características Adicionales</p>
               <div className="flex flex-wrap gap-1.5">
                 {Array.from(new Set([...SUGGESTED_EXTRA_FEATURES, ...extraFeatures])).map((feat) => {
                   const active = extraFeatures.includes(feat);
@@ -856,7 +856,7 @@ export function AdminBusinessDetailModal({
             </div>
 
             <div className="space-y-2 rounded-xl border border-border-subtle bg-background-elevated p-3">
-              <p className="font-bold text-foreground uppercase">Tags / Especialidades</p>
+              <p className="font-bold text-foreground">Tags / Especialidades</p>
               <div className="flex flex-wrap gap-1.5">
                 {tags.map((t) => (
                   <span
@@ -895,7 +895,7 @@ export function AdminBusinessDetailModal({
             </div>
 
             <div className="space-y-2 rounded-xl border border-border-subtle bg-background-elevated p-3">
-              <p className="inline-flex items-center gap-1.5 font-bold text-foreground uppercase">
+              <p className="inline-flex items-center gap-1.5 font-bold text-foreground">
                 <Clock className="h-3.5 w-3.5 text-primary" />
                 Horario Semanal
               </p>
@@ -962,7 +962,7 @@ export function AdminBusinessDetailModal({
           <div className="space-y-4">
             <div className="rounded-xl border border-border-subtle bg-background-elevated p-3.5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-bold text-foreground uppercase">
+                <p className="font-bold text-foreground">
                   {editingSvcIdx !== null
                     ? `Editando producto / servicio #${editingSvcIdx + 1}`
                     : 'Agregar producto o servicio a la vitrina'}
@@ -974,7 +974,7 @@ export function AdminBusinessDetailModal({
 
               <div className="grid gap-2.5 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold uppercase text-foreground">
+                  <label className="mb-1 block text-[11px] font-bold text-foreground">
                     Nombre del producto / servicio *
                   </label>
                   <input
@@ -988,7 +988,7 @@ export function AdminBusinessDetailModal({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold uppercase text-foreground">
+                  <label className="mb-1 block text-[11px] font-bold text-foreground">
                     Precio / Referencia (opcional)
                   </label>
                   <input
@@ -1001,7 +1001,7 @@ export function AdminBusinessDetailModal({
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-bold uppercase text-foreground">
+                <label className="mb-1 block text-[11px] font-bold text-foreground">
                   Descripción breve (opcional)
                 </label>
                 <input
@@ -1106,7 +1106,7 @@ export function AdminBusinessDetailModal({
                       <div className="flex items-start justify-between gap-2">
                         <p className="truncate font-extrabold text-foreground">{svc.title}</p>
                         {svc.price_label && (
-                          <span className="shrink-0 rounded-md bg-primary/15 px-1.5 py-0.5 font-mono text-[11px] font-black text-primary">
+                          <span className="shrink-0 rounded-md bg-primary/15 px-1.5 py-0.5 font-mono text-[11px] font-extrabold text-primary">
                             {svc.price_label}
                           </span>
                         )}
@@ -1157,7 +1157,7 @@ export function AdminBusinessDetailModal({
           <div className="space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-background-elevated p-3">
               <div>
-                <p className="font-bold text-foreground uppercase">
+                <p className="font-bold text-foreground">
                   Ofertas Calientes de {business.name}
                 </p>
                 <p className="text-[11px] text-muted-foreground">

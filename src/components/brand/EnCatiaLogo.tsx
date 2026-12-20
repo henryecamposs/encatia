@@ -7,7 +7,7 @@ interface EnCatiaLogoProps {
 }
 
 /**
- * Logotipo Oficial enCatia basado en ZoneCrosshairLogo (Impact + Comic Sans MS Bold Italic).
+ * Logotipo oficial enCatia basado en ZoneLogo (pin «en» + zona en Outfit ExtraBold).
  */
 export function EnCatiaLogo({
   variant = 'full',

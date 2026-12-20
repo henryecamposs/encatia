@@ -119,13 +119,13 @@ export function CouponRevealModal() {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+          <label className="mb-1 block text-xs font-bold text-ink-2">
             Tu nombre
           </label>
           <input
             {...register('visitor_name')}
             placeholder="Ej. María Rodríguez"
-            className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+            className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
           />
           {errors.visitor_name && (
             <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -135,13 +135,13 @@ export function CouponRevealModal() {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+          <label className="mb-1 block text-xs font-bold text-ink-2">
             Tu WhatsApp
           </label>
           <input
             {...register('visitor_phone')}
             placeholder="0414-1234567"
-            className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+            className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
           />
           {errors.visitor_phone && (
             <p className="mt-1 text-xs font-semibold text-accent-flash">

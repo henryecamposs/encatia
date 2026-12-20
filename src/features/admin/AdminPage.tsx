@@ -864,20 +864,30 @@ export function AdminPage() {
   return (
     <div className="w-full max-w-full min-w-0 space-y-6">
       <SeoHead seo={adminNoIndexSeo} />
-      <div className="urban-card flex w-full max-w-full min-w-0 flex-col justify-between gap-3 rounded-2xl bg-asphalt p-5 text-asphalt-foreground sm:flex-row sm:items-center">
-        <div>
-          <p className="text-xs font-extrabold tracking-wider text-primary uppercase">
+      {/* Cabecera limpia estilo Dashboard */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-border bg-card p-4 shadow-[var(--shadow-card)] sm:p-5">
+        <div className="min-w-0">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-0.5 text-[10px] font-extrabold tracking-[0.06em] text-brand-strong uppercase">
+            <span className="h-1.5 w-1.5 rounded-full bg-success" />
             enCatia Ops ·{' '}
             {adminSession.role === 'data_loader'
-              ? 'Cargador de Datos (Carga Manual)'
-              : 'Administrador Maestro (Sistema)'}
-          </p>
-          <h1 className="font-display text-3xl font-black uppercase">
+              ? 'Cargador de Datos'
+              : 'Administrador Maestro'}
+          </div>
+          <h1 className="font-display mt-1.5 text-2xl font-extrabold tracking-[-0.02em] text-foreground sm:text-3xl">
             Consola Admin y Fuerza de Ventas
           </h1>
-          <p className="text-xs text-asphalt-foreground/80">
-            {businesses.length} comercios · {pendingOffersCount} ofertas por aprobar · {newLeadsCount} leads nuevos de AIPOS Express
-          </p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-semibold text-muted-foreground">
+            <span className="inline-flex items-center gap-1 rounded-full bg-soft px-2.5 py-0.5 text-ink-2">
+              <strong className="font-bold text-foreground">{businesses.length}</strong> comercios
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-soft px-2.5 py-0.5 text-ink-2">
+              <strong className="font-bold text-foreground">{pendingOffersCount}</strong> ofertas por aprobar
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-soft px-2.5 py-0.5 text-ink-2">
+              <strong className="font-bold text-foreground">{newLeadsCount}</strong> leads AIPOS
+            </span>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
@@ -897,14 +907,14 @@ export function AdminPage() {
             onClick={() => logoutAdmin()}
           >
             <LogOut className="h-3.5 w-3.5" />
-            Cerrar sesión Admin
+            Cerrar sesión
           </Button>
         </div>
       </div>
 
       {showRegisterAdminModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-asphalt/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-asphalt/45 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-label="Registrar nuevo administrador"
@@ -912,7 +922,7 @@ export function AdminPage() {
           <div className="urban-card w-full max-w-md space-y-4 rounded-2xl bg-card p-5">
             <div className="flex items-center justify-between border-b border-border-subtle pb-3">
               <div>
-                <h2 className="font-display text-2xl font-black uppercase text-foreground">
+                <h2 className="font-display text-2xl font-extrabold text-foreground">
                   Registrar Administrador
                 </h2>
                 <p className="text-xs text-muted-foreground">
@@ -948,97 +958,195 @@ export function AdminPage() {
         </div>
       )}
 
-      {/* Pestañas Admin en 2 filas sin scroll horizontal (img2) */}
-      <div className="grid w-full max-w-full grid-cols-2 gap-2 sm:grid-cols-4">
-        {[
-          {
-            id: 'businesses',
-            label:
-              pendingBizCount > 0
-                ? `Comercios (${businesses.length} · ${pendingBizCount} pend.)`
-                : `Comercios (${businesses.length})`,
-            icon: Store,
-          },
-          { id: 'hygiene', label: 'Limpieza Inteligente', icon: EyeOff },
-          { id: 'ads', label: 'Publicidad & Ads', icon: Megaphone },
-          { id: 'contacts-newsletter', label: 'Boletines & Contacto', icon: Mail },
-          { id: 'kpis', label: 'Búsquedas & KPIs', icon: BarChart3 },
-          {
-            id: 'scanner',
-            label: `Búsqueda & Prospectos (${readyProspectsCount})`,
-            icon: Crosshair,
-          },
-          { id: 'quick-add', label: 'Alta Rápida en Calle', icon: Zap },
-          {
-            id: 'offers',
-            label:
-              pendingOffersCount > 0
-                ? `Ofertas & Destacados (${pendingOffersCount} pend.)`
-                : `Ofertas & Destacados (${offers.length})`,
-            icon: Flame,
-          },
-          { id: 'qr', label: 'Sticker QR Imprimible', icon: QrCode },
-          {
-            id: 'aipos',
-            label: `Solicitudes AIPOS (${leads.length})`,
-            icon: Receipt,
-          },
-          {
-            id: 'messaging',
-            label:
-              pendingQueueItems.length > 0
-                ? `Cola & Plantillas (${pendingQueueItems.length})`
-                : 'Cola & Plantillas',
-            icon: MessageSquareText,
-          },
-          {
-            id: 'push-monitor',
-            label: 'Monitoreo & Push',
-            icon: Activity,
-          },
-          {
-            id: 'zones',
-            label: 'Maestro de Zonas',
-            icon: Globe,
-          },
-          {
-            id: 'seo-gbp',
-            label: 'SEO & Google Business',
-            icon: Rocket,
-          },
-          {
-            id: 'tags',
-            label: `Etiquetas Globales (${globalTags.length})`,
-            icon: Tag,
-          },
-        ]
-          .filter((item) =>
-            adminSession.role === 'data_loader'
-              ? ['businesses', 'scanner', 'quick-add', 'offers', 'qr', 'messaging'].includes(
-                  item.id,
-                )
-              : true,
-          )
-          .map((item) => {
-          const Icon = item.icon;
-          const active = tab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id as AdminTab)}
-              className={`urban-btn inline-flex h-10 w-full min-w-0 cursor-pointer items-center justify-center gap-2 rounded-xl px-2.5 text-xs font-extrabold ${
-                active
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-card text-foreground hover:bg-muted'
-              }`}
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              <span className="truncate">{item.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      {/* Layout Dashboard con Sidebar lateral elegante y limpia */}
+      <div className="grid w-full max-w-full grid-cols-1 items-start gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <aside
+          aria-label="Navegación del panel de administración"
+          className="rounded-[20px] border border-border bg-card p-2.5 shadow-[var(--shadow-card)] lg:sticky lg:top-[88px] lg:p-3"
+        >
+          {/* Vista móvil: tira horizontal scrollable */}
+          <div className="flex gap-1.5 overflow-x-auto no-scrollbar lg:hidden">
+            {[
+              { id: 'businesses', label: 'Comercios', count: businesses.length, icon: Store },
+              { id: 'offers', label: 'Ofertas', count: offers.length, icon: Flame },
+              { id: 'hygiene', label: 'Limpieza', icon: EyeOff },
+              { id: 'scanner', label: 'Prospectos', count: readyProspectsCount, icon: Crosshair },
+              { id: 'quick-add', label: 'Alta Rápida', icon: Zap },
+              { id: 'kpis', label: 'KPIs', icon: BarChart3 },
+              { id: 'ads', label: 'Publicidad', icon: Megaphone },
+              { id: 'contacts-newsletter', label: 'Boletines', icon: Mail },
+              { id: 'aipos', label: 'AIPOS', count: leads.length, icon: Receipt },
+              { id: 'messaging', label: 'Plantillas', count: pendingQueueItems.length, icon: MessageSquareText },
+              { id: 'push-monitor', label: 'Push', icon: Activity },
+              { id: 'qr', label: 'QR', icon: QrCode },
+              { id: 'zones', label: 'Zonas', icon: Globe },
+              { id: 'seo-gbp', label: 'SEO', icon: Rocket },
+              { id: 'tags', label: 'Etiquetas', count: globalTags.length, icon: Tag },
+            ]
+              .filter((item) =>
+                adminSession.role === 'data_loader'
+                  ? ['businesses', 'scanner', 'quick-add', 'offers', 'qr', 'messaging'].includes(
+                      item.id,
+                    )
+                  : true,
+              )
+              .map((item) => {
+                const Icon = item.icon;
+                const active = tab === item.id;
+                return (
+                  <button
+                    key={`mob-adm-${item.id}`}
+                    type="button"
+                    onClick={() => setTab(item.id as AdminTab)}
+                    className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] px-3 text-xs font-bold transition-colors ${
+                      active
+                        ? 'bg-brand-soft text-brand-strong'
+                        : 'bg-soft text-ink-2 hover:text-foreground'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+          </div>
+
+          {/* Vista escritorio: Sidebar vertical agrupado */}
+          <nav className="hidden space-y-4 lg:block">
+            {[
+              {
+                group: 'Directorio',
+                items: [
+                  {
+                    id: 'businesses' as AdminTab,
+                    label: 'Comercios',
+                    count: businesses.length,
+                    alert: pendingBizCount > 0 ? pendingBizCount : 0,
+                    icon: Store,
+                  },
+                  {
+                    id: 'offers' as AdminTab,
+                    label: 'Ofertas & Destacados',
+                    count: offers.length,
+                    alert: pendingOffersCount > 0 ? pendingOffersCount : 0,
+                    icon: Flame,
+                  },
+                  { id: 'hygiene' as AdminTab, label: 'Limpieza Inteligente', icon: EyeOff },
+                  {
+                    id: 'scanner' as AdminTab,
+                    label: 'Búsqueda & Prospectos',
+                    count: readyProspectsCount,
+                    icon: Crosshair,
+                  },
+                  { id: 'quick-add' as AdminTab, label: 'Alta Rápida en Calle', icon: Zap },
+                ],
+              },
+              {
+                group: 'Crecimiento & KPIs',
+                items: [
+                  { id: 'kpis' as AdminTab, label: 'Búsquedas & KPIs', icon: BarChart3 },
+                  { id: 'ads' as AdminTab, label: 'Publicidad & Ads', icon: Megaphone },
+                  { id: 'contacts-newsletter' as AdminTab, label: 'Boletines & Contacto', icon: Mail },
+                  {
+                    id: 'aipos' as AdminTab,
+                    label: 'Solicitudes AIPOS',
+                    count: leads.length,
+                    icon: Receipt,
+                  },
+                ],
+              },
+              {
+                group: 'Operación & Push',
+                items: [
+                  {
+                    id: 'messaging' as AdminTab,
+                    label: 'Cola & Plantillas',
+                    alert: pendingQueueItems.length > 0 ? pendingQueueItems.length : 0,
+                    icon: MessageSquareText,
+                  },
+                  { id: 'push-monitor' as AdminTab, label: 'Monitoreo & Push', icon: Activity },
+                  { id: 'qr' as AdminTab, label: 'Sticker QR Imprimible', icon: QrCode },
+                ],
+              },
+              {
+                group: 'Configuración',
+                items: [
+                  { id: 'zones' as AdminTab, label: 'Maestro de Zonas', icon: Globe },
+                  { id: 'seo-gbp' as AdminTab, label: 'SEO & Google Business', icon: Rocket },
+                  {
+                    id: 'tags' as AdminTab,
+                    label: 'Etiquetas Globales',
+                    count: globalTags.length,
+                    icon: Tag,
+                  },
+                ],
+              },
+            ]
+              .map((section) => ({
+                ...section,
+                items: section.items.filter((item) =>
+                  adminSession.role === 'data_loader'
+                    ? ['businesses', 'scanner', 'quick-add', 'offers', 'qr', 'messaging'].includes(
+                        item.id,
+                      )
+                    : true,
+                ),
+              }))
+              .filter((section) => section.items.length > 0)
+              .map((section) => (
+                <div key={section.group} className="space-y-1">
+                  <p className="px-2.5 text-[10px] font-extrabold tracking-[0.08em] text-muted-2 uppercase">
+                    {section.group}
+                  </p>
+                  <div className="space-y-0.5">
+                    {section.items.map((item) => {
+                      const Icon = item.icon;
+                      const active = tab === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setTab(item.id)}
+                          className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-[12px] px-2.5 py-2 text-left text-[12.5px] font-bold transition-colors ${
+                            active
+                              ? 'bg-brand-soft text-brand-strong'
+                              : 'text-ink-2 hover:bg-soft hover:text-foreground'
+                          }`}
+                        >
+                          <span className="flex min-w-0 items-center gap-2.5">
+                            <Icon
+                              className={`h-4 w-4 shrink-0 ${
+                                active ? 'text-brand-strong' : 'text-muted-foreground'
+                              }`}
+                            />
+                            <span className="truncate">{item.label}</span>
+                          </span>
+                          {('alert' in item && item.alert && item.alert > 0) ? (
+                            <span className="shrink-0 rounded-full bg-primary px-1.5 py-0.5 font-mono text-[10px] leading-none font-extrabold text-primary-foreground">
+                              {item.alert}
+                            </span>
+                          ) : ('count' in item && typeof item.count === 'number') ? (
+                            <span
+                              className={`shrink-0 rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none font-bold ${
+                                active
+                                  ? 'bg-card text-brand-strong'
+                                  : 'bg-soft-2 text-muted-foreground'
+                              }`}
+                            >
+                              {item.count}
+                            </span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+          </nav>
+        </aside>
+
+        {/* Columna principal de contenido */}
+        <div className="min-w-0 space-y-4">
 
       {tab === 'businesses' && (
         <DataTable
@@ -1104,7 +1212,7 @@ export function AdminPage() {
                   onClick={() => setStatusFilter(st)}
                   className={`h-8 cursor-pointer rounded-lg border px-2.5 text-xs font-bold ${
                     statusFilter === st
-                      ? 'border-border bg-asphalt text-asphalt-foreground'
+                      ? 'border-transparent bg-primary text-primary-foreground'
                       : 'border-border-subtle bg-card text-foreground'
                   }`}
                 >
@@ -1301,7 +1409,7 @@ export function AdminPage() {
                     onClick={() => setOfferFilter(item.id)}
                     className={`h-8 cursor-pointer rounded-lg border px-2.5 text-xs font-bold ${
                       offerFilter === item.id
-                        ? 'border-border bg-asphalt text-asphalt-foreground'
+                        ? 'border-transparent bg-primary text-primary-foreground'
                         : 'border-border-subtle bg-card text-foreground hover:bg-muted'
                     }`}
                   >
@@ -1346,7 +1454,7 @@ export function AdminPage() {
         <div className="urban-card space-y-6 rounded-2xl p-6">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="font-display text-2xl font-black uppercase text-foreground">
+              <h2 className="font-display text-2xl font-extrabold text-foreground">
                 Gestión de Tags Globales ({globalTags.length})
               </h2>
               <p className="text-xs text-muted-foreground">
@@ -1384,7 +1492,7 @@ export function AdminPage() {
                 }
               }}
               placeholder="Escribe un nuevo tag global (ej. Pulitura 3M, Cauchera 24h)..."
-              className="h-10 flex-1 rounded-xl border-2 border-border-subtle bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+              className="h-10 flex-1 rounded-xl border border-border-subtle bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
             />
             <Button
               type="button"
@@ -1410,9 +1518,9 @@ export function AdminPage() {
               return (
                 <div
                   key={t}
-                  className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-3 py-1.5 shadow-sm transition-all hover:border-primary"
+                  className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-1.5 shadow-sm transition-all hover:border-primary"
                 >
-                  <span className="font-mono text-xs font-black text-primary">#{t}</span>
+                  <span className="font-mono text-xs font-extrabold text-primary">#{t}</span>
                   {countInBiz > 0 && (
                     <span
                       className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-bold text-muted-foreground"
@@ -1495,6 +1603,8 @@ export function AdminPage() {
           showToast(msg);
         }}
       />
+        </div>
+      </div>
     </div>
   );
 }

@@ -320,7 +320,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
       <div className="urban-card rounded-2xl p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3">
           <div>
-            <h2 className="font-display text-2xl font-black text-foreground uppercase">
+            <h2 className="font-display text-2xl font-extrabold text-foreground">
               Maestro de Zonas Comerciales
             </h2>
             <p className="text-xs text-muted-foreground">
@@ -336,7 +336,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
                 value={zoneListSearch}
                 onChange={(e) => setZoneListSearch(e.target.value)}
                 placeholder="Buscar por nombre, dominio, descripción..."
-                className="h-9 w-full rounded-xl border-2 border-border bg-card pr-8 pl-8 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                className="h-9 w-full rounded-xl border border-border bg-card pr-8 pl-8 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
               />
               {zoneListSearch && (
                 <button
@@ -353,7 +353,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
               aria-label="Filtrar zonas por Estado"
               value={selectedStateFilter}
               onChange={(e) => setSelectedStateFilter(e.target.value)}
-              className="h-9 rounded-xl border-2 border-border bg-card px-2.5 text-xs font-bold text-foreground"
+              className="h-9 rounded-xl border border-border bg-card px-2.5 text-xs font-bold text-foreground"
             >
               <option value="all">Todos los Estados ({states.length})</option>
               {states.map((s) => (
@@ -397,7 +397,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
             >
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-display text-xl font-black text-foreground uppercase">
+                  <span className="font-display text-xl font-extrabold text-foreground">
                     {z.name}
                   </span>
                   <Badge
@@ -456,7 +456,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
           className="urban-card space-y-5 scroll-mt-4 rounded-2xl border-primary p-5"
         >
           <div className="flex items-center justify-between border-b border-border-subtle pb-3">
-            <h3 className="font-display text-2xl font-black text-primary uppercase">
+            <h3 className="font-display text-2xl font-extrabold text-primary">
               Configurando {editingZone.name}
             </h3>
             <Button variant="ghost" size="sm" onClick={() => setEditingZone(null)}>
@@ -466,7 +466,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+              <label className="mb-1 block text-xs font-bold text-foreground">
                 Estado / Región
               </label>
               <select
@@ -480,7 +480,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
                     city: st?.display_city ?? editingZone.city,
                   });
                 }}
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground"
+                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground"
               >
                 {states.map((st) => (
                   <option key={st.id} value={st.id}>
@@ -491,7 +491,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+              <label className="mb-1 block text-xs font-bold text-foreground">
                 Nombre de la Zona
               </label>
               <input
@@ -513,7 +513,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
                     slug: cleanSlug || editingZone.slug,
                   });
                 }}
-                className={`h-10 w-full rounded-xl border-2 bg-card px-3 text-xs text-foreground ${
+                className={`h-10 w-full rounded-xl border bg-card px-3 text-xs text-foreground ${
                   duplicateZoneMatch ? 'border-destructive' : 'border-border'
                 }`}
               />
@@ -526,7 +526,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+              <label className="mb-1 block text-xs font-bold text-foreground">
                 Dirección Web (Subdominio)
               </label>
               <input
@@ -535,12 +535,12 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
                 onChange={(e) =>
                   setEditingZone({ ...editingZone, domain: e.target.value })
                 }
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground"
+                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+              <label className="mb-1 block text-xs font-bold text-foreground">
                 Disponibilidad
               </label>
               <select
@@ -551,7 +551,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
                     status: e.target.value as ZoneConfig['status'],
                   })
                 }
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground"
+                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground"
               >
                 <option value="active">Activa</option>
                 <option value="pending">En espera</option>
@@ -564,7 +564,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
           <div className="space-y-3 rounded-2xl border border-border-subtle bg-background-elevated p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-xs font-black text-foreground uppercase">
+                <p className="text-xs font-extrabold text-foreground">
                   Cerco Geográfico de la Zona (Norte / Sur / Este / Oeste)
                 </p>
                 <p className="text-[11px] text-muted-foreground">
@@ -613,7 +613,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
                       }
                     }}
                     placeholder="Buscar zona, parroquia o ciudad en Venezuela (ej. Catia, El Valle, Sabana Grande...)"
-                    className="h-10 w-full rounded-xl border-2 border-border bg-card pr-3 pl-9 text-xs text-foreground focus:border-primary focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-border bg-card pr-3 pl-9 text-xs text-foreground focus:border-primary focus:outline-none"
                   />
                 </div>
                 <Button
@@ -650,7 +650,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
             {/* Mapa Leaflet interactivo para trazar / arrastrar el cerco */}
             {showFenceMap && typeof window !== 'undefined' && import.meta.env.MODE !== 'test' && (
               <div className="space-y-1.5">
-                <div className="h-80 min-h-[400px] w-full overflow-hidden rounded-xl border-2 border-border bg-muted">
+                <div className="h-80 min-h-[400px] w-full overflow-hidden rounded-xl border border-border bg-muted">
                   <MapContainer
                     center={[editingZone.center_lat, editingZone.center_lng]}
                     zoom={14}
@@ -747,7 +747,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {(['north', 'south', 'east', 'west'] as const).map((dir) => (
                 <div key={dir}>
-                  <label className="mb-1 block text-[11px] font-bold text-muted-foreground uppercase">
+                  <label className="mb-1 block text-[11px] font-bold text-muted-foreground">
                     Tope{' '}
                     {dir === 'north'
                       ? 'Norte'
@@ -778,7 +778,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
                         bounds: nextBounds,
                       });
                     }}
-                    className="h-9 w-full rounded-xl border-2 border-border bg-card px-2.5 font-mono text-xs text-foreground"
+                    className="h-9 w-full rounded-xl border border-border bg-card px-2.5 font-mono text-xs text-foreground"
                   />
                 </div>
               ))}
@@ -787,12 +787,12 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
 
           {/* Datos de Pago */}
           <div>
-            <p className="mb-2 text-xs font-black text-foreground uppercase">
+            <p className="mb-2 text-xs font-extrabold text-foreground">
               Datos de Cobro de la Zona (mostrados al activar plan)
             </p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-muted-foreground uppercase">
+                <label className="mb-1 block text-[11px] font-bold text-muted-foreground">
                   Titular
                 </label>
                 <input
@@ -807,11 +807,11 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
                       },
                     })
                   }
-                  className="h-9 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground"
+                  className="h-9 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-muted-foreground uppercase">
+                <label className="mb-1 block text-[11px] font-bold text-muted-foreground">
                   CI / RIF
                 </label>
                 <input
@@ -826,11 +826,11 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
                       },
                     })
                   }
-                  className="h-9 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground"
+                  className="h-9 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-muted-foreground uppercase">
+                <label className="mb-1 block text-[11px] font-bold text-muted-foreground">
                   Banco Pago Móvil
                 </label>
                 <input
@@ -845,11 +845,11 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
                       },
                     })
                   }
-                  className="h-9 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground"
+                  className="h-9 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-muted-foreground uppercase">
+                <label className="mb-1 block text-[11px] font-bold text-muted-foreground">
                   Teléfono Pago Móvil
                 </label>
                 <input
@@ -864,11 +864,11 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
                       },
                     })
                   }
-                  className="h-9 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground"
+                  className="h-9 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-muted-foreground uppercase">
+                <label className="mb-1 block text-[11px] font-bold text-muted-foreground">
                   Zelle
                 </label>
                 <input
@@ -883,11 +883,11 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
                       },
                     })
                   }
-                  className="h-9 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground"
+                  className="h-9 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-muted-foreground uppercase">
+                <label className="mb-1 block text-[11px] font-bold text-muted-foreground">
                   Binance Pay
                 </label>
                 <input
@@ -902,7 +902,7 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
                       },
                     })
                   }
-                  className="h-9 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground"
+                  className="h-9 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground"
                 />
               </div>
             </div>

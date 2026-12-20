@@ -153,7 +153,7 @@ export function TermsAcceptanceGate() {
           </Link>
         </div>
 
-        <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border-2 border-border bg-card p-3 text-xs font-bold text-foreground">
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-border bg-card p-3 text-xs font-bold text-foreground">
           <input
             type="checkbox"
             checked={acceptedChecked}

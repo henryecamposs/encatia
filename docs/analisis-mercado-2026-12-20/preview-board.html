@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es-VE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>enCatia · Nueva apariencia visual 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #121417;
+    --panel: #1b1f25;
+    --ink: #f7f8f9;
+    --muted: #aab2bd;
+    --orange: #ff5c33;
+    --orange-cta: #c9340e;
+    --amber: #ffb800;
+    --green: #0b7a56;
+    --line: #2c323b;
+    --paper: #e7eaee;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1000px; overflow: hidden; }
+  body {
+    background:
+      radial-gradient(rgba(255,255,255,.05) 1px, transparent 0),
+      radial-gradient(rgba(255,255,255,.035) 1px, transparent 0),
+      var(--bg);
+    background-size: 26px 26px, 26px 26px, auto;
+    background-position: 0 0, 13px 13px, 0 0;
+    color: var(--ink);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding: 34px 56px 0;
+    position: relative;
+  }
+  .display { font-family: 'Barlow Condensed', 'Plus Jakarta Sans', sans-serif; text-transform: uppercase; }
+  header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; height: 112px; }
+  .eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 2px; color: var(--orange); text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+  .eyebrow i { width: 22px; height: 2px; background: var(--orange); display: inline-block; }
+  h1 { font-size: 46px; font-weight: 900; line-height: .96; letter-spacing: .4px; margin-top: 6px; }
+  h1 em { font-style: normal; color: var(--orange); }
+  .sub { font-size: 13px; font-weight: 600; color: var(--muted); margin-top: 6px; }
+  .sub b { color: var(--paper); font-weight: 800; }
+  .principles { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 780px; padding-top: 8px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--panel); font-size: 11px; font-weight: 800; color: var(--ink); }
+  .pill svg { color: var(--orange); }
+  .pill.hot { border-color: var(--orange-cta); background: rgba(201,52,14,.18); }
+
+  .stage { position: relative; margin-top: 18px; display: flex; gap: 24px; align-items: flex-start; }
+  .screen { width: 333px; flex: none; }
+  .phone {
+    width: 333px; height: 720px;
+    border-radius: 28px;
+    border: 3px solid #2c323b;
+    background: #fff;
+    overflow: hidden;
+    box-shadow: 0 22px 46px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.04);
+    position: relative;
+  }
+  .phone iframe {
+    width: 390px; height: 844px; border: 0;
+    transform: scale(.854); transform-origin: top left;
+    display: block;
+  }
+  .screen .cap { margin-top: 10px; display: flex; align-items: flex-start; gap: 8px; }
+  .screen .num {
+    flex: none; width: 24px; height: 24px; border-radius: 8px;
+    background: var(--orange-cta); color: #fff;
+    font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 2px 2px 0 #000; border: 1.5px solid #000;
+  }
+  .screen .cap b { display: block; font-size: 12px; font-weight: 800; color: var(--ink); line-height: 1.2; }
+  .screen .cap span { display: block; font-size: 10px; font-weight: 600; color: var(--muted); line-height: 1.35; margin-top: 2px; }
+
+  .corner-note {
+    position: absolute; right: 56px; bottom: 18px;
+    font-size: 10px; font-weight: 700; color: #6f7885; letter-spacing: .4px;
+  }
+  .brandmark { display: inline-flex; align-items: baseline; gap: 1px; font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 22px; text-transform: lowercase; color: #fff; letter-spacing: -.3px; margin-right: 8px; }
+  .brandmark span { color: var(--orange); }
+  .hl { color: var(--paper); }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="eyebrow"><i></i> Análisis de mercado + propuesta visual · 20 dic 2026</div>
+      <h1 class="display"><span class="brandmark">enCatia<span>.</span></span> Catia callejera <em>2.0</em></h1>
+      <p class="sub"><b>Una pantalla = una decisión.</b> Encontrar en ≤ 3 segundos caminando: qué es · a cuánto · a cuántos metros · abierto · cómo pago.</p>
+    </div>
+    <div class="principles">
+      <span class="pill hot"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg> Buscador héroe</span>
+      <span class="pill"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg> Filtros en una tira</span>
+      <span class="pill"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg> Distancia visible</span>
+      <span class="pill"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5Z"/></svg> WhatsApp primero</span>
+      <span class="pill"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg> Avisos a 500 m</span>
+      <span class="pill"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8Z"/></svg> Confianza visible</span>
+    </div>
+  </header>
+
+  <div class="stage">
+    <figure class="screen">
+      <div class="phone"><iframe src="mockups/home-v2.html" title="Inicio enCatia"></iframe></div>
+      <figcaption class="cap"><span class="num">01</span><div><b>Inicio · buscador héroe</b><span>Micrófono es-VE, chips de oferta y contexto de zona con avisos a 500 m.</span></div></figcaption>
+    </figure>
+    <figure class="screen">
+      <div class="phone"><iframe src="mockups/search-v2.html" title="Búsqueda enCatia"></iframe></div>
+      <figcaption class="cap"><span class="num">02</span><div><b>Resultados cercanos tipados</b><span>Oferta vs. Negocio, distancia, abierto/Cashea, orden y sugerencias útiles.</span></div></figcaption>
+    </figure>
+    <figure class="screen">
+      <div class="phone"><iframe src="mockups/detail-v2.html" title="Vitrina enCatia"></iframe></div>
+      <figcaption class="cap"><span class="num">03</span><div><b>Vitrina · oferta como héroe</b><span>Precio, ahorro, pagos y CTAs arriba; tabs + ubicación; WhatsApp fijo abajo.</span></div></figcaption>
+    </figure>
+    <figure class="screen">
+      <div class="phone"><iframe src="mockups/chat-v2.html" title="Chat enCatia"></iframe></div>
+      <figcaption class="cap"><span class="num">04</span><div><b>Chat optimizado</b><span>Oferta anclada, respuestas rápidas, identidad compacta y handoff a WhatsApp.</span></div></figcaption>
+    </figure>
+    <figure class="screen">
+      <div class="phone"><iframe src="mockups/radar-v2.html" title="Avisos cerca de mí"></iframe></div>
+      <figcaption class="cap"><span class="num">05</span><div><b>Drawer de ubicación y avisos</b><span>Bottom sheet honesto: radar a 500 m, sin spam y salida clara.</span></div></figcaption>
+    </figure>
+  </div>
+
+  <div class="corner-note">enCatia · benchmark Google Maps / Waze / Yelp / Foursquare · Too Good To Go / Groupon · Cashea · evidencia en docs/analisis-mercado-2026-12-20</div>
+</body>
+</html>

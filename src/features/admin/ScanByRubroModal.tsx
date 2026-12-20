@@ -165,13 +165,13 @@ export function ScanByRubroModal({
         )}
 
         <div>
-          <label className="mb-1 block font-bold text-foreground uppercase">
+          <label className="mb-1 block font-bold text-foreground">
             1. Sector de escaneo
           </label>
           <select
             value={sectorId}
             onChange={(e) => setSectorId(e.target.value)}
-            className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs font-extrabold text-foreground"
+            className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs font-extrabold text-foreground"
           >
             {sectors.map((sec) => (
               <option key={sec.id} value={sec.id}>
@@ -183,7 +183,7 @@ export function ScanByRubroModal({
 
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="font-bold text-foreground uppercase">
+            <label className="font-bold text-foreground">
               2. Categorías / Rubros (Multi-select)
             </label>
             {selectedCategories.length > 0 && (
@@ -233,7 +233,7 @@ export function ScanByRubroModal({
         </div>
 
         <div className="space-y-2 rounded-xl border border-border-subtle bg-background-elevated p-3">
-          <label className="inline-flex items-center gap-1.5 font-bold text-foreground uppercase">
+          <label className="inline-flex items-center gap-1.5 font-bold text-foreground">
             <Tag className="h-3.5 w-3.5 text-primary" />
             3. Tags o Palabras Clave Adicionales para el Escaneo
           </label>

@@ -124,13 +124,13 @@ export function ReviewModal() {
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+            <label className="mb-1 block text-xs font-bold text-ink-2">
               Tu nombre *
             </label>
             <input
               {...register('author_name')}
               placeholder="Nombre y apellido"
-              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+              className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
             />
             {errors.author_name && (
               <p className="mt-1 text-[11px] font-semibold text-accent-flash">
@@ -140,26 +140,26 @@ export function ReviewModal() {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+            <label className="mb-1 block text-xs font-bold text-ink-2">
               Teléfono (opcional)
             </label>
             <input
               {...register('author_phone')}
               placeholder="0414-1234567"
-              className="h-10 w-full rounded-xl border-2 border-border-subtle bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+              className="h-10 w-full rounded-xl border border-border-subtle bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
             />
           </div>
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+          <label className="mb-1 block text-xs font-bold text-ink-2">
             Tu opinión sobre el negocio
           </label>
           <textarea
             {...register('comment')}
             rows={3}
             placeholder="Cuéntale a otros vecinos cómo te atendieron, precios o rapidez..."
-            className="w-full rounded-xl border-2 border-border bg-card p-3 text-xs text-foreground focus:border-primary focus:outline-none"
+            className="w-full rounded-xl border border-border bg-card p-3 text-xs text-foreground focus:border-primary focus:outline-none"
           />
           {errors.comment && (
             <p className="mt-1 text-[11px] font-semibold text-accent-flash">

@@ -47,7 +47,7 @@ export function SearchKpisPanel({ zones }: SearchKpisPanelProps) {
       <section className="urban-card space-y-3 rounded-2xl p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="font-display text-2xl font-black text-foreground uppercase">
+            <h2 className="font-display text-2xl font-extrabold text-foreground">
               Control de Búsquedas &amp; KPIs
             </h2>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground">
@@ -62,7 +62,7 @@ export function SearchKpisPanel({ zones }: SearchKpisPanelProps) {
               aria-label="Zona de KPIs"
               value={zoneId}
               onChange={(e) => setZoneId(e.target.value)}
-              className="h-9 rounded-xl border-2 border-border bg-card px-3 text-xs font-extrabold text-foreground"
+              className="h-9 rounded-xl border border-border bg-card px-3 text-xs font-extrabold text-foreground"
             >
               <option value="all">Todas las zonas</option>
               {zones.map((z) => (
@@ -76,7 +76,7 @@ export function SearchKpisPanel({ zones }: SearchKpisPanelProps) {
               aria-label="Período de análisis"
               value={days}
               onChange={(e) => setDays(Number(e.target.value))}
-              className="h-9 rounded-xl border-2 border-border bg-card px-3 text-xs font-extrabold text-foreground"
+              className="h-9 rounded-xl border border-border bg-card px-3 text-xs font-extrabold text-foreground"
             >
               <option value={7}>Últimos 7 días</option>
               <option value={30}>Últimos 30 días</option>
@@ -97,7 +97,7 @@ export function SearchKpisPanel({ zones }: SearchKpisPanelProps) {
               <span>Búsquedas totales</span>
               <Search className="h-4 w-4 text-primary" />
             </div>
-            <p className="mt-1 font-display text-2xl font-black text-foreground">
+            <p className="mt-1 font-display text-2xl font-extrabold text-foreground">
               {loadingSearch ? '—' : (searchKpis?.total_searches ?? 0).toLocaleString('es-VE')}
             </p>
             <p className="text-[10.5px] font-semibold text-muted-foreground">
@@ -110,7 +110,7 @@ export function SearchKpisPanel({ zones }: SearchKpisPanelProps) {
               <span>Buscadores únicos</span>
               <Users className="h-4 w-4 text-primary" />
             </div>
-            <p className="mt-1 font-display text-2xl font-black text-foreground">
+            <p className="mt-1 font-display text-2xl font-extrabold text-foreground">
               {loadingSearch ? '—' : (searchKpis?.unique_searchers ?? 0).toLocaleString('es-VE')}
             </p>
             <p className="text-[10.5px] font-semibold text-muted-foreground">
@@ -123,7 +123,7 @@ export function SearchKpisPanel({ zones }: SearchKpisPanelProps) {
               <span>Sin resultados</span>
               <AlertCircle className="h-4 w-4 text-accent-flash" />
             </div>
-            <p className="mt-1 font-display text-2xl font-black text-accent-flash">
+            <p className="mt-1 font-display text-2xl font-extrabold text-accent-flash">
               {loadingSearch
                 ? '—'
                 : `${(searchKpis?.zero_result_searches ?? 0).toLocaleString('es-VE')} (${searchKpis?.zero_result_rate ?? 0}%)`}
@@ -138,7 +138,7 @@ export function SearchKpisPanel({ zones }: SearchKpisPanelProps) {
               <span>Promedio resultados</span>
               <TrendingUp className="h-4 w-4 text-success" />
             </div>
-            <p className="mt-1 font-display text-2xl font-black text-foreground">
+            <p className="mt-1 font-display text-2xl font-extrabold text-foreground">
               {loadingSearch ? '—' : searchKpis?.avg_results_per_search ?? 0}
             </p>
             <p className="text-[10.5px] font-semibold text-muted-foreground">
@@ -154,7 +154,7 @@ export function SearchKpisPanel({ zones }: SearchKpisPanelProps) {
               <BarChart3 className="h-3.5 w-3.5 text-primary" />
               Eventos totales
             </span>
-            <strong className="font-mono font-black text-foreground">
+            <strong className="font-mono font-extrabold text-foreground">
               {loadingSummary ? '—' : (userSummary?.total_events ?? 0).toLocaleString('es-VE')}
             </strong>
           </div>
@@ -163,7 +163,7 @@ export function SearchKpisPanel({ zones }: SearchKpisPanelProps) {
               <Heart className="h-3.5 w-3.5 text-accent-flash" />
               Favoritos sitio
             </span>
-            <strong className="font-mono font-black text-foreground">
+            <strong className="font-mono font-extrabold text-foreground">
               {loadingSummary ? '—' : (userSummary?.site_favorites ?? 0).toLocaleString('es-VE')}
             </strong>
           </div>
@@ -172,7 +172,7 @@ export function SearchKpisPanel({ zones }: SearchKpisPanelProps) {
               <Share2 className="h-3.5 w-3.5 text-success" />
               Compartidos
             </span>
-            <strong className="font-mono font-black text-foreground">
+            <strong className="font-mono font-extrabold text-foreground">
               {loadingSummary ? '—' : (userSummary?.site_shares ?? 0).toLocaleString('es-VE')}
             </strong>
           </div>
@@ -183,7 +183,7 @@ export function SearchKpisPanel({ zones }: SearchKpisPanelProps) {
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="urban-card space-y-3 rounded-2xl p-4">
           <div className="flex items-center justify-between">
-            <h3 className="font-display text-lg font-black text-foreground uppercase">
+            <h3 className="font-display text-lg font-extrabold text-foreground">
               Top búsquedas de usuarios
             </h3>
             <Badge variant="verified">{searchKpis?.top_queries.length ?? 0} términos</Badge>
@@ -201,7 +201,7 @@ export function SearchKpisPanel({ zones }: SearchKpisPanelProps) {
                   className="flex items-center justify-between gap-2 rounded-xl border border-border-subtle bg-card px-3 py-2 text-xs"
                 >
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted font-mono text-[10px] font-black text-foreground">
+                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted font-mono text-[10px] font-extrabold text-foreground">
                       {idx + 1}
                     </span>
                     <span className="truncate font-extrabold text-foreground">“{row.query}”</span>
@@ -209,7 +209,7 @@ export function SearchKpisPanel({ zones }: SearchKpisPanelProps) {
                   <div className="flex shrink-0 items-center gap-2 text-[11px] font-bold text-muted-foreground">
                     <span>{row.unique_devices} u.</span>
                     <span>~{row.avg_results} res.</span>
-                    <span className="rounded-full bg-orange-tint px-2 py-0.5 font-mono font-black text-primary">
+                    <span className="rounded-full bg-orange-tint px-2 py-0.5 font-mono font-extrabold text-primary">
                       {row.searches_count}×
                     </span>
                   </div>
@@ -221,7 +221,7 @@ export function SearchKpisPanel({ zones }: SearchKpisPanelProps) {
 
         <section className="urban-card space-y-3 rounded-2xl p-4">
           <div className="flex items-center justify-between">
-            <h3 className="font-display text-lg font-black text-foreground uppercase">
+            <h3 className="font-display text-lg font-extrabold text-foreground">
               Oportunidades (0 resultados)
             </h3>
             <Badge variant="closed">
@@ -241,7 +241,7 @@ export function SearchKpisPanel({ zones }: SearchKpisPanelProps) {
                   className="flex items-center justify-between gap-2 rounded-xl border border-accent-flash/30 bg-red-tint/40 px-3 py-2 text-xs"
                 >
                   <span className="truncate font-extrabold text-foreground">“{row.query}”</span>
-                  <span className="shrink-0 rounded-full bg-card px-2 py-0.5 font-mono text-[11px] font-black text-accent-flash">
+                  <span className="shrink-0 rounded-full bg-card px-2 py-0.5 font-mono text-[11px] font-extrabold text-accent-flash">
                     {row.searches_count} búsquedas fallidas
                   </span>
                 </div>
@@ -251,7 +251,7 @@ export function SearchKpisPanel({ zones }: SearchKpisPanelProps) {
 
           {/* Filtros más usados */}
           <div className="border-t border-border-subtle pt-3">
-            <p className="mb-2 inline-flex items-center gap-1.5 text-xs font-extrabold text-foreground uppercase">
+            <p className="mb-2 inline-flex items-center gap-1.5 text-xs font-extrabold text-foreground">
               <SlidersHorizontal className="h-3.5 w-3.5 text-primary" />
               Filtros más usados
             </p>

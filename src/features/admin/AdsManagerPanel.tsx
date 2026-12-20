@@ -380,38 +380,38 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
       {/* Cabecera + KPIs */}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <div className="urban-card-sm bg-card p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground uppercase">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
             <Megaphone className="h-3.5 w-3.5 text-primary" />
             Activas / Total
           </div>
-          <p className="mt-1 font-mono text-xl font-black text-foreground">
+          <p className="mt-1 font-mono text-xl font-extrabold text-foreground">
             {stats.activeCount} / {ads.length}
           </p>
         </div>
         <div className="urban-card-sm bg-card p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground uppercase">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
             <DollarSign className="h-3.5 w-3.5 text-success" />
             Cobrado (USD)
           </div>
-          <p className="mt-1 font-mono text-xl font-black text-success">
+          <p className="mt-1 font-mono text-xl font-extrabold text-success">
             ${stats.totalRevenueUsd.toFixed(2)}
           </p>
         </div>
         <div className="urban-card-sm bg-card p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground uppercase">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
             <Eye className="h-3.5 w-3.5 text-primary" />
             Impresiones
           </div>
-          <p className="mt-1 font-mono text-xl font-black text-foreground">
+          <p className="mt-1 font-mono text-xl font-extrabold text-foreground">
             {stats.totalImpressions.toLocaleString('es-VE')}
           </p>
         </div>
         <div className="urban-card-sm bg-card p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground uppercase">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
             <MousePointerClick className="h-3.5 w-3.5 text-accent-flash" />
             Clics (CTR {stats.ctr}%)
           </div>
-          <p className="mt-1 font-mono text-xl font-black text-foreground">
+          <p className="mt-1 font-mono text-xl font-extrabold text-foreground">
             {stats.totalClicks.toLocaleString('es-VE')}
           </p>
         </div>
@@ -488,7 +488,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
       {formOpen && (
         <div className="urban-card space-y-4 border-primary bg-card p-4">
           <div className="flex items-center justify-between gap-2 border-b border-border-subtle pb-2">
-            <h3 className="enc-display text-lg font-black text-foreground">
+            <h3 className="enc-display text-lg font-extrabold text-foreground">
               {form.id ? 'Editar campaña publicitaria' : 'Crear nueva publicidad'}
             </h3>
             <button
@@ -509,7 +509,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {/* Comercio origen */}
             <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
-              <label className="text-[11px] font-extrabold text-foreground uppercase">
+              <label className="text-[11px] font-extrabold text-foreground">
                 Comercio origen
               </label>
               <input
@@ -551,7 +551,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
 
             {/* Copy principal */}
             <div className="space-y-1.5">
-              <label className="text-[11px] font-extrabold text-foreground uppercase">
+              <label className="text-[11px] font-extrabold text-foreground">
                 Título del anuncio
               </label>
               <input
@@ -561,7 +561,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
                 placeholder="Ej. Pollo Asado Familiar + Hallaquitas"
                 className="h-9 w-full rounded-xl border border-border-subtle bg-background px-2.5 text-xs font-semibold"
               />
-              <label className="text-[11px] font-extrabold text-foreground uppercase">
+              <label className="text-[11px] font-extrabold text-foreground">
                 Subtítulo / Gancho
               </label>
               <input
@@ -593,7 +593,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
             <div className="space-y-1.5">
               <div className="grid grid-cols-3 gap-1.5">
                 <div>
-                  <label className="text-[10.5px] font-extrabold text-foreground uppercase">
+                  <label className="text-[10.5px] font-extrabold text-foreground">
                     Ubicación
                   </label>
                   <select
@@ -612,7 +612,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
                   </select>
                 </div>
                 <div>
-                  <label className="text-[10.5px] font-extrabold text-foreground uppercase">
+                  <label className="text-[10.5px] font-extrabold text-foreground">
                     Columnas
                   </label>
                   <select
@@ -631,7 +631,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
                   </select>
                 </div>
                 <div>
-                  <label className="text-[10.5px] font-extrabold text-foreground uppercase">
+                  <label className="text-[10.5px] font-extrabold text-foreground">
                     Zona
                   </label>
                   <select
@@ -651,7 +651,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
 
               <div className="grid grid-cols-3 gap-1.5">
                 <div>
-                  <label className="text-[10px] font-extrabold text-foreground uppercase">
+                  <label className="text-[10px] font-extrabold text-foreground">
                     Tiempo (seg)
                   </label>
                   <input
@@ -666,7 +666,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-extrabold text-foreground uppercase">
+                  <label className="text-[10px] font-extrabold text-foreground">
                     Días pauta
                   </label>
                   <input
@@ -681,7 +681,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-extrabold text-foreground uppercase">
+                  <label className="text-[10px] font-extrabold text-foreground">
                     Prioridad
                   </label>
                   <input
@@ -699,7 +699,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
 
               <div className="grid grid-cols-3 gap-1.5">
                 <div>
-                  <label className="text-[10px] font-extrabold text-foreground uppercase">
+                  <label className="text-[10px] font-extrabold text-foreground">
                     Costo ($)
                   </label>
                   <input
@@ -714,7 +714,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-extrabold text-foreground uppercase">
+                  <label className="text-[10px] font-extrabold text-foreground">
                     Cobro
                   </label>
                   <select
@@ -734,7 +734,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
                   </select>
                 </div>
                 <div>
-                  <label className="text-[10px] font-extrabold text-foreground uppercase">
+                  <label className="text-[10px] font-extrabold text-foreground">
                     Rubro
                   </label>
                   <select
@@ -758,7 +758,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
           <div className="grid gap-3 border-t border-border-subtle pt-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <label className="text-[11px] font-extrabold text-foreground uppercase">
+                <label className="text-[11px] font-extrabold text-foreground">
                   Banner para Móvil
                 </label>
                 <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-border-subtle bg-muted px-2 py-1 text-[10.5px] font-bold hover:border-primary">
@@ -806,7 +806,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <label className="text-[11px] font-extrabold text-foreground uppercase">
+                <label className="text-[11px] font-extrabold text-foreground">
                   Banner para Web
                 </label>
                 <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-border-subtle bg-muted px-2 py-1 text-[10.5px] font-bold hover:border-primary">
@@ -921,7 +921,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
 
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="truncate text-sm font-black text-foreground">{ad.title}</span>
+                      <span className="truncate text-sm font-extrabold text-foreground">{ad.title}</span>
                       <Badge variant={ad.is_active ? 'verified' : 'muted'}>
                         {ad.is_active ? 'Activa' : 'Pausada'}
                       </Badge>
@@ -1011,7 +1011,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
       {/* Configurador de Banners Header por Sección (Ofertas, Comercios, Otros Comercios) */}
       <div className="urban-card space-y-4 bg-card p-4">
         <div>
-          <h3 className="enc-display text-lg font-black text-foreground">
+          <h3 className="enc-display text-lg font-extrabold text-foreground">
             Banners de Encabezado por Sección (Portal Activo)
           </h3>
           <p className="text-xs text-muted-foreground">
@@ -1034,7 +1034,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-black text-primary uppercase">
+                    <span className="text-xs font-extrabold text-primary">
                       {labelMap[key]}
                     </span>
                     <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-bold text-foreground">

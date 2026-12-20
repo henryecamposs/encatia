@@ -2,6 +2,26 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.37] - 2026-12-20 (`America/Caracas`, `UTC-4`)
+
+### Añadido
+- **Nuevo Sistema Visual Limpio (Light & Dark Mode) ([`HomePage.tsx`](src/features/directory/HomePage.tsx), [`BusinessDetailPage.tsx`](src/features/directory/BusinessDetailPage.tsx), [`AdminPage.tsx`](src/features/admin/AdminPage.tsx)):**
+  - Rediseño integral con tarjetas limpias (`03 Ficha de comercio` + `04 Detalle de oferta` con pestañas `Ofertas`, `Servicios`, `Características`, `Reseñas` y `Cómo llegar`), `Acciones rápidas`, franja `Oferta en este local` y dashboard administrativo con sidebar lateral.
+  - Carrusel paginado de categorías con botones **`Más`** / **`Menos`**, carrusel automático de ofertas destacadas en el hero, sección de **Mapa + Lista conectados** con zoom por defecto `15` (`DEFAULT_MAP_ZOOM = 15`), scroll automático al seleccionar comercio y botón `Mapa completo` sobre el mapa Leaflet.
+  - En estados vacíos de **Ofertas cerca de ti** y **Comercios verificados** en [`HomePage.tsx`](src/features/directory/HomePage.tsx), añadido enlace directo **`Destacar tu comercio`** (`/publicar?plan=vip`) junto al mensaje de estado vacío.
+
+### Modificado
+- **Barra de Filtros Activos Siempre Bajo el Header ([`HomePage.tsx`](src/features/directory/HomePage.tsx)):** Reubicado el bloque `Filtros activos` inmediatamente debajo de `<RadarBanner />` (debajo del header y encima del hero/tira de categorías) con soporte de etiquetas de sector para todas las zonas (`activeZone.sectors`).
+- **Footer Dinámico por Zona y Proximidad ([`AiposFooterBanner.tsx`](src/components/layout/AiposFooterBanner.tsx)):** Muestra los sectores reales de la zona activa y las 6 zonas más cercanas por distancia Haversine; al hacer clic en un sector del footer se activa la zona, se aplica `setFilter('sector', s.value)`, se navega a `/` y se hace scroll suave al inicio.
+
+### Corregido
+- **Selección de Sector desde el Footer ([`AiposFooterBanner.tsx`](src/components/layout/AiposFooterBanner.tsx)):** Corregido el enlace de sectores en el footer para que seleccione el sector en el filtro global y lo muestre inmediatamente en `Filtros activos` y en el selector del header.
+
+### Recomendaciones y Pruebas de QA
+- **Filtros y Footer:** En `/` y en `/zona/<slug>`, hacer clic en cualquier sector del footer y verificar que `Filtros activos` aparece justo debajo del header con el nombre legible del sector seleccionado y la lista filtrada.
+- **Detalle de Comercio (`/comercio/<slug>`):** Validar tanto comercios con ofertas activas como comercios sin ofertas en desktop y móvil, comprobando las pestañas `Ofertas`, `Servicios`, `Características`, `Reseñas` y `Cómo llegar`, más `Acciones rápidas` (`Llamar`, `Cómo llegar`, `Compartir`, `Fotos`, `Chat interno`).
+- **Estados Vacíos y Mapa:** Filtrar por una combinación sin resultados (ej. en `San Diego`) para validar el enlace **`Destacar tu comercio`** y verificar que el mapa Leaflet inicia en zoom `15`.
+
 ## [0.9.36] - 2026-12-19 (`America/Caracas`, `UTC-4`)
 
 ### Modificado

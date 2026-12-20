@@ -61,11 +61,11 @@ export function GoogleBusinessImportBox({ onImported }: GoogleBusinessImportBoxP
   }, [urlInput, handleResolve]);
 
   return (
-    <div className="rounded-2xl border-2 border-primary/40 bg-primary/5 p-4">
+    <div className="rounded-2xl border border-primary/40 bg-primary/5 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-primary" />
-          <p className="text-xs font-black uppercase text-foreground">
+          <p className="text-xs font-extrabold text-foreground">
             ¿Ya estás en Google Business o Google Maps? Importa tus datos en 1 clic
           </p>
         </div>
@@ -95,7 +95,7 @@ export function GoogleBusinessImportBox({ onImported }: GoogleBusinessImportBoxP
             }}
             placeholder="Pega aquí: https://share.google/... o https://maps.app.goo.gl/..."
             aria-label="Enlace de Google Business o Google Maps"
-            className="h-10 w-full rounded-xl border-2 border-border bg-card pr-3 pl-9 text-xs font-medium text-foreground focus:border-primary focus:outline-none"
+            className="h-10 w-full rounded-xl border border-border bg-card pr-3 pl-9 text-xs font-medium text-foreground focus:border-primary focus:outline-none"
           />
         </div>
         <Button
@@ -150,7 +150,7 @@ export function GoogleBusinessImportBox({ onImported }: GoogleBusinessImportBoxP
               )}
             </div>
           </div>
-          <span className="rounded-md bg-card px-2 py-0.5 text-[10px] font-black text-success uppercase">
+          <span className="rounded-md bg-card px-2 py-0.5 text-[10px] font-extrabold text-success">
             {resolvedResult.source === 'gosom' || resolvedResult.source === 'cache'
               ? 'Ficha completa Google'
               : 'Enlace resuelto'}

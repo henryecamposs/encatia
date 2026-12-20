@@ -1,5 +1,11 @@
 # Decision Log — `enCatia`
 
+## 2026-12-20 (`America/Caracas`, `UTC-4`) — Sistema Visual Limpio, Detalle 03+04, Mapa Zoom 15, Filtros Bajo Header y Footer Interactivo
+
+37. **Sistema Visual Limpio (`HomePage.tsx`, `BusinessDetailPage.tsx`, `AdminPage.tsx`):** Se adopta el diseño limpio en Light y Dark mode con tarjetas sin bordes duros, hero con carrusel de ofertas, tira de categorías paginada (`Más`/`Menos`), mapa conectado Leaflet (`DEFAULT_MAP_ZOOM = 15`), dashboard administrativo con sidebar y estados vacíos con enlace **`Destacar tu comercio`** (`/publicar?plan=vip`).
+38. **Detalle de Comercio 03 + 04 (`BusinessDetailPage.tsx`):** Portada con `Verificado` y favorito, franja `Oferta en este local`, botones `Preguntar` / `Ver vitrina`, `Acciones rápidas` y tarjeta inferior con cabecera mini y pestañas `Ofertas`, `Servicios`, `Características`, `Reseñas` y `Cómo llegar`.
+39. **Filtros Bajo Header y Sectores en Footer (`HomePage.tsx`, `AiposFooterBanner.tsx`):** `Filtros activos` se ubica siempre debajo del header; los sectores del footer sincronizan `activeZoneSlug`, aplican `setFilter('sector', s.value)`, navegan a `/` y hacen scroll al inicio.
+
 ## 2026-12-19 (`America/Caracas`, `UTC-4`) — Ampliación de Sugerencias en Búsqueda a 15 Términos
 
 36. **Matriz de Sugerencias (`HomePage.tsx`):** Se amplía `relatedSuggestions` de 5 a 15 chips con 10 términos adicionales de respaldo para facilitar la exploración cuando una búsqueda específica arroja pocos o cero resultados.

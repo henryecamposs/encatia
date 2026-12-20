@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es-VE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1380">
+<title>enCatia · Sitio móvil</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F4F5F7; --surface: #FFFFFF; --ink: #111827; --ink-2: #344054; --muted: #667085; --muted-2: #98A2B3;
+    --line: #E7EAF0;
+    --brand: #FF5C33; --brand-strong: #C9340E; --brand-soft: #FFF1EB;
+    --green: #0B7A56; --green-soft: #E8F6F0;
+    --blue-soft: #EAF2FF; --blue: #1D5FBF;
+    --shadow-soft: 0 1px 2px rgba(16,24,40,.05);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1380px; }
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(760px 320px at 94% -10%, rgba(255,92,51,.14), transparent 62%),
+      radial-gradient(680px 300px at 2% 0%, rgba(29,95,191,.06), transparent 64%),
+      var(--bg);
+    padding: 32px 55px 28px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+  .ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ic.xs { width: 13px; height: 13px; stroke-width: 2.4; }
+  .ic.sm { width: 16px; height: 16px; }
+
+  .s-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 86px; }
+  .h-left { display: flex; align-items: center; gap: 18px; min-width: 0; }
+  .brand { display: flex; align-items: center; gap: 8px; flex: none; }
+  .pin-mark { width: 38px; height: 38px; flex: none; }
+  .wordmark { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 30px; letter-spacing: -.04em; line-height: 1; }
+  .titles { padding-left: 18px; border-left: 1px solid #DDE2E9; }
+  .titles h1 { font-family: 'Outfit', sans-serif; font-size: 32px; font-weight: 800; letter-spacing: -.03em; line-height: 1.02; }
+  .titles h1 em { font-style: normal; color: var(--brand-strong); }
+  .titles p { font-size: 12.5px; font-weight: 500; color: var(--muted); margin-top: 5px; }
+  .titles p b { color: var(--ink-2); font-weight: 700; }
+  .tags { display: flex; gap: 7px; flex: none; }
+  .tag { height: 31px; padding: 0 11px; border-radius: 999px; background: rgba(255,255,255,.8); border: 1px solid var(--line); display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 800; color: var(--ink-2); white-space: nowrap; box-shadow: var(--shadow-soft); }
+  .tag svg { color: var(--brand-strong); }
+
+  .phones { display: grid; grid-template-columns: repeat(3, 390px); gap: 50px; margin-top: 16px; }
+  .phone { width: 390px; height: 858px; padding: 7px; border-radius: 42px; background: #0B0F14; box-shadow: 0 24px 60px rgba(16,24,40,.18), 0 4px 14px rgba(16,24,40,.08); }
+  .phone iframe { width: 376px; height: 844px; border: 0; border-radius: 35px; background: #F6F7F9; display: block; }
+  .cap { display: flex; align-items: flex-start; gap: 9px; padding: 13px 4px 0; }
+  .cap .n { width: 25px; height: 25px; border-radius: 8px; background: var(--brand-soft); color: var(--brand-strong); font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 12px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .cap b { display: block; font-size: 12.5px; font-weight: 800; line-height: 1.15; }
+  .cap span { display: block; font-size: 10.5px; font-weight: 600; color: var(--muted); line-height: 1.35; margin-top: 2px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="pin" viewBox="0 0 64 64">
+      <path d="M32 4.5C20.1 4.5 10.5 14.1 10.5 26c0 15.1 17.4 30.8 20.2 33.2a2 2 0 0 0 2.6 0C36.1 56.8 53.5 41.1 53.5 26 53.5 14.1 43.9 4.5 32 4.5Z" fill="#FF5C33"/>
+      <text x="32" y="33.2" text-anchor="middle" font-family="Outfit, sans-serif" font-weight="800" font-size="21" letter-spacing="-0.7" fill="#FFFFFF">en</text>
+    </symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></symbol>
+    <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M12.04 2a9.9 9.9 0 0 0-8.4 15.1L2 22l5.05-1.6A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.1 8.1 0 0 1-4.13-1.13l-.3-.18-3 .95.96-2.92-.2-.3a8.1 8.1 0 1 1 6.67 3.58Zm4.45-6.07c-.24-.12-1.44-.71-1.66-.79-.22-.08-.39-.12-.55.12-.16.24-.63.79-.77.95-.14.16-.28.18-.53.06a6.6 6.6 0 0 1-1.94-1.2 7.3 7.3 0 0 1-1.34-1.67c-.14-.24-.02-.37.1-.5.11-.11.25-.28.37-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.55-1.32-.75-1.81-.2-.48-.4-.42-.55-.42h-.47c-.16 0-.42.06-.65.3-.22.24-.85.83-.85 2.02 0 1.2.87 2.35.99 2.51.12.16 1.7 2.6 4.13 3.65.58.25 1.03.4 1.38.51.58.19 1.11.16 1.53.1.47-.07 1.44-.59 1.64-1.16.2-.57.2-1.06.14-1.16-.06-.1-.22-.16-.46-.28Z"/></symbol>
+  </defs>
+</svg>
+
+<header class="s-head">
+  <div class="h-left">
+    <div class="brand"><svg class="pin-mark"><use href="#pin"/></svg><span class="wordmark">Catia</span></div>
+    <div class="titles">
+      <h1>El sitio móvil, limpio y útil. <em>De un vistazo.</em></h1>
+      <p><b>Tres momentos del mismo sitio:</b> encontrar · comparar en el mapa · confiar y contactar.</p>
+    </div>
+  </div>
+  <div class="tags">
+    <span class="tag"><svg class="ic xs"><use href="#i-sparkles"/></svg> Sitio responsive</span>
+    <span class="tag"><svg class="ic xs"><use href="#i-map"/></svg> Mapa + lista</span>
+    <span class="tag"><svg class="ic xs"><use href="#i-whatsapp"/></svg> WhatsApp primero</span>
+  </div>
+</header>
+
+<div class="phones">
+  <div class="p-col">
+    <div class="phone"><iframe src="sitio-movil-pagina.html" width="376" height="844" scrolling="no" title="Inicio móvil"></iframe></div>
+    <div class="cap"><span class="n">01</span><div><b>Inicio · buscar y descubrir</b><span>Ubicación, buscador héroe, categorías, oferta de hoy y aviso de cercanía.</span></div></div>
+  </div>
+  <div class="p-col">
+    <div class="phone"><iframe src="sitio-movil-pagina.html" width="376" height="844" scrolling="no" title="Ofertas y mapa móvil"></iframe></div>
+    <div class="cap"><span class="n">02</span><div><b>Mapa + ofertas · decidir</b><span>Mapa y lista conectados: toca un pin o una oferta y mira precio, distancia y estado.</span></div></div>
+  </div>
+  <div class="p-col">
+    <div class="phone"><iframe src="sitio-movil-pagina.html" width="376" height="844" scrolling="no" title="Comercios y footer móvil"></iframe></div>
+    <div class="cap"><span class="n">03</span><div><b>Comercios + footer · confiar</b><span>Ficha verificada con reseñas y pagos, CTA para comercios y pie con zonas cerca.</span></div></div>
+  </div>
+</div>
+</body>
+</html>

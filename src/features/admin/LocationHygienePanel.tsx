@@ -63,7 +63,7 @@ function LocationThumb({ name, imageUrl }: { name: string; imageUrl?: string }) 
   return (
     <div
       aria-hidden="true"
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-background-elevated font-display text-base font-black text-muted-foreground"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-background-elevated font-display text-base font-extrabold text-muted-foreground"
     >
       {initial}
     </div>
@@ -197,7 +197,7 @@ export function LocationHygienePanel({
       <section className="urban-card space-y-3 rounded-2xl p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="font-display text-2xl font-black text-foreground uppercase">
+            <h2 className="font-display text-2xl font-extrabold text-foreground">
               Limpieza Inteligente de Ubicaciones
             </h2>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground">
@@ -211,7 +211,7 @@ export function LocationHygienePanel({
             aria-label="Seleccionar zona para limpieza"
             value={selectedZoneId}
             onChange={(e) => setSelectedZoneId(e.target.value)}
-            className="h-9 rounded-xl border-2 border-border bg-card px-3 text-xs font-extrabold text-foreground"
+            className="h-9 rounded-xl border border-border bg-card px-3 text-xs font-extrabold text-foreground"
           >
             <option value="all">Todas las zonas</option>
             {zones.map((z) => (
@@ -276,7 +276,7 @@ export function LocationHygienePanel({
         {/* Reglas / Características personalizadas */}
         <div className="space-y-2 border-t border-border-subtle pt-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-extrabold text-foreground uppercase">
+            <p className="text-xs font-extrabold text-foreground">
               Características para detectar y ocultar ({hiddenLocationTerms.length})
             </p>
             <button
@@ -447,7 +447,7 @@ export function LocationHygienePanel({
                       target="_blank"
                       rel="noopener noreferrer"
                       title={`Abrir ${biz.name} en Google Maps`}
-                      className="inline-flex h-8.5 items-center gap-1.5 rounded-xl border-2 border-border bg-background-elevated px-2.5 text-[11.5px] font-extrabold text-foreground transition-colors hover:border-primary hover:text-primary"
+                      className="inline-flex h-8.5 items-center gap-1.5 rounded-xl border border-border bg-background-elevated px-2.5 text-[11.5px] font-extrabold text-foreground transition-colors hover:border-primary hover:text-primary"
                     >
                       <MapPin className="h-3.5 w-3.5 text-primary" />
                       Google Maps

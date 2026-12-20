@@ -271,7 +271,7 @@ export function SeoAndGbpPanel({ businesses, onNotify }: SeoAndGbpPanelProps) {
               </Badge>
               <Badge variant="muted">Google Search Console + IndexNow + AI-SEO</Badge>
             </div>
-            <h2 className="mt-1 font-display text-2xl font-black text-foreground uppercase">
+            <h2 className="mt-1 font-display text-2xl font-extrabold text-foreground">
               Estado en Vivo de Sitemaps, Categorías, #Tags y llms.txt
             </h2>
             <p className="text-xs text-muted-foreground">
@@ -378,7 +378,7 @@ export function SeoAndGbpPanel({ businesses, onNotify }: SeoAndGbpPanelProps) {
               </Badge>
               {lib && <Badge variant="verified">v{lib.version} lista</Badge>}
             </div>
-            <h2 className="mt-1 font-display text-2xl font-black text-foreground uppercase">
+            <h2 className="mt-1 font-display text-2xl font-extrabold text-foreground">
               Precargar Estados, Zonas, Sectores, Cuadras y Referencias de Venezuela
             </h2>
             <p className="text-xs text-muted-foreground">
@@ -399,7 +399,7 @@ export function SeoAndGbpPanel({ businesses, onNotify }: SeoAndGbpPanelProps) {
 
         <div className="grid grid-cols-1 gap-3 rounded-xl border border-border-subtle bg-background p-4 sm:grid-cols-3">
           <div>
-            <label className="block text-[11px] font-extrabold text-muted-foreground uppercase">
+            <label className="block text-[11px] font-extrabold text-muted-foreground">
               Alcance a precargar
             </label>
             <select
@@ -415,7 +415,7 @@ export function SeoAndGbpPanel({ businesses, onNotify }: SeoAndGbpPanelProps) {
 
           {scope === 'state' && lib && (
             <div>
-              <label className="block text-[11px] font-extrabold text-muted-foreground uppercase">
+              <label className="block text-[11px] font-extrabold text-muted-foreground">
                 Estado objetivo
               </label>
               <select
@@ -434,7 +434,7 @@ export function SeoAndGbpPanel({ businesses, onNotify }: SeoAndGbpPanelProps) {
 
           {scope === 'zone' && lib && (
             <div>
-              <label className="block text-[11px] font-extrabold text-muted-foreground uppercase">
+              <label className="block text-[11px] font-extrabold text-muted-foreground">
                 Zona objetivo
               </label>
               <select
@@ -518,7 +518,7 @@ export function SeoAndGbpPanel({ businesses, onNotify }: SeoAndGbpPanelProps) {
       {/* BLOQUE 2: Consulta Multinivel de Puntos de Referencia (Estado / Zona / Sector / Cuadra / Tipo) */}
       <section className="urban-card space-y-4 rounded-2xl p-5">
         <div>
-          <h3 className="font-display text-xl font-black text-foreground uppercase">
+          <h3 className="font-display text-xl font-extrabold text-foreground">
             <MapPin className="mr-1.5 inline h-5 w-5 text-primary" />
             Biblioteca de Puntos de Referencia Multinivel ({filteredLibraryAnchors.length})
           </h3>
@@ -654,7 +654,7 @@ export function SeoAndGbpPanel({ businesses, onNotify }: SeoAndGbpPanelProps) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <Badge variant="vip">Google Business Profile Oficial</Badge>
-            <h3 className="mt-1 font-display text-2xl font-black text-foreground uppercase">
+            <h3 className="mt-1 font-display text-2xl font-extrabold text-foreground">
               Ficha Nacional Única "{gbpKit.businessName}" (Área de Servicio: Venezuela)
             </h3>
             <p className="text-xs text-muted-foreground">
@@ -723,7 +723,7 @@ export function SeoAndGbpPanel({ businesses, onNotify }: SeoAndGbpPanelProps) {
           ].map((item) => (
             <div key={item.key} className="rounded-xl border border-border-subtle bg-background p-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-extrabold text-muted-foreground uppercase">
+                <span className="text-[11px] font-extrabold text-muted-foreground">
                   {item.label}
                 </span>
                 <button
@@ -746,7 +746,7 @@ export function SeoAndGbpPanel({ businesses, onNotify }: SeoAndGbpPanelProps) {
 
         <div className="rounded-xl border border-border-subtle bg-background p-3">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-extrabold text-muted-foreground uppercase">
+            <span className="text-[11px] font-extrabold text-muted-foreground">
               Descripción SEO Oficial Google Business ({gbpKit.shortDescription750.length}/750 caracteres)
             </span>
             <button
@@ -769,7 +769,7 @@ export function SeoAndGbpPanel({ businesses, onNotify }: SeoAndGbpPanelProps) {
       {/* BLOQUE 4: Google Search Console, Motores de IA (llms.txt) y Difusión Social con UTM */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="urban-card space-y-3 rounded-2xl p-5">
-          <h3 className="font-display text-xl font-black text-foreground uppercase">
+          <h3 className="font-display text-xl font-extrabold text-foreground">
             <Rocket className="mr-1.5 inline h-5 w-5 text-primary" />
             Google Search Console, Sitemaps y Motores de IA
           </h3>
@@ -829,7 +829,7 @@ export function SeoAndGbpPanel({ businesses, onNotify }: SeoAndGbpPanelProps) {
         </div>
 
         <div className="urban-card space-y-3 rounded-2xl p-5">
-          <h3 className="font-display text-xl font-black text-foreground uppercase">
+          <h3 className="font-display text-xl font-extrabold text-foreground">
             <Share2 className="mr-1.5 inline h-5 w-5 text-success" />
             Visibilidad Inmediata en Redes Sociales (Links con UTM + OG)
           </h3>
@@ -848,7 +848,7 @@ export function SeoAndGbpPanel({ businesses, onNotify }: SeoAndGbpPanelProps) {
                 className="flex items-center justify-between gap-2 rounded-xl border border-border-subtle bg-background px-3 py-2"
               >
                 <div className="min-w-0">
-                  <span className="block text-[10px] font-extrabold text-muted-foreground uppercase">
+                  <span className="block text-[10px] font-extrabold text-muted-foreground">
                     {row.label}
                   </span>
                   <span className="block truncate font-mono text-[11px] text-foreground">

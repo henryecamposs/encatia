@@ -136,7 +136,7 @@ function RowActionsMenu<T>({
               bottom: coords.bottom !== undefined ? `${coords.bottom}px` : undefined,
               right: `${coords.right}px`,
             }}
-            className="urban-card-sm fixed z-[9999] max-h-[75vh] min-w-56 overflow-y-auto rounded-xl border border-border bg-card p-1.5 shadow-2xl"
+            className="urban-card-sm fixed z-[9999] max-h-[75vh] min-w-56 overflow-y-auto rounded-xl border border-border bg-card p-1.5 shadow-[var(--shadow-pop)]"
           >
             {visibleActions.map((action) => {
               const hasChildren = Boolean(action.children && action.children.length > 0);
@@ -272,7 +272,7 @@ export function DataTable<T>({
             value={globalFilter}
             onChange={(e) => setGlobalFilter(e.target.value)}
             placeholder={searchPlaceholder}
-            className="h-10 w-full rounded-xl border-2 border-border bg-card pr-3 pl-9 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+            className="h-10 w-full rounded-xl border border-border bg-card pr-3 pl-9 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
           />
         </div>
         {filterSlot && <div className="flex flex-wrap items-center gap-2">{filterSlot}</div>}
@@ -286,7 +286,7 @@ export function DataTable<T>({
               {table.getHeaderGroups().map((headerGroup) => (
                 <tr
                   key={headerGroup.id}
-                  className="border-b-2 border-border bg-muted/70 text-xs font-extrabold tracking-wider text-foreground uppercase"
+                  className="border-b border-border bg-muted/70 text-xs font-extrabold tracking-wider text-foreground"
                 >
                   {headerGroup.headers.map((header) => (
                     <th key={header.id} className="px-4 py-3 whitespace-nowrap">
@@ -327,7 +327,7 @@ export function DataTable<T>({
         </div>
 
         {/* Paginación obligatoria */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-border bg-muted/40 px-4 py-2.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/40 px-4 py-2.5 text-xs">
           <span className="font-semibold text-muted-foreground">
             {filteredCount} registro{filteredCount === 1 ? '' : 's'} · Página{' '}
             <strong className="text-foreground">

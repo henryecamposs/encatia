@@ -169,10 +169,10 @@ function MerchantPinLoginGate() {
     <div className="mx-auto max-w-md space-y-5 py-6">
       <div className="urban-card space-y-5 rounded-2xl p-6">
         <div className="space-y-1 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-border bg-primary text-primary-foreground">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-border bg-primary text-primary-foreground">
             <KeyRound className="h-6 w-6" />
           </div>
-          <h1 className="font-display text-3xl font-black uppercase text-foreground">
+          <h1 className="font-display text-3xl font-extrabold text-foreground">
             Acceso Comerciantes
           </h1>
           <p className="text-xs text-muted-foreground">
@@ -182,13 +182,13 @@ function MerchantPinLoginGate() {
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5" noValidate>
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+            <label className="mb-1 block text-xs font-bold text-foreground">
               WhatsApp registrado del local
             </label>
             <input
               {...register('whatsapp_phone')}
               placeholder="Ej. 0414-2101001"
-              className="h-11 w-full rounded-xl border-2 border-border bg-card px-3.5 text-sm text-foreground focus:border-primary focus:outline-none"
+              className="h-11 w-full rounded-xl border border-border bg-card px-3.5 text-sm text-foreground focus:border-primary focus:outline-none"
             />
             {errors.whatsapp_phone && (
               <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -198,7 +198,7 @@ function MerchantPinLoginGate() {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+            <label className="mb-1 block text-xs font-bold text-foreground">
               PIN numérico rápido (4 dígitos)
             </label>
             <PasswordInput
@@ -232,9 +232,9 @@ function MerchantPinLoginGate() {
         </form>
 
         {mode === 'recover' && (
-          <div className="space-y-3 rounded-2xl border-2 border-border-subtle bg-muted/30 p-4">
+          <div className="space-y-3 rounded-2xl border border-border-subtle bg-muted/30 p-4">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-black uppercase text-foreground">
+              <p className="text-xs font-extrabold text-foreground">
                 Recuperar PIN de Comerciante
               </p>
               <button
@@ -248,10 +248,10 @@ function MerchantPinLoginGate() {
 
             {recoveredResult ? (
               <div className="space-y-3 rounded-xl border border-success/40 bg-success/10 p-3 text-xs">
-                <p className="font-black text-success uppercase">
+                <p className="font-extrabold text-success">
                   PIN recuperado para {recoveredResult.businessName}
                 </p>
-                <p className="font-mono text-lg font-black tracking-widest text-foreground">
+                <p className="font-mono text-lg font-extrabold tracking-widest text-foreground">
                   PIN: {recoveredResult.pin}
                 </p>
                 <div className="flex flex-col gap-2">
@@ -313,13 +313,13 @@ function MerchantPinLoginGate() {
                 noValidate
               >
                 <div>
-                  <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+                  <label className="mb-1 block text-xs font-bold text-foreground">
                     WhatsApp registrado del local
                   </label>
                   <input
                     {...recoverForm.register('whatsapp_phone')}
                     placeholder="Ej. 0414-2101001"
-                    className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
                   />
                   {recoverForm.formState.errors.whatsapp_phone && (
                     <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -381,7 +381,7 @@ function MerchantPinLoginGate() {
 
         {import.meta.env.MODE === 'test' && repo.mode === 'demo' && (
           <div className="space-y-2 border-t border-border-subtle pt-4">
-            <p className="text-[11px] font-extrabold tracking-wide text-muted-foreground uppercase">
+            <p className="text-[11px] font-extrabold tracking-wide text-muted-foreground">
               Acceso rápido de demostración (1 clic):
             </p>
             <div className="grid gap-2">
@@ -496,7 +496,7 @@ export function MerchantDashboardPage() {
               <Badge variant="primary">AIPOS Express Activo</Badge>
             )}
           </div>
-          <h1 className="mt-1 font-display text-3xl font-black uppercase text-foreground">
+          <h1 className="mt-1 font-display text-3xl font-extrabold text-foreground">
             {business.name}
           </h1>
           <p className="text-xs text-muted-foreground">
@@ -545,7 +545,7 @@ export function MerchantDashboardPage() {
               onClick={() => setTab(item.id as MerchantTab)}
               className={`urban-btn inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3.5 text-xs font-extrabold ${
                 active
-                  ? 'bg-asphalt text-asphalt-foreground'
+                  ? 'bg-primary text-primary-foreground shadow-[0_4px_10px_rgba(201,52,14,0.22)]'
                   : 'bg-card text-foreground hover:bg-muted'
               }`}
             >
@@ -595,7 +595,7 @@ export function MerchantDashboardPage() {
                     </span>
                     <Icon className={`h-5 w-5 ${kpi.accent}`} />
                   </div>
-                  <p className={`mt-2 font-display text-4xl font-black ${kpi.accent}`}>
+                  <p className={`mt-2 font-display text-4xl font-extrabold ${kpi.accent}`}>
                     {kpi.value}
                   </p>
                 </div>
@@ -607,7 +607,7 @@ export function MerchantDashboardPage() {
           <div className="grid grid-cols-3 gap-3 rounded-2xl border border-border-subtle bg-card p-3.5 text-center text-xs">
             <div>
               <span className="block font-bold text-muted-foreground">Calificación Global</span>
-              <strong className="mt-0.5 block font-display text-2xl font-black text-warning">
+              <strong className="mt-0.5 block font-display text-2xl font-extrabold text-warning">
                 {metrics?.average_rating ? `${metrics.average_rating.toFixed(1)} ★` : '—'}
               </strong>
               <span className="text-[10px] text-muted-foreground">
@@ -616,14 +616,14 @@ export function MerchantDashboardPage() {
             </div>
             <div className="border-x border-border-subtle">
               <span className="block font-bold text-muted-foreground">Me gusta recibidos</span>
-              <strong className="mt-0.5 block font-display text-2xl font-black text-primary">
+              <strong className="mt-0.5 block font-display text-2xl font-extrabold text-primary">
                 {metrics?.likes_count ?? business.likes_count ?? 0}
               </strong>
               <span className="text-[10px] text-muted-foreground">clientes satisfechos</span>
             </div>
             <div>
               <span className="block font-bold text-muted-foreground">En Favoritos</span>
-              <strong className="mt-0.5 block font-display text-2xl font-black text-accent-flash">
+              <strong className="mt-0.5 block font-display text-2xl font-extrabold text-accent-flash">
                 {metrics?.favorites_count ?? 0}
               </strong>
               <span className="text-[10px] text-muted-foreground">guardados recientes</span>
@@ -631,7 +631,7 @@ export function MerchantDashboardPage() {
           </div>
 
           {/* Activador de avisos en móvil para el Comerciante */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-primary/40 bg-primary/5 p-3.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/40 bg-primary/5 p-3.5 text-xs">
             <div className="flex items-center gap-2.5">
               <BellRing className="h-5 w-5 shrink-0 text-primary" />
               <div>
@@ -700,15 +700,15 @@ export function MerchantDashboardPage() {
           />
 
           {/* Activación manual VIP / Boost por WhatsApp (decisión /grill-me) */}
-          <div className="urban-card flex flex-col justify-between gap-4 rounded-2xl bg-asphalt p-5 text-asphalt-foreground sm:flex-row sm:items-center">
+          <div className="urban-card flex flex-col justify-between gap-4 rounded-[20px] border border-brand-border bg-brand-soft p-5 text-foreground sm:flex-row sm:items-center">
             <div>
-              <p className="text-xs font-extrabold tracking-wider text-primary uppercase">
+              <p className="text-xs font-extrabold tracking-[0.02em] text-primary">
                 Destaca en la portada de Catia
               </p>
-              <h2 className="font-display text-2xl font-black uppercase">
+              <h2 className="font-display text-2xl font-extrabold">
                 ¿Quieres activar Plan VIP o un Boost Flash de 24h / 72h?
               </h2>
-              <p className="mt-1 text-xs text-asphalt-foreground/80">
+              <p className="mt-1 text-xs text-ink-2">
                 Coordina directo con nuestro equipo en Catia por WhatsApp o pago presencial y activamos tu prioridad en minutos.
               </p>
             </div>
@@ -729,7 +729,7 @@ export function MerchantDashboardPage() {
                   },
                 });
               }}
-              className="urban-btn inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-extrabold text-primary-foreground uppercase"
+              className="urban-btn inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-extrabold text-primary-foreground"
             >
               <Flame className="h-4 w-4" />
               Pedir VIP / Boost por WhatsApp
@@ -746,7 +746,7 @@ export function MerchantDashboardPage() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-display text-2xl font-black uppercase text-foreground">
+              <h2 className="font-display text-2xl font-extrabold text-foreground">
                 Tus Ofertas y Promociones
               </h2>
               <p className="text-xs text-muted-foreground">
@@ -917,8 +917,8 @@ export function MerchantDashboardPage() {
       {tab === 'chat' && (
         <div className="grid gap-4 lg:grid-cols-3">
           <div className="urban-card overflow-hidden rounded-2xl">
-            <div className="border-b-2 border-border bg-muted/60 px-4 py-3">
-              <h2 className="font-display text-lg font-black uppercase text-foreground">
+            <div className="border-b border-border bg-muted/60 px-4 py-3">
+              <h2 className="font-display text-lg font-extrabold text-foreground">
                 Conversaciones ({conversations.length})
               </h2>
             </div>
@@ -991,9 +991,9 @@ export function MerchantDashboardPage() {
                         className={`flex ${isMerchant ? 'justify-end' : 'justify-start'}`}
                       >
                         <div
-                          className={`max-w-[82%] rounded-2xl border-2 border-border px-3.5 py-2 text-xs ${
+                          className={`max-w-[82%] rounded-2xl border border-border px-3.5 py-2 text-xs ${
                             isMerchant
-                              ? 'rounded-tr-sm bg-asphalt text-asphalt-foreground'
+                              ? 'rounded-tr-sm border-transparent bg-primary text-primary-foreground'
                               : 'rounded-tl-sm bg-card text-foreground'
                           }`}
                         >
@@ -1009,7 +1009,7 @@ export function MerchantDashboardPage() {
 
                 <form
                   onSubmit={(e) => void handleSendReply(e)}
-                  className="flex items-center gap-2 border-t-2 border-border bg-card p-3"
+                  className="flex items-center gap-2 border-t border-border bg-card p-3"
                 >
                   <input
                     type="text"
@@ -1017,7 +1017,7 @@ export function MerchantDashboardPage() {
                     onChange={(e) => setReplyBody(e.target.value)}
                     placeholder="Responde directo al vecino..."
                     aria-label="Respuesta del comercio"
-                    className="h-11 flex-1 rounded-xl border-2 border-border bg-background-elevated px-3.5 text-sm text-foreground focus:border-primary focus:outline-none"
+                    className="h-11 flex-1 rounded-xl border border-border bg-background-elevated px-3.5 text-sm text-foreground focus:border-primary focus:outline-none"
                   />
                   <Button type="submit" variant="success" disabled={sendReply.isPending}>
                     <Send className="h-4 w-4" />
@@ -1034,11 +1034,11 @@ export function MerchantDashboardPage() {
       {tab === 'aipos' && (
         <div className="urban-card space-y-4 rounded-2xl p-6">
           <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-border bg-primary text-primary-foreground">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-border bg-primary text-primary-foreground">
               <Receipt className="h-6 w-6" />
             </span>
             <div>
-              <h2 className="font-display text-3xl font-black uppercase text-foreground">
+              <h2 className="font-display text-3xl font-extrabold text-foreground">
                 AIPOS Express para afiliados enCatia
               </h2>
               <p className="text-xs text-muted-foreground">
@@ -1048,15 +1048,15 @@ export function MerchantDashboardPage() {
           </div>
 
           {business.has_aipos_express ? (
-            <div className="flex items-center gap-3 rounded-xl border-2 border-success bg-success/10 p-4 text-sm font-bold text-foreground">
+            <div className="flex items-center gap-3 rounded-xl border border-success bg-success/10 p-4 text-sm font-bold text-foreground">
               <CheckCircle2 className="h-5 w-5 text-success" />
               Tu comercio ya tiene el sello activo de AIPOS Express enCatia.
             </div>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border-2 border-border bg-asphalt p-5 text-asphalt-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-brand-border bg-brand-soft p-5 text-foreground">
               <div className="max-w-lg space-y-1">
                 <p className="font-bold text-primary">Beneficio de tu membresía enCatia</p>
-                <p className="text-xs text-asphalt-foreground/85">
+                <p className="text-xs text-ink-2">
                   Activa comprobantes rápidos, cierres de caja diarios y control de ventas en tu teléfono o PC sin pagar licencias costosas.
                 </p>
               </div>

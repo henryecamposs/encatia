@@ -2,7 +2,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
+  BadgeCheck,
   BarChart3,
+  Camera,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -30,7 +32,6 @@ import {
   DAY_ORDER,
   EMPTY_ZONE_PLACEHOLDER,
   ENCATIA_SALES_WHATSAPP,
-  getCategoryLabel,
   getCategoryShortLabel,
   getPaymentLabel,
   getSectorLabel,
@@ -80,7 +81,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { BusinessStatsCards } from '@/components/ui/BusinessStatsCards';
 import { Button } from '@/components/ui/Button';
 
-type DetailTab = 'ofertas' | 'servicios' | 'caracteristicas' | 'opiniones';
+type DetailTab = 'ofertas' | 'servicios' | 'caracteristicas' | 'opiniones' | 'como_llegar';
 
 export function BusinessDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -131,6 +132,14 @@ export function BusinessDetailPage() {
   const [activeTab, setActiveTab] = useState<DetailTab>('ofertas');
   const [selectedHeroOfferId, setSelectedHeroOfferId] = useState<string | null>(null);
   const trackedRef = useRef<string | null>(null);
+  const tabsSectionRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollToTab = (tab: DetailTab) => {
+    setActiveTab(tab);
+    window.setTimeout(() => {
+      tabsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 40);
+  };
 
   useEffect(() => {
     setSelectedHeroOfferId(null);
@@ -140,7 +149,8 @@ export function BusinessDetailPage() {
       requestedTab === 'ofertas' ||
       requestedTab === 'servicios' ||
       requestedTab === 'caracteristicas' ||
-      requestedTab === 'opiniones'
+      requestedTab === 'opiniones' ||
+      requestedTab === 'como_llegar'
     ) {
       setActiveTab(requestedTab);
     } else {
@@ -287,7 +297,7 @@ export function BusinessDetailPage() {
   if (!business) {
     return (
       <div className="hard-card-hero mx-auto max-w-xl p-8 text-center">
-        <h1 className="enc-display text-3xl font-black text-foreground">
+        <h1 className="enc-display text-3xl font-extrabold text-foreground">
           Comercio no encontrado
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -506,7 +516,7 @@ export function BusinessDetailPage() {
       <SeoHead seo={businessSeo} />
 
       {isQrFachada && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-primary bg-amber-tint px-4 py-2.5 text-xs shadow-[2px_2px_0_var(--border)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary bg-amber-tint px-4 py-2.5 text-xs">
           <div className="flex items-center gap-2 font-bold text-foreground">
             <MapPin className="h-4 w-4 shrink-0 text-primary" />
             <span>
@@ -525,178 +535,194 @@ export function BusinessDetailPage() {
 
       {/* Layout responsivo: 1 columna en móvil (fiel al mockup 3), 2 columnas en desktop */}
       <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
-        <div className="min-w-0 space-y-3.5 lg:col-span-2">
-          {/* Identidad compacta del comercio (con botón volver a la izquierda y compartir a la derecha) */}
-          <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className="min-w-0 space-y-4 lg:col-span-2">
+          {/* Barra superior compacta de navegación */}
+          <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
-              aria-label="Volver atrás"
-              className="hard-icon-btn h-10 w-10 shrink-0"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12px] font-bold text-foreground shadow-xs transition-colors hover:bg-muted"
             >
-              <ChevronLeft className="h-5 w-5" strokeWidth={2.4} />
+              <ChevronLeft className="h-4 w-4" strokeWidth={2.4} />
+              Volver
             </button>
-
             <button
               type="button"
-              onClick={() =>
-                realBusinessPhotos.length > 0 &&
-                openImageViewer(realBusinessPhotos[0]!, business.name)
-              }
-              className={`flex h-13 w-13 shrink-0 items-center justify-center overflow-hidden rounded-[14px] border-2 border-border bg-[#f5efe1] shadow-[2px_2px_0_var(--border)] sm:h-14 sm:w-14 ${
-                realBusinessPhotos.length > 0 ? 'cursor-zoom-in' : 'cursor-default'
-              }`}
-              aria-label={`Foto de ${business.name}`}
+              onClick={handleShareBusiness}
+              aria-label={`Compartir ${business.name}`}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12px] font-bold text-foreground shadow-xs transition-colors hover:bg-muted"
             >
+              <Share2 className="h-3.5 w-3.5" strokeWidth={2.2} />
+              Compartir
+            </button>
+          </div>
+
+          {/* ================================================================
+              03 FICHA DE COMERCIO (Perfil, confianza y acciones — img3)
+              ================================================================ */}
+          <section
+            aria-label="Ficha de comercio"
+            className="overflow-hidden rounded-[22px] border border-border bg-card shadow-[var(--shadow-card)]"
+          >
+            {/* Banner de portada con Verificado + Favorito */}
+            <div className="relative h-44 w-full overflow-hidden bg-gradient-to-br from-[#FFF1EB] via-[#FFE5D8] to-[#FFF8F2] sm:h-52 dark:from-[#2B1D17] dark:via-[#221814] dark:to-card">
               {realBusinessPhotos.length > 0 ? (
                 <img
                   src={realBusinessPhotos[0]}
                   alt={business.name}
-                  width={56}
-                  height={56}
-                  className="h-full w-full object-cover"
+                  onClick={() => openImageViewer(realBusinessPhotos[0]!, business.name)}
+                  title="Clic para ampliar imagen"
+                  className="h-full w-full cursor-zoom-in object-cover"
                 />
               ) : (
-                <span className="font-display text-[28px] leading-none font-black text-[#121417] sm:text-[30px]">
-                  {bizInitial}
-                </span>
+                <div className="flex h-full w-full items-center justify-center">
+                  <div className="flex flex-col items-center gap-1 text-center opacity-75">
+                    <span className="font-display text-[44px] leading-none font-extrabold text-primary/40">
+                      {bizInitial}
+                    </span>
+                    <span className="text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
+                      {getCategoryShortLabel(business.category)} · {getSectorShortLabel(business.sector)}
+                    </span>
+                  </div>
+                </div>
               )}
-            </button>
 
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <h1 className="enc-display text-[24px] leading-[0.98] font-black text-foreground sm:text-[34px]">
-                  {business.name}
-                </h1>
+              {/* Badges superiores izquierdos */}
+              <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-extrabold shadow-xs backdrop-blur-sm ${
+                    business.is_verified
+                      ? 'border-border/70 bg-card/95 text-blue'
+                      : 'border-border/70 bg-card/95 text-muted-foreground'
+                  }`}
+                >
+                  <BadgeCheck className="h-3.5 w-3.5" />
+                  {business.is_verified ? 'Verificado' : 'Ficha comunitaria'}
+                </span>
                 {business.plan === 'vip' && (
-                  <span className="rounded-[6px] border border-border bg-warning px-1.5 py-0.5 text-[10px] font-black text-[#121417] uppercase">
+                  <span className="rounded-full bg-warning px-2.5 py-1 text-[10.5px] font-extrabold tracking-wide text-warning-foreground shadow-xs">
                     VIP
                   </span>
                 )}
               </div>
 
-              <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] font-bold text-muted-foreground">
-                <span
-                  className={
-                    hasConfiguredSchedule
-                      ? openNow
-                        ? 'text-success'
-                        : 'text-muted-foreground'
-                      : 'text-muted-foreground'
-                  }
-                >
-                  ●{' '}
-                  {hasConfiguredSchedule
-                    ? openNow
-                      ? 'Abierto ahora'
-                      : 'Cerrado ahorita'
-                    : business.is_verified
-                      ? 'Verificado'
-                      : 'Ficha comunitaria'}
-                </span>
-                <span>
-                  · {getCategoryShortLabel(business.category)} · {getSectorShortLabel(business.sector)}
-                </span>
-                {distanceInfo && <span>· {distanceInfo.label}</span>}
-                {ratingSummary.has_ratings && (
-                  <span className="inline-flex items-center gap-0.5 text-foreground">
-                    · ★ {ratingSummary.score.toFixed(1)}
-                  </span>
-                )}
-              </p>
+              {/* Botón Favorito superior derecho */}
+              <button
+                type="button"
+                onClick={handleToggleFavorite}
+                aria-label={isFavorite ? 'Quitar de favoritos' : 'Guardar en favoritos'}
+                aria-pressed={isFavorite}
+                className="absolute top-3 right-3 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-border/70 bg-card/95 text-accent-flash shadow-xs backdrop-blur-sm transition-transform active:scale-95"
+              >
+                <Heart className={`h-4.5 w-4.5 ${isFavorite ? 'fill-accent-flash' : ''}`} strokeWidth={2.2} />
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={handleShareBusiness}
-              aria-label={`Compartir ${business.name}`}
-              className="hard-icon-btn h-10 w-10 shrink-0"
-            >
-              <Share2 className="h-4.5 w-4.5" strokeWidth={2.2} />
-            </button>
-          </div>
-
-          {/* HERO BANNER DE OFERTA PRINCIPAL (above-the-fold, fiel al mockup 3) */}
-          {heroOffer ? (
-            <section
-              aria-label="Oferta principal"
-              className="hard-card-hero space-y-3 p-4 shadow-[4px_4px_0_var(--border)]"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center rounded-[8px] border border-accent-flash-border bg-accent-flash px-2.5 py-1 font-display text-[13px] font-black tracking-wide text-white uppercase">
-                  {heroOffer.badge_label}
-                </span>
-                <span className="text-[12px] font-bold text-muted-foreground">
-                  {formatRemainingTimeCaracas(heroOffer.expires_at)}
-                </span>
-              </div>
-
+            {/* Cuerpo de Ficha de comercio */}
+            <div className="space-y-3 p-4 sm:p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <h2 className="enc-display text-[26px] leading-[1.02] font-black text-foreground sm:text-[32px]">
-                    {heroOffer.title}
-                  </h2>
+                  <h1 className="enc-display text-[22px] leading-[1.1] font-extrabold text-foreground sm:text-[28px]">
+                    {business.name}
+                  </h1>
+                  <p className="mt-1 text-[13px] font-medium text-muted-foreground">
+                    {getCategoryShortLabel(business.category)} ·{' '}
+                    {business.tagline || getSectorLabel(business.sector, business.custom_sector)}
+                  </p>
 
-                  <div className="mt-1.5 flex flex-wrap items-baseline gap-2">
-                    {(() => {
-                      const pf = formatOfferPriceDisplay(heroOffer);
-                      const sameAsTitle =
-                        pf.text.trim().toLowerCase() === heroOffer.title.trim().toLowerCase();
-                      return (
-                        <>
-                          {!sameAsTitle && (
-                            <span
-                              className={`font-display text-[42px] leading-none font-black tabular-nums sm:text-[48px] ${
-                                pf.isHighlight ? 'text-accent-flash' : 'text-foreground'
-                              }`}
-                            >
-                              {pf.text}
-                            </span>
-                          )}
-                          {offerHasNoInitial(heroOffer) && (
-                            <span className="inline-flex items-center rounded-full bg-green-tint px-2.5 py-1 text-[11px] font-extrabold text-success">
-                              Sin pago inicial
-                            </span>
-                          )}
-                        </>
-                      );
-                    })()}
-                  </div>
+                  {(ratingSummary.has_ratings || totalReviewsCount > 0) && (
+                    <div className="mt-1.5 flex items-center gap-1.5 text-[12px]">
+                      <div className="flex items-center gap-0.5">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <Star
+                            key={s}
+                            className={`h-3.5 w-3.5 ${
+                              s <= Math.round(ratingSummary.score || 5)
+                                ? 'fill-warning text-warning'
+                                : 'text-muted-foreground/30'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <span className="font-extrabold text-foreground">
+                        {ratingSummary.score > 0 ? ratingSummary.score.toFixed(1) : '5.0'}
+                      </span>
+                      <span className="font-medium text-muted-foreground">
+                        ({totalReviewsCount} {totalReviewsCount === 1 ? 'reseña' : 'reseñas'})
+                      </span>
+                    </div>
+                  )}
                 </div>
 
-                {(heroOffer.image_url || business.cover_image_url) &&
-                  !isGenericCategoryFallbackUrl(heroOffer.image_url || business.cover_image_url) && (
+                {/* Cuadro de logo / inicial a la derecha */}
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[12px] border border-border bg-soft-2">
+                  {realBusinessPhotos.length > 0 ? (
                     <img
-                      src={heroOffer.image_url || business.cover_image_url}
-                      alt={heroOffer.title}
-                      width={88}
-                      height={88}
-                      onClick={() =>
-                        openImageViewer(
-                          heroOffer.image_url || business.cover_image_url,
-                          heroOffer.title,
-                        )
-                      }
-                      title="Clic para ampliar imagen"
-                      className="h-20 w-20 shrink-0 cursor-zoom-in rounded-[12px] border-[1.5px] border-border object-cover shadow-[2px_2px_0_var(--border)] sm:h-24 sm:w-24"
+                      src={realBusinessPhotos[0]}
+                      alt={business.name}
+                      width={48}
+                      height={48}
+                      className="h-full w-full object-cover"
                     />
+                  ) : (
+                    <span className="font-display text-[22px] leading-none font-extrabold text-ink-2">
+                      {bizInitial}
+                    </span>
                   )}
+                </div>
               </div>
 
-              <p className="text-[13px] leading-snug font-medium text-muted-foreground">
-                {heroOffer.description}
-              </p>
+              {/* Estado abierto + distancia + dirección */}
+              <div className="space-y-1 text-[12.5px]">
+                <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-bold">
+                  <span
+                    className={
+                      hasConfiguredSchedule
+                        ? openNow
+                          ? 'text-success'
+                          : 'text-muted-foreground'
+                        : 'text-success'
+                    }
+                  >
+                    ●{' '}
+                    {hasConfiguredSchedule
+                      ? openNow
+                        ? 'Abierto ahora'
+                        : 'Cerrado ahorita'
+                      : business.is_verified
+                        ? 'Disponible hoy'
+                        : 'Ficha comunitaria'}
+                  </span>
+                  {distanceInfo && (
+                    <span className="text-muted-foreground">· A {distanceInfo.label.replace(/^a\s+/i, '')} de ti</span>
+                  )}
+                </p>
 
-              {/* Chips de pago del comercio */}
+                <p className="flex items-start gap-1.5 font-medium text-muted-foreground">
+                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                  <span>
+                    {cleanAddress}, {getSectorShortLabel(business.sector)}
+                    {distanceInfo ? ` · ${distanceInfo.walkMin} min caminando` : ''}
+                  </span>
+                </p>
+              </div>
+
+              {/* Chips de pago y servicio */}
               <div className="flex flex-wrap items-center gap-1.5">
                 {business.payment_methods.includes('cashea') && (
                   <span className="enc-cashea px-2.5 py-1 text-[11px]">
-                    {offerHasNoInitial(heroOffer) ? 'Cashea 0% inicial' : 'Cashea'}
+                    {heroOffer && offerHasNoInitial(heroOffer) ? 'Cashea 0%' : 'Cashea'}
+                  </span>
+                )}
+                {business.has_delivery && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-background-elevated px-2.5 py-1 text-[11px] font-bold text-foreground">
+                    <Truck className="h-3 w-3 text-success" />
+                    Delivery
                   </span>
                 )}
                 {business.payment_methods
                   .filter((pm) => pm !== 'cashea')
-                  .slice(0, 3)
+                  .slice(0, 4)
                   .map((pm) => (
                     <span
                       key={pm}
@@ -705,164 +731,181 @@ export function BusinessDetailPage() {
                       {getPaymentLabel(pm)}
                     </span>
                   ))}
-                {business.has_delivery && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-green-tint px-2.5 py-1 text-[11px] font-extrabold text-success">
-                    <Truck className="h-3 w-3" />
-                    Delivery
-                  </span>
-                )}
               </div>
 
-              {/* Botones gemelos: Ver código (terracota) + Preguntar (verde suave) */}
-              <div className="grid grid-cols-2 gap-2.5 pt-1">
-                {revealedOfferIds.includes(heroOffer.id) ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void navigator.clipboard?.writeText(heroOffer.coupon_code).catch(() => {})
-                    }
-                    className="flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[12px] border-2 border-border bg-primary px-3 font-mono text-[13px] font-black text-primary-foreground shadow-[2px_2px_0_var(--border)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
-                  >
-                    <Ticket className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{heroOffer.coupon_code}</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleRevealDetailOffer(
-                        heroOffer.id,
-                        heroOffer.coupon_code,
-                        heroOffer.title,
-                      )
-                    }
-                    className="flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[12px] border-2 border-border bg-primary px-3 text-[13.5px] font-extrabold text-primary-foreground shadow-[2px_2px_0_var(--border)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
-                  >
-                    <Ticket className="h-4 w-4 shrink-0" />
-                    Ver código
-                  </button>
-                )}
-
+              {/* Franja clickable "Oferta en este local" (exacta img3) */}
+              {heroOffer && (
                 <button
                   type="button"
-                  onClick={() => openChat({ businessId: business.id, offerId: heroOffer.id })}
-                  className="flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[12px] border-2 border-success bg-green-tint px-3 text-[13.5px] font-extrabold text-success shadow-[2px_2px_0_var(--border)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+                  onClick={() => scrollToTab('ofertas')}
+                  className="flex w-full cursor-pointer items-center gap-3 rounded-[14px] border border-[#FFD9CB] bg-brand-soft/65 px-3.5 py-2.5 text-left transition-colors hover:bg-brand-soft"
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-card text-primary shadow-xs">
+                    <Ticket className="h-4 w-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[11.5px] font-extrabold text-primary">
+                      Oferta en este local
+                    </span>
+                    <span className="block truncate text-[12px] font-bold text-foreground">
+                      {heroOffer.title} · {formatOfferPriceDisplay(heroOffer).text}
+                    </span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-primary" />
+                </button>
+              )}
+
+              {/* Botones gemelos: Preguntar (verde) + Ver vitrina (blanco) */}
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={
+                    business.is_verified && hasValidPhone
+                      ? handleWhatsAppDirect
+                      : () => openChat({ businessId: business.id, internalOnly: !business.is_verified })
+                  }
+                  className="flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[12px] border border-transparent bg-success px-3 text-[13.5px] font-extrabold text-success-foreground shadow-[0_5px_12px_rgba(11,122,86,0.2)] transition-transform active:scale-[0.98]"
                 >
                   <MessageCircle className="h-4 w-4 shrink-0" />
                   Preguntar
                 </button>
-              </div>
-            </section>
-          ) : (
-            <section className="hard-card-hero space-y-2.5 p-4">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="rounded-[7px] bg-blue-tint px-2 py-0.5 text-[10px] font-black text-[#243b53] uppercase">
-                  {business.is_verified ? 'Comercio verificado' : 'Ficha comunitaria'}
-                </span>
-                <span className="rounded-[7px] bg-muted px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
-                  {getCategoryLabel(business.category)}
-                </span>
-              </div>
-              <p className="text-[14px] leading-snug font-extrabold text-foreground">
-                {business.tagline || business.description || `${business.name} en ${getSectorLabel(business.sector)}.`}
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {business.payment_methods.map((pm) => (
-                  <span
-                    key={pm}
-                    className="rounded-full border border-border-subtle bg-background-elevated px-2.5 py-0.5 text-[11px] font-bold text-foreground"
-                  >
-                    {getPaymentLabel(pm)}
-                  </span>
-                ))}
-              </div>
-              {!business.is_verified && (
+
                 <button
                   type="button"
-                  onClick={() => openChat({ businessId: business.id, internalOnly: true })}
-                  className="mt-1 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[12px] border-2 border-border bg-primary text-[13px] font-extrabold text-primary-foreground shadow-[2px_2px_0_var(--border)]"
+                  onClick={() => scrollToTab(heroOffer ? 'ofertas' : 'servicios')}
+                  className="flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[12px] border border-border bg-card px-3 text-[13.5px] font-extrabold text-foreground transition-colors hover:bg-muted active:scale-[0.98]"
                 >
-                  <Inbox className="h-4 w-4" />
-                  Dejar consulta en buzón interno
+                  <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+                  Ver vitrina
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* ACCIONES RÁPIDAS (exacta img3) */}
+          <div className="space-y-2">
+            <p className="px-1 text-[10.5px] font-extrabold tracking-wider text-muted-foreground uppercase">
+              Acciones rápidas
+            </p>
+            <div className="no-scrollbar flex flex-wrap gap-2">
+              {hasValidPhone && (
+                <a
+                  href={`tel:${business.whatsapp_phone.replace(/[^\d+]/g, '')}`}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-[12px] font-bold text-foreground shadow-xs hover:bg-muted"
+                >
+                  <Phone className="h-3.5 w-3.5 text-primary" />
+                  Llamar
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => scrollToTab('como_llegar')}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-[12px] font-bold text-foreground shadow-xs hover:bg-muted"
+              >
+                <MapPin className="h-3.5 w-3.5 text-primary" />
+                Cómo llegar
+              </button>
+              <button
+                type="button"
+                onClick={handleShareBusiness}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-[12px] font-bold text-foreground shadow-xs hover:bg-muted"
+              >
+                <Share2 className="h-3.5 w-3.5 text-primary" />
+                Compartir
+              </button>
+              {realBusinessPhotos.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => openImageViewer(realBusinessPhotos[0]!, business.name)}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-[12px] font-bold text-foreground shadow-xs hover:bg-muted"
+                >
+                  <Camera className="h-3.5 w-3.5 text-primary" />
+                  Fotos ({realBusinessPhotos.length})
                 </button>
               )}
-            </section>
-          )}
-
-          {/* Ofertas secundarias en tira compacta */}
-          {secondaryOffers.length > 0 && (
-            <div className="space-y-2">
-              {secondaryOffers.map((off) => {
-                const isNoInit = offerHasNoInitial(off);
-                return (
-                  <button
-                    key={off.id}
-                    type="button"
-                    onClick={() => setSelectedHeroOfferId(off.id)}
-                    className="hard-card flex w-full cursor-pointer items-center gap-3 p-3 text-left transition-colors hover:bg-muted/40"
-                  >
-                    <span
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[11px] border-[1.5px] border-border font-display text-[17px] font-black ${
-                        isNoInit ? 'bg-red-tint text-accent-flash' : 'bg-yellow text-[#121417]'
-                      }`}
-                    >
-                      {isNoInit ? '0%' : off.badge_label.slice(0, 3).toUpperCase()}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13.5px] font-extrabold text-foreground">
-                        {off.title}
-                      </p>
-                      <p className="truncate text-[11.5px] font-medium text-muted-foreground">
-                        {formatOfferPriceDisplay(off).text} · {off.description}
-                      </p>
-                    </div>
-                    <span className="inline-flex shrink-0 items-center gap-0.5 text-[12px] font-extrabold text-primary">
-                      Ver oferta
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Tarjeta de ubicación rápida (móvil + escritorio) */}
-          <div className="hard-card flex items-center gap-3 p-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] border-[1.5px] border-border bg-orange-tint text-primary">
-              <MapPin className="h-5 w-5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="line-clamp-1 text-[13px] font-extrabold text-foreground">
-                {cleanAddress}
-              </p>
-              <p className="text-[11.5px] font-semibold text-muted-foreground">
-                {distanceInfo
-                  ? `${distanceInfo.label} · ${distanceInfo.walkMin} min caminando`
-                  : getSectorLabel(business.sector)}
-              </p>
-            </div>
-            {business.maps_url && (
-              <a
-                href={business.maps_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-9 shrink-0 items-center gap-1 rounded-[10px] border-[1.5px] border-border bg-card px-3 text-[11.5px] font-extrabold text-foreground shadow-[1.5px_1.5px_0_var(--border)] hover:bg-muted"
+              <button
+                type="button"
+                onClick={() => openChat({ businessId: business.id, internalOnly: !business.is_verified })}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-[12px] font-bold text-foreground shadow-xs hover:bg-muted"
               >
-                Cómo llegar
-              </a>
-            )}
+                <Inbox className="h-3.5 w-3.5 text-primary" />
+                Chat interno
+              </button>
+            </div>
           </div>
 
-          {/* TABS DE CARACTERÍSTICAS / OFERTAS / SERVICIOS / OPINIONES (fiel al mockup 3) */}
-          <div className="pt-1">
+          {/* ================================================================
+              04 DETALLE DE OFERTA Y TABS DE VITRINA (exacto img3)
+              ================================================================ */}
+          <section
+            ref={tabsSectionRef}
+            aria-label="Detalle de oferta y vitrina"
+            className="rounded-[22px] border border-border bg-card p-4 shadow-[var(--shadow-card)] sm:p-5"
+          >
+            {/* Mini cabecera de comercio (idéntica a Card 04 img3) */}
+            <div className="flex items-center justify-between gap-3 pb-3">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-border bg-soft-2">
+                  {realBusinessPhotos.length > 0 ? (
+                    <img
+                      src={realBusinessPhotos[0]}
+                      alt={business.name}
+                      width={40}
+                      height={40}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="font-display text-[18px] font-extrabold text-ink-2">
+                      {bizInitial}
+                    </span>
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1">
+                    <span className="truncate text-[13.5px] font-extrabold text-foreground">
+                      {business.name}
+                    </span>
+                    {business.is_verified && (
+                      <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-blue" />
+                    )}
+                  </div>
+                  <p className="truncate text-[11px] font-semibold text-muted-foreground">
+                    {getCategoryShortLabel(business.category)} ·{' '}
+                    {hasConfiguredSchedule ? (openNow ? 'Abierto' : 'Cerrado') : 'Disponible'}
+                    {distanceInfo ? ` · ${distanceInfo.label}` : ''}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleShareBusiness}
+                  aria-label="Compartir oferta"
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-card text-foreground hover:bg-muted"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleToggleFavorite}
+                  aria-label={isFavorite ? 'Quitar de favoritos' : 'Guardar en favoritos'}
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-card text-accent-flash hover:bg-muted"
+                >
+                  <Heart className={`h-3.5 w-3.5 ${isFavorite ? 'fill-accent-flash' : ''}`} />
+                </button>
+              </div>
+            </div>
+
+            {/* Tabs: Ofertas · Servicios · Características · Reseñas · Cómo llegar */}
             <div
               role="tablist"
               aria-label="Secciones de la vitrina"
-              className="no-scrollbar flex gap-1 overflow-x-auto border-b-[1.5px] border-border-subtle"
+              className="no-scrollbar flex gap-1 overflow-x-auto border-b border-border-subtle"
             >
               {(
                 [
-                  { id: 'ofertas', label: `Ofertas (${visibleOffers.length})` },
+                  { id: 'ofertas', label: visibleOffers.length > 0 ? `Ofertas (${visibleOffers.length})` : 'Oferta' },
                   {
                     id: 'servicios',
                     label:
@@ -871,7 +914,8 @@ export function BusinessDetailPage() {
                         : 'Servicios',
                   },
                   { id: 'caracteristicas', label: 'Características' },
-                  { id: 'opiniones', label: `Opiniones (${totalReviewsCount})` },
+                  { id: 'opiniones', label: `Reseñas (${totalReviewsCount})` },
+                  { id: 'como_llegar', label: 'Cómo llegar' },
                 ] as const
               ).map((tab) => {
                 const isActive = activeTab === tab.id;
@@ -882,7 +926,7 @@ export function BusinessDetailPage() {
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`relative shrink-0 cursor-pointer px-2 py-2.5 text-[12px] font-extrabold whitespace-nowrap transition-colors sm:px-3 sm:text-[13px] ${
+                    className={`relative shrink-0 cursor-pointer px-2.5 py-2.5 text-[12px] font-extrabold whitespace-nowrap transition-colors sm:px-3 sm:text-[13px] ${
                       isActive ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
@@ -895,90 +939,213 @@ export function BusinessDetailPage() {
               })}
             </div>
 
-            <div className="pt-3.5" role="tabpanel">
+            <div className="pt-4" role="tabpanel">
               {activeTab === 'ofertas' && (
-                <div className="space-y-3">
-                  <p className="text-[13px] leading-relaxed text-muted-foreground">
-                    <strong className="font-extrabold text-foreground">Sobre este local: </strong>
-                    {business.description || business.tagline || `${business.name} en ${getSectorLabel(business.sector)}.`}
-                  </p>
+                <div className="space-y-4">
+                  {heroOffer ? (
+                    <div className="space-y-3 rounded-[16px] border border-[#FFE3D8] bg-gradient-to-b from-[#FFF6F1] to-[#FFFDFC] p-4 dark:border-brand-border dark:from-brand-soft/30 dark:to-card">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center rounded-[8px] bg-accent-flash px-2.5 py-1 font-display text-[11.5px] font-extrabold tracking-wide text-white">
+                          {heroOffer.badge_label}
+                        </span>
+                        <span className="text-[11.5px] font-bold text-muted-foreground">
+                          {formatRemainingTimeCaracas(heroOffer.expires_at)}
+                        </span>
+                      </div>
 
-                  {visibleOffers.length === 0 ? (
-                    <div className="hard-card p-4 text-center text-xs font-semibold text-muted-foreground">
-                      Este comercio no tiene ofertas activas en este momento. Escríbele para consultar precios del día.
-                    </div>
-                  ) : (
-                    <div className="space-y-2.5">
-                      {visibleOffers.map((off) => {
-                        const revealed = revealedOfferIds.includes(off.id);
-                        const offerImg = (off.image_url || business.cover_image_url || '').trim();
-                        return (
-                          <div key={off.id} className="hard-card flex items-start gap-3 p-3">
-                            {offerImg && !isGenericCategoryFallbackUrl(offerImg) && (
-                              <img
-                                src={offerImg}
-                                alt={off.title}
-                                width={68}
-                                height={68}
-                                loading="lazy"
-                                onClick={() => openImageViewer(offerImg, off.title)}
-                                className="h-[68px] w-[68px] shrink-0 cursor-zoom-in rounded-[10px] border-[1.5px] border-border object-cover"
-                              />
-                            )}
-                            <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="enc-chip-type-offer">{off.badge_label}</span>
-                                {(() => {
-                                  const pf = formatOfferPriceDisplay(off);
-                                  if (pf.text.trim().toLowerCase() === off.title.trim().toLowerCase()) {
-                                    return null;
-                                  }
-                                  return (
-                                    <span
-                                      className={`font-display text-[19px] leading-none font-black ${
-                                        pf.isHighlight ? 'text-accent-flash' : 'text-foreground'
-                                      }`}
-                                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <h2 className="enc-display text-[22px] leading-[1.1] font-extrabold text-foreground sm:text-[26px]">
+                            {heroOffer.title}
+                          </h2>
+                          <div className="mt-1.5 flex flex-wrap items-baseline gap-2">
+                            {(() => {
+                              const pf = formatOfferPriceDisplay(heroOffer);
+                              const sameAsTitle =
+                                pf.text.trim().toLowerCase() === heroOffer.title.trim().toLowerCase();
+                              return (
+                                <>
+                                  {!sameAsTitle && (
+                                    <span className="font-display text-[36px] leading-none font-extrabold text-foreground tabular-nums sm:text-[42px]">
                                       {pf.text}
                                     </span>
-                                  );
-                                })()}
-                              </div>
-                              <p className="mt-1 text-[13.5px] font-extrabold text-foreground">
+                                  )}
+                                  {offerHasNoInitial(heroOffer) && (
+                                    <span className="inline-flex items-center rounded-full bg-green-tint px-2.5 py-1 text-[11px] font-extrabold text-success">
+                                      Sin pago inicial
+                                    </span>
+                                  )}
+                                </>
+                              );
+                            })()}
+                          </div>
+                        </div>
+
+                        {(heroOffer.image_url || business.cover_image_url) &&
+                          !isGenericCategoryFallbackUrl(
+                            heroOffer.image_url || business.cover_image_url,
+                          ) && (
+                            <img
+                              src={heroOffer.image_url || business.cover_image_url}
+                              alt={heroOffer.title}
+                              width={80}
+                              height={80}
+                              onClick={() =>
+                                openImageViewer(
+                                  heroOffer.image_url || business.cover_image_url,
+                                  heroOffer.title,
+                                )
+                              }
+                              className="h-18 w-18 shrink-0 cursor-zoom-in rounded-[12px] border border-border object-cover sm:h-20 sm:w-20"
+                            />
+                          )}
+                      </div>
+
+                      <p className="text-[12.5px] leading-snug font-medium text-muted-foreground">
+                        {heroOffer.description}
+                      </p>
+
+                      {/* Chips de pago dentro del detalle de oferta */}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {business.payment_methods.includes('cashea') && (
+                          <span className="enc-cashea px-2.5 py-1 text-[11px]">
+                            {offerHasNoInitial(heroOffer) ? 'Cashea 0% inicial' : 'Cashea'}
+                          </span>
+                        )}
+                        {business.payment_methods
+                          .filter((pm) => pm !== 'cashea')
+                          .slice(0, 3)
+                          .map((pm) => (
+                            <span
+                              key={pm}
+                              className="rounded-full border border-border-subtle bg-card px-2.5 py-1 text-[11px] font-bold text-foreground"
+                            >
+                              {getPaymentLabel(pm)}
+                            </span>
+                          ))}
+                      </div>
+
+                      {/* Botones gemelos: Ver código (terracota) + Preguntar (verde suave) */}
+                      <div className="grid grid-cols-2 gap-2.5 pt-1">
+                        {revealedOfferIds.includes(heroOffer.id) ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void navigator.clipboard?.writeText(heroOffer.coupon_code).catch(() => {})
+                            }
+                            className="flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[12px] border border-transparent bg-primary px-3 font-display text-[13px] font-extrabold tracking-wide text-primary-foreground shadow-[0_5px_12px_rgba(201,52,14,0.22)] active:scale-[0.98]"
+                          >
+                            <Ticket className="h-4 w-4 shrink-0" />
+                            <span className="truncate">{heroOffer.coupon_code}</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleRevealDetailOffer(
+                                heroOffer.id,
+                                heroOffer.coupon_code,
+                                heroOffer.title,
+                              )
+                            }
+                            className="flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[12px] border border-transparent bg-primary px-3 text-[13px] font-extrabold text-primary-foreground shadow-[0_5px_12px_rgba(201,52,14,0.22)] active:scale-[0.98]"
+                          >
+                            <Ticket className="h-4 w-4 shrink-0" />
+                            Ver código
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => openChat({ businessId: business.id, offerId: heroOffer.id })}
+                          className="flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[12px] border border-success/25 bg-green-tint px-3 text-[13px] font-extrabold text-success active:scale-[0.98]"
+                        >
+                          <MessageCircle className="h-4 w-4 shrink-0" />
+                          Preguntar
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="rounded-[16px] border border-border-subtle bg-muted/35 p-4 text-center">
+                      <p className="text-[13px] font-semibold text-muted-foreground">
+                        Este comercio no tiene ofertas activas en este momento.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={
+                          business.is_verified && hasValidPhone
+                            ? handleWhatsAppDirect
+                            : () => openChat({ businessId: business.id, internalOnly: !business.is_verified })
+                        }
+                        className="mt-3 inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[12px] bg-primary px-4 text-[12.5px] font-extrabold text-primary-foreground shadow-xs"
+                      >
+                        <MessageCircle className="h-4 w-4" />
+                        Consultar precios del día
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Tarjeta compacta de dirección dentro del detalle (img3) */}
+                  <div className="flex items-center gap-3 rounded-[14px] border border-border-subtle bg-background-elevated p-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-orange-tint text-primary">
+                      <MapPin className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[12.5px] font-extrabold text-foreground">
+                        {cleanAddress}
+                      </p>
+                      <p className="text-[11px] font-medium text-muted-foreground">
+                        {distanceInfo
+                          ? `${distanceInfo.label} · ${distanceInfo.walkMin} min caminando`
+                          : getSectorLabel(business.sector)}
+                      </p>
+                    </div>
+                    {business.maps_url && (
+                      <a
+                        href={business.maps_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="shrink-0 text-[12px] font-extrabold text-primary hover:underline"
+                      >
+                        Cómo llegar
+                      </a>
+                    )}
+                  </div>
+
+                  {/* MÁS DE ESTE LOCAL */}
+                  {secondaryOffers.length > 0 && (
+                    <div className="space-y-2 pt-1">
+                      <p className="text-[10.5px] font-extrabold tracking-wider text-muted-foreground uppercase">
+                        Más de este local
+                      </p>
+                      {secondaryOffers.map((off) => {
+                        const isNoInit = offerHasNoInitial(off);
+                        return (
+                          <button
+                            key={off.id}
+                            type="button"
+                            onClick={() => setSelectedHeroOfferId(off.id)}
+                            className="flex w-full cursor-pointer items-center gap-3 rounded-[14px] border border-border bg-card p-3 text-left transition-colors hover:bg-muted/40"
+                          >
+                            <span
+                              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] font-display text-[14px] font-extrabold ${
+                                isNoInit
+                                  ? 'bg-red-tint text-accent-flash'
+                                  : 'bg-amber-tint text-cashea-ink'
+                              }`}
+                            >
+                              {isNoInit ? '0%' : off.badge_label.slice(0, 3).toUpperCase()}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-[13px] font-extrabold text-foreground">
                                 {off.title}
                               </p>
-                              <p className="mt-0.5 text-[12px] text-muted-foreground">
-                                {off.description}
+                              <p className="truncate text-[11px] font-medium text-muted-foreground">
+                                {formatOfferPriceDisplay(off).text} · {off.description}
                               </p>
-                              <div className="mt-2 flex flex-wrap items-center gap-2">
-                                {revealed ? (
-                                  <span className="inline-flex items-center gap-1 rounded-lg bg-muted px-2.5 py-1 font-mono text-[11.5px] font-bold text-foreground">
-                                    <Ticket className="h-3.5 w-3.5 text-accent-flash" />
-                                    {off.coupon_code}
-                                  </span>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      handleRevealDetailOffer(off.id, off.coupon_code, off.title)
-                                    }
-                                    className="enc-cta h-8 text-[11px]"
-                                  >
-                                    Ver código
-                                  </button>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    openChat({ businessId: business.id, offerId: off.id })
-                                  }
-                                  className="enc-chat-btn h-8 px-2.5 text-[11px] font-extrabold"
-                                >
-                                  Preguntar
-                                </button>
-                              </div>
                             </div>
-                          </div>
+                            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                          </button>
                         );
                       })}
                     </div>
@@ -1007,7 +1174,7 @@ export function BusinessDetailPage() {
                               height={52}
                               loading="lazy"
                               onClick={() => openImageViewer(srv.image_url!, srv.title)}
-                              className="h-13 w-13 shrink-0 cursor-zoom-in rounded-[10px] border-[1.5px] border-border object-cover"
+                              className="h-13 w-13 shrink-0 cursor-zoom-in rounded-[10px] border border-border object-cover"
                             />
                           )}
                           <div className="min-w-0">
@@ -1022,7 +1189,7 @@ export function BusinessDetailPage() {
                           </div>
                         </div>
                         {srv.price_label && (
-                          <span className="shrink-0 font-display text-[20px] font-black text-primary">
+                          <span className="shrink-0 font-display text-[20px] font-extrabold text-primary">
                             {srv.price_label}
                           </span>
                         )}
@@ -1036,7 +1203,7 @@ export function BusinessDetailPage() {
                 <div className="space-y-4">
                   {/* Pagos y modalidades */}
                   <div className="hard-card space-y-2.5 p-3.5">
-                    <h3 className="enc-display text-[19px] font-black text-foreground">
+                    <h3 className="enc-display text-[19px] font-extrabold text-foreground">
                       Pagos y servicios
                     </h3>
                     <div className="flex flex-wrap gap-1.5">
@@ -1091,7 +1258,7 @@ export function BusinessDetailPage() {
                   <div className="hard-card space-y-2 p-3.5">
                     <div className="flex items-center gap-2">
                       <Clock className="h-4 w-4 text-primary" />
-                      <h3 className="enc-display text-[19px] font-black text-foreground">
+                      <h3 className="enc-display text-[19px] font-extrabold text-foreground">
                         Horario (Hora Venezuela)
                       </h3>
                     </div>
@@ -1124,7 +1291,7 @@ export function BusinessDetailPage() {
                   {/* Redes y Etiquetas */}
                   {visibility.show_socials && hasAnySocial && (
                     <div className="hard-card space-y-2.5 p-3.5">
-                      <h3 className="enc-display text-[19px] font-black text-foreground">
+                      <h3 className="enc-display text-[19px] font-extrabold text-foreground">
                         Redes sociales
                       </h3>
                       <div className="flex flex-wrap gap-2">
@@ -1185,7 +1352,7 @@ export function BusinessDetailPage() {
                     (business.metadata?.media?.videos?.length ?? 0) > 0) && (
                     <div className="hard-card space-y-2.5 p-3.5">
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="enc-display text-[19px] font-black text-foreground">
+                        <h3 className="enc-display text-[19px] font-extrabold text-foreground">
                           Fotos del local ({realBusinessPhotos.length})
                         </h3>
                         {coverNotice && (
@@ -1198,7 +1365,7 @@ export function BusinessDetailPage() {
                           return (
                             <div
                               key={`${url}-${idx}`}
-                              className="group relative overflow-hidden rounded-[10px] border-[1.5px] border-border bg-muted"
+                              className="group relative overflow-hidden rounded-[10px] border border-border bg-muted"
                             >
                               <img
                                 src={url}
@@ -1215,7 +1382,7 @@ export function BusinessDetailPage() {
                                   type="button"
                                   onClick={() => void handleSetCoverImage(url)}
                                   disabled={updateBusinessMutation.isPending}
-                                  className="absolute right-1 bottom-1 left-1 cursor-pointer rounded bg-asphalt/90 px-1 py-0.5 text-[9px] font-black text-white uppercase"
+                                  className="absolute right-1 bottom-1 left-1 cursor-pointer rounded-md bg-asphalt/75 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-[2px]"
                                 >
                                   {isCover ? 'Portada' : 'Usar'}
                                 </button>
@@ -1267,7 +1434,7 @@ export function BusinessDetailPage() {
                     <div className="hard-card space-y-2 p-3.5">
                       <div className="flex items-center gap-2">
                         <BarChart3 className="h-4 w-4 text-primary" />
-                        <h3 className="enc-display text-[17px] font-black text-foreground">
+                        <h3 className="enc-display text-[17px] font-extrabold text-foreground">
                           Actividad reciente (30 días)
                         </h3>
                       </div>
@@ -1286,7 +1453,7 @@ export function BusinessDetailPage() {
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="font-display text-[30px] leading-none font-black text-foreground">
+                      <span className="font-display text-[30px] leading-none font-extrabold text-foreground">
                         {ratingSummary.has_ratings ? ratingSummary.score.toFixed(1) : '—'}
                       </span>
                       <div className="text-[11.5px] font-semibold text-muted-foreground">
@@ -1323,7 +1490,7 @@ export function BusinessDetailPage() {
 
                   {hasGoogleBusinessData && googleReviews.length > 0 && (
                     <div className="space-y-2">
-                      <p className="text-[11px] font-black text-muted-foreground uppercase">
+                      <p className="text-[11px] font-extrabold text-muted-foreground">
                         En Google Business
                       </p>
                       {googleReviews.map((grev, idx) => (
@@ -1383,8 +1550,47 @@ export function BusinessDetailPage() {
                   )}
                 </div>
               )}
+
+              {activeTab === 'como_llegar' && (
+                <div className="space-y-3">
+                  <div className="flex items-start gap-3 rounded-[16px] border border-border-subtle bg-background-elevated p-4">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-orange-tint text-primary">
+                      <MapPin className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <p className="text-[14px] font-extrabold text-foreground">
+                        {cleanAddress}
+                      </p>
+                      <p className="text-[12px] font-semibold text-muted-foreground">
+                        {getSectorLabel(business.sector, business.custom_sector)} · {activeZone.name}
+                      </p>
+                      {distanceInfo && (
+                        <p className="text-[12px] font-bold text-primary">
+                          {distanceInfo.label} · {distanceInfo.walkMin} min caminando desde tu ubicación
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {business.maps_url ? (
+                    <a
+                      href={business.maps_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex h-11 w-full items-center justify-center gap-2 rounded-[12px] bg-primary text-[13.5px] font-extrabold text-primary-foreground shadow-[0_5px_12px_rgba(201,52,14,0.22)]"
+                    >
+                      <ExternalLink className="h-4 w-4" />
+                      Abrir ruta en Google Maps
+                    </a>
+                  ) : (
+                    <p className="text-center text-xs font-medium text-muted-foreground">
+                      Usa la referencia {cleanAddress} en {getSectorLabel(business.sector, business.custom_sector)}.
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
-          </div>
+          </section>
 
           {/* Bloque discreto de verificación/reclamo para comercios comunitarios */}
           {!business.is_verified && (
@@ -1418,7 +1624,7 @@ export function BusinessDetailPage() {
         {/* Columna lateral de escritorio */}
         <aside className="hidden space-y-4 lg:block">
           <div className="hard-card-hero sticky top-24 space-y-3 p-4">
-            <h3 className="enc-display text-[22px] font-black text-foreground">
+            <h3 className="enc-display text-[22px] font-extrabold text-foreground">
               Contacto directo
             </h3>
 
@@ -1497,15 +1703,15 @@ export function BusinessDetailPage() {
 
       {/* BARRA INFERIOR STICKY MÓVIL (fiel al mockup 3: corazón + botón verde ancho WhatsApp) */}
       <div
-        className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2.5 border-t-[1.5px] border-border bg-card px-3.5 pt-2.5 pb-[calc(0.65rem+env(safe-area-inset-bottom))] lg:hidden"
-        style={{ boxShadow: '0 -2px 10px rgba(18,20,23,0.08)' }}
+        className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2.5 border-t border-border bg-card px-3.5 pt-2.5 pb-[calc(0.65rem+env(safe-area-inset-bottom))] lg:hidden"
+        style={{ boxShadow: '0 -6px 20px rgba(16,24,40,0.08)' }}
       >
         <button
           type="button"
           onClick={handleToggleFavorite}
           aria-label={isFavorite ? 'Quitar de favoritos' : 'Guardar en favoritos'}
           aria-pressed={isFavorite}
-          className={`flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-[13px] border-2 border-border bg-card shadow-[2px_2px_0_var(--border)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none ${
+          className={`flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-[13px] border border-border bg-card active:scale-[0.98] ${
             isFavorite ? 'text-accent-flash' : 'text-accent-flash'
           }`}
         >
@@ -1516,7 +1722,7 @@ export function BusinessDetailPage() {
           <button
             type="button"
             onClick={handleWhatsAppDirect}
-            className="flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[13px] border-2 border-border bg-success text-[14.5px] font-extrabold text-success-foreground shadow-[2.5px_2.5px_0_var(--border)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+            className="flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[13px] border border-transparent bg-success text-[14.5px] font-extrabold text-success-foreground shadow-[0_6px_14px_rgba(11,122,86,0.22)] active:scale-[0.98]"
           >
             <MessageCircle className="h-5 w-5" strokeWidth={2.2} />
             Escribir por WhatsApp
@@ -1525,7 +1731,7 @@ export function BusinessDetailPage() {
           <button
             type="button"
             onClick={() => openChat({ businessId: business.id, internalOnly: !business.is_verified })}
-            className="flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[13px] border-2 border-border bg-success text-[14.5px] font-extrabold text-success-foreground shadow-[2.5px_2.5px_0_var(--border)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+            className="flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[13px] border border-transparent bg-success text-[14.5px] font-extrabold text-success-foreground shadow-[0_6px_14px_rgba(11,122,86,0.22)] active:scale-[0.98]"
           >
             <MessageCircle className="h-5 w-5" strokeWidth={2.2} />
             Dejar consulta al local

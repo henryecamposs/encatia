@@ -115,8 +115,8 @@ export function App() {
   if (import.meta.env.MODE !== 'test' && !hasSupabaseEnv()) {
     return (
       <main className="mx-auto flex min-h-screen max-w-lg items-center justify-center p-6">
-        <div className="urban-card space-y-3 rounded-2xl border-2 border-accent-flash bg-card p-6 text-center">
-          <h1 className="font-display text-2xl font-black text-accent-flash uppercase">
+        <div className="urban-card space-y-3 rounded-2xl border border-accent-flash bg-card p-6 text-center">
+          <h1 className="font-display text-2xl font-extrabold text-accent-flash">
             Conexión de Producción No Configurada
           </h1>
           <p className="text-xs leading-relaxed text-muted-foreground">

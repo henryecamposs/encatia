@@ -100,7 +100,7 @@ export function SocialShareBar({
   return (
     <div className={compact ? 'space-y-2' : 'rounded-xl border border-border-subtle bg-background-elevated p-3.5 space-y-2.5'}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-black tracking-wide text-foreground uppercase">
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-foreground">
           <Share2 className="h-3.5 w-3.5 text-primary" />
           {titleLabel}
         </span>

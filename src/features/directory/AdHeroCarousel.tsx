@@ -5,6 +5,7 @@ import { ArrowRight, ChevronLeft, ChevronRight, Megaphone } from 'lucide-react';
 import { useRecordPublicidadEventMutation } from '@/data/queries';
 import { resolvePublicidadTargetSlug } from '@/data/seed-ads';
 import type { Business, PublicidadAd } from '@/domain/types';
+import { sentenceCaseBannerText } from './SectionHeaderBanner';
 
 interface AdHeroCarouselProps {
   ads: PublicidadAd[];
@@ -51,7 +52,7 @@ export function AdHeroCarousel({ ads, businesses }: AdHeroCarouselProps) {
       aria-label="Publicidad destacada de comercios"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="relative left-1/2 -mt-3 w-screen -translate-x-1/2 overflow-hidden bg-[#121417] sm:-mt-6"
+      className="relative left-1/2 -mt-3 w-screen -translate-x-1/2 overflow-hidden bg-[#111827] sm:-mt-6"
     >
       <Link
         to={`/comercio/${targetSlug}`}
@@ -100,24 +101,24 @@ export function AdHeroCarousel({ ads, businesses }: AdHeroCarouselProps) {
           {/* Fila superior: Nombre de la empresa en fuente alta y llamativa */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-[9.5px] font-black tracking-wider text-primary-foreground uppercase shadow-md">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-[10px] font-extrabold tracking-[0.02em] text-primary-foreground shadow-[0_4px_10px_rgba(201,52,14,0.25)]">
                 <Megaphone className="h-3 w-3" />
-                {currentAd.badge_label || 'PATROCINADO'}
+                {sentenceCaseBannerText(currentAd.badge_label || 'Patrocinado')}
               </span>
-              <h2 className="enc-display truncate text-[24px] leading-none font-black tracking-tight text-white drop-shadow-[0_3px_12px_rgba(0,0,0,0.8)] sm:text-[36px] lg:text-[42px]">
+              <h2 className="enc-display truncate text-[24px] leading-none font-extrabold tracking-tight text-white drop-shadow-[0_3px_12px_rgba(0,0,0,0.8)] sm:text-[36px] lg:text-[42px]">
                 {currentAd.business_name}
               </h2>
             </div>
 
-            <span className="hidden rounded-full border border-white/25 bg-black/35 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-white/90 uppercase backdrop-blur-sm sm:inline-flex">
+            <span className="hidden rounded-full border border-white/25 bg-black/35 px-2.5 py-0.5 text-[10px] font-bold text-white/90 backdrop-blur-sm sm:inline-flex">
               Publicidad · {safeIndex + 1}/{ads.length}
             </span>
           </div>
 
           {/* Fila inferior: Texto compacto en una fila bien distribuido + CTA */}
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/15 bg-black/40 px-3 py-2 backdrop-blur-md sm:px-4 sm:py-2.5">
+          <div className="flex items-center justify-between gap-3 rounded-[16px] border border-white/15 bg-black/45 px-3 py-2 backdrop-blur-md sm:px-4 sm:py-2.5">
             <div className="flex min-w-0 flex-1 items-center gap-2 text-white">
-              <span className="truncate text-[12px] font-black tracking-wide uppercase sm:text-[14px]">
+              <span className="truncate text-[12.5px] font-extrabold tracking-[-0.01em] sm:text-[14.5px]">
                 {currentAd.title}
               </span>
               {currentAd.subtitle && (
@@ -141,7 +142,7 @@ export function AdHeroCarousel({ ads, businesses }: AdHeroCarouselProps) {
                 </div>
               )}
 
-              <span className="inline-flex items-center gap-1 rounded-xl bg-white px-2.5 py-1 text-[11px] font-black text-[#121417] shadow-md transition-transform group-hover:scale-105 sm:px-3.5 sm:py-1.5 sm:text-xs">
+              <span className="inline-flex items-center gap-1 rounded-full bg-card px-3 py-1.5 text-[11px] font-extrabold text-foreground shadow-[var(--shadow-card)] transition-transform group-hover:scale-105 sm:px-3.5 sm:py-1.5 sm:text-xs">
                 <span>{currentAd.cta_label || 'Ver comercio'}</span>
                 <ArrowRight className="h-3.5 w-3.5 text-primary" />
               </span>
@@ -160,7 +161,7 @@ export function AdHeroCarousel({ ads, businesses }: AdHeroCarouselProps) {
               setIndex((prev) => (prev - 1 + ads.length) % ads.length);
             }}
             aria-label="Publicidad anterior"
-            className="absolute top-1/2 left-2.5 z-40 hidden h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/45 text-white backdrop-blur-sm transition hover:bg-black/75 sm:flex"
+            className="absolute top-1/2 left-2.5 z-40 hidden h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/40 text-white backdrop-blur-md transition hover:bg-black/70 sm:flex"
           >
             <ChevronLeft className="h-4.5 w-4.5" />
           </button>
@@ -171,7 +172,7 @@ export function AdHeroCarousel({ ads, businesses }: AdHeroCarouselProps) {
               setIndex((prev) => (prev + 1) % ads.length);
             }}
             aria-label="Siguiente publicidad"
-            className="absolute top-1/2 right-2.5 z-40 hidden h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/45 text-white backdrop-blur-sm transition hover:bg-black/75 sm:flex"
+            className="absolute top-1/2 right-2.5 z-40 hidden h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/40 text-white backdrop-blur-md transition hover:bg-black/70 sm:flex"
           >
             <ChevronRight className="h-4.5 w-4.5" />
           </button>

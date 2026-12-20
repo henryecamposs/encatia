@@ -101,25 +101,25 @@ export function ContactsNewsletterPanel({ zones, onNotify }: ContactsNewsletterP
       {/* KPIs */}
       <div className="grid grid-cols-3 gap-2.5">
         <div className="urban-card-sm bg-card p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground uppercase">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
             <BellRing className="h-3.5 w-3.5 text-primary" />
             Contactos nuevos
           </div>
-          <p className="mt-1 font-mono text-xl font-black text-primary">{newMsgsCount}</p>
+          <p className="mt-1 font-mono text-xl font-extrabold text-primary">{newMsgsCount}</p>
         </div>
         <div className="urban-card-sm bg-card p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground uppercase">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
             <MessageCircle className="h-3.5 w-3.5 text-foreground" />
             Total mensajes
           </div>
-          <p className="mt-1 font-mono text-xl font-black text-foreground">{messages.length}</p>
+          <p className="mt-1 font-mono text-xl font-extrabold text-foreground">{messages.length}</p>
         </div>
         <div className="urban-card-sm bg-card p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground uppercase">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
             <Users className="h-3.5 w-3.5 text-success" />
             Suscritos boletín
           </div>
-          <p className="mt-1 font-mono text-xl font-black text-success">{subscribers.length}</p>
+          <p className="mt-1 font-mono text-xl font-extrabold text-success">{subscribers.length}</p>
         </div>
       </div>
 
@@ -205,7 +205,7 @@ export function ContactsNewsletterPanel({ zones, onNotify }: ContactsNewsletterP
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-sm font-black text-foreground">{msg.sender_name}</span>
+                    <span className="text-sm font-extrabold text-foreground">{msg.sender_name}</span>
                     <Badge variant={msg.channel === 'whatsapp_mobile' ? 'open' : 'primary'}>
                       {msg.channel === 'whatsapp_mobile' ? 'WhatsApp Móvil' : 'Notificación Web'}
                     </Badge>

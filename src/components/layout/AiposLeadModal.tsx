@@ -80,11 +80,11 @@ export function AiposLeadModal() {
     >
       {submittedLead ? (
         <div className="space-y-4 py-3 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-border bg-success/15 text-success">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-border bg-success/15 text-success">
             <CheckCircle2 className="h-8 w-8" />
           </div>
           <div className="space-y-1">
-            <h3 className="font-display text-2xl font-extrabold uppercase text-foreground">
+            <h3 className="font-display text-2xl font-extrabold tracking-[-0.025em] text-foreground">
               ¡Solicitud registrada para {submittedLead.businessName}!
             </h3>
             <p className="text-sm text-muted-foreground">
@@ -120,7 +120,7 @@ export function AiposLeadModal() {
         </div>
       ) : (
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-          <div className="flex items-start gap-3 rounded-xl border-2 border-border bg-asphalt p-3.5 text-asphalt-foreground">
+          <div className="flex items-start gap-3 rounded-[14px] border border-brand-border bg-brand-soft p-3.5 text-foreground">
             <Receipt className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
             <p className="text-xs leading-relaxed">
               <strong className="text-primary">Beneficio exclusivo de la zona:</strong> Muchos comercios en Catia pierden el control de caja o no tienen cómo entregar factura/comprobante. Por figurar en <strong>enCatia</strong> accedes a <strong>AIPOS Express</strong> por un cobro mínimo mensual.
@@ -129,13 +129,13 @@ export function AiposLeadModal() {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+              <label className="mb-1 block text-xs font-bold text-ink-2">
                 Nombre del negocio
               </label>
               <input
                 {...register('business_name')}
                 placeholder="Ej. Taller Los Flores"
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
               />
               {errors.business_name && (
                 <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -145,13 +145,13 @@ export function AiposLeadModal() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+              <label className="mb-1 block text-xs font-bold text-ink-2">
                 Tu nombre
               </label>
               <input
                 {...register('contact_name')}
                 placeholder="Ej. José Flores"
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
               />
               {errors.contact_name && (
                 <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -163,13 +163,13 @@ export function AiposLeadModal() {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+              <label className="mb-1 block text-xs font-bold text-ink-2">
                 WhatsApp de contacto
               </label>
               <input
                 {...register('whatsapp_phone')}
                 placeholder="0414-1234567"
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
               />
               {errors.whatsapp_phone && (
                 <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -179,12 +179,12 @@ export function AiposLeadModal() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+              <label className="mb-1 block text-xs font-bold text-ink-2">
                 Sector en Catia
               </label>
               <select
                 {...register('sector')}
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
               >
                 {CATIA_SECTORS.map((s) => (
                   <option key={s.value} value={s.value}>
@@ -196,13 +196,13 @@ export function AiposLeadModal() {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+            <label className="mb-1 block text-xs font-bold text-ink-2">
               ¿Qué necesitas facturar o controlar?
             </label>
             <textarea
               {...register('billing_need')}
               rows={3}
-              className="w-full rounded-xl border-2 border-border bg-card p-3 text-sm text-foreground focus:border-primary focus:outline-none"
+              className="w-full rounded-xl border border-border bg-card p-3 text-sm text-foreground focus:border-primary focus:outline-none"
             />
             {errors.billing_need && (
               <p className="mt-1 text-xs font-semibold text-accent-flash">

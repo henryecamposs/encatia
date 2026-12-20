@@ -39,7 +39,7 @@ export function StickerQrPrinter({
     <div className="grid gap-6 lg:grid-cols-12">
       {/* Controles */}
       <div className="urban-card space-y-4 rounded-2xl p-5 lg:col-span-5">
-        <h2 className="font-display text-2xl font-black uppercase text-foreground">
+        <h2 className="font-display text-2xl font-extrabold text-foreground">
           Generador de Sticker QR de Calle
         </h2>
         <p className="text-xs text-muted-foreground">
@@ -47,13 +47,13 @@ export function StickerQrPrinter({
         </p>
 
         <div>
-          <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+          <label className="mb-1 block text-xs font-bold text-foreground">
             Seleccionar comercio
           </label>
           <select
             value={selected.id}
             onChange={(e) => onSelectBusinessId(e.target.value)}
-            className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+            className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
           >
             {businesses.map((b) => (
               <option key={b.id} value={b.id}>
@@ -64,16 +64,16 @@ export function StickerQrPrinter({
         </div>
 
         <div>
-          <span className="mb-1.5 block text-xs font-bold uppercase text-foreground">
+          <span className="mb-1.5 block text-xs font-bold text-foreground">
             Estilo del sticker impreso
           </span>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => setStickerTheme('dark')}
-              className={`h-10 cursor-pointer rounded-xl border-2 text-xs font-extrabold ${
+              className={`h-10 cursor-pointer rounded-xl border text-xs font-extrabold ${
                 stickerTheme === 'dark'
-                  ? 'border-primary bg-asphalt text-asphalt-foreground'
+                  ? 'border-transparent bg-primary text-primary-foreground'
                   : 'border-border-subtle bg-muted text-foreground'
               }`}
             >
@@ -82,7 +82,7 @@ export function StickerQrPrinter({
             <button
               type="button"
               onClick={() => setStickerTheme('light')}
-              className={`h-10 cursor-pointer rounded-xl border-2 text-xs font-extrabold ${
+              className={`h-10 cursor-pointer rounded-xl border text-xs font-extrabold ${
                 stickerTheme === 'light'
                   ? 'border-primary bg-card text-foreground'
                   : 'border-border-subtle bg-muted text-foreground'
@@ -113,13 +113,13 @@ export function StickerQrPrinter({
       <div className="flex items-center justify-center lg:col-span-7">
         <div className="print-sticker-area">
           <div
-            className={`w-full max-w-[320px] rounded-3xl border-4 border-primary p-6 text-center shadow-xl ${
+            className={`w-full max-w-[320px] rounded-3xl border-4 border-primary p-6 text-center shadow-[var(--shadow-pop)] ${
               stickerTheme === 'dark'
                 ? 'bg-asphalt text-asphalt-foreground'
                 : 'bg-background text-foreground'
             }`}
           >
-            <p className="font-display text-sm font-black tracking-[0.22em] text-primary uppercase">
+            <p className="font-display text-sm font-extrabold tracking-[0.22em] text-primary">
               ★ ESTAMOS ★
             </p>
 
@@ -137,7 +137,7 @@ export function StickerQrPrinter({
               />
             </div>
 
-            <h3 className="font-display text-2xl font-black uppercase leading-tight">
+            <h3 className="font-display text-2xl font-extrabold leading-tight">
               {selected.name}
             </h3>
             <p className="mt-1 text-xs font-semibold opacity-80">
@@ -151,7 +151,7 @@ export function StickerQrPrinter({
               </div>
             )}
 
-            <p className="mt-3 rounded-xl bg-accent-flash px-3 py-2 text-[11px] font-extrabold tracking-wide text-accent-flash-foreground uppercase">
+            <p className="mt-3 rounded-xl bg-accent-flash px-3 py-2 text-[11px] font-extrabold tracking-wide text-accent-flash-foreground">
               Escanea para ver ofertas hoy y escribirnos directo
             </p>
           </div>

@@ -130,14 +130,14 @@ export function LocationRadarDrawer() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-asphalt/55 backdrop-blur-[1px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-asphalt/45 backdrop-blur-[2px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="radar-drawer-title"
       onClick={closeDrawer}
     >
       <div
-        className="enc-sheet relative w-full max-h-[90dvh] overflow-y-auto overscroll-contain px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:max-w-[440px] sm:rounded-[24px] sm:border-2 sm:border-border sm:p-6 sm:shadow-[4px_4px_0_var(--border)]"
+        className="enc-sheet relative w-full max-h-[90dvh] overflow-y-auto overscroll-contain px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:max-w-[440px] sm:rounded-[24px] sm:border sm:border-border sm:p-6 sm:shadow-[var(--shadow-pop)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div
@@ -147,7 +147,7 @@ export function LocationRadarDrawer() {
 
         <h2
           id="radar-drawer-title"
-          className="enc-display text-[32px] leading-[0.98] font-black text-foreground sm:text-[34px]"
+          className="enc-display text-[27px] leading-[1.05] font-extrabold text-foreground sm:text-[30px]"
         >
           Que te avisemos cuando haya ofertas cerca
         </h2>
@@ -159,24 +159,24 @@ export function LocationRadarDrawer() {
         {/* Tarjeta visual de radar concéntrico (idéntica al mockup 5) */}
         <div
           aria-hidden="true"
-          className="relative mt-4 flex h-[126px] w-full items-center justify-center overflow-hidden rounded-[16px] border-2 border-border bg-card shadow-[2px_2px_0_var(--border)]"
+          className="relative mt-4 flex h-[126px] w-full items-center justify-center overflow-hidden rounded-[16px] border border-border bg-card"
         >
           <span className="enc-radar-ring absolute h-[144px] w-[144px] rounded-full border-[3px] border-primary/35" />
           <span className="enc-radar-ring absolute h-[96px] w-[96px] rounded-full border-[3px] border-primary/50" />
 
           {/* Pin central */}
-          <span className="relative z-10 flex h-10 w-9 items-center justify-center rounded-t-full rounded-br-full rounded-bl-[6px] -rotate-45 border-2 border-border bg-primary shadow-[2px_2px_0_var(--border)]">
+          <span className="relative z-10 flex h-10 w-9 items-center justify-center rounded-t-full rounded-br-full rounded-bl-[6px] -rotate-45 border border-border bg-primary">
             <span className="h-3 w-3 rotate-45 rounded-full bg-card/90" />
           </span>
 
           {/* Badges flotantes de comercios cercanos */}
-          <span className="absolute top-[28%] left-[12%] inline-flex h-8 min-w-8 items-center justify-center rounded-[10px] border-[1.5px] border-border bg-yellow px-1.5 font-display text-[17px] font-black text-[#121417] shadow-[2px_2px_0_var(--border)]">
+          <span className="absolute top-[28%] left-[12%] inline-flex h-8 min-w-8 items-center justify-center rounded-[10px] border border-border bg-amber-tint px-1.5 font-display text-[17px] font-extrabold text-cashea-ink">
             {leftInitial}
           </span>
-          <span className="absolute top-[36%] right-[12%] inline-flex h-8 min-w-9 items-center justify-center rounded-[10px] border-[1.5px] border-border bg-red-tint px-1.5 font-display text-[15px] font-black text-accent-flash shadow-[2px_2px_0_var(--border)]">
+          <span className="absolute top-[36%] right-[12%] inline-flex h-8 min-w-9 items-center justify-center rounded-[10px] border border-border bg-amber-tint px-1.5 font-display text-[15px] font-extrabold text-cashea-ink">
             {rightTopLabel}
           </span>
-          <span className="absolute right-[24%] bottom-[16%] inline-flex h-7 min-w-7 items-center justify-center rounded-[9px] border-[1.5px] border-border bg-blue-tint px-1.5 font-display text-[14px] font-black text-[#165fae] shadow-[2px_2px_0_var(--border)]">
+          <span className="absolute right-[24%] bottom-[16%] inline-flex h-7 min-w-7 items-center justify-center rounded-[9px] border border-border bg-blue-tint px-1.5 font-display text-[14px] font-extrabold text-blue">
             {rightBottomInitial}
           </span>
         </div>
@@ -184,7 +184,7 @@ export function LocationRadarDrawer() {
         {/* Beneficios */}
         <ul className="mt-4 space-y-3">
           <li className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border-[1.5px] border-border bg-orange-tint text-primary">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border border-border bg-orange-tint text-primary">
               <MapPin className="h-5 w-5" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
@@ -198,7 +198,7 @@ export function LocationRadarDrawer() {
           </li>
 
           <li className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border-[1.5px] border-border bg-red-tint text-accent-flash">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border border-border bg-brand-soft text-primary">
               <Bell className="h-5 w-5" strokeWidth={2.2} />
             </span>
             <div className="min-w-0">
@@ -216,7 +216,7 @@ export function LocationRadarDrawer() {
           <p
             role="status"
             aria-live="polite"
-            className="mt-4 flex items-center gap-2 rounded-xl border border-success bg-green-tint px-3 py-2 text-xs font-extrabold text-success"
+            className="mt-4 flex items-center gap-2 rounded-[12px] border border-success/20 bg-green-tint px-3 py-2 text-xs font-extrabold text-success"
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             {statusMsg}
@@ -226,7 +226,7 @@ export function LocationRadarDrawer() {
         {errorMsg && (
           <p
             role="alert"
-            className="mt-4 rounded-xl border border-accent-flash bg-red-tint px-3 py-2 text-xs font-bold leading-snug text-[#9e021d] dark:text-[#ff99aa]"
+            className="mt-4 rounded-[12px] border border-accent-flash/30 bg-red-tint px-3 py-2 text-xs font-bold leading-snug text-accent-flash"
           >
             {errorMsg}
           </p>
@@ -237,7 +237,7 @@ export function LocationRadarDrawer() {
             type="button"
             disabled={activating}
             onClick={() => void handleActivateAll()}
-            className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-[14px] border-2 border-border bg-primary text-[14.5px] font-extrabold text-primary-foreground shadow-[2.5px_2.5px_0_var(--border)] transition-transform active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:opacity-60"
+            className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-[14px] border border-transparent bg-primary text-[14.5px] font-extrabold text-primary-foreground shadow-[0_6px_14px_rgba(201,52,14,0.22)] transition-transform active:scale-[0.98] disabled:opacity-60"
           >
             {isAlreadyActive ? (
               <>

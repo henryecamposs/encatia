@@ -532,7 +532,7 @@ export function ExploreVenezuelaPage() {
       <header className="hard-card-hero space-y-3.5 p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1 space-y-1">
-            <h1 className="enc-display text-[30px] leading-none font-black text-foreground sm:text-[38px]">
+            <h1 className="enc-display text-[30px] leading-none font-extrabold text-foreground sm:text-[38px]">
               {heroTitle}
             </h1>
             <p className="max-w-2xl text-[13px] leading-snug font-medium text-muted-foreground sm:text-sm">
@@ -546,7 +546,7 @@ export function ExploreVenezuelaPage() {
             </p>
           </div>
 
-          <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
+          <div className="flex w-full shrink-0 items-center justify-end gap-2 sm:w-auto">
             {resolvedContext.zone && (
               <button
                 type="button"
@@ -672,7 +672,7 @@ export function ExploreVenezuelaPage() {
       {/* PASO 1: Sectores de la Zona (fácil de elegir en 1 toque) */}
       {resolvedContext.view === 'zone' && resolvedContext.zone && sectorsForZoneView.length > 0 && (
         <section aria-labelledby="heading-sectores" className="space-y-2.5">
-          <h2 id="heading-sectores" className="enc-display text-[24px] font-black text-foreground">
+          <h2 id="heading-sectores" className="enc-display text-[24px] font-extrabold text-foreground">
             ¿Por qué sector de {resolvedContext.zone.short_name} estás?
           </h2>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
@@ -703,7 +703,7 @@ export function ExploreVenezuelaPage() {
       {/* Vista Nacional: 24 Estados */}
       {resolvedContext.view === 'national' && (
         <section aria-labelledby="heading-estados" className="space-y-2.5">
-          <h2 id="heading-estados" className="enc-display text-[24px] font-black text-foreground">
+          <h2 id="heading-estados" className="enc-display text-[24px] font-extrabold text-foreground">
             Elige un estado de Venezuela
           </h2>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
@@ -739,7 +739,7 @@ export function ExploreVenezuelaPage() {
       {(resolvedContext.view === 'national' || resolvedContext.view === 'state') &&
         zonesForStateView.length > 0 && (
           <section aria-labelledby="heading-zonas" className="space-y-2.5">
-            <h2 id="heading-zonas" className="enc-display text-[24px] font-black text-foreground">
+            <h2 id="heading-zonas" className="enc-display text-[24px] font-extrabold text-foreground">
               {resolvedContext.state
                 ? `Zonas comerciales en ${resolvedContext.state.name}`
                 : 'Zonas populares'}
@@ -776,7 +776,7 @@ export function ExploreVenezuelaPage() {
         <section aria-labelledby="heading-ofertas-seo" className="space-y-2.5">
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-accent-flash" />
-            <h2 id="heading-ofertas-seo" className="enc-display text-[24px] font-black text-foreground">
+            <h2 id="heading-ofertas-seo" className="enc-display text-[24px] font-extrabold text-foreground">
               Ofertas activas aquí
             </h2>
           </div>
@@ -792,7 +792,7 @@ export function ExploreVenezuelaPage() {
       {filteredBusinesses.length > 0 && (
         <section aria-labelledby="heading-comercios-seo" className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h2 id="heading-comercios-seo" className="enc-display text-[24px] font-black text-foreground">
+            <h2 id="heading-comercios-seo" className="enc-display text-[24px] font-extrabold text-foreground">
               <Store className="mr-1.5 inline h-5 w-5 text-primary" />
               Negocios aquí ({filteredBusinesses.length})
             </h2>
@@ -803,7 +803,7 @@ export function ExploreVenezuelaPage() {
 
           {verifiedBiz.length > 0 && (
             <div className="space-y-2">
-              <h3 className="text-xs font-extrabold tracking-wider text-muted-foreground uppercase">
+              <h3 className="text-xs font-extrabold tracking-wider text-muted-foreground">
                 Comercios recomendados ({verifiedBiz.length})
               </h3>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -817,7 +817,7 @@ export function ExploreVenezuelaPage() {
           {communityBiz.length > 0 && (
             <div className="space-y-2.5 border-t border-border-subtle pt-3">
               <div className="flex items-center gap-2">
-                <h3 className="enc-display text-[19px] font-black text-muted-foreground">
+                <h3 className="enc-display text-[19px] font-extrabold text-muted-foreground">
                   Otros comercios ({communityBiz.length})
                 </h3>
               </div>
@@ -863,7 +863,7 @@ export function ExploreVenezuelaPage() {
       {filteredAnchors.length > 0 && (
         <section aria-labelledby="heading-referencias" className="space-y-2.5">
           <div>
-            <h2 id="heading-referencias" className="enc-display text-[22px] font-black text-foreground">
+            <h2 id="heading-referencias" className="enc-display text-[22px] font-extrabold text-foreground">
               Buscar cerca de un lugar conocido
             </h2>
             <p className="text-xs font-medium text-muted-foreground">

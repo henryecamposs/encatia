@@ -28,7 +28,7 @@ interface ZoneMapPickerProps {
 
 const URBAN_PIN_ICON = L.divIcon({
   className: 'encatia-map-pin',
-  html: `<div style="width:28px;height:28px;border-radius:50% 50% 50% 0;background:#FF5C33;border:3px solid #121417;transform:rotate(-45deg);box-shadow:2px 2px 0 #121417;display:flex;align-items:center;justify-content:center;"><div style="width:8px;height:8px;border-radius:50%;background:#FFFFFF;transform:rotate(45deg);"></div></div>`,
+  html: `<div style="width:28px;height:28px;border-radius:50% 50% 50% 0;background:#FF5C33;border:3px solid #FFFFFF;transform:rotate(-45deg);box-shadow:2px 2px 0 #121417;display:flex;align-items:center;justify-content:center;"><div style="width:8px;height:8px;border-radius:50%;background:#FFFFFF;transform:rotate(45deg);"></div></div>`,
   iconSize: [28, 28],
   iconAnchor: [14, 28],
 });
@@ -145,7 +145,7 @@ export function ZoneMapPicker({
     <div className="space-y-2 rounded-xl border border-border-subtle bg-background-elevated/60 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-foreground">
+          <label className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground">
             <MapPin className="h-3.5 w-3.5 text-primary" />
             Ubicación exacta en mapa ({zone.short_name})
           </label>
@@ -189,7 +189,7 @@ export function ZoneMapPicker({
 
       {expanded && (
         <>
-          <div className="relative h-64 w-full overflow-hidden rounded-xl border-2 border-border">
+          <div className="relative h-64 w-full overflow-hidden rounded-xl border border-border">
             <MapContainer
               center={[currentLat, currentLng]}
               zoom={15}
@@ -216,7 +216,7 @@ export function ZoneMapPicker({
                   radius={anchor.is_popular ? 6 : 4}
                   pathOptions={{
                     color: '#FFB800',
-                    fillColor: '#121417',
+                    fillColor: '#FF5C33',
                     fillOpacity: 0.9,
                     weight: 2,
                   }}

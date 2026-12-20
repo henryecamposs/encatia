@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es-VE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>enCatia · Propuesta móvil · Chat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+  .chat-head {
+    height: 62px; display: flex; align-items: center; gap: 10px; padding: 0 12px;
+    background: #fff; border-bottom: 1.5px solid var(--line); position: relative; z-index: 6;
+  }
+  .chat-head .avatar {
+    width: 40px; height: 40px; border-radius: 12px; border: 1.5px solid var(--line); box-shadow: 2px 2px 0 var(--line);
+    background: radial-gradient(circle at 35% 30%, #fff7e0, #efe0b8); display: flex; align-items: center; justify-content: center;
+    font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 23px; color: #1c1a12; flex: none;
+    position: relative;
+  }
+  .chat-head .avatar i { position: absolute; right: -3px; bottom: -3px; width: 11px; height: 11px; border-radius: 50%; background: var(--green); border: 1.5px solid #fff; }
+  .chat-head .who { flex: 1; min-width: 0; line-height: 1.15; }
+  .chat-head .who b { display: block; font-size: 13.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-head .who span { font-size: 10px; font-weight: 700; color: var(--green); display: inline-flex; align-items: center; gap: 4px; }
+  .chat-head .icon-btn { width: 36px; height: 36px; box-shadow: 2px 2px 0 var(--line); }
+  .offer-bar {
+    margin: 9px 12px 0; background: var(--amber-tint); border: 1.5px solid var(--line); box-shadow: 2px 2px 0 var(--line);
+    border-radius: 12px; padding: 7px 8px 7px 10px; display: flex; align-items: center; gap: 8px;
+  }
+  .offer-bar .stamp2 { background: var(--red); color: #fff; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 13px; padding: 3px 7px; border-radius: 6px; letter-spacing: .3px; flex: none; }
+  .offer-bar .ot { flex: 1; min-width: 0; line-height: 1.15; }
+  .offer-bar .ot b { display: block; font-size: 11px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .offer-bar .ot span { font-size: 9.5px; font-weight: 700; color: var(--muted); }
+  .offer-bar button { height: 28px; padding: 0 9px; border-radius: 8px; border: 1.5px solid var(--line); background: #fff; font-size: 10px; font-weight: 800; flex: none; box-shadow: 1.5px 1.5px 0 var(--line); }
+  .msgs { position: absolute; top: 144px; left: 0; right: 0; bottom: 150px; overflow: hidden; padding: 10px 12px 0; display: flex; flex-direction: column; gap: 8px; }
+  .day { align-self: center; font-size: 9.5px; font-weight: 800; color: var(--muted); background: #eef0f3; border-radius: 999px; padding: 2px 9px; }
+  .biz-bubble {
+    align-self: flex-start; max-width: 82%; background: #fff; border: 1.5px solid var(--line); border-radius: 13px 13px 13px 4px;
+    padding: 8px 10px; font-size: 12px; font-weight: 600; line-height: 1.35; box-shadow: 2px 2px 0 var(--line);
+  }
+  .biz-bubble b { font-weight: 800; }
+  .me-bubble {
+    align-self: flex-end; max-width: 82%; background: var(--ink); color: #fff; border: 1.5px solid var(--line); border-radius: 13px 13px 4px 13px;
+    padding: 8px 10px; font-size: 12px; font-weight: 600; line-height: 1.35; box-shadow: 2px 2px 0 rgba(201,52,14,.85);
+  }
+  .me-bubble small { display: block; text-align: right; font-size: 8.5px; opacity: .7; margin-top: 2px; font-weight: 700; }
+  .quicks { position: absolute; left: 0; right: 0; bottom: 150px; padding: 6px 12px 7px; background: linear-gradient(to top, var(--bg) 55%, rgba(231,234,238,0)); display: flex; flex-direction: column; gap: 5px; }
+  .quicks .row { display: flex; gap: 6px; overflow: hidden; }
+  .qchip { height: 32px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; padding: 0 11px; font-size: 11px; font-weight: 800; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; flex: none; box-shadow: 1.5px 1.5px 0 var(--line); }
+  .qchip.green { background: var(--green); color: #fff; }
+  .composer {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 150px; background: #fff; border-top: 2px solid var(--line);
+    padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 7px; z-index: 10;
+  }
+  .who-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .who-fields input {
+    height: 34px; border-radius: 9px; border: 1.5px solid var(--line-soft); background: #f7f8fa; padding: 0 9px;
+    font-size: 12px; font-weight: 600; font-family: inherit; width: 100%; color: var(--ink);
+  }
+  .who-fields input::placeholder { color: #6b7280; }
+  .input-row { display: flex; align-items: center; gap: 7px; }
+  .input-row .field {
+    flex: 1; height: 46px; border-radius: 12px; border: 1.5px solid var(--line); box-shadow: 2px 2px 0 var(--line);
+    display: flex; align-items: center; padding: 0 11px; font-size: 14px; font-weight: 600; color: #6b7280;
+    background: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .send-btn {
+    width: 46px; height: 46px; border-radius: 12px; border: 1.5px solid var(--line); box-shadow: 2px 2px 0 var(--line);
+    background: var(--orange-cta); color: #fff; display: flex; align-items: center; justify-content: center; flex: none;
+  }
+  .wa-link { text-align: center; font-size: 10.5px; font-weight: 800; color: var(--green); display: flex; align-items: center; justify-content: center; gap: 5px; }
+</style>
+</head>
+<body>
+  <header class="chat-head">
+    <button class="icon-btn" aria-label="Volver">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <div class="avatar">C<i></i></div>
+    <div class="who">
+      <b>El Campanario de Catia</b>
+      <span>Abierto hasta 9:00 p. m. · responde rápido</span>
+    </div>
+    <button class="icon-btn" aria-label="Ver vitrina">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/></svg>
+    </button>
+    <button class="icon-btn" aria-label="Llamar por WhatsApp">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z"/></svg>
+    </button>
+  </header>
+
+  <div class="offer-bar">
+    <span class="stamp2">0% inicial</span>
+    <div class="ot"><b>Pollo asado solo · $7.99</b><span>Cashea sin pago inicial · hoy</span></div>
+    <button>Ver oferta</button>
+  </div>
+
+  <div class="msgs">
+    <span class="day">Hoy · 12:04 p. m.</span>
+    <div class="biz-bubble">
+      ¡Hola! 👋 Sí, <b>hoy tenemos pollo asado a $7.99</b> y aceptamos <b>Cashea con 0% inicial</b>. ¿Te lo preparo para retirar o delivery?
+    </div>
+    <div class="me-bubble">
+      ¿Lo puedo pagar con Cashea y sin inicial?
+      <small>12:05 p. m. · ✓✓</small>
+    </div>
+    <div class="biz-bubble">
+      Sí. Te paso el <b>código promocional</b> para que lo presentes en caja. Estamos a media cuadra de la Plaza Sucre, frente al semáforo. <b>¡Te esperamos!</b>
+    </div>
+  </div>
+
+  <div class="quicks">
+    <div class="row">
+      <span class="qchip green">¿Aceptan Cashea hoy?</span>
+      <span class="qchip">¿Están abiertos?</span>
+    </div>
+    <div class="row">
+      <span class="qchip">¿Dónde quedan?</span>
+      <span class="qchip">¿Hacen delivery?</span>
+    </div>
+  </div>
+
+  <div class="composer">
+    <div class="who-fields">
+      <input value="María" aria-label="Tu nombre">
+      <input value="0414-123 45 67" aria-label="Tu WhatsApp">
+    </div>
+    <div class="input-row">
+      <div class="field">Escribe tu mensaje…</div>
+      <button class="send-btn" aria-label="Enviar mensaje">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+      </button>
+    </div>
+    <div class="wa-link">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.4 15.1L2 22l5.05-1.6A9.9 9.9 0 1 0 12.04 2Zm4.45 12.03c-.24-.12-1.44-.71-1.66-.79-.22-.08-.39-.12-.55.12-.16.24-.63.79-.77.95-.14.16-.28.18-.53.06a6.6 6.6 0 0 1-1.94-1.2 7.3 7.3 0 0 1-1.34-1.67c-.14-.24-.02-.37.1-.5.11-.11.25-.28.37-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.55-1.32-.75-1.81-.2-.48-.4-.42-.55-.42h-.47c-.16 0-.42.06-.65.3-.22.24-.85.83-.85 2.02 0 1.2.87 2.35.99 2.51.12.16 1.7 2.6 4.13 3.65.58.25 1.03.4 1.38.51.58.19 1.11.16 1.53.1.47-.07 1.44-.59 1.64-1.16.2-.57.2-1.06.14-1.16-.06-.1-.22-.16-.46-.28Z"/></svg>
+      Prefiero seguir por WhatsApp
+    </div>
+  </div>
+</body>
+</html>

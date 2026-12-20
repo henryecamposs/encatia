@@ -80,7 +80,7 @@ export function BusinessStatsCards({
               <Icon className={`${compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} shrink-0 ${kpi.accent}`} />
             </div>
             <p
-              className={`font-mono font-black text-foreground ${
+              className={`font-mono font-extrabold text-foreground ${
                 compact ? 'mt-1 text-lg' : 'mt-2 text-3xl'
               }`}
             >

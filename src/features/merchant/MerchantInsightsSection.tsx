@@ -81,7 +81,7 @@ export function MerchantInsightsSection({
         <section className="urban-card rounded-2xl p-4">
           <div className="mb-3 flex items-center gap-2">
             <Lightbulb className="h-5 w-5 text-warning" />
-            <h3 className="font-display text-xl font-black uppercase text-foreground">
+            <h3 className="font-display text-xl font-extrabold text-foreground">
               Recomendaciones para Vender Más
             </h3>
           </div>
@@ -93,7 +93,7 @@ export function MerchantInsightsSection({
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase text-primary">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-primary">
                       {rec.kind === 'peak_window' ? (
                         <Clock className="h-3.5 w-3.5" />
                       ) : (
@@ -127,7 +127,7 @@ export function MerchantInsightsSection({
         <section className="urban-card rounded-2xl p-4">
           <div className="mb-3 flex items-center gap-2">
             <Compass className="h-5 w-5 text-primary" />
-            <h3 className="font-display text-xl font-black uppercase text-foreground">
+            <h3 className="font-display text-xl font-extrabold text-foreground">
               ¿De dónde llegan tus visitas? (30d)
             </h3>
           </div>
@@ -167,7 +167,7 @@ export function MerchantInsightsSection({
           <div className="mb-3 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Users className="h-5 w-5 text-success" />
-              <h3 className="font-display text-xl font-black uppercase text-foreground">
+              <h3 className="font-display text-xl font-extrabold text-foreground">
                 Clientes que Descubrieron Cupones
               </h3>
             </div>
@@ -219,7 +219,7 @@ export function MerchantInsightsSection({
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Star className="h-5 w-5 text-warning" />
-            <h3 className="font-display text-xl font-black uppercase text-foreground">
+            <h3 className="font-display text-xl font-extrabold text-foreground">
               Opiniones de Clientes ({reviews.length})
             </h3>
           </div>
@@ -251,7 +251,7 @@ export function MerchantInsightsSection({
 
                 {rev.merchant_reply && replyingReviewId !== rev.id && (
                   <div className="mt-2 rounded-lg border-l-2 border-primary bg-card px-2.5 py-1.5">
-                    <p className="text-[10px] font-extrabold uppercase text-primary">
+                    <p className="text-[10px] font-extrabold text-primary">
                       Tu respuesta pública
                     </p>
                     <p className="mt-0.5 text-foreground">{rev.merchant_reply}</p>

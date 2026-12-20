@@ -465,7 +465,7 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
             <div className="space-y-1">
               <div className="flex items-center gap-1.5">
                 {d.is_online ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-black text-success">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-extrabold text-success">
                     <Wifi className="h-3 w-3" />
                     Online
                   </span>
@@ -683,7 +683,7 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <Radio className="h-5 w-5 text-primary" />
-            <h2 className="font-display text-2xl font-black uppercase text-foreground">
+            <h2 className="font-display text-2xl font-extrabold text-foreground">
               Centro de Monitoreo & Colas Push
             </h2>
             <Badge variant={wsLive ? 'verified' : 'warning'}>
@@ -731,7 +731,7 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
             <span>Contratos Push Activos</span>
             <Smartphone className="h-4 w-4 text-primary" />
           </div>
-          <p className="mt-1.5 font-display text-3xl font-black text-foreground">
+          <p className="mt-1.5 font-display text-3xl font-extrabold text-foreground">
             {kpis?.active_contracts ?? 0}
           </p>
           <p className="text-[11px] text-muted-foreground">
@@ -744,7 +744,7 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
             <span>Colas en Tránsito</span>
             <Clock className="h-4 w-4 text-warning" />
           </div>
-          <p className="mt-1.5 font-display text-3xl font-black text-warning">
+          <p className="mt-1.5 font-display text-3xl font-extrabold text-warning">
             {(kpis?.queued_count ?? 0) + (kpis?.deferred_count ?? 0)}
           </p>
           <p className="text-[11px] text-muted-foreground">
@@ -757,7 +757,7 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
             <span>Enviadas (30d)</span>
             <Send className="h-4 w-4 text-primary" />
           </div>
-          <p className="mt-1.5 font-display text-3xl font-black text-primary">
+          <p className="mt-1.5 font-display text-3xl font-extrabold text-primary">
             {kpis?.sent_count ?? 0}
           </p>
           <p className="text-[11px] text-muted-foreground">
@@ -770,7 +770,7 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
             <span>Recibidas / Vistas</span>
             <CheckCircle2 className="h-4 w-4 text-success" />
           </div>
-          <p className="mt-1.5 font-display text-3xl font-black text-success">
+          <p className="mt-1.5 font-display text-3xl font-extrabold text-success">
             {kpis?.received_count ?? 0} / {kpis?.read_count ?? 0}
           </p>
           <p className="text-[11px] text-muted-foreground">
@@ -783,7 +783,7 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
             <span>Fallidas / Expiradas</span>
             <Activity className="h-4 w-4 text-accent-flash" />
           </div>
-          <p className="mt-1.5 font-display text-3xl font-black text-foreground">
+          <p className="mt-1.5 font-display text-3xl font-extrabold text-foreground">
             {kpis?.failed_count ?? 0} / {kpis?.expired_count ?? 0}
           </p>
           <p className="text-[11px] text-muted-foreground">
@@ -807,7 +807,7 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
               key={item.id}
               type="button"
               onClick={() => setSubTab(item.id)}
-              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border-2 px-3.5 py-2 text-xs font-extrabold transition ${
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition ${
                 active
                   ? 'border-primary bg-primary text-primary-foreground'
                   : 'border-border bg-card text-foreground hover:border-primary'
@@ -824,7 +824,7 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
       {subTab === 'zones' && (
         <div className="space-y-5">
           <section className="urban-card space-y-3 rounded-2xl p-4 sm:p-5">
-            <h3 className="font-display text-xl font-black uppercase text-foreground">
+            <h3 className="font-display text-xl font-extrabold text-foreground">
               Colas en Tránsito por Zona ({zoneRows.length})
             </h3>
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -847,19 +847,19 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
 
                   <div className="grid grid-cols-4 gap-1.5 text-center font-mono text-xs">
                     <div className="rounded-lg bg-card p-1.5">
-                      <p className="font-black text-primary">{z.queued_count}</p>
+                      <p className="font-extrabold text-primary">{z.queued_count}</p>
                       <p className="text-[9px] text-muted-foreground">En cola</p>
                     </div>
                     <div className="rounded-lg bg-card p-1.5">
-                      <p className="font-black text-warning">{z.deferred_count}</p>
+                      <p className="font-extrabold text-warning">{z.deferred_count}</p>
                       <p className="text-[9px] text-muted-foreground">Diferidas</p>
                     </div>
                     <div className="rounded-lg bg-card p-1.5">
-                      <p className="font-black text-success">{z.sent_count}</p>
+                      <p className="font-extrabold text-success">{z.sent_count}</p>
                       <p className="text-[9px] text-muted-foreground">Enviadas</p>
                     </div>
                     <div className="rounded-lg bg-card p-1.5">
-                      <p className="font-black text-foreground">{z.read_count}</p>
+                      <p className="font-extrabold text-foreground">{z.read_count}</p>
                       <p className="text-[9px] text-muted-foreground">Vistas</p>
                     </div>
                   </div>
@@ -893,7 +893,7 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
 
             {sectorRows.length > 0 && (
               <div className="border-t border-border-subtle pt-3">
-                <p className="mb-2 text-[11px] font-black uppercase text-muted-foreground">
+                <p className="mb-2 text-[11px] font-extrabold text-muted-foreground">
                   Tráfico en Cola por Sector
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -928,7 +928,7 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
             noValidate
           >
             <div>
-              <h3 className="font-display text-xl font-black uppercase text-foreground">
+              <h3 className="font-display text-xl font-extrabold text-foreground">
                 Envío Manual por Zona o Sector
               </h3>
               <p className="text-xs text-muted-foreground">
@@ -938,12 +938,12 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
 
             <div className="grid gap-3 md:grid-cols-3">
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+                <label className="mb-1 block text-xs font-bold text-foreground">
                   Zona
                 </label>
                 <select
                   {...sectorForm.register('zone_id')}
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
                 >
                   {zones.map((z) => (
                     <option key={z.id} value={z.id}>
@@ -953,12 +953,12 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+                <label className="mb-1 block text-xs font-bold text-foreground">
                   Sector (opcional)
                 </label>
                 <select
                   {...sectorForm.register('sector_slug')}
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
                 >
                   <option value="">Toda la zona</option>
                   {sectorsForSend.map((s) => (
@@ -969,24 +969,24 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+                <label className="mb-1 block text-xs font-bold text-foreground">
                   URL destino
                 </label>
                 <input
                   {...sectorForm.register('target_url')}
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-border bg-card px-3 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
                 />
               </div>
             </div>
 
             <div className="grid gap-3 md:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+                <label className="mb-1 block text-xs font-bold text-foreground">
                   Título
                 </label>
                 <input
                   {...sectorForm.register('title')}
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
                 />
                 {sectorForm.formState.errors.title && (
                   <p className="mt-1 text-xs font-bold text-accent-flash">
@@ -995,12 +995,12 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
                 )}
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+                <label className="mb-1 block text-xs font-bold text-foreground">
                   Mensaje
                 </label>
                 <input
                   {...sectorForm.register('body')}
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
                 />
                 {sectorForm.formState.errors.body && (
                   <p className="mt-1 text-xs font-bold text-accent-flash">
@@ -1047,7 +1047,7 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
               <select
                 value={deviceZoneFilter}
                 onChange={(e) => setDeviceZoneFilter(e.target.value)}
-                className="h-10 rounded-xl border-2 border-border bg-card px-3 text-xs font-bold text-foreground focus:border-primary focus:outline-none"
+                className="h-10 rounded-xl border border-border bg-card px-3 text-xs font-bold text-foreground focus:border-primary focus:outline-none"
               >
                 <option value="">Todas las zonas</option>
                 {zones.map((z) => (
@@ -1075,7 +1075,7 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
                 <select
                   value={queueStatusFilter}
                   onChange={(e) => setQueueStatusFilter(e.target.value)}
-                  className="h-10 rounded-xl border-2 border-border bg-card px-3 text-xs font-bold text-foreground focus:border-primary focus:outline-none"
+                  className="h-10 rounded-xl border border-border bg-card px-3 text-xs font-bold text-foreground focus:border-primary focus:outline-none"
                 >
                   <option value="all">Todos los estados</option>
                   <option value="in_transit">En tránsito (cola + diferidas)</option>
@@ -1093,7 +1093,7 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
                 <select
                   value={queueZoneFilter}
                   onChange={(e) => setQueueZoneFilter(e.target.value)}
-                  className="h-10 rounded-xl border-2 border-border bg-card px-3 text-xs font-bold text-foreground focus:border-primary focus:outline-none"
+                  className="h-10 rounded-xl border border-border bg-card px-3 text-xs font-bold text-foreground focus:border-primary focus:outline-none"
                 >
                   <option value="">Todas las zonas</option>
                   {zones.map((z) => (
@@ -1105,7 +1105,7 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
                 <select
                   value={queueSourceFilter}
                   onChange={(e) => setQueueSourceFilter(e.target.value)}
-                  className="h-10 rounded-xl border-2 border-border bg-card px-3 text-xs font-bold text-foreground focus:border-primary focus:outline-none"
+                  className="h-10 rounded-xl border border-border bg-card px-3 text-xs font-bold text-foreground focus:border-primary focus:outline-none"
                 >
                   <option value="">Todos los orígenes</option>
                   <option value="favorite_business">Favorito</option>
@@ -1129,7 +1129,7 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
           noValidate
         >
           <div>
-            <h3 className="font-display text-xl font-black uppercase text-foreground">
+            <h3 className="font-display text-xl font-extrabold text-foreground">
               Parámetros del Motor Push y Frecuencia GPS
             </h3>
             <p className="text-xs text-muted-foreground">
@@ -1139,74 +1139,74 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+              <label className="mb-1 block text-xs font-bold text-foreground">
                 Intervalo GPS cliente (minutos)
               </label>
               <input
                 type="number"
                 {...settingsForm.register('gps_interval_minutes')}
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+              <label className="mb-1 block text-xs font-bold text-foreground">
                 Máx. notificaciones / día por comercio
               </label>
               <input
                 type="number"
                 {...settingsForm.register('max_daily_per_business')}
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+              <label className="mb-1 block text-xs font-bold text-foreground">
                 Espaciado mínimo mismo comercio (horas)
               </label>
               <input
                 type="number"
                 {...settingsForm.register('business_cooldown_hours')}
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+              <label className="mb-1 block text-xs font-bold text-foreground">
                 Tope global diario por dispositivo
               </label>
               <input
                 type="number"
                 {...settingsForm.register('max_daily_global_per_device')}
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+              <label className="mb-1 block text-xs font-bold text-foreground">
                 Radio de detección cuadra (metros)
               </label>
               <input
                 type="number"
                 {...settingsForm.register('default_radius_m')}
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+              <label className="mb-1 block text-xs font-bold text-foreground">
                 Límite caudal por zona (envíos / min)
               </label>
               <input
                 type="number"
                 {...settingsForm.register('zone_rate_limit_per_min')}
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
               />
             </div>
           </div>
 
           <div className="rounded-xl border border-border-subtle bg-muted/40 p-4 space-y-3">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-extrabold uppercase text-foreground">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-extrabold text-foreground">
               <input
                 type="checkbox"
                 {...settingsForm.register('quiet_hours_enabled')}
@@ -1286,12 +1286,12 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
           noValidate
         >
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+            <label className="mb-1 block text-xs font-bold text-foreground">
               Título
             </label>
             <input
               {...deviceSendForm.register('title')}
-              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+              className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
             />
             {deviceSendForm.formState.errors.title && (
               <p className="mt-1 text-xs font-bold text-accent-flash">
@@ -1301,13 +1301,13 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+            <label className="mb-1 block text-xs font-bold text-foreground">
               Mensaje
             </label>
             <textarea
               {...deviceSendForm.register('body')}
               rows={3}
-              className="w-full rounded-xl border-2 border-border bg-card p-3 text-sm text-foreground focus:border-primary focus:outline-none"
+              className="w-full rounded-xl border border-border bg-card p-3 text-sm text-foreground focus:border-primary focus:outline-none"
             />
             {deviceSendForm.formState.errors.body && (
               <p className="mt-1 text-xs font-bold text-accent-flash">
@@ -1317,12 +1317,12 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase text-foreground">
+            <label className="mb-1 block text-xs font-bold text-foreground">
               URL destino
             </label>
             <input
               {...deviceSendForm.register('target_url')}
-              className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
+              className="h-10 w-full rounded-xl border border-border bg-card px-3 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
             />
           </div>
 
@@ -1365,7 +1365,7 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
           <div className="space-y-4 text-xs">
             {(deviceHistoryQuery.data?.favorites?.length ?? 0) > 0 && (
               <div>
-                <p className="mb-1.5 font-black uppercase text-muted-foreground">
+                <p className="mb-1.5 font-extrabold text-muted-foreground">
                   Sitios Favoritos ({deviceHistoryQuery.data?.favorites.length})
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -1379,7 +1379,7 @@ export function PushMonitoringCenter({ onToast }: PushMonitoringCenterProps) {
             )}
 
             <div>
-              <p className="mb-1.5 font-black uppercase text-muted-foreground">
+              <p className="mb-1.5 font-extrabold text-muted-foreground">
                 Cola Personal y Entregas ({deviceHistoryQuery.data?.queue.length ?? 0})
               </p>
               <div className="max-h-96 space-y-2 overflow-y-auto pr-1">

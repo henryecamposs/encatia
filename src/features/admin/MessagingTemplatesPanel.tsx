@@ -673,15 +673,15 @@ export function MessagingTemplatesPanel({
   return (
     <div className="space-y-5">
       {/* Cabecera del Módulo de Mensajería Programable */}
-      <div className="urban-card flex flex-col justify-between gap-4 rounded-2xl bg-asphalt p-5 text-asphalt-foreground sm:flex-row sm:items-center">
+      <div className="urban-card flex flex-col justify-between gap-4 rounded-[20px] border border-brand-border bg-brand-soft p-5 text-foreground sm:flex-row sm:items-center">
         <div>
-          <p className="text-xs font-extrabold tracking-wider text-primary uppercase">
+          <p className="text-xs font-extrabold tracking-wider text-primary">
             Centro de Comunicación Omnicanal · WhatsApp, Email y Redes
           </p>
-          <h2 className="font-display text-2xl font-black uppercase">
+          <h2 className="font-display text-2xl font-extrabold">
             Mensajería Programable y Cola Móvil
           </h2>
-          <p className="mt-1 text-xs text-asphalt-foreground/80">
+          <p className="mt-1 text-xs text-ink-2">
             Edita las 21 plantillas del sistema, audita cada mensaje intentado desde el navegador y despacha desde tu teléfono los mensajes encolados desde la PC.
           </p>
         </div>
@@ -703,7 +703,7 @@ export function MessagingTemplatesPanel({
             className={`flex shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-xs transition ${
               outboundDeliveryChannel === 'botdpanasoft'
                 ? 'border-primary bg-primary text-primary-foreground shadow-sm'
-                : 'border-asphalt-foreground/20 bg-white/10 text-asphalt-foreground hover:bg-white/15'
+                : 'border-border bg-card text-ink-2 hover:border-primary/30 hover:text-foreground'
             }`}
           >
             <Bot className="h-4 w-4 shrink-0" />
@@ -719,7 +719,7 @@ export function MessagingTemplatesPanel({
             </div>
           </button>
 
-          <label className="flex shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border border-asphalt-foreground/20 bg-white/10 px-3.5 py-2.5 text-xs">
+          <label className="flex shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-card px-3.5 py-2.5 text-xs">
             <input
               type="checkbox"
               checked={adminQueueMode}
@@ -734,10 +734,10 @@ export function MessagingTemplatesPanel({
               className="h-4 w-4 accent-primary"
             />
             <div>
-              <span className="block font-extrabold text-asphalt-foreground">
+              <span className="block font-extrabold text-foreground">
                 Modo PC (Encolar para móvil)
               </span>
-              <span className="block text-[10px] text-asphalt-foreground/75">
+              <span className="block text-[10px] text-muted-foreground">
                 {adminQueueMode
                   ? 'Activo: guarda mensajes en la cola'
                   : 'Desactivado: envía directo'}
@@ -751,10 +751,10 @@ export function MessagingTemplatesPanel({
       {botFallbackBanner && (
         <div
           role="alert"
-          className="urban-card-sm flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-warning bg-warning/10 px-4 py-3 text-xs text-foreground"
+          className="urban-card-sm flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warning bg-warning/10 px-4 py-3 text-xs text-foreground"
         >
           <div className="space-y-0.5 max-w-2xl">
-            <p className="inline-flex items-center gap-1.5 font-black text-foreground uppercase">
+            <p className="inline-flex items-center gap-1.5 font-extrabold text-foreground">
               <ShieldCheck className="h-4 w-4 text-warning" />
               Bot dPanaSoft · Protección Meta 24h ({botFallbackBanner.recipientName})
             </p>
@@ -804,7 +804,7 @@ export function MessagingTemplatesPanel({
           className="urban-card-sm flex flex-wrap items-center justify-between gap-3 rounded-2xl border-accent-flash bg-accent-flash/10 px-4 py-3 text-xs text-foreground"
         >
           <div className="space-y-0.5">
-            <p className="font-black text-accent-flash uppercase">
+            <p className="font-extrabold text-accent-flash">
               Error al cargar datos reales de mensajería desde PostgreSQL
             </p>
             <p className="font-mono text-[11px] text-muted-foreground">
@@ -883,26 +883,26 @@ export function MessagingTemplatesPanel({
           {/* KPIs rápidos de Cola */}
           <div className="grid grid-cols-3 gap-3">
             <div className="urban-card-sm rounded-2xl p-3.5">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase">
+              <span className="text-[10px] font-bold text-muted-foreground">
                 Pendientes por enviar
               </span>
-              <strong className="mt-1 block font-mono text-2xl font-black text-warning">
+              <strong className="mt-1 block font-mono text-2xl font-extrabold text-warning">
                 {pendingQueueItems.length}
               </strong>
             </div>
             <div className="urban-card-sm rounded-2xl p-3.5">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase">
+              <span className="text-[10px] font-bold text-muted-foreground">
                 Enviados desde móvil
               </span>
-              <strong className="mt-1 block font-mono text-2xl font-black text-success">
+              <strong className="mt-1 block font-mono text-2xl font-extrabold text-success">
                 {sentQueueCount}
               </strong>
             </div>
             <div className="urban-card-sm rounded-2xl p-3.5">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase">
+              <span className="text-[10px] font-bold text-muted-foreground">
                 Descartados
               </span>
-              <strong className="mt-1 block font-mono text-2xl font-black text-muted-foreground">
+              <strong className="mt-1 block font-mono text-2xl font-extrabold text-muted-foreground">
                 {cancelledQueueCount}
               </strong>
             </div>
@@ -910,7 +910,7 @@ export function MessagingTemplatesPanel({
 
           {/* Despachador Móvil Paso a Paso (Uno por Uno) */}
           {activePendingItem ? (
-            <div className="urban-card space-y-4 rounded-2xl border-2 border-primary bg-card p-4 sm:p-5">
+            <div className="urban-card space-y-4 rounded-2xl border border-primary bg-card p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border-subtle pb-3">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -921,7 +921,7 @@ export function MessagingTemplatesPanel({
                       <Badge variant="muted">{activePendingItem.sector_label}</Badge>
                     )}
                   </div>
-                  <h3 className="font-display text-2xl font-black text-foreground uppercase">
+                  <h3 className="font-display text-2xl font-extrabold text-foreground">
                     {activePendingItem.recipient_name}
                   </h3>
                   <p className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-success">
@@ -939,14 +939,14 @@ export function MessagingTemplatesPanel({
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[11px] font-extrabold text-foreground uppercase">
+                <label className="block text-[11px] font-extrabold text-foreground">
                   Mensaje listo para WhatsApp (puedes ajustarlo antes de enviar)
                 </label>
                 <textarea
                   value={draftBody}
                   onChange={(e) => setDraftBody(e.target.value)}
                   rows={7}
-                  className="w-full rounded-xl border-2 border-border bg-background-elevated p-3 text-xs leading-relaxed text-foreground focus:border-primary focus:outline-none"
+                  className="w-full rounded-xl border border-border bg-background-elevated p-3 text-xs leading-relaxed text-foreground focus:border-primary focus:outline-none"
                 />
               </div>
 
@@ -1036,7 +1036,7 @@ export function MessagingTemplatesPanel({
                     onClick={() => setQueueFilter(st)}
                     className={`h-8 cursor-pointer rounded-lg border px-2.5 text-xs font-bold ${
                       queueFilter === st
-                        ? 'border-border bg-asphalt text-asphalt-foreground'
+                        ? 'border-transparent bg-primary text-primary-foreground'
                         : 'border-border-subtle bg-card text-foreground'
                     }`}
                   >
@@ -1101,42 +1101,42 @@ export function MessagingTemplatesPanel({
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             <div className="urban-card-sm rounded-2xl p-3">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase">
+              <span className="text-[10px] font-bold text-muted-foreground">
                 Total navegador
               </span>
-              <strong className="mt-1 block font-mono text-2xl font-black text-foreground">
+              <strong className="mt-1 block font-mono text-2xl font-extrabold text-foreground">
                 {logStats.total}
               </strong>
             </div>
             <div className="urban-card-sm rounded-2xl p-3">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase">
+              <span className="text-[10px] font-bold text-muted-foreground">
                 WA a Comercios
               </span>
-              <strong className="mt-1 block font-mono text-2xl font-black text-success">
+              <strong className="mt-1 block font-mono text-2xl font-extrabold text-success">
                 {logStats.whatsappToMerchants}
               </strong>
             </div>
             <div className="urban-card-sm rounded-2xl p-3">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase">
+              <span className="text-[10px] font-bold text-muted-foreground">
                 WA hacia Sistema
               </span>
-              <strong className="mt-1 block font-mono text-2xl font-black text-primary">
+              <strong className="mt-1 block font-mono text-2xl font-extrabold text-primary">
                 {logStats.toSystem}
               </strong>
             </div>
             <div className="urban-card-sm rounded-2xl p-3">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase">
+              <span className="text-[10px] font-bold text-muted-foreground">
                 Emails (mailto:)
               </span>
-              <strong className="mt-1 block font-mono text-2xl font-black text-foreground">
+              <strong className="mt-1 block font-mono text-2xl font-extrabold text-foreground">
                 {logStats.emails}
               </strong>
             </div>
             <div className="urban-card-sm rounded-2xl p-3">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase">
+              <span className="text-[10px] font-bold text-muted-foreground">
                 Compartidos / RRSS
               </span>
-              <strong className="mt-1 block font-mono text-2xl font-black text-accent-flash">
+              <strong className="mt-1 block font-mono text-2xl font-extrabold text-accent-flash">
                 {logStats.social}
               </strong>
             </div>
@@ -1183,12 +1183,12 @@ export function MessagingTemplatesPanel({
           <form onSubmit={handleSubmit(onSaveTemplate)} className="space-y-4" noValidate>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+                <label className="mb-1 block text-xs font-bold text-foreground">
                   Nombre descriptivo
                 </label>
                 <input
                   {...register('name')}
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs font-bold text-foreground focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs font-bold text-foreground focus:border-primary focus:outline-none"
                 />
                 {errors.name && (
                   <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -1198,7 +1198,7 @@ export function MessagingTemplatesPanel({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+                <label className="mb-1 block text-xs font-bold text-foreground">
                   Destino por defecto (opcional)
                 </label>
                 <input
@@ -1208,36 +1208,36 @@ export function MessagingTemplatesPanel({
                       ? 'ventas@esmasbarato.com'
                       : 'Ej. 584147462136 (vacío = teléfono dinámico)'
                   }
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-border bg-card px-3 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+              <label className="mb-1 block text-xs font-bold text-foreground">
                 Descripción operativa
               </label>
               <input
                 {...register('description')}
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
               />
             </div>
 
             {editTarget.channel === 'email' && (
               <div>
-                <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+                <label className="mb-1 block text-xs font-bold text-foreground">
                   Asunto del correo (Email)
                 </label>
                 <input
                   {...register('subject_template')}
-                  className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
                 />
               </div>
             )}
 
             {/* Chips de Variables Disponibles */}
             <div className="space-y-1.5 rounded-xl border border-border-subtle bg-muted/40 p-3">
-              <p className="text-[11px] font-extrabold text-foreground uppercase">
+              <p className="text-[11px] font-extrabold text-foreground">
                 Variables dinámicas (haz clic para insertar en el mensaje):
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -1257,7 +1257,7 @@ export function MessagingTemplatesPanel({
 
             <div className="grid gap-4 lg:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+                <label className="mb-1 block text-xs font-bold text-foreground">
                   Texto / Cuerpo del Mensaje (admite emoticones)
                 </label>
                 {(() => {
@@ -1270,7 +1270,7 @@ export function MessagingTemplatesPanel({
                         bodyTextareaRef.current = el;
                       }}
                       rows={11}
-                      className="w-full rounded-xl border-2 border-border bg-card p-3 text-xs leading-relaxed text-foreground focus:border-primary focus:outline-none"
+                      className="w-full rounded-xl border border-border bg-card p-3 text-xs leading-relaxed text-foreground focus:border-primary focus:outline-none"
                     />
                   );
                 })()}
@@ -1282,10 +1282,10 @@ export function MessagingTemplatesPanel({
               </div>
 
               <div className="space-y-1.5">
-                <span className="block text-xs font-bold text-success uppercase">
+                <span className="block text-xs font-bold text-success">
                   Vista previa en vivo (datos de ejemplo)
                 </span>
-                <div className="h-[234px] overflow-y-auto rounded-xl border-2 border-success/40 bg-success/5 p-3 text-xs leading-relaxed whitespace-pre-wrap text-foreground">
+                <div className="h-[234px] overflow-y-auto rounded-xl border border-success/40 bg-success/5 p-3 text-xs leading-relaxed whitespace-pre-wrap text-foreground">
                   {editTarget.channel === 'email' && watchSubjectTemplate && (
                     <p className="mb-2 border-b border-border-subtle pb-1.5 font-bold">
                       Asunto:{' '}
@@ -1370,7 +1370,7 @@ export function MessagingTemplatesPanel({
                 )}
               </div>
             )}
-            <div className="max-h-96 overflow-y-auto rounded-xl border-2 border-success/40 bg-success/5 p-3.5 leading-relaxed whitespace-pre-wrap text-foreground">
+            <div className="max-h-96 overflow-y-auto rounded-xl border border-success/40 bg-success/5 p-3.5 leading-relaxed whitespace-pre-wrap text-foreground">
               {interpolateTemplateText(
                 previewTarget.body_template,
                 SAMPLE_TEMPLATE_PREVIEW_VARIABLES,
@@ -1411,14 +1411,14 @@ export function MessagingTemplatesPanel({
             noValidate
           >
             <div>
-              <label className="mb-1 block text-xs font-bold text-foreground uppercase">
+              <label className="mb-1 block text-xs font-bold text-foreground">
                 Número de teléfono WhatsApp *
               </label>
               <input
                 {...testSendForm.register('whatsapp_phone')}
                 placeholder="Ej. 0414-1234567"
                 autoFocus
-                className="h-10 w-full rounded-xl border-2 border-border bg-card px-3 font-mono text-sm text-foreground focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-xl border border-border bg-card px-3 font-mono text-sm text-foreground focus:border-primary focus:outline-none"
               />
               {testSendForm.formState.errors.whatsapp_phone && (
                 <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -1428,7 +1428,7 @@ export function MessagingTemplatesPanel({
             </div>
 
             <div className="space-y-1">
-              <span className="block text-[11px] font-bold text-muted-foreground uppercase">
+              <span className="block text-[11px] font-bold text-muted-foreground">
                 Vista previa del mensaje de prueba:
               </span>
               <div className="max-h-56 overflow-y-auto rounded-xl border border-border-subtle bg-background-elevated p-3 text-xs whitespace-pre-wrap text-foreground">
@@ -1514,23 +1514,23 @@ export function MessagingTemplatesPanel({
           <div className="space-y-3 text-xs">
             <div className="grid grid-cols-2 gap-2 rounded-xl border border-border-subtle bg-muted/40 p-3">
               <div>
-                <span className="text-[10px] font-bold text-muted-foreground uppercase">Canal</span>
+                <span className="text-[10px] font-bold text-muted-foreground">Canal</span>
                 <p className="font-bold">{MESSAGE_CHANNEL_LABELS[logInspectTarget.channel]}</p>
               </div>
               <div>
-                <span className="text-[10px] font-bold text-muted-foreground uppercase">Rol / Dispositivo</span>
+                <span className="text-[10px] font-bold text-muted-foreground">Rol / Dispositivo</span>
                 <p className="font-mono font-bold">
                   {logInspectTarget.actor_role} · {logInspectTarget.device_id}
                 </p>
               </div>
               <div>
-                <span className="text-[10px] font-bold text-muted-foreground uppercase">Destino</span>
+                <span className="text-[10px] font-bold text-muted-foreground">Destino</span>
                 <p className="font-mono font-bold text-primary">
                   {logInspectTarget.recipient_target}
                 </p>
               </div>
               <div>
-                <span className="text-[10px] font-bold text-muted-foreground uppercase">Origen UI</span>
+                <span className="text-[10px] font-bold text-muted-foreground">Origen UI</span>
                 <p className="font-mono">{logInspectTarget.source_context}</p>
               </div>
             </div>

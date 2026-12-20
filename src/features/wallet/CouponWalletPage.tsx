@@ -32,7 +32,7 @@ function WalletCouponCard({
   };
 
   return (
-    <article className="urban-card flex flex-col justify-between gap-4 rounded-2xl p-4">
+    <article className="urban-card flex flex-col justify-between gap-4 rounded-[18px] p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -43,7 +43,7 @@ function WalletCouponCard({
               {coupon.sector_label}
             </span>
           </div>
-          <h2 className="mt-1.5 font-display text-xl font-black uppercase tracking-tight text-foreground">
+          <h2 className="mt-1.5 font-display text-xl font-extrabold tracking-[-0.02em] text-foreground">
             {coupon.business_name}
           </h2>
           <p className="text-sm font-semibold text-foreground/90">{coupon.offer_title}</p>
@@ -57,11 +57,11 @@ function WalletCouponCard({
         </div>
       </div>
 
-      <div className="rounded-xl border-2 border-dashed border-primary/50 bg-muted/60 px-3 py-2 text-center">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+      <div className="rounded-[14px] border border-dashed border-primary/35 bg-brand-soft/60 px-3 py-2 text-center">
+        <p className="text-[10px] font-bold tracking-[0.02em] text-muted-foreground">
           Código de canje en tienda
         </p>
-        <p className="mt-0.5 font-mono text-xl font-black tracking-widest text-primary">
+        <p className="mt-0.5 font-mono text-xl font-extrabold tracking-widest text-primary">
           {coupon.coupon_code}
         </p>
         <p className="mt-1 text-[11px] text-muted-foreground">
@@ -83,7 +83,7 @@ function WalletCouponCard({
 
         <Link
           to={`/comercio/${coupon.business_slug}`}
-          className="inline-flex h-8 items-center justify-center gap-1 rounded-xl border border-border-subtle bg-card px-2.5 text-xs font-bold text-foreground hover:border-primary"
+          className="inline-flex h-8 items-center justify-center gap-1 rounded-xl border border-border bg-card px-2.5 text-xs font-bold text-foreground hover:border-primary/40 hover:text-primary"
         >
           <ExternalLink className="h-3.5 w-3.5" />
           Vitrina
@@ -97,7 +97,7 @@ function WalletCouponCard({
             )}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-8 items-center justify-center rounded-xl bg-success px-2.5 text-xs font-bold text-white"
+            className="inline-flex h-8 items-center justify-center rounded-[11px] bg-green-tint px-2.5 text-xs font-bold text-success"
           >
             WhatsApp
           </a>
@@ -107,7 +107,7 @@ function WalletCouponCard({
           type="button"
           onClick={() => onRemove(coupon.offer_id)}
           aria-label="Eliminar cupón de mi billetera"
-          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border border-border-subtle text-muted-foreground hover:border-accent-flash hover:text-accent-flash"
+          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border border-border text-muted-foreground hover:border-primary/40 hover:text-primary"
         >
           <Trash2 className="h-3.5 w-3.5" />
         </button>
@@ -136,7 +136,7 @@ export function CouponWalletPage() {
             <ArrowLeft className="h-3.5 w-3.5" />
             Volver a ofertas de mi zona
           </Link>
-          <h1 className="mt-1 font-display text-3xl font-black uppercase tracking-tight text-foreground">
+          <h1 className="mt-1 font-display text-3xl font-extrabold tracking-[-0.025em] text-foreground">
             Mi Billetera de Cupones
           </h1>
           <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -151,8 +151,8 @@ export function CouponWalletPage() {
             onClick={() => setFilter('active')}
             className={`cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold ${
               filter === 'active'
-                ? 'bg-primary text-primary-foreground'
-                : 'border border-border-subtle bg-card text-foreground'
+                ? 'bg-primary text-primary-foreground shadow-[0_3px_8px_rgba(201,52,14,0.2)]'
+                : 'border border-border bg-card text-foreground hover:border-primary/30'
             }`}
           >
             Vigentes
@@ -162,8 +162,8 @@ export function CouponWalletPage() {
             onClick={() => setFilter('all')}
             className={`cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold ${
               filter === 'all'
-                ? 'bg-primary text-primary-foreground'
-                : 'border border-border-subtle bg-card text-foreground'
+                ? 'bg-primary text-primary-foreground shadow-[0_3px_8px_rgba(201,52,14,0.2)]'
+                : 'border border-border bg-card text-foreground hover:border-primary/30'
             }`}
           >
             Todos ({walletCoupons.length})
@@ -172,9 +172,9 @@ export function CouponWalletPage() {
       </div>
 
       {visibleCoupons.length === 0 ? (
-        <div className="urban-card rounded-2xl p-8 text-center">
+        <div className="urban-card rounded-[18px] p-8 text-center">
           <Ticket className="mx-auto h-10 w-10 text-primary" />
-          <h2 className="mt-3 font-display text-xl font-black uppercase text-foreground">
+          <h2 className="mt-3 font-display text-xl font-extrabold tracking-[-0.02em] text-foreground">
             Aún no tienes cupones guardados aquí
           </h2>
           <p className="mx-auto mt-1 max-w-md text-xs text-muted-foreground">
@@ -182,7 +182,7 @@ export function CouponWalletPage() {
           </p>
           <Link
             to="/"
-            className="mt-4 inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-xs font-extrabold text-primary-foreground"
+            className="mt-4 inline-flex h-10 items-center justify-center rounded-[12px] bg-primary px-4 text-xs font-extrabold text-primary-foreground shadow-[0_5px_12px_rgba(201,52,14,0.22)]"
           >
             Explorar ofertas de hoy
           </Link>

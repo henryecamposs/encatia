@@ -1,44 +1,68 @@
-import { Link } from 'react-router-dom';
-import { ArrowRight, Compass, Headphones, Mail, Receipt } from 'lucide-react';
+// Fecha y hora: 2026-12-20 10:42:00-04:00 (America/Caracas)
+import { useMemo } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowRight, Headphones, MapPin, Receipt } from 'lucide-react';
 import { ENCATIA_SALES_WHATSAPP } from '@/domain/constants';
-import { stripSystemGeoCodes } from '@/domain/geo-scanner';
-import { OFFICIAL_SALES_EMAIL } from '@/domain/message-templates';
-import { useGeoAnchors, useResolvedZone } from '@/data/queries';
+import { haversineMeters } from '@/domain/geo-scanner';
+import { useResolvedZone, useVerifiedBusinesses, useZones } from '@/data/queries';
 import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import { useAppStore } from '@/store/useAppStore';
+import { ZoneLogo } from '@/components/brand/ZoneLogo';
 
-const FEATURED_SEO_STATES = [
-  { slug: 'caracas', label: 'enCaracas (Distrito Capital)' },
-  { slug: 'la-guaira', label: 'enLaGuaira' },
-  { slug: 'miranda', label: 'enMiranda' },
-  { slug: 'zulia', label: 'enZulia (Maracaibo)' },
-  { slug: 'carabobo', label: 'enCarabobo (Valencia)' },
-  { slug: 'lara', label: 'enLara (Barquisimeto)' },
-  { slug: 'aragua', label: 'enAragua (Maracay)' },
-  { slug: 'nueva-esparta', label: 'enMargarita' },
-];
-
-const FEATURED_SEO_ZONES = [
-  { slug: 'catia', label: 'enCatia' },
-  { slug: 'el-silencio', label: 'enElSilencio' },
-  { slug: 'sabana-grande', label: 'enSabanaGrande' },
-  { slug: 'el-valle', label: 'enElValle' },
-  { slug: 'chacao', label: 'enChacao' },
-  { slug: 'petare', label: 'enPetare' },
-  { slug: 'maiquetia', label: 'enMaiquetía' },
+const FALLBACK_ZONES = [
+  { slug: 'catia', label: 'Catia' },
+  { slug: 'petare', label: 'Petare' },
+  { slug: 'chacao', label: 'Chacao' },
+  { slug: 'el-valle', label: 'El Valle' },
+  { slug: 'maiquetia', label: 'Maiquetía' },
+  { slug: 'el-silencio', label: 'El Silencio' },
 ];
 
 export function AiposFooterBanner() {
+  const navigate = useNavigate();
+  const location = useLocation();
   const openAiposModal = useAppStore((s) => s.openAiposModal);
+  const openFavoritesDrawer = useAppStore((s) => s.openFavoritesDrawer);
+  const setFilter = useAppStore((s) => s.setFilter);
   const activeZoneSlug = useAppStore((s) => s.activeZoneSlug);
+  const setActiveZoneSlug = useAppStore((s) => s.setActiveZoneSlug);
   const { data: activeZone } = useResolvedZone(activeZoneSlug);
-  const { data: zoneAnchors = [] } = useGeoAnchors(
-    activeZone?.id ? { zoneId: activeZone.id } : undefined,
-  );
-  const popularFooterAnchors = zoneAnchors.filter((a) => a.is_active).slice(0, 4);
+  const { data: allZones = [] } = useZones();
+  const { data: verifiedBusinesses = [] } = useVerifiedBusinesses(activeZone?.id || undefined);
   const { previewMessage, dispatchMessage } = useProgrammedMessenger();
   const hubHost =
     typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';
+
+  const zoneShort = activeZone?.short_name || 'Catia';
+  const zoneSlug = activeZone?.slug || 'catia';
+  const zoneSectors = (activeZone?.sectors ?? []).slice(0, 8);
+  const nearbyLocals = verifiedBusinesses.slice(0, 4);
+
+  // Calcula las 6 zonas más próximas por distancia Haversine a la zona actual
+  const nearestZones = useMemo(() => {
+    const activeLat = activeZone?.center_lat;
+    const activeLng = activeZone?.center_lng;
+    const candidates = allZones.filter((z) => z.slug && z.slug !== zoneSlug);
+
+    if (
+      candidates.length > 0 &&
+      typeof activeLat === 'number' &&
+      typeof activeLng === 'number'
+    ) {
+      return candidates
+        .map((z) => {
+          const dist =
+            typeof z.center_lat === 'number' && typeof z.center_lng === 'number'
+              ? haversineMeters(activeLat, activeLng, z.center_lat, z.center_lng)
+              : Number.POSITIVE_INFINITY;
+          return { slug: z.slug, label: z.short_name || z.name, dist };
+        })
+        .sort((a, b) => a.dist - b.dist)
+        .slice(0, 6);
+    }
+
+    return FALLBACK_ZONES.filter((z) => z.slug !== zoneSlug).slice(0, 6);
+  }, [allZones, activeZone?.center_lat, activeZone?.center_lng, zoneSlug]);
 
   const supportPreview = previewMessage({
     templateKey: 'footer_general_support_whatsapp',
@@ -49,153 +73,194 @@ export function AiposFooterBanner() {
     },
   });
 
-  const salesEmailPreview = previewMessage({
-    templateKey: 'footer_sales_email',
-    recipientOverride: OFFICIAL_SALES_EMAIL,
-    variables: {
-      nombre_zona: 'esmasbarato.com',
-      dominio_hub: hubHost,
-      nombre_contacto: '',
-      telefono_comercio: '',
-    },
-  });
-
   return (
-    <footer className="mt-12 border-t-2 border-border bg-asphalt text-asphalt-foreground">
-      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-5 sm:flex-row">
-        <div className="flex items-center gap-3 text-center sm:text-left">
-          <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/20 text-primary sm:inline-flex">
-            <Receipt className="h-5 w-5" />
-          </span>
+    <footer className="mt-10 border-t border-border bg-card text-foreground">
+      <div className="mx-auto max-w-[1220px] px-4 pt-8 sm:px-5">
+        <div className="grid grid-cols-1 gap-8 pb-7 sm:grid-cols-2 lg:grid-cols-[1.35fr_0.75fr_0.85fr_0.9fr_1fr]">
+          {/* Columna 1: Marca + descripción */}
           <div>
-            <p className="text-sm font-bold sm:text-base">
-              Activa <span className="text-primary">AIPOS Express</span> para facturar tu negocio
+            <Link to="/" className="inline-flex items-center">
+              <ZoneLogo zone={zoneShort} className="h-8 w-auto" />
+            </Link>
+            <p className="mt-3 max-w-[310px] text-xs leading-relaxed font-medium text-muted-foreground">
+              La guía de comercios y ofertas de {zoneShort}. Encuentra lo que necesitas cerca, decide
+              con datos reales y compra en tu barrio.
             </p>
-            <p className="text-xs text-asphalt-foreground/80">
-              Organiza tus ventas, inventario y contabilidad desde el móvil, sin complicaciones · Caja, tasa BCV y comprobantes al instante.
-            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-border bg-soft px-2.5 text-[10.5px] font-extrabold text-ink-2">
+                <MapPin className="h-3 w-3 text-brand-strong" />
+                Hecho en {zoneShort} para {zoneShort}
+              </span>
+              <button
+                type="button"
+                onClick={() => openAiposModal(null)}
+                className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-brand-border bg-brand-soft px-2.5 text-[10.5px] font-extrabold text-brand-strong hover:opacity-90"
+              >
+                <Receipt className="h-3 w-3" />
+                AIPOS Express
+              </button>
+            </div>
+          </div>
+
+          {/* Columna 2: Explorar */}
+          <div>
+            <h4 className="mb-2.5 text-[10.5px] font-extrabold tracking-[0.09em] text-muted-2 uppercase">
+              Explorar
+            </h4>
+            <ul className="space-y-1 text-xs font-semibold text-ink-2">
+              <li>
+                <a href="#ofertas-cerca" className="inline-flex py-0.5 hover:text-primary">
+                  Ofertas de hoy
+                </a>
+              </li>
+              <li>
+                <Link to={`/zona/${zoneSlug}`} className="inline-flex py-0.5 hover:text-primary">
+                  Mapa de {zoneShort}
+                </Link>
+              </li>
+              <li>
+                <a href="#comercios-verificados" className="inline-flex py-0.5 hover:text-primary">
+                  Comercios verificados
+                </a>
+              </li>
+              <li>
+                <Link to="/explorar" className="inline-flex py-0.5 hover:text-primary">
+                  Categorías y estados
+                </Link>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={openFavoritesDrawer}
+                  className="inline-flex cursor-pointer py-0.5 hover:text-primary"
+                >
+                  Mi lista
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          {/* Columna 3: 6 Zonas más cercanas por proximidad */}
+          <div>
+            <h4 className="mb-2.5 text-[10.5px] font-extrabold tracking-[0.09em] text-muted-2 uppercase">
+              Zonas cercanas
+            </h4>
+            <ul className="space-y-1 text-xs font-semibold text-ink-2">
+              {nearestZones.map((z) => (
+                <li key={z.slug}>
+                  <Link
+                    to={`/zona/${z.slug}`}
+                    className="inline-flex items-center gap-1.5 py-0.5 hover:text-primary"
+                  >
+                    {z.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Columna 4: Sectores de la zona actual */}
+          <div>
+            <h4 className="mb-2.5 text-[10.5px] font-extrabold tracking-[0.09em] text-muted-2 uppercase">
+              Sectores de {zoneShort}
+            </h4>
+            {zoneSectors.length === 0 ? (
+              <p className="text-xs text-muted-foreground">Todo {zoneShort}</p>
+            ) : (
+              <ul className="space-y-1 text-xs font-semibold text-ink-2">
+                {zoneSectors.map((s) => (
+                  <li key={s.value}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (activeZone?.slug && activeZoneSlug !== activeZone.slug) {
+                          setActiveZoneSlug(activeZone.slug);
+                        }
+                        setFilter('sector', s.value);
+                        if (location.pathname !== '/') {
+                          navigate('/');
+                        }
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="inline-flex max-w-full cursor-pointer truncate py-0.5 text-left hover:text-primary"
+                    >
+                      {s.shortLabel || s.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Columna 5: Locales cerca */}
+          <div>
+            <h4 className="mb-2.5 text-[10.5px] font-extrabold tracking-[0.09em] text-muted-2 uppercase">
+              Locales cerca
+            </h4>
+            <ul className="space-y-1 text-xs font-semibold text-ink-2">
+              {nearbyLocals.map((biz) => (
+                <li key={biz.id}>
+                  <Link
+                    to={`/comercio/${biz.slug}`}
+                    className="inline-flex max-w-full truncate py-0.5 hover:text-primary"
+                  >
+                    {biz.name}
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <Link
+                  to="/publicar"
+                  className="inline-flex items-center gap-1 py-0.5 font-extrabold text-brand-strong hover:underline"
+                >
+                  Trabaja con nosotros
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </li>
+            </ul>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => openAiposModal(null)}
-          className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl border-2 border-primary bg-primary px-4 text-xs font-extrabold tracking-wide text-primary-foreground uppercase transition-transform hover:-translate-y-0.5 hover:bg-primary-hover"
-        >
-          Activar AIPOS Express
-          <ArrowRight className="h-4 w-4" />
-        </button>
-      </div>
-
-      {/* Enlazado interno rastreable para Google Search (24 Estados, Zonas, Sectores y Referencias) */}
-      <nav
-        aria-label="Directorio territorial de Venezuela"
-        className="mx-auto max-w-7xl border-t border-asphalt-foreground/15 px-4 py-4 text-[11px]"
-      >
-        <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-asphalt-foreground/80">
-          <Link
-            to="/explorar"
-            className="inline-flex items-center gap-1 font-extrabold text-primary hover:underline"
-          >
-            <Compass className="h-3.5 w-3.5" />
-            Explorar los 24 Estados y Puntos de Referencia de Venezuela
-          </Link>
-          <span className="opacity-40">|</span>
-          {FEATURED_SEO_STATES.map((st) => (
-            <Link
-              key={st.slug}
-              to={`/estado/${st.slug}`}
-              className="hover:text-primary hover:underline"
+        {/* Pie legal inferior */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border py-4 text-[11px] font-semibold text-muted-foreground">
+          <span>
+            © {new Date().getFullYear()} en{zoneShort} · esmasbarato.com · Todos los derechos
+            reservados
+          </span>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link to="/terminos" className="hover:text-foreground">
+              Términos
+            </Link>
+            <Link to="/terminos#privacidad" className="hover:text-foreground">
+              Privacidad
+            </Link>
+            <a
+              href={supportPreview.targetUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => {
+                void dispatchMessage({
+                  templateKey: 'footer_general_support_whatsapp',
+                  recipientOverride: ENCATIA_SALES_WHATSAPP,
+                  recipientLabel: 'Soporte Oficial WhatsApp',
+                  sourceContext: 'footer_support_whatsapp',
+                  skipOpen: true,
+                  variables: {
+                    nombre_zona: 'esmasbarato.com',
+                    dominio_hub: hubHost,
+                  },
+                });
+              }}
+              className="inline-flex items-center gap-1 hover:text-foreground"
             >
-              {st.label}
+              <Headphones className="h-3 w-3 text-success" />
+              Soporte
+            </a>
+            <Link to="/publicar" className="font-bold text-ink-2 hover:text-primary">
+              Trabaja con nosotros
             </Link>
-          ))}
+          </div>
         </div>
-        <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-asphalt-foreground/70">
-          <span className="font-bold text-asphalt-foreground/85">Zonas populares:</span>
-          {FEATURED_SEO_ZONES.map((z) => (
-            <Link key={z.slug} to={`/zona/${z.slug}`} className="hover:text-primary hover:underline">
-              {z.label}
-            </Link>
-          ))}
-          {popularFooterAnchors.length > 0 && <span className="opacity-40">·</span>}
-          {popularFooterAnchors.map((anchor) => (
-            <Link
-              key={anchor.id}
-              to={`/referencia/${anchor.slug || anchor.id}`}
-              className="hover:text-primary hover:underline"
-            >
-              Cerca de {stripSystemGeoCodes(anchor.name)}
-            </Link>
-          ))}
-        </div>
-      </nav>
-
-      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 border-t border-asphalt-foreground/15 px-4 py-3 text-center text-[11px] text-asphalt-foreground/75">
-        <span>
-          © {new Date().getFullYear()} esmasbarato.com ·{' '}
-          <span className="font-bold text-primary">by dPana Soft</span>
-        </span>
-        <span className="opacity-50">·</span>
-        <a
-          href={supportPreview.targetUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => {
-            void dispatchMessage({
-              templateKey: 'footer_general_support_whatsapp',
-              recipientOverride: ENCATIA_SALES_WHATSAPP,
-              recipientLabel: 'Soporte Oficial WhatsApp',
-              sourceContext: 'footer_support_whatsapp',
-              skipOpen: true,
-              variables: {
-                nombre_zona: 'esmasbarato.com',
-                dominio_hub: hubHost,
-              },
-            });
-          }}
-          className="inline-flex items-center gap-1 font-bold text-asphalt-foreground/90 underline-offset-2 hover:text-primary hover:underline"
-        >
-          <Headphones className="h-3 w-3 text-success" />
-          Soporte
-        </a>
-        <span className="opacity-50">·</span>
-        <Link
-          to="/terminos"
-          className="font-bold text-asphalt-foreground/90 underline-offset-2 hover:text-primary hover:underline"
-        >
-          Términos y Condiciones
-        </Link>
-        <span className="opacity-50">·</span>
-        <a
-          href={salesEmailPreview.targetUrl}
-          onClick={() => {
-            void dispatchMessage({
-              templateKey: 'footer_sales_email',
-              recipientOverride: OFFICIAL_SALES_EMAIL,
-              recipientLabel: 'Correo Ventas (esmasbarato)',
-              sourceContext: 'footer_sales_email',
-              skipOpen: true,
-              variables: {
-                nombre_zona: 'esmasbarato.com',
-                dominio_hub: hubHost,
-                nombre_contacto: '',
-                telefono_comercio: '',
-              },
-            });
-          }}
-          className="inline-flex items-center gap-1 font-mono font-bold text-primary underline-offset-2 hover:underline"
-        >
-          <Mail className="h-3 w-3" />
-          ventas@esmasbarato.com
-        </a>
-        <span className="opacity-50">·</span>
-        <Link
-          to="/mi-negocio"
-          className="font-bold text-asphalt-foreground/90 underline-offset-2 hover:text-primary hover:underline"
-        >
-          Portal de comercios
-        </Link>
       </div>
     </footer>
   );
