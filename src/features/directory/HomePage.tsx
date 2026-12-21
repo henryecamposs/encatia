@@ -1574,13 +1574,10 @@ export function HomePage() {
         ) : filteredOffers.length === 0 ? (
           <div className="flex flex-col items-center gap-2.5 rounded-[20px] border border-border bg-card p-6 text-center text-sm text-muted-foreground shadow-[var(--shadow-card)]">
             <p>
-              No hay ofertas activas con los filtros actuales.{' '}
-              <Link to="/publicar?plan=vip" className="font-bold text-primary underline">
-                Destacar tu comercio
-              </Link>
+              No hay ofertas activas con los filtros actuales.
               {hasActiveFilters && (
                 <>
-                  {' · '}
+                  {' '}
                   <button
                     type="button"
                     onClick={resetFilters}
@@ -1895,13 +1892,10 @@ export function HomePage() {
           ) : verifiedBusinesses.length === 0 ? (
             <div className="flex flex-col items-center gap-2.5 rounded-[20px] border border-border bg-card p-6 text-center text-sm text-muted-foreground shadow-[var(--shadow-card)]">
               <p>
-                No hay {verifiedCategoryPhrase} con ese filtro.{' '}
-                <Link to="/publicar?plan=vip" className="font-bold text-primary underline">
-                  Destacar tu comercio
-                </Link>
+                No hay {verifiedCategoryPhrase} con ese filtro.
                 {hasActiveFilters && (
                   <>
-                    {' · '}
+                    {' '}
                     <button
                       type="button"
                       onClick={resetFilters}
@@ -2095,7 +2089,7 @@ export function HomePage() {
                     }
                     className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[12px] border border-[var(--line-2)] bg-card px-5 text-xs font-extrabold text-foreground shadow-[var(--shadow-soft)] transition-colors hover:border-primary hover:text-primary"
                   >
-                    Ver más ({visibleCommunity.length} de {unverifiedBusinesses.length})
+                    Ver todos ({visibleCommunity.length} de {unverifiedBusinesses.length})
                   </button>
                 </div>
               )}

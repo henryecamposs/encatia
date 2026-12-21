@@ -2,6 +2,16 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.43] - 2026-12-20 (`America/Caracas`, `UTC-4`)
+
+### Añadido y Modificado
+- **Mapa en Vivo en Radar de Cercanía ([`LocationRadarDrawer.tsx`](src/features/radar/LocationRadarDrawer.tsx)):** Reemplazada la ilustración estática del radar por un mapa Leaflet en vivo centrado en la ubicación actual (`Circle` 500 m + pin azul), o una tarjeta con botón **`Activar ubicación`** si el GPS aún no está activo.
+- **Nuevos Subdominios de Zonas ([`constants.ts`](src/domain/constants.ts)):** Añadidas las zonas **`El Cafetal`** (`enelcafetal.esmasbarato.com`) y **`Las Mercedes`** (`enlasmercedes.esmasbarato.com`) con sus sectores y límites geográficos, y regenerado el sitemap SEO (`623` URLs).
+- **Botón “Ver todos” y Estados Vacíos ([`HomePage.tsx`](src/features/directory/HomePage.tsx)):** Actualizado el botón inferior de **Otros comercios** a **`Ver todos`** y dejado únicamente el botón principal en los estados vacíos.
+
+### Recomendaciones y Pruebas de QA
+- **Radar de Cercanía:** Abrir el modal de avisos cercanos sin ubicación guardada y validar el botón **`Activar ubicación`**; luego con GPS activo, confirmar el mapa Leaflet con radio de `500 m`.
+
 ## [0.9.42] - 2026-12-20 (`America/Caracas`, `UTC-4`)
 
 ### Corregido

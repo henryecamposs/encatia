@@ -1,7 +1,13 @@
 // Fecha y hora: 2026-12-19 04:54:27-04:00 (America/Caracas)
 import { useEffect, useState } from 'react';
-import { Bell, CheckCircle2, MapPin } from 'lucide-react';
+import L from 'leaflet';
+import { Circle, MapContainer, Marker, TileLayer } from 'react-leaflet';
+import { Bell, CheckCircle2, LocateFixed, MapPin } from 'lucide-react';
 import { EMPTY_ZONE_PLACEHOLDER } from '@/domain/constants';
+import {
+  loadLastSavedDeviceLocation,
+  saveDeviceLocationIfStale,
+} from '@/domain/location-storage';
 import { sendLocationPingToPushEngine } from '@/domain/push-client';
 import { getOrCreateDeviceId } from '@/domain/reputation';
 import {
@@ -9,7 +15,7 @@ import {
   getBrowserNotificationPermission,
   trackUserActivity,
 } from '@/domain/user-analytics';
-import { useRankedOffers, useResolvedZone } from '@/data/queries';
+import { useResolvedZone } from '@/data/queries';
 import { useAppStore } from '@/store/useAppStore';
 
 export function LocationRadarDrawer() {
@@ -26,11 +32,37 @@ export function LocationRadarDrawer() {
   const setFilter = useAppStore((s) => s.setFilter);
 
   const { data: activeZone = EMPTY_ZONE_PLACEHOLDER } = useResolvedZone(activeZoneSlug);
-  const { data: rankedOffers = [] } = useRankedOffers();
 
   const [activating, setActivating] = useState(false);
+  const [locatingMap, setLocatingMap] = useState(false);
+  const [currentCoords, setCurrentCoords] = useState<{ lat: number; lng: number } | null>(() => {
+    const saved = loadLastSavedDeviceLocation();
+    return saved ? { lat: saved.lat, lng: saved.lng } : null;
+  });
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const handleRequestLocation = () => {
+    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+      setErrorMsg('Tu navegador no soporta geolocalización.');
+      return;
+    }
+    setLocatingMap(true);
+    setErrorMsg(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setCurrentCoords(coords);
+        saveDeviceLocationIfStale(coords.lat, coords.lng, true);
+        setLocatingMap(false);
+      },
+      () => {
+        setLocatingMap(false);
+        setErrorMsg('No pudimos obtener tu ubicación. Activa el GPS o los permisos del navegador.');
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60_000 },
+    );
+  };
 
   const isAlreadyActive =
     notificationsOptIn && getBrowserNotificationPermission() === 'granted';
@@ -49,16 +81,6 @@ export function LocationRadarDrawer() {
   if (!isOpen) return null;
 
   const zoneLabel = activeZone.short_name || 'Catia';
-  const uniqueBusinesses = Array.from(
-    new Map(rankedOffers.map((o) => [o.business_id, o])).values(),
-  );
-  const leftInitial =
-    uniqueBusinesses[0]?.business.name?.trim().slice(0, 1).toUpperCase() || 'C';
-  const rightTopLabel = rankedOffers.some((o) => o.badge_label.includes('0%') || o.title.includes('0%'))
-    ? '0%'
-    : uniqueBusinesses[1]?.business.name?.trim().slice(0, 2).toUpperCase() || '0%';
-  const rightBottomInitial =
-    uniqueBusinesses[1]?.business.name?.trim().slice(0, 1).toUpperCase() || 'F';
 
   const handleActivateAll = async () => {
     setActivating(true);
@@ -156,30 +178,61 @@ export function LocationRadarDrawer() {
           Mientras caminas por {zoneLabel}, te llega una notificación solo si hay una oferta a menos de 500&nbsp;m. Sin spam. Puedes apagarlo cuando quieras.
         </p>
 
-        {/* Tarjeta visual de radar concéntrico (idéntica al mockup 5) */}
-        <div
-          aria-hidden="true"
-          className="relative mt-4 flex h-[126px] w-full items-center justify-center overflow-hidden rounded-[16px] border border-border bg-card"
-        >
-          <span className="enc-radar-ring absolute h-[144px] w-[144px] rounded-full border-[3px] border-primary/35" />
-          <span className="enc-radar-ring absolute h-[96px] w-[96px] rounded-full border-[3px] border-primary/50" />
-
-          {/* Pin central */}
-          <span className="relative z-10 flex h-10 w-9 items-center justify-center rounded-t-full rounded-br-full rounded-bl-[6px] -rotate-45 border border-border bg-primary">
-            <span className="h-3 w-3 rotate-45 rounded-full bg-card/90" />
-          </span>
-
-          {/* Badges flotantes de comercios cercanos */}
-          <span className="absolute top-[28%] left-[12%] inline-flex h-8 min-w-8 items-center justify-center rounded-[10px] border border-border bg-amber-tint px-1.5 font-display text-[17px] font-extrabold text-cashea-ink">
-            {leftInitial}
-          </span>
-          <span className="absolute top-[36%] right-[12%] inline-flex h-8 min-w-9 items-center justify-center rounded-[10px] border border-border bg-amber-tint px-1.5 font-display text-[15px] font-extrabold text-cashea-ink">
-            {rightTopLabel}
-          </span>
-          <span className="absolute right-[24%] bottom-[16%] inline-flex h-7 min-w-7 items-center justify-center rounded-[9px] border border-border bg-blue-tint px-1.5 font-display text-[14px] font-extrabold text-blue">
-            {rightBottomInitial}
-          </span>
-        </div>
+        {/* Mapa en vivo con ubicación actual o solicitud de activar ubicación */}
+        {currentCoords ? (
+          <div className="relative mt-4 h-[170px] w-full overflow-hidden rounded-[16px] border border-border bg-soft-2">
+            <MapContainer
+              center={[currentCoords.lat, currentCoords.lng]}
+              zoom={15}
+              zoomControl={false}
+              attributionControl={false}
+              className="z-0 h-full w-full"
+            >
+              <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+              <Circle
+                center={[currentCoords.lat, currentCoords.lng]}
+                radius={500}
+                pathOptions={{ color: '#C9340E', fillColor: '#C9340E', fillOpacity: 0.1 }}
+              />
+              <Marker
+                position={[currentCoords.lat, currentCoords.lng]}
+                icon={L.divIcon({
+                  className: 'enc-radar-user-pin',
+                  html: '<div style="width:16px;height:16px;border-radius:999px;background:#2563EB;border:3px solid #FFFFFF;box-shadow:0 0 0 5px rgba(37,99,235,0.22);"></div>',
+                  iconSize: [16, 16],
+                  iconAnchor: [8, 8],
+                })}
+              />
+            </MapContainer>
+            <button
+              type="button"
+              onClick={handleRequestLocation}
+              aria-label="Actualizar ubicación en mapa"
+              className="absolute right-2.5 bottom-2.5 z-[400] inline-flex h-8 cursor-pointer items-center gap-1 rounded-[10px] border border-border bg-card/95 px-2.5 text-[11px] font-extrabold text-foreground shadow-sm"
+            >
+              <LocateFixed className={`h-3.5 w-3.5 text-primary ${locatingMap ? 'animate-spin' : ''}`} />
+              Tu ubicación
+            </button>
+          </div>
+        ) : (
+          <div className="mt-4 flex flex-col items-center justify-center gap-2.5 rounded-[16px] border border-border bg-soft px-4 py-5 text-center">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-brand-strong">
+              <MapPin className="h-5 w-5" />
+            </span>
+            <p className="text-[12.5px] font-bold text-foreground">
+              Activa tu ubicación para ver el mapa en vivo a menos de 500&nbsp;m
+            </p>
+            <button
+              type="button"
+              onClick={handleRequestLocation}
+              disabled={locatingMap}
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[10px] bg-primary px-4 text-xs font-extrabold text-primary-foreground shadow-xs hover:bg-primary-hover disabled:opacity-60"
+            >
+              <LocateFixed className="h-3.5 w-3.5" />
+              {locatingMap ? 'Ubicando...' : 'Activar ubicación'}
+            </button>
+          </div>
+        )}
 
         {/* Beneficios */}
         <ul className="mt-4 space-y-3">

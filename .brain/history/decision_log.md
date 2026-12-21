@@ -1,5 +1,10 @@
 # Decision Log — `enCatia`
 
+## 2026-12-20 (`America/Caracas`, `UTC-4`) — Mapa en Vivo en Radar, Subdominios El Cafetal/Las Mercedes y Ajustes Finales
+
+48. **Mapa en Vivo en Radar (`LocationRadarDrawer.tsx`):** Muestra mapa Leaflet con radio de 500 m en la ubicación actual o solicita **`Activar ubicación`** si no está activa.
+49. **Nuevos Subdominios (`constants.ts`, `sitemap-base.xml`):** Se agregan `el-cafetal` (`enelcafetal.esmasbarato.com`) y `las-mercedes` (`enlasmercedes.esmasbarato.com`) y se regenera el sitemap SEO.
+
 ## 2026-12-20 (`America/Caracas`, `UTC-4`) — Cambio de Zona en Footer y Z-Index del Mapa
 
 47. **Cambio de Zona y Z-Index (`AiposFooterBanner.tsx`, `ZoneConnectedMapSection.tsx`, `AppShell.tsx`, `HomePage.tsx`):** Las zonas cercanas del footer redirigen al subdominio correspondiente (`resolveZoneRedirectUrl`); se encapsula el mapa con `isolate` y se elevan header/barra inferior (`z-[600]`) y buscador sticky (`z-[550]`).
