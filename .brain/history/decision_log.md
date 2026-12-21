@@ -1,5 +1,10 @@
 # Decision Log — `enCatia`
 
+## 2026-12-20 (`America/Caracas`, `UTC-4`) — Hero Desktop `bg-primary` y Carruseles en Exploración
+
+51. **Hero Desktop `bg-primary` (`HomeDesktopHero.tsx`):** Se aplica `bg-primary` al hero de escritorio con texto blanco de alto contraste.
+52. **Carruseles en Exploración (`ExploreVenezuelaPage.tsx`):** `Ofertas activas aquí` y `Comercios recomendados` (`Negocios aquí`) se muestran en carrusel horizontal en móvil.
+
 ## 2026-12-20 (`America/Caracas`, `UTC-4`) — Drawers sobre Header y Toggle Exclusivo
 
 50. **Drawers sobre Header (`AppShell.tsx`, `LocationRadarDrawer.tsx`):** Drawers y backdrops elevados a `z-[700]`/`z-[690]` sobre el header (`z-[600]`), y cierre exclusivo de drawers al pulsar cualquier botón de la barra inferior.

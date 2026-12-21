@@ -2,6 +2,15 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.45] - 2026-12-20 (`America/Caracas`, `UTC-4`)
+
+### Modificado
+- **Hero de Escritorio `bg-primary` ([`HomeDesktopHero.tsx`](src/features/directory/HomeDesktopHero.tsx)):** Aplicado fondo de marca `bg-primary` con tipografía blanca de alto contraste en píldora de zona, título, descripción y señales de confianza.
+- **Carruseles Móviles en Página de Exploración ([`ExploreVenezuelaPage.tsx`](src/features/directory/ExploreVenezuelaPage.tsx)):** Convertidas las secciones **`Ofertas activas aquí`** y **`Comercios recomendados`** (`Negocios aquí`) a carruseles horizontales en móvil (`snap-x snap-mandatory`), manteniendo el grid en tablet y escritorio.
+
+### Recomendaciones y Pruebas de QA
+- **Hero Desktop y `/explorar` Móvil:** Verificar contraste del texto blanco sobre `bg-primary` en escritorio y deslizar horizontalmente los carruseles de `Ofertas activas aquí` y `Negocios aquí` en móvil.
+
 ## [0.9.44] - 2026-12-20 (`America/Caracas`, `UTC-4`)
 
 ### Corregido

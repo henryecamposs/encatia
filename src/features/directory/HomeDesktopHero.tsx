@@ -119,29 +119,31 @@ export function HomeDesktopHero({
   return (
     <section
       aria-label={`Descubrir ofertas en ${zoneShortName}`}
-      className="relative hidden overflow-hidden bg-gradient-to-b from-[#FFF8F4] via-[#F9F5F3] to-background pt-3 pb-6 sm:block lg:pt-4 lg:pb-7 dark:from-[#1B1412] dark:via-[#14171D] dark:to-background"
+      className="relative hidden overflow-hidden bg-primary pt-3 pb-6 text-primary-foreground sm:block lg:pt-4 lg:pb-7"
     >
       {/* Halo decorativo suave arriba a la derecha */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-36 -right-28 h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(255,92,51,0.13),transparent_66%)]"
+        className="pointer-events-none absolute -top-36 -right-28 h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.12),transparent_66%)]"
       />
 
       <div className="relative mx-auto grid max-w-[1220px] grid-cols-1 items-center gap-10 px-5 lg:grid-cols-[1.02fr_0.98fr] lg:gap-12">
         {/* Columna izquierda: copy + buscador héroe + populares + confianza */}
         <div>
-          <span className="inline-flex h-[30px] items-center gap-2 rounded-full border border-[#FFE1D6] bg-card px-3 text-[10.5px] font-extrabold tracking-[0.07em] text-brand-strong uppercase shadow-[var(--shadow-soft)] dark:border-brand-border">
-            <i className="h-1.5 w-1.5 rounded-full bg-success shadow-[0_0_0_3px_rgba(11,122,86,0.15)]" />
+          <span className="inline-flex h-[30px] items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3 text-[10.5px] font-extrabold tracking-[0.07em] text-white uppercase backdrop-blur-xs">
+            <i className="h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_0_3px_rgba(255,255,255,0.22)]" />
             {zoneShortName} · {stateName}
           </span>
 
-          <h1 className="font-display mt-4 text-[44px] leading-[1.01] font-extrabold tracking-[-0.038em] text-foreground xl:text-[54px]">
+          <h1 className="font-display mt-4 text-[44px] leading-[1.01] font-extrabold tracking-[-0.038em] text-white xl:text-[54px]">
             Lo que buscas en {zoneShortName}, más cerca y{' '}
-            <em className="text-brand-strong not-italic">más barato.</em>
+            <em className="text-white/90 underline decoration-white/40 underline-offset-4 not-italic">
+              más barato.
+            </em>
           </h1>
 
-          <p className="mt-4 max-w-[490px] text-[15px] leading-[1.55] font-medium text-muted-foreground">
-            <b className="font-bold text-ink-2">
+          <p className="mt-4 max-w-[490px] text-[15px] leading-[1.55] font-medium text-white/90">
+            <b className="font-bold text-white">
               Ofertas reales, comercios verificados y todo para decidir
             </b>{' '}
             antes de salir de casa. Encuentra comida, servicios y repuestos a pocas cuadras de donde
@@ -224,19 +226,19 @@ export function HomeDesktopHero({
           </div>
 
           {/* Fila de señales de confianza */}
-          <div className="mt-5 flex flex-wrap items-center gap-3.5 text-xs font-bold text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5 text-success">
-              <i className="h-1.5 w-1.5 rounded-full bg-success shadow-[0_0_0_3px_rgba(11,122,86,0.14)]" />
+          <div className="mt-5 flex flex-wrap items-center gap-3.5 text-xs font-bold text-white/90">
+            <span className="inline-flex items-center gap-1.5 text-white">
+              <i className="h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_0_3px_rgba(255,255,255,0.22)]" />
               {safeLen} {safeLen === 1 ? 'oferta activa' : 'ofertas activas'} en {zoneShortName}
             </span>
-            <span className="h-3.5 w-px bg-[var(--line-2)]" aria-hidden="true" />
+            <span className="h-3.5 w-px bg-white/30" aria-hidden="true" />
             <span className="inline-flex items-center gap-1.5">
-              <BadgeCheck className="h-4 w-4 text-brand-strong" />
+              <BadgeCheck className="h-4 w-4 text-white" />
               Comercios verificados
             </span>
-            <span className="h-3.5 w-px bg-[var(--line-2)]" aria-hidden="true" />
+            <span className="h-3.5 w-px bg-white/30" aria-hidden="true" />
             <span className="inline-flex items-center gap-1.5">
-              <MessageCircle className="h-4 w-4 text-brand-strong" />
+              <MessageCircle className="h-4 w-4 text-white" />
               Pregunta por WhatsApp
             </span>
           </div>

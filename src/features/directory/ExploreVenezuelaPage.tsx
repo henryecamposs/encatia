@@ -780,9 +780,14 @@ export function ExploreVenezuelaPage() {
               Ofertas activas aquí
             </h2>
           </div>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="flex flex-nowrap gap-3 overflow-x-auto pb-2 snap-x snap-mandatory no-scrollbar sm:grid sm:grid-cols-2 sm:gap-2.5 sm:overflow-visible sm:pb-0 lg:grid-cols-3">
             {matchingOffers.map((offer) => (
-              <OfferCard key={offer.id} offer={offer} />
+              <div
+                key={offer.id}
+                className="w-[84vw] max-w-[330px] shrink-0 snap-start sm:w-auto sm:max-w-none"
+              >
+                <OfferCard offer={offer} />
+              </div>
             ))}
           </div>
         </section>
@@ -806,9 +811,14 @@ export function ExploreVenezuelaPage() {
               <h3 className="text-xs font-extrabold tracking-wider text-muted-foreground">
                 Comercios recomendados ({verifiedBiz.length})
               </h3>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="flex flex-nowrap gap-3 overflow-x-auto pb-2 snap-x snap-mandatory no-scrollbar sm:grid sm:grid-cols-2 sm:gap-2.5 sm:overflow-visible sm:pb-0 lg:grid-cols-3">
                 {verifiedBiz.slice(0, 6).map((biz) => (
-                  <BusinessCard key={biz.id} business={biz} />
+                  <div
+                    key={biz.id}
+                    className="w-[84vw] max-w-[330px] shrink-0 snap-start sm:w-auto sm:max-w-none"
+                  >
+                    <BusinessCard business={biz} />
+                  </div>
                 ))}
               </div>
             </div>
