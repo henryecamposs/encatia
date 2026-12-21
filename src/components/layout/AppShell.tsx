@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronRight,
   Compass,
+  Download,
   Globe,
   Heart,
   Home,
@@ -135,6 +136,56 @@ export function AppShell({ children }: AppShellProps) {
   const welcomeSplashOpen = useAppStore((s) => s.welcomeSplashOpen);
   const [activatingNotifs, setActivatingNotifs] = useState(false);
   const [notifFeedbackError, setNotifFeedbackError] = useState<string | null>(null);
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<{
+    prompt: () => Promise<void>;
+    userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+  } | null>(null);
+  const [isAppInstalled, setIsAppInstalled] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as { standalone?: boolean }).standalone === true
+    );
+  });
+  const [installTipVisible, setInstallTipVisible] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setDeferredInstallPrompt(
+        e as unknown as {
+          prompt: () => Promise<void>;
+          userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+        },
+      );
+    };
+    const onAppInstalled = () => {
+      setIsAppInstalled(true);
+      setDeferredInstallPrompt(null);
+      setInstallTipVisible(false);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onAppInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onAppInstalled);
+    };
+  }, []);
+
+  const handleInstallAppClick = async () => {
+    if (deferredInstallPrompt) {
+      await deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice.outcome === 'accepted') {
+        setIsAppInstalled(true);
+        setMenuOpen(false);
+      }
+      setDeferredInstallPrompt(null);
+      return;
+    }
+    setInstallTipVisible((prev) => !prev);
+  };
   const openMyMessages = useAppStore((s) => s.openMyMessages);
   const openFavoritesDrawer = useAppStore((s) => s.openFavoritesDrawer);
   const openRadarDrawer = useAppStore((s) => s.openRadarDrawer);
@@ -1083,6 +1134,25 @@ export function AppShell({ children }: AppShellProps) {
                     <LogOut className="h-3.5 w-3.5" />
                     Cerrar todas las sesiones
                   </button>
+                )}
+              </div>
+            )}
+
+            {!isAppInstalled && (
+              <div className="mt-3 border-t border-border-subtle pt-2.5">
+                <button
+                  type="button"
+                  onClick={() => void handleInstallAppClick()}
+                  className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-soft px-3 py-2 text-xs font-extrabold text-brand-strong transition-colors hover:bg-primary hover:text-primary-foreground"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Instalar app
+                </button>
+                {installTipVisible && (
+                  <p className="mt-1.5 px-1 text-center text-[10.5px] font-medium text-muted-foreground">
+                    En tu navegador, toca <strong>Compartir</strong> o el menú y elige{' '}
+                    <strong>“Agregar a pantalla de inicio”</strong>.
+                  </p>
                 )}
               </div>
             )}

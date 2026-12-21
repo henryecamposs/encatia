@@ -1,5 +1,9 @@
 # Decision Log — `enCatia`
 
+## 2026-12-20 (`America/Caracas`, `UTC-4`) — Botón Instalar App e Iconos PWA Oficiales
+
+46. **Instalación PWA e Iconos (`AppShell.tsx`, `public/icons/`, `public/apple-touch-icon.png`):** Se agrega **`Instalar app`** en el menú cuando no está en modo standalone (usando `beforeinstallprompt` o guía iOS) y se regeneran los iconos `192`, `512`, `maskable` y `apple-touch-icon` con el isotipo oficial.
+
 ## 2026-12-20 (`America/Caracas`, `UTC-4`) — Mobile Hero Sticky `bg-primary`, Carruseles, Filtros en Buscador y Footer `bg-primary`
 
 44. **Header + Hero Móvil Sticky (`AppShell.tsx`, `HomePage.tsx`):** Header `bg-primary` con logo centrado y menú de 3 líneas sin borde divisor; buscador móvil sticky con botón integrado para desplegar `Filtros activos`.

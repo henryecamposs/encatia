@@ -2,6 +2,15 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.41] - 2026-12-20 (`America/Caracas`, `UTC-4`)
+
+### Añadido y Modificado
+- **Botón “Instalar app” en Menú ([`AppShell.tsx`](src/components/layout/AppShell.tsx)):** Detecta modo standalone y eventos `beforeinstallprompt` / `appinstalled` para mostrar el botón **`Instalar app`** al final del menú cuando la PWA aún no está instalada.
+- **Iconos PWA y Apple ([`public/icons/`](public/icons/), [`apple-touch-icon.png`](public/apple-touch-icon.png)):** Actualizados `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png` y `apple-touch-icon.png` con el isotipo oficial.
+
+### Recomendaciones y Pruebas de QA
+- **Instalación PWA:** Abrir el menú en navegador móvil/desktop (no standalone) y confirmar que aparece **`Instalar app`**; verificar en modo instalado que el botón se oculta y los nuevos iconos cargan correctamente.
+
 ## [0.9.40] - 2026-12-20 (`America/Caracas`, `UTC-4`)
 
 ### Añadido y Modificado
