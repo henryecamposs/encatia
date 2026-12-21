@@ -998,7 +998,7 @@ export function HomePage() {
           ================================================================ */}
       <section
         aria-label="Buscar ofertas cerca de ti"
-        className="sticky top-[72px] z-30 bg-primary px-3.5 pt-0.5 pb-3 text-primary-foreground shadow-sm sm:hidden"
+        className="sticky top-[72px] z-[550] bg-primary px-3.5 pt-0.5 pb-3 text-primary-foreground shadow-sm sm:hidden"
       >
         <h1 className="sr-only">{homeSeo.h1}</h1>
 

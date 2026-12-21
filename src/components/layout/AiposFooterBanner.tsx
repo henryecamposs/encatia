@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, Headphones, MapPin, Receipt } from 'lucide-react';
 import { ENCATIA_SALES_WHATSAPP } from '@/domain/constants';
-import { haversineMeters } from '@/domain/geo-scanner';
+import { haversineMeters, resolveZoneRedirectUrl } from '@/domain/geo-scanner';
 import { useResolvedZone, useVerifiedBusinesses, useZones } from '@/data/queries';
 import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
 import { useAppStore } from '@/store/useAppStore';
@@ -151,12 +151,28 @@ export function AiposFooterBanner() {
             <ul className="space-y-1 text-xs font-semibold text-white/95">
               {nearestZones.map((z) => (
                 <li key={z.slug}>
-                  <Link
-                    to={`/zona/${z.slug}`}
-                    className="inline-flex items-center gap-1.5 py-0.5 hover:underline"
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const chosen = allZones.find((az) => az.slug === z.slug);
+                      if (chosen) {
+                        const targetUrl = resolveZoneRedirectUrl(chosen);
+                        if (targetUrl) {
+                          window.location.assign(targetUrl);
+                          return;
+                        }
+                      }
+                      setFilter('sector', 'all');
+                      setActiveZoneSlug(z.slug);
+                      if (location.pathname !== '/') {
+                        navigate('/');
+                      }
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="inline-flex cursor-pointer items-center gap-1.5 py-0.5 text-left hover:underline"
                   >
                     {z.label}
-                  </Link>
+                  </button>
                 </li>
               ))}
             </ul>

@@ -592,7 +592,7 @@ export function AppShell({ children }: AppShellProps) {
     <div className="flex min-h-screen w-full flex-col overflow-x-clip pb-[calc(4rem+env(safe-area-inset-bottom))] sm:pb-0">
       {/* Navbar Principal Urbano (en móvil en /comercio/:slug cedemos el header a la vitrina estilo mockup 3) */}
       <header
-        className={`sticky top-0 z-40 bg-primary sm:border-b sm:border-border sm:bg-card/95 sm:backdrop-blur-md ${
+        className={`sticky top-0 z-[600] bg-primary sm:border-b sm:border-border sm:bg-card/95 sm:backdrop-blur-md ${
           location.pathname.startsWith('/comercio/') ? 'hidden sm:block' : ''
         }`}
       >
@@ -1497,7 +1497,7 @@ export function AppShell({ children }: AppShellProps) {
       {/* Navegación inferior móvil estilo mockup: Inicio · Buscar · Cerca (FAB central) · Avisos · Mi lista */}
       <nav
         aria-label="Navegación principal móvil"
-        className={`fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur-md sm:hidden ${
+        className={`fixed inset-x-0 bottom-0 z-[600] border-t border-border bg-card/95 backdrop-blur-md sm:hidden ${
           location.pathname.startsWith('/comercio/') ? 'hidden' : 'block'
         }`}
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}

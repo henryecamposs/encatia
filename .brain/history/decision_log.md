@@ -1,5 +1,9 @@
 # Decision Log — `enCatia`
 
+## 2026-12-20 (`America/Caracas`, `UTC-4`) — Cambio de Zona en Footer y Z-Index del Mapa
+
+47. **Cambio de Zona y Z-Index (`AiposFooterBanner.tsx`, `ZoneConnectedMapSection.tsx`, `AppShell.tsx`, `HomePage.tsx`):** Las zonas cercanas del footer redirigen al subdominio correspondiente (`resolveZoneRedirectUrl`); se encapsula el mapa con `isolate` y se elevan header/barra inferior (`z-[600]`) y buscador sticky (`z-[550]`).
+
 ## 2026-12-20 (`America/Caracas`, `UTC-4`) — Botón Instalar App e Iconos PWA Oficiales
 
 46. **Instalación PWA e Iconos (`AppShell.tsx`, `public/icons/`, `public/apple-touch-icon.png`):** Se agrega **`Instalar app`** en el menú cuando no está en modo standalone (usando `beforeinstallprompt` o guía iOS) y se regeneran los iconos `192`, `512`, `maskable` y `apple-touch-icon` con el isotipo oficial.

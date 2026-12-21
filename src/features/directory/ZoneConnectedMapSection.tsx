@@ -376,7 +376,7 @@ export function ZoneConnectedMapSection({
         {/* Mapa Leaflet interactivo con marcadores de comercios/ofertas y ficha inferior clicable */}
         <div
           ref={mapBoxRef}
-          className="relative order-1 h-[400px] overflow-hidden rounded-[20px] border border-border bg-soft-2 sm:h-[410px] lg:order-2 lg:h-[430px]"
+          className="relative isolate order-1 h-[400px] overflow-hidden rounded-[20px] border border-border bg-soft-2 sm:h-[410px] lg:order-2 lg:h-[430px]"
         >
           <MapContainer
             center={[activeItem?.lat ?? centerLat, activeItem?.lng ?? centerLng]}

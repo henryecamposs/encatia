@@ -2,6 +2,15 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.42] - 2026-12-20 (`America/Caracas`, `UTC-4`)
+
+### Corregido
+- **Cambio de Zona a Subdominio desde Footer ([`AiposFooterBanner.tsx`](src/components/layout/AiposFooterBanner.tsx)):** Al hacer clic en una zona cercana del footer (ej. `Maiquetía`), redirige al subdominio de esa zona (`resolveZoneRedirectUrl`) o cambia a `/` con la zona seleccionada.
+- **Z-Index del Mapa vs Header y Barra Inferior ([`ZoneConnectedMapSection.tsx`](src/features/directory/ZoneConnectedMapSection.tsx), [`AppShell.tsx`](src/components/layout/AppShell.tsx), [`HomePage.tsx`](src/features/directory/HomePage.tsx)):** Añadido `isolate` al contenedor del mapa Leaflet y elevados `<header>` / barra inferior móvil (`z-[600]`) y buscador sticky móvil (`z-[550]`).
+
+### Recomendaciones y Pruebas de QA
+- **Footer y Mapa en Scroll:** Hacer clic en una zona del footer para validar la redirección al subdominio/home; hacer scroll sobre el mapa en móvil y confirmar que los controles del mapa quedan debajo del header y barra inferior.
+
 ## [0.9.41] - 2026-12-20 (`America/Caracas`, `UTC-4`)
 
 ### Añadido y Modificado
