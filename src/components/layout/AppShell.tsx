@@ -848,7 +848,7 @@ export function AppShell({ children }: AppShellProps) {
         {/* Backdrop para cerrar el menú al hacer click fuera en cualquier resolución */}
         {menuOpen && (
           <div
-            className="fixed inset-0 z-40 bg-asphalt/40 backdrop-blur-[1px] sm:bg-transparent cursor-pointer"
+            className="fixed inset-0 z-[690] bg-asphalt/40 backdrop-blur-[1px] sm:bg-transparent cursor-pointer"
             onClick={() => {
               setMenuOpen(false);
             }}
@@ -860,7 +860,7 @@ export function AppShell({ children }: AppShellProps) {
         {menuOpen && (
           <div
             ref={menuCardRef}
-            className="fixed top-[68px] right-4 left-4 z-50 rounded-2xl border border-border bg-card p-3 shadow-[var(--shadow-pop)] sm:absolute sm:top-full sm:right-4 sm:left-auto sm:mt-2 sm:w-80"
+            className="fixed top-[68px] right-4 left-4 z-[700] rounded-2xl border border-border bg-card p-3 shadow-[var(--shadow-pop)] sm:absolute sm:top-full sm:right-4 sm:left-auto sm:mt-2 sm:w-80"
           >
             {/* Encabezado del menú con iconos de Compartir, Favoritos y Mensajes */}
             <div className="flex items-center justify-between border-b border-border-subtle pb-2.5">
@@ -1166,13 +1166,13 @@ export function AppShell({ children }: AppShellProps) {
       {notifOpen && (
         <>
           <div
-            className="fixed inset-0 z-40 cursor-pointer bg-asphalt/45 backdrop-blur-[1px] sm:bg-transparent"
+            className="fixed inset-0 z-[690] cursor-pointer bg-asphalt/45 backdrop-blur-[1px] sm:bg-transparent"
             onClick={dismissNotifMenu}
             aria-hidden="true"
           />
           <div
             ref={notifCardRef}
-            className="enc-sheet fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto overscroll-contain p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:inset-x-auto sm:top-[68px] sm:right-4 sm:bottom-auto sm:mt-2 sm:w-88 sm:rounded-2xl sm:border sm:border-border sm:bg-card sm:p-3 sm:shadow-[var(--shadow-pop)]"
+            className="enc-sheet fixed inset-x-0 bottom-0 z-[700] max-h-[85dvh] overflow-y-auto overscroll-contain p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:inset-x-auto sm:top-[68px] sm:right-4 sm:bottom-auto sm:mt-2 sm:w-88 sm:rounded-2xl sm:border sm:border-border sm:bg-card sm:p-3 sm:shadow-[var(--shadow-pop)]"
           >
             <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-line-soft sm:hidden" aria-hidden="true" />
             <div className="flex items-center justify-between border-b border-border-subtle pb-2.5">
@@ -1379,14 +1379,14 @@ export function AppShell({ children }: AppShellProps) {
         <>
           <div
             onClick={() => setMobileFiltersOpen(false)}
-            className="fixed inset-0 z-40 bg-asphalt/45 backdrop-blur-[1px] sm:hidden"
+            className="fixed inset-0 z-[690] bg-asphalt/45 backdrop-blur-[1px] sm:hidden"
             aria-hidden="true"
           />
           <div
             ref={mobileFiltersCardRef}
             role="dialog"
             aria-label="Filtros de búsqueda móvil"
-            className="fixed inset-x-0 bottom-0 z-50 max-h-[86dvh] space-y-4 overflow-y-auto overscroll-contain rounded-t-[24px] border border-b-0 border-border bg-card px-4 pt-2 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(16,24,40,0.12)] sm:hidden"
+            className="fixed inset-x-0 bottom-0 z-[700] max-h-[86dvh] space-y-4 overflow-y-auto overscroll-contain rounded-t-[24px] border border-b-0 border-border bg-card px-4 pt-2 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(16,24,40,0.12)] sm:hidden"
           >
             <div className="mx-auto mb-1 h-1 w-11 rounded-full bg-line-soft" />
             <div className="flex items-center justify-between gap-2 border-b border-border-subtle pb-2.5">
@@ -1484,6 +1484,8 @@ export function AppShell({ children }: AppShellProps) {
               className="h-12 w-full rounded-[13px] text-sm"
               onClick={() => {
                 setMobileFiltersOpen(false);
+                closeRadarDrawer();
+                closeFavoritesDrawer();
                 setSearchViewMode(true);
                 if (!isHome) navigate('/');
               }}
@@ -1524,6 +1526,8 @@ export function AppShell({ children }: AppShellProps) {
             onClick={() => {
               setMenuOpen(false);
               setNotifOpen(false);
+              closeRadarDrawer();
+              closeFavoritesDrawer();
               setMobileFiltersOpen((prev) => {
                 const next = !prev;
                 if (next) {
@@ -1559,7 +1563,14 @@ export function AppShell({ children }: AppShellProps) {
                 setMenuOpen(false);
                 setNotifOpen(false);
                 setMobileFiltersOpen(false);
-                openRadarDrawer();
+                closeRadarDrawer();
+                closeFavoritesDrawer();
+                closeFavoritesDrawer();
+                if (radarDrawerOpen) {
+                  closeRadarDrawer();
+                } else {
+                  openRadarDrawer();
+                }
               }}
               aria-label="Activar avisos de ofertas cerca de mí"
               title="Ofertas cerca de mí"
@@ -1577,6 +1588,8 @@ export function AppShell({ children }: AppShellProps) {
             onClick={() => {
               setMenuOpen(false);
               setMobileFiltersOpen(false);
+              closeRadarDrawer();
+              closeFavoritesDrawer();
               setNotifOpen(!notifOpen);
             }}
             aria-label="Ver avisos y notificaciones"
@@ -1599,7 +1612,12 @@ export function AppShell({ children }: AppShellProps) {
               setMenuOpen(false);
               setNotifOpen(false);
               setMobileFiltersOpen(false);
-              openFavoritesDrawer();
+              closeRadarDrawer();
+              if (favoritesDrawerOpen) {
+                closeFavoritesDrawer();
+              } else {
+                openFavoritesDrawer();
+              }
             }}
             aria-label="Mi lista"
             className="relative flex cursor-pointer flex-col items-center justify-center gap-0.5 text-[10px] font-extrabold text-muted-foreground transition-colors hover:text-foreground"

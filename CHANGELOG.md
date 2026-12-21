@@ -2,6 +2,14 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.44] - 2026-12-20 (`America/Caracas`, `UTC-4`)
+
+### Corregido
+- **Jerarquía Z-Index y Toggle Exclusivo de Drawers ([`AppShell.tsx`](src/components/layout/AppShell.tsx), [`LocationRadarDrawer.tsx`](src/features/radar/LocationRadarDrawer.tsx)):** Elevados todos los drawers y backdrops a `z-[700]` / `z-[690]` para mostrarse siempre por encima del header y buscador sticky; al pulsar cualquier botón de la barra inferior (`Inicio`, `Buscar`, `Cerca`, `Avisos`, `Mi lista`), se cierran los drawers abiertos y se alterna el del botón presionado.
+
+### Recomendaciones y Pruebas de QA
+- **Drawers Móviles:** Abrir `Buscar`, `Cerca`, `Avisos` y `Mi lista` verificando que cubren el header y que al pulsar otro botón o el mismo botón, el drawer anterior se cierra o se contrae.
+
 ## [0.9.43] - 2026-12-20 (`America/Caracas`, `UTC-4`)
 
 ### Añadido y Modificado

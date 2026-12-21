@@ -1,5 +1,9 @@
 # Decision Log — `enCatia`
 
+## 2026-12-20 (`America/Caracas`, `UTC-4`) — Drawers sobre Header y Toggle Exclusivo
+
+50. **Drawers sobre Header (`AppShell.tsx`, `LocationRadarDrawer.tsx`):** Drawers y backdrops elevados a `z-[700]`/`z-[690]` sobre el header (`z-[600]`), y cierre exclusivo de drawers al pulsar cualquier botón de la barra inferior.
+
 ## 2026-12-20 (`America/Caracas`, `UTC-4`) — Mapa en Vivo en Radar, Subdominios El Cafetal/Las Mercedes y Ajustes Finales
 
 48. **Mapa en Vivo en Radar (`LocationRadarDrawer.tsx`):** Muestra mapa Leaflet con radio de 500 m en la ubicación actual o solicita **`Activar ubicación`** si no está activa.
