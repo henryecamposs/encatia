@@ -31,7 +31,7 @@ export function Dialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-asphalt/45 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[800] flex items-center justify-center bg-asphalt/45 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-label={title}

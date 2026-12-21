@@ -137,7 +137,7 @@ export function HomeDesktopHero({
 
           <h1 className="font-display mt-4 text-[44px] leading-[1.01] font-extrabold tracking-[-0.038em] text-white xl:text-[54px]">
             Lo que buscas en {zoneShortName}, más cerca y{' '}
-            <em className="text-white/90 underline decoration-white/40 underline-offset-4 not-italic">
+            <em className="text-black underline decoration-black/40 underline-offset-4 not-italic">
               más barato.
             </em>
           </h1>
@@ -214,11 +214,10 @@ export function HomeDesktopHero({
               type="button"
               onClick={onToggleNearMe}
               aria-pressed={nearMeActive}
-              className={`inline-flex h-[31px] cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[11px] font-bold transition-colors ${
-                nearMeActive
-                  ? 'border-foreground bg-foreground text-background shadow-[0_3px_8px_rgba(17,24,39,0.18)]'
-                  : 'border-foreground bg-foreground text-background shadow-[0_3px_8px_rgba(17,24,39,0.14)] hover:opacity-90'
-              }`}
+              className={`inline-flex h-[31px] cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[11px] font-bold transition-colors ${nearMeActive
+                ? 'border-foreground bg-foreground text-background shadow-[0_3px_8px_rgba(17,24,39,0.18)]'
+                : 'border-foreground bg-foreground text-background shadow-[0_3px_8px_rgba(17,24,39,0.14)] hover:opacity-90'
+                }`}
             >
               <Navigation className="h-3 w-3 text-[#FF8E6C]" />
               Cerca de mí
@@ -284,145 +283,144 @@ export function HomeDesktopHero({
                 className="relative overflow-hidden rounded-[22px] border border-border bg-card shadow-[0_16px_40px_rgba(16,24,40,0.12),0_3px_10px_rgba(16,24,40,0.05)] transition-all duration-300"
               >
                 <div className="relative h-[190px] overflow-hidden bg-soft-2">
-                <Link to={`/comercio/${featuredOffer.business.slug}`} className="block h-full w-full">
-                  {hasHeroImg ? (
-                    <img
-                      src={heroImg}
-                      alt={featuredOffer.title}
-                      width={470}
-                      height={212}
-                      fetchPriority="high"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-brand-soft">
-                      <span className="font-display text-6xl font-extrabold text-brand-strong">
-                        {featuredOffer.business.name.slice(0, 1).toUpperCase()}
-                      </span>
-                    </div>
-                  )}
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/16 via-transparent to-black/12" />
-                </Link>
+                  <Link to={`/comercio/${featuredOffer.business.slug}`} className="block h-full w-full">
+                    {hasHeroImg ? (
+                      <img
+                        src={heroImg}
+                        alt={featuredOffer.title}
+                        width={470}
+                        height={212}
+                        fetchPriority="high"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-brand-soft">
+                        <span className="font-display text-6xl font-extrabold text-brand-strong">
+                          {featuredOffer.business.name.slice(0, 1).toUpperCase()}
+                        </span>
+                      </div>
+                    )}
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/16 via-transparent to-black/12" />
+                  </Link>
 
-                <span className="absolute top-3.5 left-3.5 z-10 inline-flex h-[27px] items-center gap-1 rounded-[8px] bg-accent-flash px-2.5 text-[10px] font-extrabold text-white shadow-[0_4px_10px_rgba(217,4,41,0.22)]">
-                  <Ticket className="h-3 w-3" />
-                  Oferta hoy
-                </span>
-
-                <button
-                  type="button"
-                  onClick={() => onToggleFeaturedFavorite(featuredOffer.id)}
-                  aria-label="Guardar oferta destacada en favoritos"
-                  className={`absolute top-3.5 right-3.5 z-10 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/95 shadow-[0_3px_10px_rgba(0,0,0,0.14)] dark:bg-card/95 ${
-                    isFeaturedFavorite ? 'text-accent-flash' : 'text-ink-2 hover:text-accent-flash'
-                  }`}
-                >
-                  <Heart className={`h-4 w-4 ${isFeaturedFavorite ? 'fill-accent-flash' : ''}`} />
-                </button>
-              </div>
-
-              <div className="p-4 sm:p-[18px]">
-                <div className="flex items-center gap-2.5">
-                  <span className="font-display inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#FFF1E0] text-[17px] font-extrabold text-[#9A5B00] dark:bg-[#2F2112] dark:text-[#FFCC80]">
-                    {featuredOffer.business.name.slice(0, 1).toUpperCase()}
+                  <span className="absolute top-3.5 left-3.5 z-10 inline-flex h-[27px] items-center gap-1 rounded-[8px] bg-accent-flash px-2.5 text-[10px] font-extrabold text-white shadow-[0_4px_10px_rgba(217,4,41,0.22)]">
+                    <Ticket className="h-3 w-3" />
+                    Oferta hoy
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <Link
-                      to={`/comercio/${featuredOffer.business.slug}`}
-                      className="flex items-center gap-1 text-[12.5px] font-extrabold text-foreground hover:text-primary"
-                    >
-                      <span className="truncate">{featuredOffer.business.name}</span>
-                      {featuredOffer.business.is_verified && (
-                        <BadgeCheck className="h-4 w-4 shrink-0 text-blue" />
-                      )}
-                    </Link>
-                    <span className="mt-0.5 block truncate text-[10.5px] font-semibold text-muted-foreground">
-                      {getCategoryShortLabel(featuredOffer.business.category)}
-                      {featuredOffer.business.tagline ? ` · ${featuredOffer.business.tagline}` : ''}
-                    </span>
-                  </div>
-                  {typeof featuredOffer.business.baseline_rating === 'number' && (
-                    <span className="font-display inline-flex items-center gap-1 text-sm font-bold text-foreground">
-                      <Star className="h-3.5 w-3.5 fill-warning text-warning" />
-                      {featuredOffer.business.baseline_rating.toFixed(1)}
-                    </span>
-                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => onToggleFeaturedFavorite(featuredOffer.id)}
+                    aria-label="Guardar oferta destacada en favoritos"
+                    className={`absolute top-3.5 right-3.5 z-10 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/95 shadow-[0_3px_10px_rgba(0,0,0,0.14)] dark:bg-card/95 ${isFeaturedFavorite ? 'text-accent-flash' : 'text-ink-2 hover:text-accent-flash'
+                      }`}
+                  >
+                    <Heart className={`h-4 w-4 ${isFeaturedFavorite ? 'fill-accent-flash' : ''}`} />
+                  </button>
                 </div>
 
-                <Link
-                  to={`/comercio/${featuredOffer.business.slug}`}
-                  className="font-display mt-3 line-clamp-1 block text-[24px] leading-[1.08] font-bold tracking-[-0.025em] text-foreground hover:text-primary"
-                >
-                  {featuredOffer.title}
-                </Link>
-                <p className="mt-1 line-clamp-1 text-[11.5px] font-medium text-muted-foreground">
-                  {featuredOffer.description &&
-                  featuredOffer.description.trim().toLowerCase() !==
-                    featuredOffer.title.trim().toLowerCase()
-                    ? featuredOffer.description
-                    : `Válido presentando el código en ${featuredOffer.business.name}.`}
-                </p>
+                <div className="p-4 sm:p-[18px]">
+                  <div className="flex items-center gap-2.5">
+                    <span className="font-display inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#FFF1E0] text-[17px] font-extrabold text-[#9A5B00] dark:bg-[#2F2112] dark:text-[#FFCC80]">
+                      {featuredOffer.business.name.slice(0, 1).toUpperCase()}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        to={`/comercio/${featuredOffer.business.slug}`}
+                        className="flex items-center gap-1 text-[12.5px] font-extrabold text-foreground hover:text-primary"
+                      >
+                        <span className="truncate">{featuredOffer.business.name}</span>
+                        {featuredOffer.business.is_verified && (
+                          <BadgeCheck className="h-4 w-4 shrink-0 text-blue" />
+                        )}
+                      </Link>
+                      <span className="mt-0.5 block truncate text-[10.5px] font-semibold text-muted-foreground">
+                        {getCategoryShortLabel(featuredOffer.business.category)}
+                        {featuredOffer.business.tagline ? ` · ${featuredOffer.business.tagline}` : ''}
+                      </span>
+                    </div>
+                    {typeof featuredOffer.business.baseline_rating === 'number' && (
+                      <span className="font-display inline-flex items-center gap-1 text-sm font-bold text-foreground">
+                        <Star className="h-3.5 w-3.5 fill-warning text-warning" />
+                        {featuredOffer.business.baseline_rating.toFixed(1)}
+                      </span>
+                    )}
+                  </div>
 
-                {heroPrice?.text &&
-                  heroPrice.text.trim().toLowerCase() !==
+                  <Link
+                    to={`/comercio/${featuredOffer.business.slug}`}
+                    className="font-display mt-3 line-clamp-1 block text-[24px] leading-[1.08] font-bold tracking-[-0.025em] text-foreground hover:text-primary"
+                  >
+                    {featuredOffer.title}
+                  </Link>
+                  <p className="mt-1 line-clamp-1 text-[11.5px] font-medium text-muted-foreground">
+                    {featuredOffer.description &&
+                      featuredOffer.description.trim().toLowerCase() !==
+                      featuredOffer.title.trim().toLowerCase()
+                      ? featuredOffer.description
+                      : `Válido presentando el código en ${featuredOffer.business.name}.`}
+                  </p>
+
+                  {heroPrice?.text &&
+                    heroPrice.text.trim().toLowerCase() !==
                     featuredOffer.title.trim().toLowerCase() && (
-                    <div className="mt-2 flex items-baseline gap-2">
-                      <span className="font-display text-[32px] leading-none font-extrabold tracking-[-0.035em] text-foreground tabular-nums">
-                        {heroPrice.text}
-                      </span>
-                      {heroOldPrice && (
-                        <span className="text-[13px] font-semibold text-muted-2 line-through">
-                          {heroOldPrice}
+                      <div className="mt-2 flex items-baseline gap-2">
+                        <span className="font-display text-[32px] leading-none font-extrabold tracking-[-0.035em] text-foreground tabular-nums">
+                          {heroPrice.text}
                         </span>
-                      )}
-                      {heroSavings && (
-                        <span className="rounded-[6px] bg-green-tint px-2 py-0.5 text-[10px] font-extrabold text-success">
-                          {heroSavings}
-                        </span>
-                      )}
-                    </div>
-                  )}
+                        {heroOldPrice && (
+                          <span className="text-[13px] font-semibold text-muted-2 line-through">
+                            {heroOldPrice}
+                          </span>
+                        )}
+                        {heroSavings && (
+                          <span className="rounded-[6px] bg-green-tint px-2 py-0.5 text-[10px] font-extrabold text-success">
+                            {heroSavings}
+                          </span>
+                        )}
+                      </div>
+                    )}
 
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
-                  <span className={heroOpen ? 'enc-open font-extrabold' : 'inline-flex items-center gap-1'}>
-                    <i className={`h-1.5 w-1.5 rounded-full ${heroOpen ? 'bg-success' : 'bg-muted-2'}`} />
-                    {heroOpen ? 'Abierto ahora' : 'Cerrado'}
-                  </span>
-                  {featuredDistance && (
-                    <>
-                      <span>·</span>
-                      <span>{featuredDistance}</span>
-                    </>
-                  )}
-                  {heroCashea && (
-                    <span className="rounded-[6px] bg-cashea px-1.5 py-0.5 text-[9.5px] font-extrabold text-cashea-ink">
-                      {heroNoInit ? 'Cashea 0%' : 'Cashea'}
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
+                    <span className={heroOpen ? 'enc-open font-extrabold' : 'inline-flex items-center gap-1'}>
+                      <i className={`h-1.5 w-1.5 rounded-full ${heroOpen ? 'bg-success' : 'bg-muted-2'}`} />
+                      {heroOpen ? 'Abierto ahora' : 'Cerrado'}
                     </span>
-                  )}
-                </div>
-
-                <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-border-subtle pt-3">
-                  <span className="truncate text-[11.5px] font-semibold text-muted-foreground">
-                    {featuredOffer.badge_label}
-                  </span>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <Link
-                      to={`/comercio/${featuredOffer.business.slug}`}
-                      className="inline-flex h-[38px] items-center justify-center gap-1.5 rounded-[11px] bg-primary px-4 text-[12.5px] font-extrabold text-primary-foreground shadow-[0_6px_14px_rgba(201,52,14,0.22)] transition-colors hover:bg-primary-hover"
-                    >
-                      <Ticket className="h-3.5 w-3.5" />
-                      Ver oferta
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => onOpenFeaturedChat(featuredOffer.business_id, featuredOffer.id)}
-                      aria-label={`Preguntar por WhatsApp a ${featuredOffer.business.name}`}
-                      className="inline-flex h-[38px] w-[38px] shrink-0 cursor-pointer items-center justify-center rounded-[11px] bg-green-tint text-success hover:opacity-85"
-                    >
-                      <MessageCircle className="h-4 w-4" />
-                    </button>
+                    {featuredDistance && (
+                      <>
+                        <span>·</span>
+                        <span>{featuredDistance}</span>
+                      </>
+                    )}
+                    {heroCashea && (
+                      <span className="rounded-[6px] bg-cashea px-1.5 py-0.5 text-[9.5px] font-extrabold text-cashea-ink">
+                        {heroNoInit ? 'Cashea 0%' : 'Cashea'}
+                      </span>
+                    )}
                   </div>
-                </div>
+
+                  <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-border-subtle pt-3">
+                    <span className="truncate text-[11.5px] font-semibold text-muted-foreground">
+                      {featuredOffer.badge_label}
+                    </span>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <Link
+                        to={`/comercio/${featuredOffer.business.slug}`}
+                        className="inline-flex h-[38px] items-center justify-center gap-1.5 rounded-[11px] bg-primary px-4 text-[12.5px] font-extrabold text-primary-foreground shadow-[0_6px_14px_rgba(201,52,14,0.22)] transition-colors hover:bg-primary-hover"
+                      >
+                        <Ticket className="h-3.5 w-3.5" />
+                        Ver oferta
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => onOpenFeaturedChat(featuredOffer.business_id, featuredOffer.id)}
+                        aria-label={`Preguntar por WhatsApp a ${featuredOffer.business.name}`}
+                        className="inline-flex h-[38px] w-[38px] shrink-0 cursor-pointer items-center justify-center rounded-[11px] bg-green-tint text-success hover:opacity-85"
+                      >
+                        <MessageCircle className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </article>
 
@@ -440,11 +438,10 @@ export function HomeDesktopHero({
                           key={`hero-mini-${off.id}`}
                           type="button"
                           onClick={() => setActiveIndex(idx)}
-                          className={`flex w-[30%] min-w-[138px] shrink-0 cursor-pointer items-center gap-2 rounded-[14px] border p-2 text-left transition-all ${
-                            isCurrent
-                              ? 'border-brand bg-[#FFF8F5] shadow-[0_4px_12px_rgba(201,52,14,0.14)] dark:bg-brand-soft/40'
-                              : 'border-border bg-card shadow-[var(--shadow-soft)] hover:border-[var(--line-2)]'
-                          }`}
+                          className={`flex w-[30%] min-w-[138px] shrink-0 cursor-pointer items-center gap-2 rounded-[14px] border p-2 text-left transition-all ${isCurrent
+                            ? 'border-brand bg-[#FFF8F5] shadow-[0_4px_12px_rgba(201,52,14,0.14)] dark:bg-brand-soft/40'
+                            : 'border-border bg-card shadow-[var(--shadow-soft)] hover:border-[var(--line-2)]'
+                            }`}
                         >
                           <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[9px] bg-soft-2">
                             {hasImg ? (
@@ -487,9 +484,8 @@ export function HomeDesktopHero({
                           type="button"
                           onClick={() => setActiveIndex(idx)}
                           aria-label={`Ver oferta ${idx + 1}: ${off.title}`}
-                          className={`h-1.5 cursor-pointer rounded-full transition-all ${
-                            isCurrent ? 'w-5 bg-primary' : 'w-2.5 bg-[var(--line-2)] hover:bg-muted-foreground'
-                          }`}
+                          className={`h-1.5 cursor-pointer rounded-full transition-all ${isCurrent ? 'w-5 bg-primary' : 'w-2.5 bg-[var(--line-2)] hover:bg-muted-foreground'
+                            }`}
                         />
                       );
                     })}

@@ -1,5 +1,10 @@
 # Decision Log — `enCatia`
 
+## 2026-12-20 (`America/Caracas`, `UTC-4`) — Dashboard Analítico Admin, Filtros VIP/Verificados/AIPOS y Dialog z-[800]
+
+53. **Dashboard Analítico y RPC (`AdminDashboardPanel.tsx`, `20261220215200_admin_dashboard_analytics_rpc.sql`):** Nueva pestaña `Dashboard` en `/admin` agrupada en Comercios, Zonas y Cobertura, Interacción y Mensajería y Lista de recientes, alimentada por `get_admin_dashboard_analytics()` con respaldo local.
+54. **Filtros Admin y Dialog z-[800] (`AdminPage.tsx`, `Dialog.tsx`):** Se añaden filtros `VIP`, `Verificados` y `AIPOS Express` (`has_aipos_express`) en Comercios y se eleva `Dialog` a `z-[800]` sobre el header.
+
 ## 2026-12-20 (`America/Caracas`, `UTC-4`) — Hero Desktop `bg-primary` y Carruseles en Exploración
 
 51. **Hero Desktop `bg-primary` (`HomeDesktopHero.tsx`):** Se aplica `bg-primary` al hero de escritorio con texto blanco de alto contraste.

@@ -97,9 +97,11 @@ import { QuickFieldRegisterForm } from './QuickFieldRegisterForm';
 import { SearchKpisPanel } from './SearchKpisPanel';
 import { SeoAndGbpPanel } from './SeoAndGbpPanel';
 import { StickerQrPrinter } from './StickerQrPrinter';
+import { AdminDashboardPanel } from './AdminDashboardPanel';
 import { ZonesMasterPanel } from './ZonesMasterPanel';
 
 type AdminTab =
+  | 'dashboard'
   | 'businesses'
   | 'ads'
   | 'contacts-newsletter'
@@ -128,6 +130,9 @@ export function AdminPage() {
     'all' | 'pending' | 'approved' | 'paused' | 'expiring' | 'expired'
   >('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'pending' | 'paused'>('all');
+  const [vipFilter, setVipFilter] = useState(false);
+  const [verifiedFilter, setVerifiedFilter] = useState(false);
+  const [aiposFilter, setAiposFilter] = useState(false);
   const [bizZoneFilter, setBizZoneFilter] = useState<string>('all');
   const [bizSectorFilter, setBizSectorFilter] = useState<string>('all');
   const [bizBlockFilter, setBizBlockFilter] = useState<string>('all');
@@ -239,9 +244,22 @@ export function AdminPage() {
         if (!matchesId && !matchesSlug) return false;
       }
       if (bizBlockFilter !== 'all' && b.block_id !== bizBlockFilter) return false;
+      if (vipFilter && b.plan !== 'vip') return false;
+      if (verifiedFilter && !b.is_verified) return false;
+      if (aiposFilter && !b.has_aipos_express) return false;
       return true;
     });
-  }, [businesses, statusFilter, bizZoneFilter, bizSectorFilter, bizBlockFilter, selectedBizSectorObj]);
+  }, [
+    businesses,
+    statusFilter,
+    bizZoneFilter,
+    bizSectorFilter,
+    bizBlockFilter,
+    selectedBizSectorObj,
+    vipFilter,
+    verifiedFilter,
+    aiposFilter,
+  ]);
 
   const isExpiringSoon = (iso: string) => {
     const ms = Date.parse(iso);
@@ -1018,6 +1036,11 @@ export function AdminPage() {
                 group: 'Directorio',
                 items: [
                   {
+                    id: 'dashboard' as AdminTab,
+                    label: 'Dashboard',
+                    icon: BarChart3,
+                  },
+                  {
                     id: 'businesses' as AdminTab,
                     label: 'Comercios',
                     count: businesses.length,
@@ -1148,6 +1171,16 @@ export function AdminPage() {
         {/* Columna principal de contenido */}
         <div className="min-w-0 space-y-4">
 
+      {tab === 'dashboard' && (
+        <AdminDashboardPanel
+          businesses={businesses}
+          offers={offers}
+          zones={zones}
+          sectors={allSectors}
+          blocks={allBlocks}
+        />
+      )}
+
       {tab === 'businesses' && (
         <DataTable
           data={filteredBusinesses}
@@ -1225,6 +1258,40 @@ export function AdminPage() {
                         : 'Pausados'}
                 </button>
               ))}
+
+              <button
+                type="button"
+                onClick={() => setVipFilter((prev) => !prev)}
+                className={`h-8 cursor-pointer rounded-lg border px-2.5 text-xs font-bold ${
+                  vipFilter
+                    ? 'border-transparent bg-warning text-warning-foreground'
+                    : 'border-border-subtle bg-card text-foreground'
+                }`}
+              >
+                VIP
+              </button>
+              <button
+                type="button"
+                onClick={() => setVerifiedFilter((prev) => !prev)}
+                className={`h-8 cursor-pointer rounded-lg border px-2.5 text-xs font-bold ${
+                  verifiedFilter
+                    ? 'border-transparent bg-blue text-white'
+                    : 'border-border-subtle bg-card text-foreground'
+                }`}
+              >
+                Verificados
+              </button>
+              <button
+                type="button"
+                onClick={() => setAiposFilter((prev) => !prev)}
+                className={`h-8 cursor-pointer rounded-lg border px-2.5 text-xs font-bold ${
+                  aiposFilter
+                    ? 'border-transparent bg-primary text-primary-foreground'
+                    : 'border-border-subtle bg-card text-foreground'
+                }`}
+              >
+                AIPOS Express
+              </button>
             </div>
           }
           renderFooterActions={(rows) => {

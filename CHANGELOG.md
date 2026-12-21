@@ -2,6 +2,20 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.46] - 2026-12-20 (`America/Caracas`, `UTC-4`)
+
+### Añadido
+- **Dashboard Analítico en `/admin` ([`AdminDashboardPanel.tsx`](src/features/admin/AdminDashboardPanel.tsx), [`20261220215200_admin_dashboard_analytics_rpc.sql`](supabase/migrations/20261220215200_admin_dashboard_analytics_rpc.sql)):**
+  - Nueva pestaña **`Dashboard`** organizada en categorías y subcategorías: **Comercios** (`Total`, `Verificados`, `VIP`, `Pausados`, `AIPOS Express`), **Zonas y Cobertura** (`Zonas`, `Sectores`, `Cuadras`), **Interacción y Mensajería** (`Me gustas`, `Mensajes internos`, `Enviados WhatsApp`, `Ofertas activas`) y **Lista de recientes**.
+  - Función RPC `public.get_admin_dashboard_analytics()` en PostgreSQL/Supabase con respaldo local automático.
+- **Filtros Avanzados en Tabla de Comercios ([`AdminPage.tsx`](src/features/admin/AdminPage.tsx)):** Añadidos botones de filtro por **`VIP`**, **`Verificados`** y **`AIPOS Express`** (`has_aipos_express`).
+
+### Corregido
+- **Diálogo sobre Header y Backdrop ([`Dialog.tsx`](src/components/ui/Dialog.tsx)):** Elevado el z-index del modal y su backdrop a `z-[800]` (sobre `<header>` `z-[600]` y drawers `z-[700]`) para que el título del diálogo nunca quede cubierto.
+
+### Recomendaciones y Pruebas de QA
+- **Panel `/admin`:** Verificar la carga de la pestaña **`Dashboard`** (con y sin la RPC aplicada en Supabase), probar los filtros **`VIP`**, **`Verificados`** y **`AIPOS Express`** en **Comercios**, y abrir el modal **Detalles** confirmando que el título y backdrop quedan por encima del header.
+
 ## [0.9.45] - 2026-12-20 (`America/Caracas`, `UTC-4`)
 
 ### Modificado
