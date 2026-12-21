@@ -541,76 +541,41 @@ export function AppShell({ children }: AppShellProps) {
     <div className="flex min-h-screen w-full flex-col overflow-x-clip pb-[calc(4rem+env(safe-area-inset-bottom))] sm:pb-0">
       {/* Navbar Principal Urbano (en móvil en /comercio/:slug cedemos el header a la vitrina estilo mockup 3) */}
       <header
-        className={`sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur-md ${
+        className={`sticky top-0 z-40 bg-primary sm:border-b sm:border-border sm:bg-card/95 sm:backdrop-blur-md ${
           location.pathname.startsWith('/comercio/') ? 'hidden sm:block' : ''
         }`}
       >
-        {/* Topbar móvil limpio (sitio-movil.html): isotipo + zona a la izquierda, campana + favoritos + menú circulares a la derecha */}
-        <div className="flex h-[56px] items-center justify-between gap-2 px-3.5 sm:hidden">
+        {/* Topbar móvil limpio con fondo primary: logo grande centrado + solo menú de tres líneas */}
+        <div className="relative flex h-[72px] items-center justify-center bg-primary px-4 text-primary-foreground sm:hidden">
           <Link
             to="/"
             onClick={() => {
               setSearchViewMode(false);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="flex shrink-0 items-center focus:outline-none"
+            className="inline-flex shrink-0 items-center rounded-2xl bg-white/95 px-3.5 py-1.5 shadow-sm focus:outline-none"
             aria-label={isNoZoneSubdomain ? 'Ir al inicio de esmasbarato.com' : `Ir al inicio de ${activeZone.name}`}
           >
             {isNoZoneSubdomain ? (
-              <EsMasBaratoLogo className="h-8 w-auto" />
+              <EsMasBaratoLogo className="h-9 w-auto" />
             ) : (
-              <ZoneLogo zone={activeZone.short_name} className="h-8 w-auto" />
+              <ZoneLogo zone={activeZone.short_name} className="h-9 w-auto" />
             )}
           </Link>
 
-          <div className="flex items-center gap-2">
-            <button
-              ref={notifBtnMobileRef}
-              type="button"
-              onClick={() => {
-                setMenuOpen(false);
-                setNotifOpen(!notifOpen);
-              }}
-              aria-label="Notificaciones"
-              aria-expanded={notifOpen}
-              className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-border bg-card text-ink-2 shadow-[var(--shadow-soft)]"
-            >
-              <Bell className="h-4 w-4" />
-              <span className="absolute top-[7px] right-[7px] h-1.5 w-1.5 rounded-full bg-accent-flash ring-[1.5px] ring-card" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setMenuOpen(false);
-                setNotifOpen(false);
-                openFavoritesDrawer();
-              }}
-              aria-label="Mi lista de favoritos"
-              className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-border bg-card text-ink-2 shadow-[var(--shadow-soft)]"
-            >
-              <Heart className="h-4 w-4" />
-              {totalFavoritesCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-mono text-[9px] font-extrabold text-primary-foreground">
-                  {totalFavoritesCount}
-                </span>
-              )}
-            </button>
-
-            <button
-              ref={menuBtnMobileRef}
-              type="button"
-              onClick={() => {
-                setNotifOpen(false);
-                setMenuOpen((prev) => !prev);
-              }}
-              aria-label="Abrir menú de tres líneas"
-              aria-expanded={menuOpen}
-              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-border bg-card text-ink-2 shadow-[var(--shadow-soft)]"
-            >
-              {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-            </button>
-          </div>
+          <button
+            ref={menuBtnMobileRef}
+            type="button"
+            onClick={() => {
+              setNotifOpen(false);
+              setMenuOpen((prev) => !prev);
+            }}
+            aria-label="Abrir menú de tres líneas"
+            aria-expanded={menuOpen}
+            className="absolute right-3.5 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-xs hover:bg-white/25"
+          >
+            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
 
         {/* Navbar de escritorio limpio (100% sitio-web.html) */}

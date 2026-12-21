@@ -278,18 +278,14 @@ export function ZoneConnectedMapSection({
             id="map-section-heading"
             className="font-display text-[22px] leading-[1.06] font-bold tracking-[-0.028em] text-foreground sm:text-[30px]"
           >
-            <span className="sm:hidden">Mapa y lista, conectados</span>
-            <span className="hidden sm:inline">Explora {zoneShortName} en el mapa</span>
+            Mapa de {zoneShortName}
           </h2>
-          <p className="mt-1 text-xs font-medium text-muted-foreground sm:text-[12.5px]">
-            Lista y mapa conectados: toca un comercio en el mapa para ver su ficha abajo.
-          </p>
         </div>
         <Link
           to={exploreMapUrl}
           className="inline-flex shrink-0 items-center gap-1 pb-0.5 text-xs font-extrabold whitespace-nowrap text-brand-strong hover:underline"
         >
-          Abrir mapa completo
+          Mapa
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>
@@ -324,7 +320,7 @@ export function ZoneConnectedMapSection({
             ))}
           </div>
 
-          <div className="mt-3 flex max-h-[372px] flex-col gap-2 overflow-y-auto pr-1">
+          <div className="mt-3 flex flex-row gap-2.5 overflow-x-auto pb-1 snap-x snap-mandatory no-scrollbar lg:max-h-[372px] lg:flex-col lg:gap-2 lg:overflow-y-auto lg:pr-1">
             {items.map((item) => {
               const isSelected = activeItem?.id === item.id;
               return (
@@ -332,7 +328,7 @@ export function ZoneConnectedMapSection({
                   key={item.id}
                   type="button"
                   onClick={() => handleSelectItem(item.id)}
-                  className={`flex w-full shrink-0 cursor-pointer items-center gap-2.5 rounded-[14px] border p-2 text-left transition-all ${isSelected
+                  className={`flex w-[260px] shrink-0 snap-start cursor-pointer items-center gap-2.5 rounded-[14px] border p-2 text-left transition-all lg:w-full ${isSelected
                     ? 'border-[#FFC9B6] bg-[#FFF8F5] shadow-[0_0_0_3px_rgba(255,92,51,0.08)] dark:border-brand/50 dark:bg-brand-soft/40'
                     : 'border-border bg-card hover:border-[var(--line-2)]'
                     }`}
@@ -380,7 +376,7 @@ export function ZoneConnectedMapSection({
         {/* Mapa Leaflet interactivo con marcadores de comercios/ofertas y ficha inferior clicable */}
         <div
           ref={mapBoxRef}
-          className="relative order-1 h-[310px] overflow-hidden rounded-[20px] border border-border bg-soft-2 sm:h-[410px] lg:order-2 lg:h-[430px]"
+          className="relative order-1 h-[400px] overflow-hidden rounded-[20px] border border-border bg-soft-2 sm:h-[410px] lg:order-2 lg:h-[430px]"
         >
           <MapContainer
             center={[activeItem?.lat ?? centerLat, activeItem?.lng ?? centerLng]}

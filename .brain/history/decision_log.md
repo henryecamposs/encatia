@@ -1,5 +1,10 @@
 # Decision Log — `enCatia`
 
+## 2026-12-20 (`America/Caracas`, `UTC-4`) — Mobile Hero Sticky `bg-primary`, Carruseles, Filtros en Buscador y Footer `bg-primary`
+
+44. **Header + Hero Móvil Sticky (`AppShell.tsx`, `HomePage.tsx`):** Header `bg-primary` con logo centrado y menú de 3 líneas sin borde divisor; buscador móvil sticky con botón integrado para desplegar `Filtros activos`.
+45. **Carruseles Móviles, Categorías Uniformes y Footer `bg-primary` (`HomePage.tsx`, `ZoneConnectedMapSection.tsx`, `AiposFooterBanner.tsx`):** Carruseles en Ofertas, Mapa (`400px`) y Comercios; categorías unificadas en `bg-brand-soft text-brand-strong`; `Otros comercios` limitado a 6 en móvil con `Ver todos`; footer `bg-primary`.
+
 ## 2026-12-20 (`America/Caracas`, `UTC-4`) — Copy Comercial “Publica tu negocio”
 
 43. **Reemplazo de Copy CTA (`AppShell.tsx`, `AiposFooterBanner.tsx`, `HomePage.tsx`):** Se sustituye `"Trabaja con nosotros"` por **`"Publica tu negocio"`** en header, footer y banner CTA para comunicar valor directo al comerciante.

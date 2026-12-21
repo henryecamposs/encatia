@@ -74,27 +74,30 @@ export function AiposFooterBanner() {
   });
 
   return (
-    <footer className="mt-10 border-t border-border bg-card text-foreground">
+    <footer className="mt-10 bg-primary text-primary-foreground">
       <div className="mx-auto max-w-[1220px] px-4 pt-8 sm:px-5">
         <div className="grid grid-cols-1 gap-8 pb-7 sm:grid-cols-2 lg:grid-cols-[1.35fr_0.75fr_0.85fr_0.9fr_1fr]">
           {/* Columna 1: Marca + descripción */}
           <div>
-            <Link to="/" className="inline-flex items-center">
+            <Link
+              to="/"
+              className="inline-flex items-center rounded-xl bg-white/95 px-3 py-1.5 shadow-sm"
+            >
               <ZoneLogo zone={zoneShort} className="h-8 w-auto" />
             </Link>
-            <p className="mt-3 max-w-[310px] text-xs leading-relaxed font-medium text-muted-foreground">
+            <p className="mt-3 max-w-[310px] text-xs leading-relaxed font-medium text-white/90">
               La guía de comercios y ofertas de {zoneShort}. Encuentra lo que necesitas cerca, decide
               con datos reales y compra en tu barrio.
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-border bg-soft px-2.5 text-[10.5px] font-extrabold text-ink-2">
-                <MapPin className="h-3 w-3 text-brand-strong" />
+              <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-2.5 text-[10.5px] font-extrabold text-white">
+                <MapPin className="h-3 w-3 text-white" />
                 Hecho en {zoneShort} para {zoneShort}
               </span>
               <button
                 type="button"
                 onClick={() => openAiposModal(null)}
-                className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-brand-border bg-brand-soft px-2.5 text-[10.5px] font-extrabold text-brand-strong hover:opacity-90"
+                className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-white/30 bg-white px-2.5 text-[10.5px] font-extrabold text-primary hover:bg-white/90"
               >
                 <Receipt className="h-3 w-3" />
                 AIPOS Express
@@ -104,27 +107,27 @@ export function AiposFooterBanner() {
 
           {/* Columna 2: Explorar */}
           <div>
-            <h4 className="mb-2.5 text-[10.5px] font-extrabold tracking-[0.09em] text-muted-2 uppercase">
+            <h4 className="mb-2.5 text-[10.5px] font-extrabold tracking-[0.09em] text-white/80 uppercase">
               Explorar
             </h4>
-            <ul className="space-y-1 text-xs font-semibold text-ink-2">
+            <ul className="space-y-1 text-xs font-semibold text-white/95">
               <li>
-                <a href="#ofertas-cerca" className="inline-flex py-0.5 hover:text-primary">
+                <a href="#ofertas-cerca" className="inline-flex py-0.5 hover:underline">
                   Ofertas de hoy
                 </a>
               </li>
               <li>
-                <Link to={`/zona/${zoneSlug}`} className="inline-flex py-0.5 hover:text-primary">
+                <Link to={`/zona/${zoneSlug}`} className="inline-flex py-0.5 hover:underline">
                   Mapa de {zoneShort}
                 </Link>
               </li>
               <li>
-                <a href="#comercios-verificados" className="inline-flex py-0.5 hover:text-primary">
+                <a href="#comercios-verificados" className="inline-flex py-0.5 hover:underline">
                   Comercios verificados
                 </a>
               </li>
               <li>
-                <Link to="/explorar" className="inline-flex py-0.5 hover:text-primary">
+                <Link to="/explorar" className="inline-flex py-0.5 hover:underline">
                   Categorías y estados
                 </Link>
               </li>
@@ -132,7 +135,7 @@ export function AiposFooterBanner() {
                 <button
                   type="button"
                   onClick={openFavoritesDrawer}
-                  className="inline-flex cursor-pointer py-0.5 hover:text-primary"
+                  className="inline-flex cursor-pointer py-0.5 hover:underline"
                 >
                   Mi lista
                 </button>
@@ -142,15 +145,15 @@ export function AiposFooterBanner() {
 
           {/* Columna 3: 6 Zonas más cercanas por proximidad */}
           <div>
-            <h4 className="mb-2.5 text-[10.5px] font-extrabold tracking-[0.09em] text-muted-2 uppercase">
+            <h4 className="mb-2.5 text-[10.5px] font-extrabold tracking-[0.09em] text-white/80 uppercase">
               Zonas cercanas
             </h4>
-            <ul className="space-y-1 text-xs font-semibold text-ink-2">
+            <ul className="space-y-1 text-xs font-semibold text-white/95">
               {nearestZones.map((z) => (
                 <li key={z.slug}>
                   <Link
                     to={`/zona/${z.slug}`}
-                    className="inline-flex items-center gap-1.5 py-0.5 hover:text-primary"
+                    className="inline-flex items-center gap-1.5 py-0.5 hover:underline"
                   >
                     {z.label}
                   </Link>
@@ -161,13 +164,13 @@ export function AiposFooterBanner() {
 
           {/* Columna 4: Sectores de la zona actual */}
           <div>
-            <h4 className="mb-2.5 text-[10.5px] font-extrabold tracking-[0.09em] text-muted-2 uppercase">
+            <h4 className="mb-2.5 text-[10.5px] font-extrabold tracking-[0.09em] text-white/80 uppercase">
               Sectores de {zoneShort}
             </h4>
             {zoneSectors.length === 0 ? (
-              <p className="text-xs text-muted-foreground">Todo {zoneShort}</p>
+              <p className="text-xs text-white/80">Todo {zoneShort}</p>
             ) : (
-              <ul className="space-y-1 text-xs font-semibold text-ink-2">
+              <ul className="space-y-1 text-xs font-semibold text-white/95">
                 {zoneSectors.map((s) => (
                   <li key={s.value}>
                     <button
@@ -182,7 +185,7 @@ export function AiposFooterBanner() {
                         }
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                       }}
-                      className="inline-flex max-w-full cursor-pointer truncate py-0.5 text-left hover:text-primary"
+                      className="inline-flex max-w-full cursor-pointer truncate py-0.5 text-left hover:underline"
                     >
                       {s.shortLabel || s.label}
                     </button>
@@ -194,15 +197,15 @@ export function AiposFooterBanner() {
 
           {/* Columna 5: Locales cerca */}
           <div>
-            <h4 className="mb-2.5 text-[10.5px] font-extrabold tracking-[0.09em] text-muted-2 uppercase">
+            <h4 className="mb-2.5 text-[10.5px] font-extrabold tracking-[0.09em] text-white/80 uppercase">
               Locales cerca
             </h4>
-            <ul className="space-y-1 text-xs font-semibold text-ink-2">
+            <ul className="space-y-1 text-xs font-semibold text-white/95">
               {nearbyLocals.map((biz) => (
                 <li key={biz.id}>
                   <Link
                     to={`/comercio/${biz.slug}`}
-                    className="inline-flex max-w-full truncate py-0.5 hover:text-primary"
+                    className="inline-flex max-w-full truncate py-0.5 hover:underline"
                   >
                     {biz.name}
                   </Link>
@@ -211,7 +214,7 @@ export function AiposFooterBanner() {
               <li>
                 <Link
                   to="/publicar"
-                  className="inline-flex items-center gap-1 py-0.5 font-extrabold text-brand-strong hover:underline"
+                  className="inline-flex items-center gap-1 py-0.5 font-extrabold text-white underline-offset-2 hover:underline"
                 >
                   Publica tu negocio
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -222,16 +225,16 @@ export function AiposFooterBanner() {
         </div>
 
         {/* Pie legal inferior */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border py-4 text-[11px] font-semibold text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/20 py-4 text-[11px] font-semibold text-white/85">
           <span>
             © {new Date().getFullYear()} en{zoneShort} · esmasbarato.com · Todos los derechos
             reservados
           </span>
           <div className="flex flex-wrap items-center gap-4">
-            <Link to="/terminos" className="hover:text-foreground">
+            <Link to="/terminos" className="hover:text-white">
               Términos
             </Link>
-            <Link to="/terminos#privacidad" className="hover:text-foreground">
+            <Link to="/terminos#privacidad" className="hover:text-white">
               Privacidad
             </Link>
             <a
@@ -251,12 +254,12 @@ export function AiposFooterBanner() {
                   },
                 });
               }}
-              className="inline-flex items-center gap-1 hover:text-foreground"
+              className="inline-flex items-center gap-1 hover:text-white"
             >
-              <Headphones className="h-3 w-3 text-success" />
+              <Headphones className="h-3 w-3 text-white" />
               Soporte
             </a>
-            <Link to="/publicar" className="font-bold text-ink-2 hover:text-primary">
+            <Link to="/publicar" className="font-bold text-white hover:underline">
               Publica tu negocio
             </Link>
           </div>

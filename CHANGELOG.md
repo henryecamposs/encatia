@@ -2,6 +2,20 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.40] - 2026-12-20 (`America/Caracas`, `UTC-4`)
+
+### Añadido y Modificado
+- **Header + Hero Móvil `bg-primary` Sticky ([`AppShell.tsx`](src/components/layout/AppShell.tsx), [`HomePage.tsx`](src/features/directory/HomePage.tsx)):** Logo centrado grande y menú de tres líneas en header móvil `bg-primary` sin borde divisor; buscador móvil sticky debajo del header con botón de filtros integrado (`SlidersHorizontal`) que despliega `Filtros activos` bajo demanda.
+- **Carruseles Móviles y Categorías Unificadas ([`HomePage.tsx`](src/features/directory/HomePage.tsx), [`ZoneConnectedMapSection.tsx`](src/features/directory/ZoneConnectedMapSection.tsx)):**
+  - `Ofertas cerca de ti` (`Ver todas`) y `Comercios en {zona}` (`Ver todos`) en carrusel horizontal en móvil.
+  - `Mapa de {zona}` (`Mapa`, `h-[400px]` en móvil, sin descripción y con carrusel horizontal de comercios).
+  - Todos los botones de categorías unificados a `bg-brand-soft text-brand-strong`.
+  - Subtítulos descriptivos ocultos en móvil (`hidden sm:block`), banner de cercanía en combinación `primary`, y **Otros comercios** limitado a **6 ítems** en móvil con enlace **`Ver todos`**.
+- **Footer `bg-primary` ([`AiposFooterBanner.tsx`](src/components/layout/AiposFooterBanner.tsx)):** Fondo de marca `bg-primary` con contraste blanco en enlaces, badges y pie legal.
+
+### Recomendaciones y Pruebas de QA
+- **Vista Móvil (`/`):** Validar header + buscador sticky `bg-primary` sin línea divisoria, despliegue de `Filtros activos` desde el botón dentro del buscador, carruseles horizontales, banner `primary` de cercanía, límite de 6 ítems en `Otros comercios` y footer `bg-primary`.
+
 ## [0.9.39] - 2026-12-20 (`America/Caracas`, `UTC-4`)
 
 ### Modificado

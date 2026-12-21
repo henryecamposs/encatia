@@ -243,6 +243,7 @@ export function HomePage() {
   );
 
   const [mobileQuery, setMobileQuery] = useState(filters.query);
+  const [mobileActiveFiltersOpen, setMobileActiveFiltersOpen] = useState(false);
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(() => {
     const saved = loadLastSavedDeviceLocation();
     return saved ? { lat: saved.lat, lng: saved.lng } : null;
@@ -938,9 +939,187 @@ export function HomePage() {
       {/* Servicio silencioso GPS en background */}
       <RadarBanner />
 
-      {/* Barra de filtros activos (siempre debajo del header cuando hay filtros o búsqueda) */}
+      {/* ================================================================
+          HERO ESCRITORIO (100% sitio-web.html)
+          ================================================================ */}
+      {!isSearchFocusedView && (
+        <HomeDesktopHero
+          zoneShortName={activeZone.short_name || 'Catia'}
+          stateName={tenant?.activeState?.name || 'Distrito Capital'}
+          query={mobileQuery}
+          onQueryChange={(nextVal) => {
+            setMobileQuery(nextVal);
+            if (mobileDebounceRef.current !== null) clearTimeout(mobileDebounceRef.current);
+            const trimmed = nextVal.trim();
+            if (trimmed.length === 0) {
+              lastExternalQueryRef.current = '';
+              setFilter('query', '');
+            } else if (trimmed.length > 3) {
+              mobileDebounceRef.current = setTimeout(() => {
+                lastExternalQueryRef.current = nextVal;
+                setFilter('query', nextVal);
+              }, 380);
+            }
+          }}
+          onSubmitSearch={() => {
+            const trimmed = mobileQuery.trim();
+            if (trimmed.length === 0) {
+              document.getElementById('ofertas-cerca')?.scrollIntoView({ behavior: 'smooth' });
+              return;
+            }
+            if (mobileDebounceRef.current !== null) clearTimeout(mobileDebounceRef.current);
+            lastExternalQueryRef.current = mobileQuery;
+            setFilter('query', mobileQuery);
+            setSearchViewMode(true);
+          }}
+          onClearSearch={clearSearch}
+          onVoiceSearch={handleVoiceSearch}
+          onPickPopular={(term) => {
+            if (term.toLowerCase() === 'cashea') {
+              setFilter('paymentMethod', filters.paymentMethod === 'cashea' ? 'all' : 'cashea');
+              document.getElementById('ofertas-cerca')?.scrollIntoView({ behavior: 'smooth' });
+              return;
+            }
+            applySuggestion(term);
+          }}
+          nearMeActive={filters.nearMe}
+          onToggleNearMe={() => setFilter('nearMe', !filters.nearMe)}
+          offers={zoneOffers}
+          fallbackAd={heroFallbackAd}
+          getDistance={(lat, lng) => formatDistance(distanceTo(lat, lng)) ?? undefined}
+          favoriteOfferIds={favoriteOfferIds}
+          onToggleFeaturedFavorite={(offerId) => toggleFavoriteOffer(offerId)}
+          onOpenFeaturedChat={(businessId, offerId) => openChat({ businessId, offerId })}
+        />
+      )}
+
+      {/* ================================================================
+          HERO MÓVIL PRIMARY STICKY (selector + buscador centrado)
+          ================================================================ */}
+      <section
+        aria-label="Buscar ofertas cerca de ti"
+        className="sticky top-[72px] z-30 bg-primary px-3.5 pt-0.5 pb-3 text-primary-foreground shadow-sm sm:hidden"
+      >
+        <h1 className="sr-only">{homeSeo.h1}</h1>
+
+        {/* Estás cerca de [Sector, Zona] */}
+        <div className="flex items-center justify-center gap-2 px-0.5">
+          <span className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-[9px] bg-white/15 text-white">
+            <MapPin className="h-3.5 w-3.5" />
+          </span>
+          <div className="min-w-0">
+            <span className="block text-[8.5px] leading-none font-extrabold tracking-[0.06em] text-white/80 uppercase">
+              Estás cerca de
+            </span>
+            <select
+              aria-label={`Cambiar sector en ${activeZone.short_name}`}
+              value={filters.sector}
+              onChange={(e) => setFilter('sector', e.target.value as CatiaSector | 'all')}
+              className="mt-0.5 max-w-full cursor-pointer bg-transparent text-xs leading-tight font-extrabold text-white focus:outline-none [&>option]:text-foreground"
+            >
+              <option value="all">Todo {activeZone.short_name}</option>
+              {(activeZone.sectors ?? []).map((s, idx) => (
+                <option key={`m-sec-${s.value}-${idx}`} value={s.value}>
+                  {s.shortLabel}, {activeZone.short_name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Buscador móvil centrado en el bottom del hero */}
+        <div
+          className={`mx-auto mt-2.5 flex h-[46px] max-w-md items-center gap-2 rounded-[15px] border bg-card pr-1.5 pl-3 text-foreground shadow-[0_8px_20px_rgba(0,0,0,0.16)] transition-all ${
+            isSearchFocusedView ? 'border-white ring-4 ring-white/30' : 'border-white/80'
+          }`}
+        >
+          <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <input
+            ref={mobileSearchInputRef}
+            type="search"
+            name="encatia-mobile-search"
+            value={mobileQuery}
+            onChange={(e) => {
+              const nextVal = e.target.value;
+              setMobileQuery(nextVal);
+              if (mobileDebounceRef.current !== null) clearTimeout(mobileDebounceRef.current);
+              const trimmed = nextVal.trim();
+              if (trimmed.length === 0) {
+                lastExternalQueryRef.current = '';
+                setFilter('query', '');
+              } else if (trimmed.length > 3) {
+                mobileDebounceRef.current = setTimeout(() => {
+                  lastExternalQueryRef.current = nextVal;
+                  setFilter('query', nextVal);
+                }, 380);
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                const trimmed = mobileQuery.trim();
+                if (trimmed.length > 0 && trimmed.length <= 3) return;
+                if (mobileDebounceRef.current !== null) clearTimeout(mobileDebounceRef.current);
+                lastExternalQueryRef.current = mobileQuery;
+                setFilter('query', mobileQuery);
+                setSearchViewMode(true);
+                e.currentTarget.blur();
+              }
+            }}
+            aria-label={`Buscar ofertas en ${activeZone.short_name}`}
+            enterKeyHint="search"
+            autoComplete="off"
+            placeholder={`¿Qué buscas en ${activeZone.short_name}?`}
+            className="h-full min-w-0 flex-1 bg-transparent text-base font-semibold text-foreground placeholder:text-muted-foreground focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={() => setMobileActiveFiltersOpen((prev) => !prev)}
+            aria-label="Ver filtros activos"
+            aria-expanded={mobileActiveFiltersOpen}
+            className={`relative flex h-[34px] w-[34px] shrink-0 cursor-pointer items-center justify-center rounded-[11px] transition-colors ${
+              hasActiveFilters
+                ? 'bg-brand-soft text-brand-strong'
+                : 'bg-soft text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            {hasActiveFilters && (
+              <span className="absolute -top-1 -right-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-primary px-1 text-[8.5px] font-extrabold text-primary-foreground">
+                •
+              </span>
+            )}
+          </button>
+
+          {mobileQuery.length > 0 ? (
+            <button
+              type="button"
+              onClick={clearSearch}
+              aria-label="Limpiar búsqueda"
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-soft-2 text-foreground"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleVoiceSearch}
+              aria-label="Buscar por voz"
+              title="Buscar por voz"
+              className="flex h-[34px] w-[34px] shrink-0 cursor-pointer items-center justify-center rounded-[11px] bg-brand-soft text-brand-strong"
+            >
+              <Mic className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* Barra de filtros activos (en móvil se despliega al tocar el botón dentro del buscador) */}
       {hasActiveFilters && (
-        <div className="mx-auto w-full max-w-[1220px] px-3.5 pt-2.5 sm:px-5">
+        <div
+          className={`mx-auto w-full max-w-[1220px] px-3.5 pt-2.5 sm:px-5 ${
+            mobileActiveFiltersOpen ? 'block' : 'hidden sm:block'
+          }`}
+        >
           <div
             aria-label="Filtros activos"
             className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-primary/35 bg-orange-tint/45 px-3 py-2"
@@ -1107,162 +1286,9 @@ export function HomePage() {
         </div>
       )}
 
-      {/* ================================================================
-          HERO ESCRITORIO (100% sitio-web.html)
-          ================================================================ */}
-      {!isSearchFocusedView && (
-        <HomeDesktopHero
-          zoneShortName={activeZone.short_name || 'Catia'}
-          stateName={tenant?.activeState?.name || 'Distrito Capital'}
-          query={mobileQuery}
-          onQueryChange={(nextVal) => {
-            setMobileQuery(nextVal);
-            if (mobileDebounceRef.current !== null) clearTimeout(mobileDebounceRef.current);
-            const trimmed = nextVal.trim();
-            if (trimmed.length === 0) {
-              lastExternalQueryRef.current = '';
-              setFilter('query', '');
-            } else if (trimmed.length > 3) {
-              mobileDebounceRef.current = setTimeout(() => {
-                lastExternalQueryRef.current = nextVal;
-                setFilter('query', nextVal);
-              }, 380);
-            }
-          }}
-          onSubmitSearch={() => {
-            const trimmed = mobileQuery.trim();
-            if (trimmed.length === 0) {
-              document.getElementById('ofertas-cerca')?.scrollIntoView({ behavior: 'smooth' });
-              return;
-            }
-            if (mobileDebounceRef.current !== null) clearTimeout(mobileDebounceRef.current);
-            lastExternalQueryRef.current = mobileQuery;
-            setFilter('query', mobileQuery);
-            setSearchViewMode(true);
-          }}
-          onClearSearch={clearSearch}
-          onVoiceSearch={handleVoiceSearch}
-          onPickPopular={(term) => {
-            if (term.toLowerCase() === 'cashea') {
-              setFilter('paymentMethod', filters.paymentMethod === 'cashea' ? 'all' : 'cashea');
-              document.getElementById('ofertas-cerca')?.scrollIntoView({ behavior: 'smooth' });
-              return;
-            }
-            applySuggestion(term);
-          }}
-          nearMeActive={filters.nearMe}
-          onToggleNearMe={() => setFilter('nearMe', !filters.nearMe)}
-          offers={zoneOffers}
-          fallbackAd={heroFallbackAd}
-          getDistance={(lat, lng) => formatDistance(distanceTo(lat, lng)) ?? undefined}
-          favoriteOfferIds={favoriteOfferIds}
-          onToggleFeaturedFavorite={(offerId) => toggleFavoriteOffer(offerId)}
-          onOpenFeaturedChat={(businessId, offerId) => openChat({ businessId, offerId })}
-        />
-      )}
-
-      {/* ================================================================
-          HERO MÓVIL LIMPIO (100% sitio-movil-pagina.html)
-          ================================================================ */}
-      <section
-        aria-label="Buscar ofertas cerca de ti"
-        className="border-b border-border bg-card px-3.5 pt-1 pb-3 sm:hidden"
-      >
-        <h1 className="sr-only">{homeSeo.h1}</h1>
-
-        {/* Estás cerca de [Sector, Zona] */}
-        <div className="flex items-center gap-2 px-0.5">
-          <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[10px] bg-brand-soft text-brand-strong">
-            <MapPin className="h-4 w-4" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <span className="block text-[8.5px] leading-none font-extrabold tracking-[0.06em] text-muted-foreground uppercase">
-              Estás cerca de
-            </span>
-            <select
-              aria-label={`Cambiar sector en ${activeZone.short_name}`}
-              value={filters.sector}
-              onChange={(e) => setFilter('sector', e.target.value as CatiaSector | 'all')}
-              className="mt-0.5 max-w-full cursor-pointer bg-transparent text-xs leading-tight font-extrabold text-foreground focus:outline-none"
-            >
-              <option value="all">Todo {activeZone.short_name}</option>
-              {(activeZone.sectors ?? []).map((s, idx) => (
-                <option key={`m-sec-${s.value}-${idx}`} value={s.value}>
-                  {s.shortLabel}, {activeZone.short_name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* Buscador móvil limpio */}
-        <div
-          className={`mt-2.5 flex h-[46px] items-center gap-2 rounded-[15px] border bg-card pr-1.5 pl-3 shadow-[var(--shadow-soft)] transition-all ${
-            isSearchFocusedView ? 'border-brand ring-4 ring-[var(--focus-halo)]' : 'border-border'
-          }`}
-        >
-          <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <input
-            ref={mobileSearchInputRef}
-            type="search"
-            name="encatia-mobile-search"
-            value={mobileQuery}
-            onChange={(e) => {
-              const nextVal = e.target.value;
-              setMobileQuery(nextVal);
-              if (mobileDebounceRef.current !== null) clearTimeout(mobileDebounceRef.current);
-              const trimmed = nextVal.trim();
-              if (trimmed.length === 0) {
-                lastExternalQueryRef.current = '';
-                setFilter('query', '');
-              } else if (trimmed.length > 3) {
-                mobileDebounceRef.current = setTimeout(() => {
-                  lastExternalQueryRef.current = nextVal;
-                  setFilter('query', nextVal);
-                }, 380);
-              }
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                const trimmed = mobileQuery.trim();
-                if (trimmed.length > 0 && trimmed.length <= 3) return;
-                if (mobileDebounceRef.current !== null) clearTimeout(mobileDebounceRef.current);
-                lastExternalQueryRef.current = mobileQuery;
-                setFilter('query', mobileQuery);
-                setSearchViewMode(true);
-                e.currentTarget.blur();
-              }
-            }}
-            aria-label={`Buscar ofertas en ${activeZone.short_name}`}
-            enterKeyHint="search"
-            autoComplete="off"
-            placeholder={`¿Qué buscas en ${activeZone.short_name}?`}
-            className="h-full min-w-0 flex-1 bg-transparent text-base font-semibold text-foreground placeholder:text-muted-foreground focus:outline-none"
-          />
-          {mobileQuery.length > 0 ? (
-            <button
-              type="button"
-              onClick={clearSearch}
-              aria-label="Limpiar búsqueda"
-              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-soft-2 text-foreground"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleVoiceSearch}
-              aria-label="Buscar por voz"
-              title="Buscar por voz"
-              className="flex h-[34px] w-[34px] shrink-0 cursor-pointer items-center justify-center rounded-[11px] bg-brand-soft text-brand-strong"
-            >
-              <Mic className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-
-        {/* Chips limpios móvil: Ofertas · Cashea · Abierto ahora · Con descuento · Cerca de mí */}
-        <div className="mt-2.5 flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+      {/* Chips limpios móvil en fondo card (no primary): Ofertas · Cashea · Abierto ahora · Con descuento · Cerca de mí */}
+      <div className="border-b border-border bg-card px-3.5 py-2.5 sm:hidden">
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
           <button
             type="button"
             onClick={() => {
@@ -1329,7 +1355,7 @@ export function HomePage() {
             Cerca de mí
           </button>
         </div>
-      </section>
+      </div>
 
       {/* ================================================================
           TIRA BLANCA DE CATEGORÍAS (todas visibles con scroll horizontal)
@@ -1337,7 +1363,7 @@ export function HomePage() {
       <section aria-label="Explora por categoría" className="border-y border-border bg-card">
         <div className="mx-auto max-w-[1220px] px-2.5 py-3 sm:px-5 sm:py-4">
           <div className="flex flex-nowrap items-start gap-2.5 overflow-x-auto no-scrollbar sm:gap-3.5">
-            {EXPLORE_CATEGORY_TILES.map(({ id, category, label, fullTitle, icon: Icon, bg, color }) => {
+            {EXPLORE_CATEGORY_TILES.map(({ id, category, label, fullTitle, icon: Icon }) => {
               const active = selectedCategoryIds.includes(category);
               const sub = CATEGORY_SUBTITLES[id];
               return (
@@ -1351,7 +1377,7 @@ export function HomePage() {
                   className="group flex w-[62px] shrink-0 cursor-pointer flex-col items-center gap-1.5 sm:w-[96px]"
                 >
                   <span
-                    className={`flex h-[46px] w-[46px] items-center justify-center rounded-[16px] transition-transform group-hover:scale-105 sm:h-[54px] sm:w-[54px] sm:rounded-[18px] ${bg} ${color} ${
+                    className={`flex h-[46px] w-[46px] items-center justify-center rounded-[16px] bg-brand-soft text-brand-strong transition-transform group-hover:scale-105 sm:h-[54px] sm:w-[54px] sm:rounded-[18px] ${
                       active ? 'ring-2 ring-primary ring-offset-2 ring-offset-card' : ''
                     }`}
                   >
@@ -1397,10 +1423,10 @@ export function HomePage() {
           </div>
         )}
 
-        {/* Banner cálido de cercanía móvil (100% sitio-movil-pagina.html) */}
+        {/* Banner de cercanía móvil con combinación primary */}
         {!isSearchFocusedView && (
-          <div className="flex h-[38px] items-center gap-2 rounded-[12px] border border-[#F6E5A8] bg-amber-tint pr-1.5 pl-2.5 text-[10.5px] font-semibold text-[#5A4300] sm:hidden dark:border-warning/30 dark:text-cashea-ink">
-            <span className="h-2 w-2 shrink-0 rounded-full bg-success shadow-[0_0_0_3px_rgba(11,122,86,0.18)]" />
+          <div className="flex h-[38px] items-center gap-2 rounded-[12px] border border-primary/25 bg-brand-soft pr-1.5 pl-2.5 text-[10.5px] font-semibold text-brand-strong sm:hidden">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-primary shadow-[0_0_0_3px_rgba(201,52,14,0.18)]" />
             <span className="min-w-0 flex-1 truncate">
               <b className="font-extrabold">
                 {filteredOffers.length} {filteredOffers.length === 1 ? 'oferta' : 'ofertas'}
@@ -1410,7 +1436,7 @@ export function HomePage() {
             <button
               type="button"
               onClick={openRadarDrawer}
-              className="h-[26px] shrink-0 cursor-pointer rounded-[8px] bg-foreground px-2.5 text-[9.5px] font-extrabold whitespace-nowrap text-background"
+              className="h-[26px] shrink-0 cursor-pointer rounded-[8px] bg-primary px-2.5 text-[9.5px] font-extrabold whitespace-nowrap text-primary-foreground"
             >
               Activar avisos
             </button>
@@ -1437,7 +1463,7 @@ export function HomePage() {
               Ofertas cerca de ti
               <span className="sr-only"> · Ofertas Calientes Hoy</span>
             </h2>
-            <p className="mt-1 text-xs font-medium text-muted-foreground sm:text-[12.5px]">
+            <p className="mt-1 hidden text-xs font-medium text-muted-foreground sm:block sm:text-[12.5px]">
               Elegidas en comercios de {activeZone.short_name}. Precio, distancia y estado siempre a
               la vista.
             </p>
@@ -1446,7 +1472,7 @@ export function HomePage() {
             to={exploreMapUrl}
             className="inline-flex shrink-0 items-center gap-1 pb-0.5 text-xs font-extrabold whitespace-nowrap text-brand-strong hover:underline"
           >
-            <span className="sm:hidden">Ver mapa</span>
+            <span className="sm:hidden">Ver todas</span>
             <span className="hidden sm:inline">Ver todas las ofertas</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
@@ -1575,20 +1601,24 @@ export function HomePage() {
           </div>
         ) : (
           <div className="space-y-4">
-            {/* Grid responsivo limpio (1 sola lista sin nodos DOM duplicados) */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+            {/* Carrusel en móvil + grid en desktop */}
+            <div className="flex flex-nowrap gap-3 overflow-x-auto pb-2 snap-x snap-mandatory no-scrollbar sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:pb-0 lg:grid-cols-3">
               {visibleOffers.map((offer, idx) => (
-                <OfferCard
+                <div
                   key={offer.id}
-                  offer={offer}
-                  variant="featured"
-                  priorityImage={idx < 3}
-                  distanceLabel={
-                    formatDistance(
-                      distanceTo(offer.business.latitude, offer.business.longitude),
-                    ) ?? undefined
-                  }
-                />
+                  className="w-[84vw] max-w-[330px] shrink-0 snap-start sm:w-auto sm:max-w-none"
+                >
+                  <OfferCard
+                    offer={offer}
+                    variant="featured"
+                    priorityImage={idx < 3}
+                    distanceLabel={
+                      formatDistance(
+                        distanceTo(offer.business.latitude, offer.business.longitude),
+                      ) ?? undefined
+                    }
+                  />
+                </div>
               ))}
             </div>
 
@@ -1838,9 +1868,9 @@ export function HomePage() {
                 id="businesses-heading"
                 className="font-display text-[22px] leading-[1.06] font-bold tracking-[-0.028em] text-foreground sm:text-[30px]"
               >
-                Comercios verificados en {activeZone.short_name}
+                Comercios en {activeZone.short_name}
               </h2>
-              <p className="mt-1 text-xs font-medium text-muted-foreground sm:text-[12.5px]">
+              <p className="mt-1 hidden text-xs font-medium text-muted-foreground sm:block sm:text-[12.5px]">
                 Mostrando <strong className="text-foreground">{visibleVerified.length}</strong> de{' '}
                 <strong className="text-foreground">{totalVerifiedInZone}</strong>{' '}
                 {verifiedCategoryPhrase} {activeZone.name} · Con reseñas, horario confirmado y formas
@@ -1851,7 +1881,7 @@ export function HomePage() {
               to={exploreMapUrl}
               className="inline-flex shrink-0 items-center gap-1 pb-0.5 text-xs font-extrabold whitespace-nowrap text-brand-strong hover:underline"
             >
-              Ver todos los comercios
+              Ver todos
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -1892,16 +1922,20 @@ export function HomePage() {
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="flex flex-nowrap gap-3 overflow-x-auto pb-2 snap-x snap-mandatory no-scrollbar sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:pb-0 lg:grid-cols-3">
                 {visibleVerified.map((biz) => (
-                  <BusinessCard
+                  <div
                     key={biz.id}
-                    business={biz}
-                    activeOffersCount={activeOffersCountByBiz.get(biz.id) ?? 0}
-                    distanceLabel={
-                      formatDistance(distanceTo(biz.latitude, biz.longitude)) ?? undefined
-                    }
-                  />
+                    className="w-[84vw] max-w-[330px] shrink-0 snap-start sm:w-auto sm:max-w-none"
+                  >
+                    <BusinessCard
+                      business={biz}
+                      activeOffersCount={activeOffersCountByBiz.get(biz.id) ?? 0}
+                      distanceLabel={
+                        formatDistance(distanceTo(biz.latitude, biz.longitude)) ?? undefined
+                      }
+                    />
+                  </div>
                 ))}
               </div>
 
@@ -1973,7 +2007,7 @@ export function HomePage() {
             <h2 className="font-display mt-3 max-w-[640px] text-[22px] leading-[1.1] font-bold tracking-[-0.028em] text-foreground sm:text-[30px]">
               ¿Tienes un negocio en {activeZone.short_name}? Haz que los vecinos te encuentren.
             </h2>
-            <p className="mt-2 max-w-[600px] text-xs leading-relaxed font-medium text-[#6B4A3E] sm:text-[13px] dark:text-muted-foreground">
+            <p className="mt-2 hidden max-w-[600px] text-xs leading-relaxed font-medium text-[#6B4A3E] sm:block sm:text-[13px] dark:text-muted-foreground">
               Publica tus ofertas, aparece en el mapa y recibe preguntas por WhatsApp. Sin
               comisiones por venta y con acompañamiento para subir tus fotos.
             </p>
@@ -2014,11 +2048,18 @@ export function HomePage() {
               >
                 Otros comercios en {activeZone.short_name}
               </h2>
-              <p className="mt-1 text-xs font-medium text-muted-foreground">
+              <p className="mt-1 hidden text-xs font-medium text-muted-foreground sm:block">
                 Mostrando {visibleCommunity.length} de {unverifiedBusinesses.length} comercios
                 comunitarios · Reclama tu negocio como dueño para destacar.
               </p>
             </div>
+            <Link
+              to={exploreMapUrl}
+              className="inline-flex shrink-0 items-center gap-1 pb-0.5 text-xs font-extrabold whitespace-nowrap text-brand-strong hover:underline"
+            >
+              Ver todos
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
 
           {loadingVerified ? (
@@ -2030,15 +2071,16 @@ export function HomePage() {
           ) : (
             <>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                {visibleCommunity.map((biz) => (
-                  <CompactBusinessCard
-                    key={biz.id}
-                    business={biz}
-                    zoneLogoUrl={activeZoneLogoUrl}
-                    distanceLabel={
-                      formatDistance(distanceTo(biz.latitude, biz.longitude)) ?? undefined
-                    }
-                  />
+                {visibleCommunity.map((biz, idx) => (
+                  <div key={biz.id} className={idx >= 6 ? 'hidden sm:block' : ''}>
+                    <CompactBusinessCard
+                      business={biz}
+                      zoneLogoUrl={activeZoneLogoUrl}
+                      distanceLabel={
+                        formatDistance(distanceTo(biz.latitude, biz.longitude)) ?? undefined
+                      }
+                    />
+                  </div>
                 ))}
               </div>
 
