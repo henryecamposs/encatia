@@ -592,9 +592,8 @@ export function AppShell({ children }: AppShellProps) {
     <div className="flex min-h-screen w-full flex-col overflow-x-clip pb-[calc(4rem+env(safe-area-inset-bottom))] sm:pb-0">
       {/* Navbar Principal Urbano (en móvil en /comercio/:slug cedemos el header a la vitrina estilo mockup 3) */}
       <header
-        className={`sticky top-0 z-[600] bg-primary sm:border-b sm:border-border sm:bg-card/95 sm:backdrop-blur-md ${
-          location.pathname.startsWith('/comercio/') ? 'hidden sm:block' : ''
-        }`}
+        className={`sticky top-0 z-[600] bg-primary sm:border-b sm:border-border sm:bg-card/95 sm:backdrop-blur-md ${location.pathname.startsWith('/comercio/') ? 'hidden sm:block' : ''
+          }`}
       >
         {/* Topbar móvil limpio con fondo primary: logo grande centrado + solo menú de tres líneas */}
         <div className="relative flex h-[72px] items-center justify-center bg-primary px-4 text-primary-foreground sm:hidden">
@@ -629,15 +628,15 @@ export function AppShell({ children }: AppShellProps) {
           </button>
         </div>
 
-        {/* Navbar de escritorio limpio (100% sitio-web.html) */}
-        <div className="relative mx-auto hidden h-[74px] max-w-[1220px] items-center gap-6 px-5 sm:flex">
+        {/* Navbar de escritorio limpio (adaptable a nombres de zona largos) */}
+        <div className="relative mx-auto hidden h-[70px] w-full max-w-[1340px] items-center gap-2.5 px-3 sm:flex lg:gap-4 lg:px-5">
           <Link
             to="/"
             onClick={() => {
               setSearchViewMode(false);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="relative flex shrink-0 items-center overflow-visible focus:outline-none"
+            className="relative flex min-w-0 shrink-0 items-center overflow-visible focus:outline-none"
             aria-label={isNoZoneSubdomain ? 'Ir al inicio de esmasbarato.com' : `Ir al inicio de ${activeZone.name}`}
           >
             {isNoZoneSubdomain ? (
@@ -645,15 +644,15 @@ export function AppShell({ children }: AppShellProps) {
             ) : (
               <ZoneLogo
                 zone={activeZone.short_name}
-                className="h-9 w-auto transition-transform hover:scale-[1.02]"
+                className="h-10 w-auto max-w-[175px] transition-transform hover:scale-[1.02] lg:h-11 lg:max-w-[210px]"
               />
             )}
           </Link>
 
           {/* Píldora de ubicación: Estás en [Sector / Zona] v */}
-          <div className="inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-full border border-border bg-soft px-3 text-xs font-bold text-ink-2">
+          <div className="inline-flex h-[38px] min-w-0 max-w-[190px] shrink items-center gap-1.5 rounded-full border border-border bg-soft px-2.5 text-xs font-bold text-ink-2 lg:max-w-[250px] lg:px-3">
             <MapPin className="h-4 w-4 shrink-0 text-brand-strong" />
-            <span className="hidden lg:inline">Estás en</span>
+            <span className="hidden shrink-0 xl:inline">Estás en</span>
             {isStateHubMode ? (
               <select
                 aria-label={`Filtrar por zona de ${tenant?.activeState?.display_city ?? 'Caracas'}`}
@@ -674,7 +673,7 @@ export function AppShell({ children }: AppShellProps) {
                   setFilter('sector', 'all');
                   if (!isHome) navigate('/');
                 }}
-                className="h-7 cursor-pointer bg-transparent pr-0.5 text-xs font-extrabold text-foreground focus:outline-none"
+                className="h-7 min-w-0 flex-1 cursor-pointer truncate bg-transparent pr-0.5 text-xs font-extrabold text-foreground focus:outline-none"
               >
                 <option key="all-zones" value="all">
                   {tenant?.activeState?.display_city ?? 'Caracas'}
@@ -693,7 +692,7 @@ export function AppShell({ children }: AppShellProps) {
                   setFilter('sector', e.target.value as CatiaSector | 'all');
                   if (!isHome) navigate('/');
                 }}
-                className="h-7 cursor-pointer bg-transparent pr-0.5 text-xs font-extrabold text-foreground focus:outline-none"
+                className="h-7 min-w-0 flex-1 cursor-pointer truncate bg-transparent pr-0.5 text-xs font-extrabold text-foreground focus:outline-none"
               >
                 <option key="all-sectors" value="all">
                   Todo {activeZone.short_name}
@@ -707,20 +706,25 @@ export function AppShell({ children }: AppShellProps) {
             )}
           </div>
 
-          {/* Navegación principal limpia: Inicio · Ofertas · Comercios · Mapa */}
-          <nav aria-label="Navegación principal" className="hidden items-center gap-1 md:flex">
-            <Link
-              to="/"
+          {/* Navegación principal limpia: Zonas · Ofertas · Comercios · Mapa */}
+          <nav aria-label="Navegación principal" className="hidden shrink-0 items-center gap-0.5 md:flex lg:gap-1">
+            <button
+              type="button"
               onClick={() => {
-                setSearchViewMode(false);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                setMenuOpen(false);
+                setNotifOpen(false);
+                setMobileFiltersOpen(false);
+                closeRadarDrawer();
+                closeFavoritesDrawer();
+                openWelcomeSplash();
               }}
-              className={`inline-flex h-9 items-center rounded-[10px] px-3 text-[13px] font-bold transition-colors ${
-                isHome ? 'bg-soft text-foreground' : 'text-muted-foreground hover:bg-soft hover:text-foreground'
-              }`}
+              aria-label="Abrir selector de zonas"
+              title="Explorar zonas"
+              className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] px-2.5 text-[12.5px] font-bold whitespace-nowrap text-foreground transition-colors hover:bg-soft hover:text-primary lg:px-3 lg:text-[13px]"
             >
-              Inicio
-            </Link>
+              <Globe className="h-4 w-4 shrink-0 text-primary" />
+              Zonas
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -734,7 +738,7 @@ export function AppShell({ children }: AppShellProps) {
                   document.getElementById('ofertas-cerca')?.scrollIntoView({ behavior: 'smooth' });
                 }
               }}
-              className="inline-flex h-9 cursor-pointer items-center rounded-[10px] px-3 text-[13px] font-bold text-muted-foreground transition-colors hover:bg-soft hover:text-foreground"
+              className="inline-flex h-9 shrink-0 cursor-pointer items-center rounded-[10px] px-2.5 text-[12.5px] font-bold whitespace-nowrap text-muted-foreground transition-colors hover:bg-soft hover:text-foreground lg:px-3 lg:text-[13px]"
             >
               Ofertas
             </button>
@@ -751,7 +755,7 @@ export function AppShell({ children }: AppShellProps) {
                   document.getElementById('comercios-verificados')?.scrollIntoView({ behavior: 'smooth' });
                 }
               }}
-              className="inline-flex h-9 cursor-pointer items-center rounded-[10px] px-3 text-[13px] font-bold text-muted-foreground transition-colors hover:bg-soft hover:text-foreground"
+              className="inline-flex h-9 shrink-0 cursor-pointer items-center rounded-[10px] px-2.5 text-[12.5px] font-bold whitespace-nowrap text-muted-foreground transition-colors hover:bg-soft hover:text-foreground lg:px-3 lg:text-[13px]"
             >
               Comercios
             </button>
@@ -767,14 +771,14 @@ export function AppShell({ children }: AppShellProps) {
                 }
                 navigate(activeZone.slug ? `/zona/${activeZone.slug}` : '/explorar');
               }}
-              className="inline-flex h-9 cursor-pointer items-center rounded-[10px] px-3 text-[13px] font-bold text-muted-foreground transition-colors hover:bg-soft hover:text-foreground"
+              className="inline-flex h-9 shrink-0 cursor-pointer items-center rounded-[10px] px-2.5 text-[12.5px] font-bold whitespace-nowrap text-muted-foreground transition-colors hover:bg-soft hover:text-foreground lg:px-3 lg:text-[13px]"
             >
               Mapa
             </button>
           </nav>
 
-          {/* Acciones derecha: Favoritos · Avisos · Tema · Publica tu negocio · Entrar */}
-          <div className="ml-auto flex items-center gap-2">
+          {/* Acciones derecha: Favoritos · Avisos · Publica (primary) · Usuario (solo icono) */}
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 lg:gap-2">
             <button
               type="button"
               onClick={() => {
@@ -810,7 +814,7 @@ export function AppShell({ children }: AppShellProps) {
               <span className="absolute top-[8px] right-[8px] h-1.5 w-1.5 rounded-full bg-accent-flash ring-[1.5px] ring-card" />
             </button>
 
-            <button
+            {/* <button
               type="button"
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
@@ -818,14 +822,14 @@ export function AppShell({ children }: AppShellProps) {
               className="inline-flex h-[38px] w-[38px] cursor-pointer items-center justify-center rounded-[12px] border border-border bg-card text-ink-2 shadow-[var(--shadow-soft)] transition-colors hover:border-[var(--line-2)] hover:text-foreground"
             >
               {theme === 'dark' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-            </button>
+            </button> */}
 
             <Link
               to="/publicar"
-              className="inline-flex h-[38px] items-center gap-1.5 rounded-[11px] bg-brand-soft px-3.5 text-xs font-extrabold whitespace-nowrap text-brand-strong transition-opacity hover:opacity-90"
+              className="inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-[11px] bg-primary px-3.5 text-xs font-extrabold whitespace-nowrap text-primary-foreground shadow-[0_6px_14px_rgba(201,52,14,0.22)] transition-colors hover:bg-primary-hover"
             >
-              <Store className="h-4 w-4" />
-              <span>Publica tu negocio</span>
+              <Store className="h-4 w-4 shrink-0" />
+              <span>Publica</span>
             </Link>
 
             <button
@@ -835,12 +839,12 @@ export function AppShell({ children }: AppShellProps) {
                 setNotifOpen(false);
                 setMenuOpen((prev) => !prev);
               }}
-              aria-label="Abrir menú de navegación y opciones"
+              aria-label={merchantSession || adminSession.authenticated ? 'Mi cuenta' : 'Entrar'}
+              title={merchantSession || adminSession.authenticated ? 'Mi cuenta' : 'Entrar'}
               aria-expanded={menuOpen}
-              className="inline-flex h-[38px] cursor-pointer items-center gap-1.5 rounded-[11px] bg-primary px-3.5 text-xs font-extrabold whitespace-nowrap text-primary-foreground shadow-[0_6px_14px_rgba(201,52,14,0.22)] transition-colors hover:bg-primary-hover"
+              className="inline-flex h-[38px] w-[38px] shrink-0 cursor-pointer items-center justify-center rounded-[12px] border border-border bg-card text-ink-2 shadow-[var(--shadow-soft)] transition-colors hover:border-primary/40 hover:text-primary"
             >
               <User className="h-4 w-4" />
-              <span>{merchantSession || adminSession.authenticated ? 'Mi cuenta' : 'Entrar'}</span>
             </button>
           </div>
         </div>
@@ -994,23 +998,23 @@ export function AppShell({ children }: AppShellProps) {
                 },
                 ...(merchantSession
                   ? [
-                      {
-                        to: '/mi-negocio',
-                        label: 'Mi Negocio (PIN)',
-                        icon: Store,
-                        description: 'Portal para dueños de comercios',
-                      },
-                    ]
+                    {
+                      to: '/mi-negocio',
+                      label: 'Mi Negocio (PIN)',
+                      icon: Store,
+                      description: 'Portal para dueños de comercios',
+                    },
+                  ]
                   : []),
                 ...(adminSession.authenticated
                   ? [
-                      {
-                        to: '/admin',
-                        label: 'Admin Campo',
-                        icon: ShieldCheck,
-                        description: 'Censo, stickers QR y moderación',
-                      },
-                    ]
+                    {
+                      to: '/admin',
+                      label: 'Admin Campo',
+                      icon: ShieldCheck,
+                      description: 'Censo, stickers QR y moderación',
+                    },
+                  ]
                   : []),
               ].map((item) => {
                 const active =
@@ -1023,19 +1027,17 @@ export function AppShell({ children }: AppShellProps) {
                     key={item.to}
                     to={item.to}
                     onClick={() => setMenuOpen(false)}
-                    className={`flex items-start gap-3 rounded-xl p-2.5 text-xs font-bold transition-all ${
-                      active
-                        ? 'border border-primary/20 bg-primary text-primary-foreground shadow-sm'
-                        : 'text-foreground hover:bg-muted'
-                    }`}
+                    className={`flex items-start gap-3 rounded-xl p-2.5 text-xs font-bold transition-all ${active
+                      ? 'border border-primary/20 bg-primary text-primary-foreground shadow-sm'
+                      : 'text-foreground hover:bg-muted'
+                      }`}
                   >
                     <Icon className="mt-0.5 h-4 w-4 shrink-0" />
                     <div>
                       <div className="font-extrabold">{item.label}</div>
                       <div
-                        className={`text-[10px] font-normal ${
-                          active ? 'text-primary-foreground/90' : 'text-muted-foreground'
-                        }`}
+                        className={`text-[10px] font-normal ${active ? 'text-primary-foreground/90' : 'text-muted-foreground'
+                          }`}
                       >
                         {item.description}
                       </div>
@@ -1280,11 +1282,10 @@ export function AppShell({ children }: AppShellProps) {
                             navigate(n.linkTo);
                           }
                         }}
-                        className={`w-full cursor-pointer rounded-xl border p-2.5 text-left transition-colors ${
-                          n.read
-                            ? 'border-border-subtle bg-background-elevated/50 opacity-80 hover:bg-muted'
-                            : 'border-primary/40 bg-primary/5 hover:bg-primary/10'
-                        }`}
+                        className={`w-full cursor-pointer rounded-xl border p-2.5 text-left transition-colors ${n.read
+                          ? 'border-border-subtle bg-background-elevated/50 opacity-80 hover:bg-muted'
+                          : 'border-primary/40 bg-primary/5 hover:bg-primary/10'
+                          }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <span className="text-xs font-extrabold text-foreground">{n.title}</span>
@@ -1499,9 +1500,8 @@ export function AppShell({ children }: AppShellProps) {
       {/* Navegación inferior móvil estilo mockup: Inicio · Buscar · Cerca (FAB central) · Avisos · Mi lista */}
       <nav
         aria-label="Navegación principal móvil"
-        className={`fixed inset-x-0 bottom-0 z-[600] border-t border-border bg-card/95 backdrop-blur-md sm:hidden ${
-          location.pathname.startsWith('/comercio/') ? 'hidden' : 'block'
-        }`}
+        className={`fixed inset-x-0 bottom-0 z-[600] border-t border-border bg-card/95 backdrop-blur-md sm:hidden ${location.pathname.startsWith('/comercio/') ? 'hidden' : 'block'
+          }`}
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="grid h-[68px] grid-cols-5 items-center">
@@ -1512,9 +1512,8 @@ export function AppShell({ children }: AppShellProps) {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             aria-current={isHome && !searchViewMode ? 'page' : undefined}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-extrabold transition-colors ${
-              isHome && !searchViewMode ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
-            }`}
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-extrabold transition-colors ${isHome && !searchViewMode ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+              }`}
           >
             <Home className="h-[21px] w-[21px]" strokeWidth={2.3} />
             Inicio
@@ -1541,9 +1540,8 @@ export function AppShell({ children }: AppShellProps) {
             aria-label="Buscar y filtrar en móvil"
             aria-expanded={mobileFiltersOpen}
             title="Buscar y filtrar"
-            className={`relative flex cursor-pointer flex-col items-center justify-center gap-0.5 text-[10px] font-extrabold transition-colors ${
-              mobileFiltersOpen || searchViewMode || activeFilterCount > 0 ? 'text-primary' : 'text-muted-foreground'
-            }`}
+            className={`relative flex cursor-pointer flex-col items-center justify-center gap-0.5 text-[10px] font-extrabold transition-colors ${mobileFiltersOpen || searchViewMode || activeFilterCount > 0 ? 'text-primary' : 'text-muted-foreground'
+              }`}
           >
             <span className="relative inline-flex">
               <Search className="h-[21px] w-[21px]" strokeWidth={2.3} />
@@ -1593,9 +1591,8 @@ export function AppShell({ children }: AppShellProps) {
               setNotifOpen(!notifOpen);
             }}
             aria-label="Ver avisos y notificaciones"
-            className={`relative flex cursor-pointer flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition-colors ${
-              notifOpen ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
-            }`}
+            className={`relative flex cursor-pointer flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition-colors ${notifOpen ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+              }`}
           >
             <span className="relative inline-flex">
               <Bell className="h-[20px] w-[20px]" strokeWidth={2.1} />

@@ -136,7 +136,19 @@ export function ZoneConnectedMapSection({
     userCoords ?? null,
   );
   const [locatingUser, setLocatingUser] = useState(false);
+  const [mobileMapUnlocked, setMobileMapUnlocked] = useState(false);
+  const lastTapTimeRef = useRef<number>(0);
   const mapBoxRef = useRef<HTMLDivElement>(null);
+
+  const handleMobileShieldTap = () => {
+    const now = Date.now();
+    if (now - lastTapTimeRef.current <= 400) {
+      setMobileMapUnlocked(true);
+      lastTapTimeRef.current = 0;
+    } else {
+      lastTapTimeRef.current = now;
+    }
+  };
 
   useEffect(() => {
     if (userCoords) {
@@ -423,6 +435,15 @@ export function ZoneConnectedMapSection({
               );
             })}
           </MapContainer>
+
+          {/* Capa invisible móvil: permite fluir el scroll de la página hasta que el usuario dé doble toque */}
+          {!mobileMapUnlocked && (
+            <div
+              aria-hidden="true"
+              onClick={handleMobileShieldTap}
+              className="absolute inset-0 z-[350] touch-pan-y bg-transparent sm:hidden"
+            />
+          )}
 
           {/* Botón Ver mapa completo flotante arriba izquierda del mapa */}
           <Link

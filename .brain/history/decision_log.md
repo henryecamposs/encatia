@@ -1,5 +1,10 @@
 # Decision Log — `enCatia`
 
+## 2026-12-22 (`America/Caracas`, `UTC-4`) — Selector de Zonas, Header Adaptable, Mapa Doble Toque y Altura Uniforme
+
+55. **Header y Modal de Zonas (`AppShell.tsx`, `ZoneWelcomeSplash.tsx`):** Botón `Zonas` con globo, `Publica` en `bg-primary`, usuario solo icono, navbar adaptable a nombres largos y modal compacto `z-[800]` con `<select>` de estados (`Todos los estados` automático al buscar) y fix de `?zona=` al abrir.
+56. **Mapa Móvil Doble Toque y Fichas Uniformes (`ZoneConnectedMapSection.tsx`, `OfferCard.tsx`):** Capa invisible `touch-pan-y` (`z-[350]`, desbloqueo por doble toque `<= 400ms` vía `onClick`) y `h-full` en `OfferCard` destacada.
+
 ## 2026-12-20 (`America/Caracas`, `UTC-4`) — Dashboard Analítico Admin, Filtros VIP/Verificados/AIPOS y Dialog z-[800]
 
 53. **Dashboard Analítico y RPC (`AdminDashboardPanel.tsx`, `20261220215200_admin_dashboard_analytics_rpc.sql`):** Nueva pestaña `Dashboard` en `/admin` agrupada en Comercios, Zonas y Cobertura, Interacción y Mensajería y Lista de recientes, alimentada por `get_admin_dashboard_analytics()` con respaldo local.

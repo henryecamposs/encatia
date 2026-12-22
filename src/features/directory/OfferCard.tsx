@@ -377,7 +377,7 @@ export function OfferCard({
      VARIANTE DESTACADA (100% sitio-web.html + Card 02 Glovo visual)
      ================================================================ */
   return (
-    <article className="group flex flex-col overflow-hidden rounded-[20px] border border-border bg-card shadow-[var(--shadow-card)] transition-all duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--line-2)]">
+    <article className="group flex h-full flex-col overflow-hidden rounded-[20px] border border-border bg-card shadow-[var(--shadow-card)] transition-all duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--line-2)]">
       {/* Foto ancha superior con sello de urgencia TL y corazón TR */}
       <div className="relative h-[164px] w-full overflow-hidden bg-soft-2 sm:h-[172px]">
         <Link

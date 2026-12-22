@@ -2,6 +2,21 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.47] - 2026-12-22 (`America/Caracas`, `UTC-4`)
+
+### Añadido y Modificado
+- **Selector de Zonas en Header y Modal Rediseñado ([`AppShell.tsx`](src/components/layout/AppShell.tsx), [`ZoneWelcomeSplash.tsx`](src/components/layout/ZoneWelcomeSplash.tsx)):**
+  - Botón **`Zonas`** con icono de globo en la barra superior de escritorio, botón **`Publica`** en `bg-primary`, botón de usuario compacto solo con icono y navbar adaptable a nombres largos de zonas.
+  - Modal selector de zonas compacto y adaptable (`z-[800]`, bottom sheet en móvil / centrado en desktop) con **`esmasbarato.com`** destacado en cabecera, `<select>` de estados (cambia automáticamente a **`Todos los estados`** al buscar) y `<ZoneLogo />` visible en cada tarjeta.
+- **Mapa Móvil sin Bloqueo de Scroll ([`ZoneConnectedMapSection.tsx`](src/features/directory/ZoneConnectedMapSection.tsx)):** Capa invisible de doble toque (`touch-pan-y`, `z-[350]`) en móvil para que el scroll vertical de la página fluya normalmente hasta que el usuario dé doble toque.
+
+### Corregido
+- **Selección de Estados con `?zona=` en URL ([`ZoneWelcomeSplash.tsx`](src/components/layout/ZoneWelcomeSplash.tsx)):** Corregido el efecto que revertía el estado seleccionado cuando había un parámetro de zona en la URL.
+- **Altura Uniforme en Fichas de Oferta ([`OfferCard.tsx`](src/features/directory/OfferCard.tsx)):** Añadido `h-full` al `<article>` destacado para igualar la altura de todas las fichas en fila/carrusel.
+
+### Recomendaciones y Pruebas de QA
+- **Header, Zonas, Mapa Móvil y Fichas:** Verificar en escritorio el header adaptable con nombres largos y `Publica`/`User`; en el modal de zonas probar el `<select>` de estados con `?zona=cabudare` y búsqueda global; en móvil confirmar que el scroll fluye sobre el mapa hasta dar doble toque; y validar que todas las fichas de oferta mantienen la misma altura.
+
 ## [0.9.46] - 2026-12-20 (`America/Caracas`, `UTC-4`)
 
 ### Añadido
