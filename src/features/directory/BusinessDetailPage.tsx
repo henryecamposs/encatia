@@ -1136,10 +1136,16 @@ export function BusinessDetailPage() {
                             ? handleWhatsAppDirect
                             : () => openChat({ businessId: business.id, internalOnly: !business.is_verified })
                         }
-                        className="mt-3 inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[12px] bg-primary px-4 text-[12.5px] font-extrabold text-primary-foreground shadow-xs"
+                        className="mt-3 inline-flex h-10 cursor-pointer items-center gap-2 rounded-[12px] bg-success px-4 text-[13px] font-extrabold text-success-foreground shadow-[0_5px_12px_rgba(11,122,86,0.2)] transition-colors hover:bg-success-hover"
                       >
-                        <MessageCircle className="h-4 w-4" />
-                        Consultar precios del día
+                        {business.is_verified && hasValidPhone ? (
+                          <WhatsAppIcon className="h-4 w-4" />
+                        ) : (
+                          <MessageCircle className="h-4 w-4" />
+                        )}
+                        {business.is_verified && hasValidPhone
+                          ? 'Escribir por WhatsApp'
+                          : 'Dejar consulta'}
                       </button>
                     </div>
                   )}
