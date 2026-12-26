@@ -639,8 +639,8 @@ export function BusinessDetailPage() {
         </div>
       )}
 
-      {/* Layout responsivo: 1 columna en móvil (fiel al mockup 3), 2 columnas en desktop */}
-      <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
+      {/* Layout responsivo: 1 columna en móvil, 2 columnas en desktop con columna derecha inmóvil */}
+      <div className="grid items-start gap-4 lg:grid-cols-3 lg:gap-6">
         <div className="min-w-0 space-y-4 lg:col-span-2">
           {/* Barra superior compacta de navegación */}
           <div className="flex items-center justify-between gap-2">
@@ -1955,10 +1955,10 @@ export function BusinessDetailPage() {
           )}
         </div>
 
-        {/* Columna lateral de escritorio */}
-        <aside className="hidden space-y-4 lg:block">
-          <div className="sticky top-24 space-y-4">
-          <div className="hard-card-hero space-y-3 p-4">
+        {/* Columna lateral de escritorio (inmóvil al hacer scroll) */}
+        <aside className="hidden lg:sticky lg:top-20 lg:block lg:self-start">
+          <div className="space-y-3">
+          <div className="hard-card-hero space-y-2.5 p-3.5">
             <h3 className="enc-display text-[22px] font-extrabold text-foreground">
               Contacto directo
             </h3>
@@ -2048,11 +2048,11 @@ export function BusinessDetailPage() {
           </div>
 
           {!business.is_verified && (
-            <div className="hard-card space-y-2.5 bg-amber-tint p-4">
-              <p className="text-[13px] font-extrabold text-foreground">
+            <div className="hard-card space-y-2 bg-amber-tint p-3">
+              <p className="text-[12.5px] font-extrabold text-foreground">
                 ¿Eres el dueño de {business.name}?
               </p>
-              <p className="text-[12px] text-muted-foreground">
+              <p className="text-[11.5px] leading-snug text-muted-foreground">
                 Verifica tu comercio para publicar ofertas, activar Chat Directo y aparecer con sello verificado.
               </p>
               <div className="flex flex-wrap items-center gap-2">
