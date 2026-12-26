@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   AiposLeadStatus,
   ContactMessageStatus,
@@ -12,6 +12,8 @@ import type {
   GeoBlock,
   GeoSector,
   GeoState,
+  GoogleBusinessReview,
+  GoogleSyncLogRecord,
   LeadCaptureRecord,
   MessageQueueStatus,
   MessageTemplateKey,
@@ -28,7 +30,10 @@ import type {
   UpdatePublicidadInput,
   ZoneConfig,
 } from '@/domain/types';
-import { syncBusinessFromGoogleBusiness } from '@/domain/google-link';
+import {
+  fetchGoogleReviewsPage,
+  syncBusinessFromGoogleBusiness,
+} from '@/domain/google-link';
 import { setDynamicCategoriesRegistry } from '@/domain/constants';
 import {
   buildBusinessIndexNowUrls,
@@ -1158,6 +1163,66 @@ export function useDeleteNewsletterSubscriberMutation() {
   });
 }
 
+export function useInfiniteGoogleReviews(
+  businessId?: string,
+  initialReviews: GoogleBusinessReview[] = [],
+  pageSize = 10,
+) {
+  return useInfiniteQuery({
+    queryKey: ['google-reviews-infinite', businessId ?? '', pageSize] as const,
+    enabled: Boolean(businessId),
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) => {
+      if (!businessId) {
+        return {
+          items: [],
+          total: 0,
+          baseline_reviews_count: 0,
+          offset: 0,
+          limit: pageSize,
+          next_offset: null,
+        };
+      }
+      try {
+        return await fetchGoogleReviewsPage(businessId, Number(pageParam || 0), pageSize);
+      } catch {
+        const offset = Number(pageParam || 0);
+        const items = initialReviews.slice(offset, offset + pageSize);
+        const nextOffset = offset + items.length;
+        return {
+          items,
+          total: initialReviews.length,
+          baseline_reviews_count: initialReviews.length,
+          offset,
+          limit: pageSize,
+          next_offset: nextOffset < initialReviews.length ? nextOffset : null,
+        };
+      }
+    },
+    getNextPageParam: (lastPage) => lastPage.next_offset ?? undefined,
+  });
+}
+
+export function useGoogleSyncLogs(filters?: { zoneId?: string; sectorId?: string; limit?: number }) {
+  return useQuery({
+    queryKey: ['google-sync-logs', filters ?? {}] as const,
+    queryFn: async (): Promise<GoogleSyncLogRecord[]> => {
+      const supa = getSupabaseClient();
+      if (!supa) return [];
+      let q = supa
+        .from('google_sync_logs')
+        .select('*')
+        .order('synced_at', { ascending: false })
+        .limit(filters?.limit ?? 150);
+      if (filters?.zoneId && filters.zoneId !== 'all') q = q.eq('zone_id', filters.zoneId);
+      if (filters?.sectorId && filters.sectorId !== 'all') q = q.eq('sector_id', filters.sectorId);
+      const { data, error } = await q;
+      if (error) return [];
+      return (data ?? []) as GoogleSyncLogRecord[];
+    },
+  });
+}
+
 export function useSyncGoogleBusinessMutation() {
   const qc = useQueryClient();
   return useMutation({
@@ -1175,6 +1240,8 @@ export function useSyncGoogleBusinessMutation() {
       void qc.invalidateQueries({ queryKey: ['businesses'] });
       void qc.invalidateQueries({ queryKey: ['business', 'slug'] });
       void qc.invalidateQueries({ queryKey: ['business', 'id', vars.businessId] });
+      void qc.invalidateQueries({ queryKey: ['google-reviews-infinite', vars.businessId] });
+      void qc.invalidateQueries({ queryKey: ['google-sync-logs'] });
     },
   });
 }

@@ -2,6 +2,7 @@
 import { hasSupabaseEnv } from '@/data/supabase-client';
 import { mapRawCategoryToBusinessCategory } from './geo-scanner';
 import type {
+  GoogleReviewsPageResponse,
   ResolvedGoogleBusinessData,
   SyncGoogleBusinessRequest,
   SyncGoogleBusinessResponse,
@@ -160,6 +161,22 @@ export async function syncBusinessFromGoogleBusiness(
     throw new Error(json.error || `No se pudo actualizar desde Google (HTTP ${res.status}).`);
   }
   return json;
+}
+
+/**
+ * Obtiene reseñas de Google paginadas (de 10 en 10) para scroll infinito con React Query.
+ */
+export async function fetchGoogleReviewsPage(
+  businessId: string,
+  offset = 0,
+  limit = 10,
+): Promise<GoogleReviewsPageResponse> {
+  const endpoint = `${resolveScannerApiBaseUrl()}/public/businesses/${encodeURIComponent(businessId)}/google-reviews?offset=${offset}&limit=${limit}`;
+  const res = await fetch(endpoint);
+  if (!res.ok) {
+    throw new Error(`Error cargando reseñas (HTTP ${res.status}).`);
+  }
+  return (await res.json()) as GoogleReviewsPageResponse;
 }
 
 /**

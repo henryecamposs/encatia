@@ -69,6 +69,7 @@ import {
   useBusinessOffers,
   useBusinessReviews,
   useCaptureLeadMutation,
+  useInfiniteGoogleReviews,
   useRecordMetricMutation,
   useResolvedZone,
   useSyncGoogleBusinessMutation,
@@ -134,6 +135,7 @@ export function BusinessDetailPage() {
 
   const [coverNotice, setCoverNotice] = useState<string | null>(null);
   const [googleSyncUrl, setGoogleSyncUrl] = useState('');
+  const [googleSyncStructure, setGoogleSyncStructure] = useState(false);
   const [googleSyncBoxOpen, setGoogleSyncBoxOpen] = useState(false);
   const [googleSyncNotice, setGoogleSyncNotice] = useState<{
     type: 'success' | 'error';
@@ -143,6 +145,7 @@ export function BusinessDetailPage() {
   const [selectedHeroOfferId, setSelectedHeroOfferId] = useState<string | null>(null);
   const trackedRef = useRef<string | null>(null);
   const tabsSectionRef = useRef<HTMLDivElement | null>(null);
+  const reviewsSentinelRef = useRef<HTMLDivElement | null>(null);
 
   const scrollToTab = (tab: DetailTab) => {
     setActiveTab(tab);
@@ -224,7 +227,36 @@ export function BusinessDetailPage() {
     );
   }, [business, reviews]);
 
-  const googleReviews = business?.google_reviews ?? [];
+  const googleReviews = useMemo(() => business?.google_reviews ?? [], [business?.google_reviews]);
+  const {
+    data: infiniteGooglePages,
+    hasNextPage: hasMoreGoogleReviews,
+    isFetchingNextPage: loadingMoreGoogleReviews,
+    fetchNextPage: fetchMoreGoogleReviews,
+  } = useInfiniteGoogleReviews(business?.id, googleReviews, 10);
+
+  const visibleGoogleReviews = useMemo(() => {
+    const pages = infiniteGooglePages?.pages ?? [];
+    if (pages.length === 0) return googleReviews.slice(0, 10);
+    return pages.flatMap((p) => p.items);
+  }, [infiniteGooglePages, googleReviews]);
+
+  useEffect(() => {
+    if (activeTab !== 'opiniones' || !hasMoreGoogleReviews) return;
+    const target = reviewsSentinelRef.current;
+    if (!target || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting) && !loadingMoreGoogleReviews) {
+          void fetchMoreGoogleReviews();
+        }
+      },
+      { rootMargin: '120px' },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [activeTab, hasMoreGoogleReviews, loadingMoreGoogleReviews, fetchMoreGoogleReviews]);
+
   const hasGoogleBusinessData =
     Boolean(business?.baseline_rating) ||
     Boolean(business?.baseline_reviews_count && business.baseline_reviews_count > 0) ||
@@ -265,6 +297,9 @@ export function BusinessDetailPage() {
         payload: {
           google_url: googleSyncUrl.trim() || undefined,
           force: adminAuthenticated,
+          sync_mode: 'single',
+          sync_structure: Boolean(googleSyncUrl.trim() || googleSyncStructure),
+          fetch_all_reviews: true,
           admin_access_token: adminAccessToken,
           ...(merchantSession?.businessId === business.id && merchantSession.pin
             ? {
@@ -278,7 +313,7 @@ export function BusinessDetailPage() {
       setGoogleSyncUrl('');
       setGoogleSyncNotice({
         type: 'success',
-        text: `Ficha actualizada: ${res.rating ? `${res.rating.toFixed(1)} ★ · ` : ''}${res.reviews_count} opiniones (${res.google_reviews_new} reseñas nuevas, ${res.photos_added} fotos nuevas).`,
+        text: `Ficha actualizada (${res.source}): ${res.rating ? `${res.rating.toFixed(1)} ★ · ` : ''}${res.reviews_count} opiniones (${res.google_reviews_saved} guardadas, ${res.google_reviews_new} nuevas, ${res.photos_added} fotos nuevas${res.structure_updated ? ', estructura/dirección actualizada' : ''}).`,
       });
     } catch (err) {
       setGoogleSyncNotice({
@@ -1577,23 +1612,36 @@ export function BusinessDetailPage() {
                       </div>
 
                       {googleSyncBoxOpen && (
-                        <div className="flex flex-col gap-2 sm:flex-row">
-                          <input
-                            type="url"
-                            value={googleSyncUrl}
-                            onChange={(e) => setGoogleSyncUrl(e.target.value)}
-                            placeholder="Pega enlace share.google/... o maps.app.goo.gl/..."
-                            className="h-9 flex-1 rounded-lg border border-border bg-card px-2.5 text-xs text-foreground"
-                          />
-                          <Button
-                            type="button"
-                            variant="primary"
-                            size="sm"
-                            disabled={syncGoogleMutation.isPending}
-                            onClick={() => void handleSyncFromGoogle()}
-                          >
-                            Sincronizar enlace
-                          </Button>
+                        <div className="space-y-2">
+                          <div className="flex flex-col gap-2 sm:flex-row">
+                            <input
+                              type="url"
+                              value={googleSyncUrl}
+                              onChange={(e) => setGoogleSyncUrl(e.target.value)}
+                              placeholder="Pega enlace share.google/... o maps.app.goo.gl/... (actualiza toda la ficha)"
+                              className="h-9 flex-1 rounded-lg border border-border bg-card px-2.5 text-xs text-foreground"
+                            />
+                            <Button
+                              type="button"
+                              variant="primary"
+                              size="sm"
+                              disabled={syncGoogleMutation.isPending}
+                              onClick={() => void handleSyncFromGoogle()}
+                            >
+                              Sincronizar enlace
+                            </Button>
+                          </div>
+                          <label className="flex cursor-pointer items-center gap-2 text-[11px] font-semibold text-muted-foreground">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(googleSyncUrl.trim()) || googleSyncStructure}
+                              onChange={(e) => setGoogleSyncStructure(e.target.checked)}
+                              className="h-3.5 w-3.5 accent-primary"
+                            />
+                            <span>
+                              Actualizar también dirección, punto de referencia, coordenadas, descripción y horarios
+                            </span>
+                          </label>
                         </div>
                       )}
 
@@ -1684,9 +1732,15 @@ export function BusinessDetailPage() {
                           </div>
                         )}
 
-                      {googleReviews.length > 0 ? (
+                      {visibleGoogleReviews.length > 0 ? (
                         <div className="space-y-2 pt-1">
-                          {googleReviews.map((grev, idx) => (
+                          <p className="text-[11px] font-semibold text-muted-foreground">
+                            Mostrando {visibleGoogleReviews.length} de {googleReviews.length} reseñas guardadas
+                            {business.baseline_reviews_count && business.baseline_reviews_count > googleReviews.length
+                              ? ` (${business.baseline_reviews_count} totales en Google)`
+                              : ''}
+                          </p>
+                          {visibleGoogleReviews.map((grev, idx) => (
                             <div
                               key={`${grev.review_id || grev.author_name}-${idx}`}
                               className="hard-card space-y-1.5 p-3 text-xs"
@@ -1765,6 +1819,21 @@ export function BusinessDetailPage() {
                               )}
                             </div>
                           ))}
+                          {hasMoreGoogleReviews && (
+                            <div ref={reviewsSentinelRef} className="flex justify-center pt-2">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={loadingMoreGoogleReviews}
+                                onClick={() => void fetchMoreGoogleReviews()}
+                              >
+                                {loadingMoreGoogleReviews
+                                  ? 'Cargando más reseñas...'
+                                  : 'Cargar 10 reseñas más'}
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       ) : (
                         <p className="text-[11px] font-medium text-muted-foreground">

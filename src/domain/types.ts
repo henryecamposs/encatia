@@ -850,22 +850,55 @@ export interface SyncGoogleBusinessRequest {
   merchant_pin?: string;
   admin_access_token?: string;
   force?: boolean;
+  sync_mode?: 'single' | 'sector' | 'block';
+  sync_structure?: boolean;
+  fetch_all_reviews?: boolean;
 }
 
 export interface SyncGoogleBusinessResponse {
   ok: boolean;
   business_id: string;
-  source: 'gosom' | 'google_places';
+  source: 'gosom' | 'gosom+playwright' | 'google_places';
   place_id: string | null;
   rating: number | null;
   reviews_count: number;
   google_reviews_saved: number;
   google_reviews_new: number;
   photos_added: number;
+  structure_updated?: boolean;
   reviews_per_rating: Record<string, number>;
   google_maps_reviews_url: string | null;
   synced_at: string;
   business: Business;
+}
+
+export interface GoogleReviewsPageResponse {
+  items: GoogleBusinessReview[];
+  total: number;
+  baseline_reviews_count: number;
+  offset: number;
+  limit: number;
+  next_offset: number | null;
+}
+
+export interface GoogleSyncLogRecord {
+  id: string;
+  business_id: string;
+  zone_id?: string | null;
+  sector_id?: string | null;
+  block_id?: string | null;
+  business_name: string;
+  sector_label?: string | null;
+  sync_mode: 'single' | 'sector' | 'block';
+  status: 'ok' | 'error';
+  error_message?: string | null;
+  rating?: number | null;
+  reviews_count: number;
+  google_reviews_saved: number;
+  google_reviews_new: number;
+  photos_added: number;
+  structure_updated: boolean;
+  synced_at: string;
 }
 
 export type MessageChannel =

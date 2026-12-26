@@ -16,6 +16,7 @@ from app.crawlers.ig_instaloader import (
 from app.crawlers.web_crawler import crawl_business_website
 from app.extractors.signal_detector import calculate_lead_tier, extract_commercial_signals
 from app.normalizers.phone_ve import is_whatsapp_mobile_ve, normalize_venezuelan_phone
+from app.reviews_scraper import scrape_all_google_reviews
 
 app = FastAPI(title="esmasbarato Geo-Scanner Enricher", version="1.0.0")
 cache = EnricherCache()
@@ -33,9 +34,21 @@ class EnrichRequest(BaseModel):
     skip_live_ig: bool = False
 
 
+class ScrapeReviewsRequest(BaseModel):
+    place_url: str
+    max_reviews: int = 150
+
+
 @app.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "ok", "service": "geo-scanner-enricher", "tz": "America/Caracas"}
+
+
+@app.post("/scrape-reviews")
+async def scrape_reviews_endpoint(req: ScrapeReviewsRequest) -> dict[str, Any]:
+    if not req.place_url.strip().startswith("http"):
+        return {"ok": False, "reviews": [], "total_extracted": 0, "reason": "invalid_url"}
+    return await scrape_all_google_reviews(req.place_url, req.max_reviews)
 
 
 @app.post("/enrich")

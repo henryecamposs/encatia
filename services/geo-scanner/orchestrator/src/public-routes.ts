@@ -643,11 +643,15 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
         const exactMatch = u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
         const atMatch = u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
         const llMatch = u.match(/[?&](?:ll|center)=(-?\d+\.\d+),(-?\d+\.\d+)/);
-        const qCoordMatch = u.match(/[?&](?:q|query)=[^&]*?(-?\d+\.\d+)(?:%2C|,)\s*(-?\d+\.\d+)/i);
+        const qCoordMatch = u.match(/[?&](?:q|query)=[^&]*?(?:%20|\s|\+|,|%2C|=)(-?\d{1,2}\.\d+)(?:%2C|,)\s*(-?\d{1,3}\.\d+)/i);
         const m = exactMatch ?? atMatch ?? llMatch ?? qCoordMatch;
         if (m) {
-          latitude = Number(m[1]);
-          longitude = Number(m[2]);
+          const latCand = Number(m[1]);
+          const lngCand = Number(m[2]);
+          if (Number.isFinite(latCand) && Number.isFinite(lngCand) && Math.abs(latCand) <= 90 && Math.abs(lngCand) <= 180) {
+            latitude = latCand;
+            longitude = lngCand;
+          }
         }
       }
       if (!cid) {
@@ -1141,6 +1145,44 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
     const bizPlaceId = typeof biz.gbp_place_id === 'string' ? biz.gbp_place_id.trim() : '';
     const bizMapsUrl = typeof biz.maps_url === 'string' ? biz.maps_url.trim() : '';
     const requestedGoogleUrl = typeof body.google_url === 'string' ? body.google_url.trim() : '';
+    const syncMode =
+      body.sync_mode === 'sector' || body.sync_mode === 'block' ? body.sync_mode : 'single';
+    const syncStructure = Boolean(requestedGoogleUrl || body.sync_structure === true);
+    const fetchAllReviews = body.fetch_all_reviews !== false;
+
+    const writeSyncLog = async (entry: {
+      status: 'ok' | 'error';
+      error_message?: string | null;
+      rating?: number | null;
+      reviews_count?: number;
+      google_reviews_saved?: number;
+      google_reviews_new?: number;
+      photos_added?: number;
+      structure_updated?: boolean;
+    }) => {
+      try {
+        await supabase.from('google_sync_logs').insert({
+          business_id: cleanId,
+          zone_id: (biz.zone_id as string | null) ?? null,
+          sector_id: (biz.sector_id as string | null) ?? null,
+          block_id: (biz.block_id as string | null) ?? null,
+          business_name: bizName || 'Comercio',
+          sector_label: String(biz.custom_sector || biz.sector || ''),
+          sync_mode: syncMode,
+          status: entry.status,
+          error_message: entry.error_message ?? null,
+          rating: entry.rating ?? null,
+          reviews_count: entry.reviews_count ?? 0,
+          google_reviews_saved: entry.google_reviews_saved ?? 0,
+          google_reviews_new: entry.google_reviews_new ?? 0,
+          photos_added: entry.photos_added ?? 0,
+          structure_updated: Boolean(entry.structure_updated),
+          synced_at: getCaracasIsoNow(),
+        });
+      } catch {
+        // No bloquear respuesta si falla el log
+      }
+    };
 
     // Cooldown suave (solo comerciante; admin puede forzar)
     const prevMeta =
@@ -1177,9 +1219,10 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
     }
 
     if (!searchUrl) {
-      return reply.status(400).send({
-        error: 'Este comercio no tiene coordenadas ni enlace de Google Maps. Pega un enlace share.google o maps.app.goo.gl.',
-      });
+      const errMsg =
+        'Este comercio no tiene coordenadas ni enlace de Google Maps. Pega un enlace share.google o maps.app.goo.gl.';
+      await writeSyncLog({ status: 'error', error_message: errMsg });
+      return reply.status(400).send({ error: errMsg });
     }
 
     // Resolver redirecciones si es un enlace corto
@@ -1207,8 +1250,14 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
         u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) ??
         u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) ??
         u.match(/[?&](?:ll|center)=(-?\d+\.\d+),(-?\d+\.\d+)/) ??
-        u.match(/[?&](?:q|query)=[^&]*?(-?\d+\.\d+)(?:%2C|,)\s*(-?\d+\.\d+)/i);
-      return m ? { lat: Number(m[1]), lng: Number(m[2]) } : {};
+        u.match(/[?&](?:q|query)=[^&]*?(?:%20|\s|\+|,|%2C|=)(-?\d{1,2}\.\d+)(?:%2C|,)\s*(-?\d{1,3}\.\d+)/i);
+      if (!m) return {};
+      const lat = Number(m[1]);
+      const lng = Number(m[2]);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+        return {};
+      }
+      return { lat, lng };
     };
     const urlCoords = extractCoords(finalUrl);
     const targetLat = Number.isFinite(urlCoords.lat) ? urlCoords.lat! : bizLat;
@@ -1216,10 +1265,17 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
     const targetCid = finalUrl.match(/[?&](?:cid|ludocid)=(\d+)/)?.[1];
     const targetPlaceId = finalUrl.match(/(ChIJ[A-Za-z0-9_-]{10,})/)?.[1] || bizPlaceId || undefined;
 
-    if (targetLat === undefined || targetLng === undefined || !Number.isFinite(targetLat) || !Number.isFinite(targetLng)) {
-      return reply.status(400).send({
-        error: 'No se pudieron determinar coordenadas para buscar este comercio en Google.',
-      });
+    if (
+      targetLat === undefined ||
+      targetLng === undefined ||
+      !Number.isFinite(targetLat) ||
+      !Number.isFinite(targetLng) ||
+      Math.abs(targetLat) > 90 ||
+      Math.abs(targetLng) > 180
+    ) {
+      const errMsg = 'No se pudieron determinar coordenadas válidas para buscar este comercio en Google.';
+      await writeSyncLog({ status: 'error', error_message: errMsg });
+      return reply.status(400).send({ error: errMsg });
     }
 
     const placeQueryKeyword = /\/maps\/place\//i.test(finalUrl) ? finalUrl : bizName;
@@ -1240,13 +1296,13 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
         ),
       ]);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Error consultando Google Business.';
-      return reply.status(502).send({
-        error:
-          msg === 'gosom_timeout'
-            ? 'Google Business tardó demasiado en responder. Intenta nuevamente en unos segundos.'
-            : msg,
-      });
+      const rawMsg = err instanceof Error ? err.message : 'Error consultando Google Business.';
+      const friendly =
+        rawMsg === 'gosom_timeout'
+          ? 'Google Business tardó demasiado en responder. Intenta nuevamente en unos segundos.'
+          : rawMsg;
+      await writeSyncLog({ status: 'error', error_message: friendly });
+      return reply.status(502).send({ error: friendly });
     }
 
     const norm = (s: string) =>
@@ -1267,18 +1323,48 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
       places[0];
 
     if (!best) {
-      return reply.status(502).send({
-        error: 'No encontramos coincidencia en Google Maps. Prueba pegando el enlace share.google del comercio.',
-      });
+      const errMsg =
+        'No encontramos coincidencia en Google Maps. Prueba pegando el enlace share.google del comercio.';
+      await writeSyncLog({ status: 'error', error_message: errMsg });
+      return reply.status(502).send({ error: errMsg });
+    }
+
+    // Scraping extendido (hasta 150 reseñas) vía Playwright en esmasbarato-enricher
+    let playwrightReviews: Array<Record<string, unknown>> = [];
+    const scrapePlaceUrl = best.google_maps_url || (/\/maps\/place\//i.test(finalUrl) ? finalUrl : '');
+    if (fetchAllReviews && scrapePlaceUrl && (best.reviews_count ?? 0) > 5) {
+      try {
+        const scrRes = await fetch(`${SCANNER_CONFIG.enricherApiUrl}/scrape-reviews`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(40_000),
+          body: JSON.stringify({
+            place_url: scrapePlaceUrl,
+            max_reviews: Math.min(200, Math.max(20, best.reviews_count || 150)),
+          }),
+        });
+        if (scrRes.ok) {
+          const scrJson = (await scrRes.json()) as {
+            ok?: boolean;
+            reviews?: Array<Record<string, unknown>>;
+          };
+          if (scrJson.ok && Array.isArray(scrJson.reviews)) {
+            playwrightReviews = scrJson.reviews;
+          }
+        }
+      } catch {
+        // Degradación segura: conservar reseñas de Gosom
+      }
     }
 
     // Fusionar reseñas deduplicando por review_id o author_name + comment
     const existingReviews = Array.isArray(biz.google_reviews)
       ? (biz.google_reviews as Array<Record<string, unknown>>)
       : [];
-    const incomingReviews = Array.isArray(best.google_reviews)
+    const gosomReviews = Array.isArray(best.google_reviews)
       ? (best.google_reviews as unknown as Array<Record<string, unknown>>)
       : [];
+    const incomingReviews = [...playwrightReviews, ...gosomReviews];
     const reviewKey = (r: Record<string, unknown>) => {
       const rid = String(r.review_id ?? '').trim();
       if (rid) return `id:${rid}`;
@@ -1454,13 +1540,49 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
       updated_at: syncedAt,
     };
 
-    if (!biz.description && best.description_raw) {
-      patch.description = best.description_raw;
+    let structureUpdated = false;
+    if (syncStructure) {
+      if (best.address_raw && best.address_raw.trim().length > 0) {
+        patch.landmark_reference = best.address_raw.trim().slice(0, 180);
+        structureUpdated = true;
+      }
+      if (Number.isFinite(best.latitude) && Number.isFinite(best.longitude)) {
+        patch.latitude = best.latitude;
+        patch.longitude = best.longitude;
+        structureUpdated = true;
+      }
+      if (best.suggested_category && best.suggested_category !== 'comercio-general' && biz.category === 'comercio-general') {
+        patch.category = best.suggested_category;
+        structureUpdated = true;
+      }
+      if (best.phone_raw && (!biz.whatsapp_phone || String(biz.whatsapp_phone).replace(/\D/g, '').length < 7)) {
+        const normPhone = normalizeVenezuelanPhone(best.phone_raw);
+        if (normPhone.length >= 10) {
+          patch.whatsapp_phone = normPhone;
+          structureUpdated = true;
+        }
+      }
+      if (best.website) {
+        const prevSocials =
+          biz.social_profiles && typeof biz.social_profiles === 'object'
+            ? (biz.social_profiles as Record<string, unknown>)
+            : {};
+        if (!prevSocials.website_url) {
+          patch.social_profiles = { ...prevSocials, website_url: best.website };
+          structureUpdated = true;
+        }
+      }
     }
-    if (!hasConfiguredSchedule(biz.schedule)) {
+
+    if (best.description_raw && (!biz.description || syncStructure)) {
+      patch.description = best.description_raw;
+      structureUpdated = true;
+    }
+    if (!hasConfiguredSchedule(biz.schedule) || syncStructure) {
       const parsedSched = parseSpanishHoursToSchedule(best.opening_hours_raw);
       if (parsedSched) {
         patch.schedule = parsedSched;
+        structureUpdated = true;
       }
     }
 
@@ -1472,23 +1594,65 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
       .single();
 
     if (updErr || !updatedBiz) {
-      return reply.status(500).send({ error: updErr?.message || 'No se pudo guardar la sincronización.' });
+      const errMsg = updErr?.message || 'No se pudo guardar la sincronización.';
+      await writeSyncLog({ status: 'error', error_message: errMsg });
+      return reply.status(500).send({ error: errMsg });
     }
+
+    await writeSyncLog({
+      status: 'ok',
+      rating: nextRating,
+      reviews_count: nextReviewsCount,
+      google_reviews_saved: mergedReviews.length,
+      google_reviews_new: googleReviewsNew,
+      photos_added: photosAdded,
+      structure_updated: structureUpdated,
+    });
 
     return reply.status(200).send({
       ok: true,
       business_id: cleanId,
-      source: 'gosom',
+      source: playwrightReviews.length > 0 ? 'gosom+playwright' : 'gosom',
       place_id: resolvedPlaceId,
       rating: nextRating,
       reviews_count: nextReviewsCount,
       google_reviews_saved: mergedReviews.length,
       google_reviews_new: googleReviewsNew,
       photos_added: photosAdded,
+      structure_updated: structureUpdated,
       reviews_per_rating: nextPerRating,
       google_maps_reviews_url: resolvedReviewsLink,
       synced_at: syncedAt,
       business: updatedBiz,
+    });
+  });
+
+  // 7. Paginación de reseñas de Google (10 en 10 para scroll infinito con React Query)
+  app.get('/public/businesses/:businessId/google-reviews', async (req, reply) => {
+    const { businessId } = req.params as { businessId: string };
+    const q = (req.query ?? {}) as { offset?: string; limit?: string };
+    const offset = Math.max(0, Number(q.offset ?? 0) || 0);
+    const limit = Math.max(1, Math.min(50, Number(q.limit ?? 10) || 10));
+
+    const { data, error } = await supabase
+      .from('businesses')
+      .select('id, google_reviews, baseline_reviews_count')
+      .eq('id', String(businessId ?? '').trim())
+      .maybeSingle();
+
+    if (error) return reply.status(500).send({ error: error.message });
+    if (!data) return reply.status(404).send({ error: 'Comercio no encontrado.' });
+
+    const all = Array.isArray(data.google_reviews) ? data.google_reviews : [];
+    const items = all.slice(offset, offset + limit);
+    const nextOffset = offset + items.length;
+    return reply.send({
+      items,
+      total: all.length,
+      baseline_reviews_count: Number(data.baseline_reviews_count ?? all.length),
+      offset,
+      limit,
+      next_offset: nextOffset < all.length ? nextOffset : null,
     });
   });
 }

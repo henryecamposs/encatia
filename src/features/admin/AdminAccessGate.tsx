@@ -295,6 +295,14 @@ export function RegisterAdminForm({ requireSetupKey, onSuccess }: RegisterAdminF
                 {...register('setup_key')}
                 placeholder="Clave de autorización del servidor"
               />
+              {import.meta.env.DEV && (
+                <p className="mt-1 text-[11px] font-semibold text-muted-foreground">
+                  Modo dev · Clave maestra:{' '}
+                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">
+                    esmasbarato-admin-2026
+                  </code>
+                </p>
+              )}
               {errors.setup_key && (
                 <p className="mt-1 text-xs font-semibold text-accent-flash">
                   {errors.setup_key.message}
@@ -432,6 +440,14 @@ function RecoverAdminForm({ onRecovered }: { onRecovered: (email: string) => voi
           {...register('setup_key')}
           placeholder="Clave de autorización del servidor"
         />
+        {import.meta.env.DEV && (
+          <p className="mt-1 text-[11px] font-semibold text-muted-foreground">
+            Modo dev · Clave maestra:{' '}
+            <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">
+              esmasbarato-admin-2026
+            </code>
+          </p>
+        )}
         {errors.setup_key && (
           <p className="mt-1 text-xs font-semibold text-accent-flash">{errors.setup_key.message}</p>
         )}

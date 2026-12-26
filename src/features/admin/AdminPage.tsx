@@ -92,6 +92,7 @@ import { AdminBusinessDetailModal } from './AdminBusinessDetailModal';
 import { AdsManagerPanel } from './AdsManagerPanel';
 import { ContactsNewsletterPanel } from './ContactsNewsletterPanel';
 import { GeoScannerPanel } from './GeoScannerPanel';
+import { GoogleSyncPanel } from './GoogleSyncPanel';
 import { LocationHygienePanel } from './LocationHygienePanel';
 import { MessagingTemplatesPanel } from './MessagingTemplatesPanel';
 import { PushMonitoringCenter } from './PushMonitoringCenter';
@@ -109,6 +110,7 @@ type AdminTab =
   | 'contacts-newsletter'
   | 'kpis'
   | 'hygiene'
+  | 'google-sync'
   | 'scanner'
   | 'quick-add'
   | 'offers'
@@ -1144,6 +1146,7 @@ export function AdminPage() {
                     icon: Flame,
                   },
                   { id: 'hygiene' as AdminTab, label: 'Limpieza Inteligente', icon: EyeOff },
+                  { id: 'google-sync' as AdminTab, label: 'Sincronización Google', icon: RefreshCw },
                   {
                     id: 'scanner' as AdminTab,
                     label: 'Búsqueda & Prospectos',
@@ -1501,6 +1504,14 @@ export function AdminPage() {
       )}
 
       {tab === 'kpis' && <SearchKpisPanel zones={zones} />}
+
+      {tab === 'google-sync' && (
+        <GoogleSyncPanel
+          businesses={businesses}
+          zones={zones}
+          onNotify={showToast}
+        />
+      )}
 
       {tab === 'scanner' && (
         <GeoScannerPanel
