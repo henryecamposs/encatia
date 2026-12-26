@@ -2,11 +2,11 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  BadgeCheck,
   ChevronRight,
   Heart,
   MapPin,
   MessageCircle,
+  Share2,
   Star,
   Store,
   Ticket,
@@ -109,6 +109,27 @@ export function BusinessCard({
     return tags;
   }, [business.payment_methods, business.has_delivery]);
 
+  const handleShareCard = async () => {
+    const shareUrl = `${window.location.origin}/comercio/${business.slug}`;
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: business.name,
+          text: `${business.name} en ${getSectorShortLabel(business.sector)}`,
+          url: shareUrl,
+        });
+        return;
+      } catch {
+        // Fallback al portapapeles si se cancela o no está disponible
+      }
+    }
+    try {
+      await navigator.clipboard?.writeText(shareUrl);
+    } catch {
+      // ignore
+    }
+  };
+
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-[20px] border border-border bg-card shadow-[var(--shadow-card)] transition-all duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--line-2)]">
       {/* Cover superior estilo Yelp limpio */}
@@ -137,23 +158,25 @@ export function BusinessCard({
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/16 via-transparent to-black/14" />
         </Link>
 
-        {business.is_verified && (
-          <span className="absolute top-3 left-3 z-10 inline-flex h-[25px] items-center gap-1 rounded-full bg-white/95 px-2.5 text-[10px] font-extrabold text-blue shadow-[0_2px_8px_rgba(0,0,0,0.1)] dark:bg-card/95">
-            <BadgeCheck className="h-3.5 w-3.5" />
-            Verificado
-          </span>
-        )}
-
         <button
           type="button"
           onClick={handleToggleFavorite}
           aria-label={isFavorite ? 'Quitar comercio de favoritos' : 'Guardar en favoritos'}
           aria-pressed={isFavorite}
-          className={`absolute top-3 right-3 z-10 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/95 shadow-[0_3px_10px_rgba(0,0,0,0.12)] transition-transform active:scale-95 dark:bg-card/95 ${
+          className={`absolute top-2.5 right-2.5 z-10 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/95 shadow-[0_3px_10px_rgba(0,0,0,0.12)] transition-transform active:scale-95 dark:bg-card/95 ${
             isFavorite ? 'text-accent-flash' : 'text-ink-2 hover:text-accent-flash'
           }`}
         >
           <Heart className={`h-4 w-4 ${isFavorite ? 'fill-accent-flash' : ''}`} />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => void handleShareCard()}
+          aria-label={`Compartir ${business.name}`}
+          className="absolute right-2.5 bottom-2.5 z-10 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/95 text-ink-2 shadow-[0_3px_10px_rgba(0,0,0,0.12)] transition-transform hover:text-primary active:scale-95 dark:bg-card/95"
+        >
+          <Share2 className="h-3.5 w-3.5" />
         </button>
       </div>
 
