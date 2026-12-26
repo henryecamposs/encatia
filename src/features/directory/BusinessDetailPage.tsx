@@ -642,27 +642,6 @@ export function BusinessDetailPage() {
       {/* Layout responsivo: 1 columna en móvil, 2 columnas en desktop con columna derecha inmóvil */}
       <div className="grid items-start gap-4 lg:grid-cols-3 lg:gap-6">
         <div className="min-w-0 space-y-4 lg:col-span-2">
-          {/* Barra superior compacta de navegación */}
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12px] font-bold text-foreground shadow-xs transition-colors hover:bg-muted"
-            >
-              <ChevronLeft className="h-4 w-4" strokeWidth={2.4} />
-              Volver
-            </button>
-            <button
-              type="button"
-              onClick={handleShareBusiness}
-              aria-label={`Compartir ${business.name}`}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12px] font-bold text-foreground shadow-xs transition-colors hover:bg-muted"
-            >
-              <Share2 className="h-3.5 w-3.5" strokeWidth={2.2} />
-              Compartir
-            </button>
-          </div>
-
           {/* ================================================================
               03 FICHA DE COMERCIO (Perfil, confianza y acciones — img3)
               ================================================================ */}
@@ -693,8 +672,17 @@ export function BusinessDetailPage() {
                 </div>
               )}
 
-              {/* Badges superiores izquierdos */}
+              {/* Badges superiores izquierdos: Volver (ChevronLeft) + Verificado/Ficha comunitaria */}
               <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+                  aria-label="Volver"
+                  title="Volver"
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-border/70 bg-card/95 text-foreground shadow-xs backdrop-blur-sm transition-colors hover:bg-muted active:scale-95"
+                >
+                  <ChevronLeft className="h-4 w-4" strokeWidth={2.4} />
+                </button>
                 <span
                   className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-extrabold shadow-xs backdrop-blur-sm ${
                     business.is_verified
@@ -712,16 +700,27 @@ export function BusinessDetailPage() {
                 )}
               </div>
 
-              {/* Botón Favorito superior derecho */}
-              <button
-                type="button"
-                onClick={handleToggleFavorite}
-                aria-label={isFavorite ? 'Quitar de favoritos' : 'Guardar en favoritos'}
-                aria-pressed={isFavorite}
-                className="absolute top-3 right-3 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-border/70 bg-card/95 text-accent-flash shadow-xs backdrop-blur-sm transition-transform active:scale-95"
-              >
-                <Heart className={`h-4.5 w-4.5 ${isFavorite ? 'fill-accent-flash' : ''}`} strokeWidth={2.2} />
-              </button>
+              {/* Botones superiores derechos: Favorito + Compartir debajo */}
+              <div className="absolute top-3 right-3 flex flex-col items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleToggleFavorite}
+                  aria-label={isFavorite ? 'Quitar de favoritos' : 'Guardar en favoritos'}
+                  aria-pressed={isFavorite}
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-border/70 bg-card/95 text-accent-flash shadow-xs backdrop-blur-sm transition-transform active:scale-95"
+                >
+                  <Heart className={`h-4.5 w-4.5 ${isFavorite ? 'fill-accent-flash' : ''}`} strokeWidth={2.2} />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleShareBusiness}
+                  aria-label={`Compartir ${business.name}`}
+                  title={`Compartir ${business.name}`}
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-border/70 bg-card/95 text-foreground shadow-xs backdrop-blur-sm transition-colors hover:text-primary active:scale-95"
+                >
+                  <Share2 className="h-4 w-4" strokeWidth={2.2} />
+                </button>
+              </div>
 
               {/* Botones inferiores derechos sobre portada (Estado abierto/cerrado + Cómo llegar) */}
               <div className="absolute right-3 bottom-3 flex flex-col items-end gap-1.5">
