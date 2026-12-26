@@ -83,6 +83,7 @@ import {
 import { useAppStore } from '@/store/useAppStore';
 import { BusinessStatsCards } from '@/components/ui/BusinessStatsCards';
 import { Button } from '@/components/ui/Button';
+import { WhatsAppIcon } from '@/components/ui/WhatsAppIcon';
 
 type DetailTab = 'ofertas' | 'servicios' | 'caracteristicas' | 'opiniones' | 'como_llegar';
 
@@ -703,25 +704,53 @@ export function BusinessDetailPage() {
                 <Heart className={`h-4.5 w-4.5 ${isFavorite ? 'fill-accent-flash' : ''}`} strokeWidth={2.2} />
               </button>
 
-              {/* Botones inferiores derechos sobre portada (Cómo llegar + Llamar en móvil) */}
-              <div className="absolute right-3 bottom-3 flex flex-wrap items-center gap-1.5">
-                {hasValidPhone && (
-                  <a
-                    href={`tel:${business.whatsapp_phone.replace(/[^\d+]/g, '')}`}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border/70 bg-card/95 px-3 text-[11.5px] font-extrabold text-foreground shadow-xs backdrop-blur-sm transition-colors hover:bg-muted lg:hidden"
-                  >
-                    <Phone className="h-3.5 w-3.5 text-primary" />
-                    Llamar
-                  </a>
-                )}
-                <button
-                  type="button"
-                  onClick={() => scrollToTab('como_llegar')}
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-border/70 bg-card/95 px-3 text-[11.5px] font-extrabold text-foreground shadow-xs backdrop-blur-sm transition-colors hover:bg-muted"
+              {/* Botones inferiores derechos sobre portada (Estado abierto/cerrado + Cómo llegar) */}
+              <div className="absolute right-3 bottom-3 flex flex-col items-end gap-1.5">
+                <span
+                  className={`inline-flex h-7 items-center gap-1.5 rounded-full border border-border/70 bg-card/95 px-2.5 text-[11px] font-extrabold shadow-xs backdrop-blur-sm ${
+                    hasConfiguredSchedule
+                      ? openNow
+                        ? 'text-success'
+                        : 'text-muted-foreground'
+                      : 'text-success'
+                  }`}
                 >
-                  <MapPin className="h-3.5 w-3.5 text-primary" />
-                  Cómo llegar
-                </button>
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      hasConfiguredSchedule
+                        ? openNow
+                          ? 'bg-success'
+                          : 'bg-muted-foreground/60'
+                        : 'bg-success'
+                    }`}
+                  />
+                  {hasConfiguredSchedule
+                    ? openNow
+                      ? 'Abierto ahora'
+                      : 'Cerrado'
+                    : business.is_verified
+                      ? 'Abierto'
+                      : 'Disponible'}
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {hasValidPhone && (
+                    <a
+                      href={`tel:${business.whatsapp_phone.replace(/[^\d+]/g, '')}`}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border/70 bg-card/95 px-3 text-[11.5px] font-extrabold text-foreground shadow-xs backdrop-blur-sm transition-colors hover:bg-muted lg:hidden"
+                    >
+                      <Phone className="h-3.5 w-3.5 text-primary" />
+                      Llamar
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => scrollToTab('como_llegar')}
+                    className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-border/70 bg-card/95 px-3 text-[11.5px] font-extrabold text-foreground shadow-xs backdrop-blur-sm transition-colors hover:bg-muted"
+                  >
+                    <MapPin className="h-3.5 w-3.5 text-primary" />
+                    Cómo llegar
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -1918,7 +1947,11 @@ export function BusinessDetailPage() {
                   : () => openChat({ businessId: business.id, internalOnly: !business.is_verified })
               }
             >
-              <MessageCircle className="h-5 w-5" />
+              {business.is_verified && hasValidPhone ? (
+                <WhatsAppIcon className="h-5 w-5" />
+              ) : (
+                <MessageCircle className="h-5 w-5" />
+              )}
               {business.is_verified && hasValidPhone
                 ? 'Escribir por WhatsApp'
                 : 'Dejar consulta'}
@@ -2013,7 +2046,7 @@ export function BusinessDetailPage() {
             onClick={handleWhatsAppDirect}
             className="flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[13px] border border-transparent bg-success text-[14.5px] font-extrabold text-success-foreground shadow-[0_6px_14px_rgba(11,122,86,0.22)] active:scale-[0.98]"
           >
-            <MessageCircle className="h-5 w-5" strokeWidth={2.2} />
+            <WhatsAppIcon className="h-5 w-5" />
             Escribir por WhatsApp
           </button>
         ) : (

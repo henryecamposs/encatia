@@ -1,6 +1,7 @@
 // Fecha y hora: 2026-12-02 15:48:10-04:00 (America/Caracas)
 import { useState } from 'react';
-import { Check, Copy, ExternalLink, Instagram, MessageCircle, Share2 } from 'lucide-react';
+import { Check, Copy, ExternalLink, Instagram, Share2 } from 'lucide-react';
+import { WhatsAppIcon } from '@/components/ui/WhatsAppIcon';
 import { appendUtmToUrl, sanitizeHashtag } from '@/domain/message-templates';
 import { useProgrammedMessenger } from './useProgrammedMessenger';
 
@@ -145,8 +146,38 @@ export function SocialShareBar({
           onClick={() => void handleChannelShare('whatsapp')}
           className="urban-btn inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-success/15 px-2.5 text-[11px] font-extrabold text-success hover:bg-success hover:text-success-foreground"
         >
-          <MessageCircle className="h-3.5 w-3.5" />
+          <WhatsAppIcon className="h-3.5 w-3.5" />
           WhatsApp
+        </button>
+
+        <button
+          type="button"
+          onClick={async () => {
+            const urlWithUtm = appendUtmToUrl(publicUrl, 'share', offerId ? 'promo_oferta' : 'vitrina_comercio');
+            const res = await dispatchMessage({
+              templateKey: 'share_publication_whatsapp',
+              variables: {
+                ...baseVars,
+                url_publicacion: urlWithUtm,
+              },
+              recipientLabel: `Compartir ${businessName}`,
+              shareUrl: urlWithUtm,
+              useNativeShare: true,
+              businessId: businessId ?? null,
+              offerId: offerId ?? null,
+              sourceContext: `${sourceContext}_native_share`,
+              copyToClipboard: true,
+            });
+            showFeedback(
+              res.copiedToClipboard
+                ? 'Enlace de vitrina copiado para compartir.'
+                : 'Compartiendo vitrina...',
+            );
+          }}
+          className="urban-btn inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-[11px] font-extrabold text-foreground hover:border-primary hover:text-primary"
+        >
+          <Share2 className="h-3.5 w-3.5 text-primary" />
+          Compartir
         </button>
       </div>
     </div>
