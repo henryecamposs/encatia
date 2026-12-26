@@ -1048,15 +1048,57 @@ export function registerPublicMerchantRoutes(app: FastifyInstance, supabase: Sup
     let authorizedRole: 'admin' | 'merchant' | null = null;
     if (bearerToken && bearerToken.length > 20) {
       try {
+        const ADMIN_ROLES = new Set(['super_admin', 'admin', 'data_loader']);
+        let authUser: {
+          id?: string;
+          email?: string;
+          user_metadata?: Record<string, unknown>;
+          app_metadata?: Record<string, unknown>;
+        } | null = null;
+
         const { data: userRes, error: userErr } = await supabase.auth.getUser(bearerToken);
-        if (!userErr && userRes?.user?.email) {
-          const { data: adminRow } = await supabase
-            .from('admin_users')
-            .select('id, email, is_active')
-            .eq('email', userRes.user.email.toLowerCase())
-            .maybeSingle();
-          if (adminRow && (adminRow as { is_active?: boolean }).is_active !== false) {
+        if (!userErr && userRes?.user?.id) {
+          authUser = {
+            id: userRes.user.id,
+            email: userRes.user.email,
+            user_metadata: userRes.user.user_metadata as Record<string, unknown> | undefined,
+            app_metadata: userRes.user.app_metadata as Record<string, unknown> | undefined,
+          };
+        } else {
+          // Fallback directo a GoTrue interno
+          const gotrueBase = (process.env.GOTRUE_URL ?? 'http://esmasbarato-auth:9999').replace(/\/+$/, '');
+          const gtRes = await fetch(`${gotrueBase}/user`, {
+            headers: {
+              Authorization: `Bearer ${bearerToken}`,
+              apikey: SCANNER_CONFIG.supabaseServiceRoleKey,
+            },
+            signal: AbortSignal.timeout(6_000),
+          });
+          if (gtRes.ok) {
+            authUser = (await gtRes.json()) as {
+              id?: string;
+              email?: string;
+              user_metadata?: Record<string, unknown>;
+              app_metadata?: Record<string, unknown>;
+            };
+          }
+        }
+
+        if (authUser?.id) {
+          const metaRole = String(authUser.user_metadata?.admin_role ?? '').trim();
+          const appRole = String(authUser.app_metadata?.admin_role ?? '').trim();
+          if (ADMIN_ROLES.has(metaRole) || ADMIN_ROLES.has(appRole)) {
             authorizedRole = 'admin';
+          } else {
+            const { data: profileRow } = await supabase
+              .from('profiles')
+              .select('role')
+              .eq('id', authUser.id)
+              .maybeSingle();
+            const profileRole = String((profileRow as { role?: string } | null)?.role ?? '').trim();
+            if (ADMIN_ROLES.has(profileRole)) {
+              authorizedRole = 'admin';
+            }
           }
         }
       } catch {
