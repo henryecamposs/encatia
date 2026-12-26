@@ -1644,7 +1644,7 @@ export function HomePage() {
                           />
                         ) : (
                           <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-soft via-soft to-amber-tint">
-                            <Sparkles className="h-8 w-8 text-primary" />
+                            <Flame className="h-8 w-8 text-primary" />
                           </div>
                         )}
                         <span className="absolute top-3 left-3 rounded-full bg-asphalt/80 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white uppercase backdrop-blur-xs">
