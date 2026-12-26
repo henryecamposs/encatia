@@ -1571,8 +1571,8 @@ export function HomePage() {
         </section>
 
         {loadingOffers ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3].map((n) => (
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+            {[1, 2, 3, 4].map((n) => (
               <OfferCardSkeleton key={n} />
             ))}
           </div>
@@ -1603,8 +1603,8 @@ export function HomePage() {
           </div>
         ) : (
           <div className="space-y-4">
-            {/* Carrusel en móvil + grid en desktop */}
-            <div className="flex flex-nowrap gap-3 overflow-x-auto pb-2 snap-x snap-mandatory no-scrollbar sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:pb-0 lg:grid-cols-3">
+            {/* Carrusel en móvil + grid de 4 columnas en desktop */}
+            <div className="flex flex-nowrap gap-3 overflow-x-auto pb-2 snap-x snap-mandatory no-scrollbar sm:grid sm:grid-cols-2 sm:gap-3.5 sm:overflow-visible sm:pb-0 lg:grid-cols-4">
               {visibleOffers.map((offer, idx) => (
                 <div
                   key={offer.id}
@@ -1613,7 +1613,7 @@ export function HomePage() {
                   <OfferCard
                     offer={offer}
                     variant="featured"
-                    priorityImage={idx < 3}
+                    priorityImage={idx < 4}
                     distanceLabel={
                       formatDistance(
                         distanceTo(offer.business.latitude, offer.business.longitude),
@@ -1623,9 +1623,9 @@ export function HomePage() {
                 </div>
               ))}
               {visibleOffers.length > 0 &&
-                visibleOffers.length < 3 &&
+                visibleOffers.length < 4 &&
                 inlineOfferAds
-                  .slice(0, 3 - visibleOffers.length)
+                  .slice(0, 4 - visibleOffers.length)
                   .map((ad) => (
                     <a
                       key={`offer-fill-ad-${ad.id}`}
@@ -1635,9 +1635,9 @@ export function HomePage() {
                       className="group hidden h-full flex-col overflow-hidden rounded-[20px] border border-border bg-card shadow-[var(--shadow-card)] transition-all hover:border-primary sm:flex"
                     >
                       <div className="relative h-40 w-full overflow-hidden bg-muted">
-                        {ad.image_url ? (
+                        {(ad.web_banner_url || ad.mobile_banner_url || ad.image_url) ? (
                           <img
-                            src={ad.image_url}
+                            src={ad.web_banner_url || ad.mobile_banner_url || ad.image_url}
                             alt={ad.title}
                             loading="lazy"
                             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
@@ -1648,7 +1648,7 @@ export function HomePage() {
                           </div>
                         )}
                         <span className="absolute top-3 left-3 rounded-full bg-asphalt/80 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white uppercase backdrop-blur-xs">
-                          Publicidad
+                          {ad.badge_label || 'Publicidad'}
                         </span>
                       </div>
                       <div className="flex flex-1 flex-col p-4">
