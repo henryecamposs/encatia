@@ -110,7 +110,7 @@ export function BusinessCard({
   }, [business.payment_methods, business.has_delivery]);
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-[20px] border border-border bg-card shadow-[var(--shadow-card)] transition-all duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--line-2)]">
+    <article className="group flex h-full flex-col overflow-hidden rounded-[20px] border border-border bg-card shadow-[var(--shadow-card)] transition-all duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--line-2)]">
       {/* Cover superior estilo Yelp limpio */}
       <div className="relative h-[112px] w-full overflow-hidden bg-soft-2 sm:h-[128px]">
         <Link
@@ -253,11 +253,11 @@ export function BusinessCard({
           </div>
         )}
 
-        {/* Franja de oferta activa si tiene ofertas */}
-        {activeOffersCount > 0 && (
+        {/* Franja de oferta activa (o espacio reservado para igualar altura entre fichas) */}
+        {activeOffersCount > 0 ? (
           <Link
             to={`/comercio/${business.slug}?tab=ofertas`}
-            className="mt-2.5 flex items-center gap-2 rounded-[12px] border border-brand-border bg-brand-soft px-2.5 py-1.5 transition-opacity hover:opacity-90"
+            className="mt-2.5 flex h-[38px] items-center gap-2 rounded-[12px] border border-brand-border bg-brand-soft px-2.5 transition-opacity hover:opacity-90"
           >
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-card text-brand-strong">
               <Ticket className="h-3.5 w-3.5" />
@@ -268,6 +268,8 @@ export function BusinessCard({
             </span>
             <ChevronRight className="h-3.5 w-3.5 shrink-0 text-brand-strong" />
           </Link>
+        ) : (
+          <div className="mt-2.5 h-[38px]" aria-hidden="true" />
         )}
 
         {/* Acciones: Preguntar (WhatsApp verde) + Ver vitrina (blanco borde 1px) */}
