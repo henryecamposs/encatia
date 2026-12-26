@@ -27,6 +27,7 @@ import {
   useVisitorConversation,
 } from '@/data/queries';
 import { useProgrammedMessenger } from '@/features/messaging/useProgrammedMessenger';
+import { WhatsAppIcon } from '@/components/ui/WhatsAppIcon';
 import { useAppStore } from '@/store/useAppStore';
 import {
   isGenericCategoryFallbackUrl,
@@ -498,9 +499,9 @@ export function ChatDrawer() {
             <button
               type="button"
               onClick={handleWhatsAppHandoff}
-              className="mx-auto flex cursor-pointer items-center justify-center gap-1.5 pt-0.5 text-[12px] font-extrabold text-success hover:underline"
+              className="mx-auto flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-success/15 px-3.5 text-[12px] font-extrabold text-success transition-colors hover:bg-success hover:text-success-foreground"
             >
-              <MessageCircle className="h-3.5 w-3.5" />
+              <WhatsAppIcon className="h-3.5 w-3.5" />
               Prefiero seguir por WhatsApp
             </button>
           )}
