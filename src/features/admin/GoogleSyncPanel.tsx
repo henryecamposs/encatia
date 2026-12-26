@@ -44,6 +44,9 @@ export function GoogleSyncPanel({
   const [syncStructure, setSyncStructure] = useState<boolean>(false);
   const [fetchAllReviews, setFetchAllReviews] = useState<boolean>(true);
   const [subView, setSubView] = useState<'businesses' | 'logs'>('businesses');
+  const [bizPage, setBizPage] = useState(1);
+  const [logsPage, setLogsPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [singleSyncingId, setSingleSyncingId] = useState<string | null>(null);
   const [batchState, setBatchState] = useState<{
     running: boolean;
@@ -112,6 +115,20 @@ export function GoogleSyncPanel({
       return true;
     });
   }, [zoneScoped, syncModeFilter, latestLogByBiz]);
+
+  const totalBizPages = Math.max(1, Math.ceil(filteredBusinesses.length / pageSize));
+  const safeBizPage = Math.min(bizPage, totalBizPages);
+  const pagedBusinesses = useMemo(() => {
+    const start = (safeBizPage - 1) * pageSize;
+    return filteredBusinesses.slice(start, start + pageSize);
+  }, [filteredBusinesses, safeBizPage, pageSize]);
+
+  const totalLogsPages = Math.max(1, Math.ceil(syncLogs.length / pageSize));
+  const safeLogsPage = Math.min(logsPage, totalLogsPages);
+  const pagedLogs = useMemo(() => {
+    const start = (safeLogsPage - 1) * pageSize;
+    return syncLogs.slice(start, start + pageSize);
+  }, [syncLogs, safeLogsPage, pageSize]);
 
   const stats = useMemo(() => {
     let synced = 0;
@@ -310,6 +327,8 @@ export function GoogleSyncPanel({
               setZoneFilter(e.target.value);
               setSectorFilter('all');
               setBlockFilter('all');
+              setBizPage(1);
+              setLogsPage(1);
             }}
             className="h-9 rounded-lg border border-border bg-card px-2.5 text-xs font-bold text-foreground"
           >
@@ -326,6 +345,8 @@ export function GoogleSyncPanel({
             onChange={(e) => {
               setSectorFilter(e.target.value);
               setBlockFilter('all');
+              setBizPage(1);
+              setLogsPage(1);
             }}
             className="h-9 rounded-lg border border-border bg-card px-2.5 text-xs font-bold text-foreground"
           >
@@ -339,7 +360,10 @@ export function GoogleSyncPanel({
 
           <select
             value={blockFilter}
-            onChange={(e) => setBlockFilter(e.target.value)}
+            onChange={(e) => {
+              setBlockFilter(e.target.value);
+              setBizPage(1);
+            }}
             className="h-9 rounded-lg border border-border bg-card px-2.5 text-xs font-bold text-foreground"
           >
             <option value="all">Todas las cuadras</option>
@@ -352,7 +376,10 @@ export function GoogleSyncPanel({
 
           <select
             value={syncModeFilter}
-            onChange={(e) => setSyncModeFilter(e.target.value as SyncFilterMode)}
+            onChange={(e) => {
+              setSyncModeFilter(e.target.value as SyncFilterMode);
+              setBizPage(1);
+            }}
             className="h-9 rounded-lg border border-border bg-card px-2.5 text-xs font-bold text-foreground"
           >
             <option value="all">Todos los estados</option>
@@ -448,7 +475,7 @@ export function GoogleSyncPanel({
                 No hay comercios en este filtro.
               </p>
             ) : (
-              filteredBusinesses.slice(0, 120).map((biz) => {
+              pagedBusinesses.map((biz) => {
                 const lastSyncedAt = biz.metadata?.reviews_summary?.last_synced_at;
                 const latestLog = latestLogByBiz.get(biz.id);
                 const photosCount =
@@ -546,10 +573,50 @@ export function GoogleSyncPanel({
               })
             )}
           </div>
-          {filteredBusinesses.length > 120 && (
-            <p className="border-t border-border-subtle bg-muted/30 px-3 py-2 text-[11px] font-semibold text-muted-foreground">
-              Mostrando los primeros 120 de {filteredBusinesses.length} comercios. El botón superior sincroniza los {filteredBusinesses.length} completos.
-            </p>
+          {filteredBusinesses.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle bg-muted/30 px-3 py-2.5 text-xs">
+              <div className="flex items-center gap-2 text-[11px] font-semibold text-muted-foreground">
+                <span>
+                  Mostrando {(safeBizPage - 1) * pageSize + 1}–
+                  {Math.min(safeBizPage * pageSize, filteredBusinesses.length)} de{' '}
+                  {filteredBusinesses.length} · Página {safeBizPage} de {totalBizPages}
+                </span>
+                <select
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setBizPage(1);
+                    setLogsPage(1);
+                  }}
+                  aria-label="Elementos por página"
+                  className="h-7 rounded-md border border-border bg-card px-1.5 text-[11px] font-bold text-foreground"
+                >
+                  <option value={10}>10 / pág</option>
+                  <option value={20}>20 / pág</option>
+                  <option value={50}>50 / pág</option>
+                </select>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={safeBizPage <= 1}
+                  onClick={() => setBizPage((p) => Math.max(1, p - 1))}
+                >
+                  Anterior
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={safeBizPage >= totalBizPages}
+                  onClick={() => setBizPage((p) => Math.min(totalBizPages, p + 1))}
+                >
+                  Siguiente
+                </Button>
+              </div>
+            </div>
           )}
         </div>
       ) : (
@@ -560,7 +627,7 @@ export function GoogleSyncPanel({
                 Aún no hay registros de sincronización en este filtro.
               </p>
             ) : (
-              syncLogs.map((log) => (
+              pagedLogs.map((log) => (
                 <div key={log.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-xs">
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -591,6 +658,51 @@ export function GoogleSyncPanel({
               ))
             )}
           </div>
+          {syncLogs.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle bg-muted/30 px-3 py-2.5 text-xs">
+              <div className="flex items-center gap-2 text-[11px] font-semibold text-muted-foreground">
+                <span>
+                  Mostrando {(safeLogsPage - 1) * pageSize + 1}–
+                  {Math.min(safeLogsPage * pageSize, syncLogs.length)} de {syncLogs.length} · Página{' '}
+                  {safeLogsPage} de {totalLogsPages}
+                </span>
+                <select
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setBizPage(1);
+                    setLogsPage(1);
+                  }}
+                  aria-label="Elementos por página"
+                  className="h-7 rounded-md border border-border bg-card px-1.5 text-[11px] font-bold text-foreground"
+                >
+                  <option value={10}>10 / pág</option>
+                  <option value={20}>20 / pág</option>
+                  <option value={50}>50 / pág</option>
+                </select>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={safeLogsPage <= 1}
+                  onClick={() => setLogsPage((p) => Math.max(1, p - 1))}
+                >
+                  Anterior
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={safeLogsPage >= totalLogsPages}
+                  onClick={() => setLogsPage((p) => Math.min(totalLogsPages, p + 1))}
+                >
+                  Siguiente
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>
