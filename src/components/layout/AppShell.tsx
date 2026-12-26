@@ -987,7 +987,7 @@ export function AppShell({ children }: AppShellProps) {
               </button>
             </div>
 
-            {/* Portales de navegación (los accesos internos solo aparecen con sesión activa) */}
+            {/* Portales de navegación y acceso (Comerciante y Admin siempre accesibles) */}
             <nav className="mt-3 space-y-1">
               {[
                 {
@@ -996,26 +996,22 @@ export function AppShell({ children }: AppShellProps) {
                   icon: Compass,
                   description: 'Directorio, ofertas calientes y mapa',
                 },
-                ...(merchantSession
-                  ? [
-                    {
-                      to: '/mi-negocio',
-                      label: 'Mi Negocio (PIN)',
-                      icon: Store,
-                      description: 'Portal para dueños de comercios',
-                    },
-                  ]
-                  : []),
-                ...(adminSession.authenticated
-                  ? [
-                    {
-                      to: '/admin',
-                      label: 'Admin Campo',
-                      icon: ShieldCheck,
-                      description: 'Censo, stickers QR y moderación',
-                    },
-                  ]
-                  : []),
+                {
+                  to: '/mi-negocio',
+                  label: merchantSession ? 'Mi Negocio (PIN)' : 'Acceso Comerciantes',
+                  icon: Store,
+                  description: merchantSession
+                    ? 'Portal para dueños de comercios'
+                    : 'Ingresa con tu WhatsApp y PIN',
+                },
+                {
+                  to: '/admin',
+                  label: adminSession.authenticated ? 'Admin Campo' : 'Acceso Administrador',
+                  icon: ShieldCheck,
+                  description: adminSession.authenticated
+                    ? 'Censo, stickers QR y moderación'
+                    : 'Panel de administración y moderación',
+                },
               ].map((item) => {
                 const active =
                   item.to === '/'
