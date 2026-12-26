@@ -1404,42 +1404,6 @@ export function AdminPage() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  disabled={exportRows.length === 0 || Boolean(sectorSyncState?.running)}
-                  onClick={() => {
-                    const label =
-                      selectedBizSectorObj?.name ||
-                      (bizZoneFilter !== 'all' ? zoneNameById.get(bizZoneFilter) : undefined) ||
-                      'Todos los comercios';
-                    void handleSyncBusinessesFromGoogle(rows, label);
-                  }}
-                >
-                  <RefreshCw
-                    className={`h-3.5 w-3.5 text-primary ${
-                      sectorSyncState?.running ? 'animate-spin' : ''
-                    }`}
-                  />
-                  {sectorSyncState?.running
-                    ? `Actualizando ${sectorSyncState.done}/${sectorSyncState.total}...`
-                    : selectedBizSectorObj
-                      ? `Actualizar sector (${exportRows.length})`
-                      : `Actualizar desde Google (${exportRows.length})`}
-                </Button>
-                {sectorSyncState?.running && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      sectorSyncCancelRef.current = true;
-                    }}
-                  >
-                    Detener
-                  </Button>
-                )}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
                   disabled={exportRows.length === 0}
                   onClick={() => {
                     const fileName = downloadBusinessesCsv(exportRows, scope);
@@ -1471,12 +1435,6 @@ export function AdminPage() {
                   <FileText className="h-3.5 w-3.5 text-primary" />
                   {exportingBizPdf ? 'Generando PDF...' : 'Exportar PDF'}
                 </Button>
-                {sectorSyncState?.running && (
-                  <span className="w-full text-[11px] font-semibold text-muted-foreground">
-                    Sincronizando <strong className="text-foreground">{sectorSyncState.currentName}</strong> ·{' '}
-                    {sectorSyncState.updated} OK · {sectorSyncState.errors} errores
-                  </span>
-                )}
               </div>
             );
           }}
