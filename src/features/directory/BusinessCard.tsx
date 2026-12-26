@@ -11,6 +11,7 @@ import {
   Store,
   Ticket,
 } from 'lucide-react';
+import { CasheaIcon } from '@/components/ui/CasheaIcon';
 import { getCategoryShortLabel, getPaymentLabel, getSectorShortLabel } from '@/domain/constants';
 import { stripSystemGeoCodes } from '@/domain/geo-scanner';
 import {
@@ -109,27 +110,6 @@ export function BusinessCard({
     return tags;
   }, [business.payment_methods, business.has_delivery]);
 
-  const handleShareCard = async () => {
-    const shareUrl = `${window.location.origin}/comercio/${business.slug}`;
-    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-      try {
-        await navigator.share({
-          title: business.name,
-          text: `${business.name} en ${getSectorShortLabel(business.sector)}`,
-          url: shareUrl,
-        });
-        return;
-      } catch {
-        // Fallback al portapapeles si se cancela o no está disponible
-      }
-    }
-    try {
-      await navigator.clipboard?.writeText(shareUrl);
-    } catch {
-      // ignore
-    }
-  };
-
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-[20px] border border-border bg-card shadow-[var(--shadow-card)] transition-all duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--line-2)]">
       {/* Cover superior estilo Yelp limpio */}
@@ -172,9 +152,17 @@ export function BusinessCard({
 
         <button
           type="button"
-          onClick={() => void handleShareCard()}
+          onClick={() => {
+            const shareUrl = `${window.location.origin}/comercio/${business.slug}`;
+            if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+              void navigator.share({ title: business.name, url: shareUrl }).catch(() => {});
+            } else {
+              void navigator.clipboard?.writeText(shareUrl).catch(() => {});
+            }
+          }}
           aria-label={`Compartir ${business.name}`}
-          className="absolute right-2.5 bottom-2.5 z-10 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/95 text-ink-2 shadow-[0_3px_10px_rgba(0,0,0,0.12)] transition-transform hover:text-primary active:scale-95 dark:bg-card/95"
+          title={`Compartir ${business.name}`}
+          className="absolute right-2.5 bottom-2.5 z-10 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/95 text-ink-2 shadow-[0_3px_10px_rgba(0,0,0,0.12)] transition-colors hover:text-primary active:scale-95 dark:bg-card/95"
         >
           <Share2 className="h-3.5 w-3.5" />
         </button>
@@ -260,19 +248,26 @@ export function BusinessCard({
 
         {/* Tags útiles de pago y servicio */}
         {displayTags.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1">
-            {displayTags.map((tag) => (
-              <span
-                key={tag.label}
-                className={`inline-flex h-5.5 items-center rounded-[7px] border px-2 text-[10px] font-bold ${
-                  tag.isCashea
-                    ? 'border-[#F0DD8A] bg-cashea text-cashea-ink'
-                    : 'border-border bg-card text-ink-2'
-                }`}
-              >
-                {tag.label}
-              </span>
-            ))}
+          <div className="mt-2 flex flex-wrap items-center gap-1">
+            {displayTags.map((tag) =>
+              tag.isCashea ? (
+                <span
+                  key={tag.label}
+                  title="Acepta Cashea"
+                  aria-label="Acepta Cashea"
+                  className="inline-flex h-5.5 items-center justify-center rounded-[7px] border border-[#F0DD8A] bg-[#FFE600] px-1"
+                >
+                  <CasheaIcon className="h-4 w-4" />
+                </span>
+              ) : (
+                <span
+                  key={tag.label}
+                  className="inline-flex h-5.5 items-center rounded-[7px] border border-border bg-card px-2 text-[10px] font-bold text-ink-2"
+                >
+                  {tag.label}
+                </span>
+              ),
+            )}
           </div>
         )}
 
