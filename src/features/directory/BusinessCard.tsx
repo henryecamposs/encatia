@@ -9,6 +9,7 @@ import {
   Share2,
   Star,
   Store,
+  ThumbsUp,
   Ticket,
 } from 'lucide-react';
 import { CasheaIcon } from '@/components/ui/CasheaIcon';
@@ -23,6 +24,7 @@ import type { Business } from '@/domain/types';
 import {
   useBusinessReviews,
   useCaptureLeadMutation,
+  useToggleBusinessLikeMutation,
 } from '@/data/queries';
 import { useAppStore } from '@/store/useAppStore';
 import {
@@ -48,9 +50,12 @@ export function BusinessCard({
   const visitorIdentity = useAppStore((s) => s.visitorIdentity);
   const favoriteBusinessIds = useAppStore((s) => s.favoriteBusinessIds);
   const toggleFavoriteBusiness = useAppStore((s) => s.toggleFavoriteBusiness);
+  const likedBusinessIds = useAppStore((s) => s.likedBusinessIds);
+  const setLikedBusinessState = useAppStore((s) => s.setLikedBusinessState);
 
   const { data: allReviews = [] } = useBusinessReviews();
   const captureLead = useCaptureLeadMutation();
+  const toggleLikeMutation = useToggleBusinessLikeMutation();
 
   const hasConfiguredSchedule = business.schedule
     ? Object.values(business.schedule).some((slot) =>
@@ -59,6 +64,7 @@ export function BusinessCard({
     : false;
   const openNow = hasConfiguredSchedule && isBusinessOpenNow(business.schedule);
   const isFavorite = favoriteBusinessIds.includes(business.id);
+  const isLiked = likedBusinessIds.includes(business.id);
 
   const ratingSummary = useMemo(() => {
     const bizReviews = allReviews.filter((r) => r.business_id === business.id);
@@ -94,6 +100,30 @@ export function BusinessCard({
     stripSystemGeoCodes(business.landmark_reference) || getSectorShortLabel(business.sector);
   const filledStars = ratingSummary.has_ratings ? Math.round(ratingSummary.score) : 0;
 
+  const handleToggleLike = async () => {
+    try {
+      const res = await toggleLikeMutation.mutateAsync({
+        businessId: business.id,
+        deviceId: visitorIdentity.deviceId,
+      });
+      setLikedBusinessState(business.id, res.liked);
+      if (res.liked) {
+        captureLead.mutate({
+          device_id: visitorIdentity.deviceId,
+          business_id: business.id,
+          offer_id: null,
+          action_type: 'business_like',
+          visitor_name: visitorIdentity.name || undefined,
+          visitor_phone: visitorIdentity.phone || undefined,
+          skipped_identity: !visitorIdentity.name,
+          device_meta: collectPermittedDeviceMetadata(visitorIdentity.deviceId),
+        });
+      }
+    } catch {
+      // ignore transient error
+    }
+  };
+
   const displayTags = useMemo(() => {
     const tags: Array<{ label: string; isCashea?: boolean }> = [];
     if (business.payment_methods.includes('cashea')) {
@@ -112,8 +142,8 @@ export function BusinessCard({
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-[20px] border border-border bg-card shadow-[var(--shadow-card)] transition-all duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--line-2)]">
-      {/* Cover superior estilo Yelp limpio */}
-      <div className="relative h-[100px] w-full overflow-hidden bg-soft-2 sm:h-[112px]">
+      {/* Cover superior estilo Yelp limpio (+20px alto) */}
+      <div className="relative h-[120px] w-full overflow-hidden bg-soft-2 sm:h-[132px]">
         <Link
           to={`/comercio/${business.slug}`}
           className="block h-full w-full"
@@ -138,34 +168,49 @@ export function BusinessCard({
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/16 via-transparent to-black/14" />
         </Link>
 
-        <button
-          type="button"
-          onClick={handleToggleFavorite}
-          aria-label={isFavorite ? 'Quitar comercio de favoritos' : 'Guardar en favoritos'}
-          aria-pressed={isFavorite}
-          className={`absolute top-2.5 right-2.5 z-10 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/95 shadow-[0_3px_10px_rgba(0,0,0,0.12)] transition-transform active:scale-95 dark:bg-card/95 ${
-            isFavorite ? 'text-accent-flash' : 'text-ink-2 hover:text-accent-flash'
-          }`}
-        >
-          <Heart className={`h-4 w-4 ${isFavorite ? 'fill-accent-flash' : ''}`} />
-        </button>
+        <div className="absolute top-2 right-2.5 bottom-2 z-10 flex flex-col justify-between">
+          <button
+            type="button"
+            onClick={handleToggleFavorite}
+            aria-label={isFavorite ? 'Quitar comercio de favoritos' : 'Guardar en favoritos'}
+            aria-pressed={isFavorite}
+            className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/95 shadow-[0_3px_10px_rgba(0,0,0,0.12)] transition-transform active:scale-95 dark:bg-card/95 ${
+              isFavorite ? 'text-accent-flash' : 'text-ink-2 hover:text-accent-flash'
+            }`}
+          >
+            <Heart className={`h-4 w-4 ${isFavorite ? 'fill-accent-flash' : ''}`} />
+          </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            const shareUrl = `${window.location.origin}/comercio/${business.slug}`;
-            if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-              void navigator.share({ title: business.name, url: shareUrl }).catch(() => {});
-            } else {
-              void navigator.clipboard?.writeText(shareUrl).catch(() => {});
-            }
-          }}
-          aria-label={`Compartir ${business.name}`}
-          title={`Compartir ${business.name}`}
-          className="absolute right-2.5 bottom-2.5 z-10 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/95 text-ink-2 shadow-[0_3px_10px_rgba(0,0,0,0.12)] transition-colors hover:text-primary active:scale-95 dark:bg-card/95"
-        >
-          <Share2 className="h-3.5 w-3.5" />
-        </button>
+          <button
+            type="button"
+            onClick={() => void handleToggleLike()}
+            aria-label={`Me gusta ${business.name}`}
+            aria-pressed={isLiked}
+            title="Me gusta"
+            className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/95 shadow-[0_3px_10px_rgba(0,0,0,0.12)] transition-transform active:scale-95 dark:bg-card/95 ${
+              isLiked ? 'text-primary' : 'text-ink-2 hover:text-primary'
+            }`}
+          >
+            <ThumbsUp className={`h-3.5 w-3.5 ${isLiked ? 'fill-primary' : ''}`} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const shareUrl = `${window.location.origin}/comercio/${business.slug}`;
+              if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+                void navigator.share({ title: business.name, url: shareUrl }).catch(() => {});
+              } else {
+                void navigator.clipboard?.writeText(shareUrl).catch(() => {});
+              }
+            }}
+            aria-label={`Compartir ${business.name}`}
+            title={`Compartir ${business.name}`}
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/95 text-ink-2 shadow-[0_3px_10px_rgba(0,0,0,0.12)] transition-colors hover:text-primary active:scale-95 dark:bg-card/95"
+          >
+            <Share2 className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
 
       {/* Cuerpo limpio compacto */}

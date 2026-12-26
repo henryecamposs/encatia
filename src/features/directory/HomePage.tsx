@@ -220,6 +220,11 @@ export function HomePage() {
     if (heroList.length > 0) return heroList[0];
     return allPublicidades.find((a) => a.is_active) ?? allPublicidades[0];
   }, [allPublicidades, zoneFilterId]);
+  const inlineOfferAds = useMemo(() => {
+    const list = filterActivePublicidades(allPublicidades, zoneFilterId, 'inline');
+    if (list.length > 0) return list;
+    return allPublicidades.filter((a) => a.is_active);
+  }, [allPublicidades, zoneFilterId]);
   const {
     data: rankedOffers = [],
     isLoading: loadingOffers,
@@ -1617,6 +1622,50 @@ export function HomePage() {
                   />
                 </div>
               ))}
+              {visibleOffers.length > 0 &&
+                visibleOffers.length < 3 &&
+                inlineOfferAds
+                  .slice(0, 3 - visibleOffers.length)
+                  .map((ad) => (
+                    <a
+                      key={`offer-fill-ad-${ad.id}`}
+                      href={ad.target_url || '/publicar'}
+                      target={ad.target_url?.startsWith('http') ? '_blank' : undefined}
+                      rel={ad.target_url?.startsWith('http') ? 'noopener noreferrer' : undefined}
+                      className="group hidden h-full flex-col overflow-hidden rounded-[20px] border border-border bg-card shadow-[var(--shadow-card)] transition-all hover:border-primary sm:flex"
+                    >
+                      <div className="relative h-40 w-full overflow-hidden bg-muted">
+                        {ad.image_url ? (
+                          <img
+                            src={ad.image_url}
+                            alt={ad.title}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-soft via-soft to-amber-tint">
+                            <Sparkles className="h-8 w-8 text-primary" />
+                          </div>
+                        )}
+                        <span className="absolute top-3 left-3 rounded-full bg-asphalt/80 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white uppercase backdrop-blur-xs">
+                          Publicidad
+                        </span>
+                      </div>
+                      <div className="flex flex-1 flex-col p-4">
+                        <h3 className="font-display line-clamp-2 text-lg font-extrabold text-foreground group-hover:text-primary">
+                          {ad.title}
+                        </h3>
+                        {ad.subtitle && (
+                          <p className="mt-1 line-clamp-2 text-xs font-medium text-muted-foreground">
+                            {ad.subtitle}
+                          </p>
+                        )}
+                        <span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs font-extrabold text-primary">
+                          {ad.cta_label || 'Ver más'} →
+                        </span>
+                      </div>
+                    </a>
+                  ))}
             </div>
 
             {hasMoreOffers && (
