@@ -151,7 +151,15 @@ export function GoogleSyncPanel({
     const supa = getSupabaseClient();
     if (!supa) return undefined;
     const { data } = await supa.auth.getSession();
-    return data.session?.access_token;
+    const session = data.session;
+    const isExpiring =
+      !session?.access_token ||
+      (typeof session.expires_at === 'number' && session.expires_at * 1000 < Date.now() + 60_000);
+    if (isExpiring) {
+      const { data: refreshed } = await supa.auth.refreshSession();
+      return refreshed.session?.access_token;
+    }
+    return session.access_token;
   };
 
   const handleSyncSingle = async (biz: Business) => {

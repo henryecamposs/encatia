@@ -76,8 +76,8 @@ export interface ScrapedGbpPlace {
   raw_payload?: Record<string, unknown>;
 }
 
-const PHASE2_BATCH_SIZE = 8;
-const PHASE2_MAX_PLACES = 40;
+const PHASE2_BATCH_SIZE = 4;
+const PHASE2_MAX_PLACES = 60;
 
 export function slugifyBusinessCategory(rawName: string): string {
   const clean = rawName
@@ -817,27 +817,7 @@ export async function fetchBlockViaGosom(params: {
 
     for (let i = 0; i < placeUrls.length; i += PHASE2_BATCH_SIZE) {
       const batchUrls = placeUrls.slice(i, i + PHASE2_BATCH_SIZE);
-      try {
-        const enrichedRows = await runGosomScrapeJob({
-          gosomApiUrl: SCANNER_CONFIG.gosomApiUrl,
-          fetchImpl: params.fetchImpl,
-          pollIntervalMs: params.pollIntervalMs,
-          maxPollAttempts: params.maxPollAttempts,
-          payload: {
-            name: `${params.jobLabel}:p2:${Math.floor(i / PHASE2_BATCH_SIZE) + 1}`,
-            keywords: batchUrls,
-            lang: 'es',
-            lat: String(params.lat),
-            lon: String(params.lng),
-            zoom: limits.zoom,
-            radius: limits.effectiveRadiusMeters,
-            depth: 1,
-            email: false,
-            fast_mode: false,
-            max_time: 180,
-          },
-        });
-
+      const mergeEnrichedList = (enrichedRows: ScrapedGbpPlace[]) => {
         for (const enriched of enrichedRows) {
           const matchIdx = findMatchingBasePlaceIndex(validatedPlaces, enriched);
           if (matchIdx >= 0) {
@@ -858,8 +838,57 @@ export async function fetchBlockViaGosom(params: {
             });
           }
         }
+      };
+
+      try {
+        const enrichedRows = await runGosomScrapeJob({
+          gosomApiUrl: SCANNER_CONFIG.gosomApiUrl,
+          fetchImpl: params.fetchImpl,
+          pollIntervalMs: params.pollIntervalMs,
+          maxPollAttempts: params.maxPollAttempts,
+          payload: {
+            name: `${params.jobLabel}:p2:${Math.floor(i / PHASE2_BATCH_SIZE) + 1}`,
+            keywords: batchUrls,
+            lang: 'es',
+            lat: String(params.lat),
+            lon: String(params.lng),
+            zoom: limits.zoom,
+            radius: limits.effectiveRadiusMeters,
+            depth: 1,
+            email: false,
+            fast_mode: false,
+            max_time: 240,
+          },
+        });
+        mergeEnrichedList(enrichedRows);
       } catch {
-        // Degradación segura: conservar resultados válidos obtenidos en Fase 1
+        // Reintento individual por cada URL del lote fallido para no perder fotos/reseñas
+        for (const singleUrl of batchUrls) {
+          try {
+            const singleRows = await runGosomScrapeJob({
+              gosomApiUrl: SCANNER_CONFIG.gosomApiUrl,
+              fetchImpl: params.fetchImpl,
+              pollIntervalMs: params.pollIntervalMs,
+              maxPollAttempts: params.maxPollAttempts,
+              payload: {
+                name: `${params.jobLabel}:p2-retry`,
+                keywords: [singleUrl],
+                lang: 'es',
+                lat: String(params.lat),
+                lon: String(params.lng),
+                zoom: limits.zoom,
+                radius: limits.effectiveRadiusMeters,
+                depth: 1,
+                email: false,
+                fast_mode: false,
+                max_time: 120,
+              },
+            });
+            mergeEnrichedList(singleRows);
+          } catch {
+            // Degradación segura si una ficha individual falla
+          }
+        }
       }
     }
   }

@@ -288,8 +288,27 @@ export function BusinessDetailPage() {
         const supa = getSupabaseClient();
         if (supa) {
           const { data } = await supa.auth.getSession();
-          adminAccessToken = data.session?.access_token;
+          const session = data.session;
+          const isExpiring =
+            !session?.access_token ||
+            (typeof session.expires_at === 'number' && session.expires_at * 1000 < Date.now() + 60_000);
+          if (isExpiring) {
+            const { data: refreshed } = await supa.auth.refreshSession();
+            adminAccessToken = refreshed.session?.access_token;
+          } else {
+            adminAccessToken = session.access_token;
+          }
         }
+      }
+      const hasMerchantCreds = Boolean(
+        merchantSession?.businessId === business.id && merchantSession.pin,
+      );
+      if (!adminAccessToken && !hasMerchantCreds) {
+        setGoogleSyncNotice({
+          type: 'error',
+          text: 'Tu sesión de administrador expiró en este navegador. Vuelve a iniciar sesión en /admin para sincronizar.',
+        });
+        return;
       }
       const res = await syncGoogleMutation.mutateAsync({
         businessId: business.id,
@@ -301,7 +320,7 @@ export function BusinessDetailPage() {
           sync_structure: Boolean(googleSyncUrl.trim() || googleSyncStructure),
           fetch_all_reviews: true,
           admin_access_token: adminAccessToken,
-          ...(merchantSession?.businessId === business.id && merchantSession.pin
+          ...(hasMerchantCreds && merchantSession
             ? {
                 merchant_phone: merchantSession.phone,
                 merchant_pin: merchantSession.pin,
@@ -1907,9 +1926,9 @@ export function BusinessDetailPage() {
             </div>
           </section>
 
-          {/* Bloque discreto de verificación/reclamo para comercios comunitarios */}
+          {/* Bloque discreto de verificación/reclamo para comercios comunitarios (móvil) */}
           {!business.is_verified && (
-            <div className="hard-card space-y-2.5 bg-amber-tint p-4">
+            <div className="hard-card space-y-2.5 bg-amber-tint p-4 lg:hidden">
               <p className="text-[13px] font-extrabold text-foreground">
                 ¿Eres el dueño de {business.name}?
               </p>
@@ -1938,7 +1957,8 @@ export function BusinessDetailPage() {
 
         {/* Columna lateral de escritorio */}
         <aside className="hidden space-y-4 lg:block">
-          <div className="hard-card-hero sticky top-24 space-y-3 p-4">
+          <div className="sticky top-24 space-y-4">
+          <div className="hard-card-hero space-y-3 p-4">
             <h3 className="enc-display text-[22px] font-extrabold text-foreground">
               Contacto directo
             </h3>
@@ -2025,6 +2045,34 @@ export function BusinessDetailPage() {
                 </button>
               </div>
             )}
+          </div>
+
+          {!business.is_verified && (
+            <div className="hard-card space-y-2.5 bg-amber-tint p-4">
+              <p className="text-[13px] font-extrabold text-foreground">
+                ¿Eres el dueño de {business.name}?
+              </p>
+              <p className="text-[12px] text-muted-foreground">
+                Verifica tu comercio para publicar ofertas, activar Chat Directo y aparecer con sello verificado.
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link to={`/publicar?verificar=${encodeURIComponent(business.slug)}`}>
+                  <Button variant="primary" size="sm">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    Soy el dueño
+                  </Button>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleClaimBusiness}
+                  className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-muted-foreground hover:text-primary hover:underline"
+                >
+                  <ShieldAlert className="h-3.5 w-3.5" />
+                  Reclamar con soporte
+                </button>
+              </div>
+            </div>
+          )}
           </div>
         </aside>
       </div>
