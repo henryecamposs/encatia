@@ -579,158 +579,236 @@ export function AdminAccessGate() {
   };
 
   return (
-    <div className="mx-auto max-w-md py-6">
-      <div className="urban-card space-y-5 rounded-2xl p-6">
-        <div className="space-y-1 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[16px] border border-brand-border bg-brand-soft text-primary">
-            <ShieldCheck className="h-6 w-6" />
+    <div className="relative -mx-4 -my-4 flex min-h-[calc(100vh-88px)] overflow-hidden bg-white sm:-mx-6 dark:bg-background">
+      {/* Columna izquierda: Mapa ilustrado con localizaciones de negocios, punteros de ofertas y difuminado a blanco */}
+      <div className="relative hidden overflow-hidden bg-[#F7F3EE] lg:block lg:w-[54%] dark:bg-[#191614]">
+        {/* Mapa vectorial estilizado (calles, avenidas y manzanas) */}
+        <svg
+          viewBox="0 0 800 720"
+          fill="none"
+          aria-hidden="true"
+          className="h-full w-full object-cover opacity-90"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          <rect width="800" height="720" fill="currentColor" className="text-[#F5EFE8] dark:text-[#1D1916]" />
+          {/* Manzanas urbanas */}
+          <rect x="40" y="40" width="170" height="120" rx="14" className="fill-[#EDE5DC] dark:fill-[#26211D]" />
+          <rect x="240" y="40" width="190" height="120" rx="14" className="fill-[#EDE5DC] dark:fill-[#26211D]" />
+          <rect x="460" y="40" width="210" height="120" rx="14" className="fill-[#E7F0E9] dark:fill-[#1D2821]" />
+          <rect x="40" y="190" width="170" height="150" rx="14" className="fill-[#EDE5DC] dark:fill-[#26211D]" />
+          <rect x="240" y="190" width="190" height="150" rx="14" className="fill-[#FBEAE3] dark:fill-[#2B1F1B]" />
+          <rect x="460" y="190" width="210" height="150" rx="14" className="fill-[#EDE5DC] dark:fill-[#26211D]" />
+          <rect x="40" y="370" width="170" height="160" rx="14" className="fill-[#E7F0E9] dark:fill-[#1D2821]" />
+          <rect x="240" y="370" width="190" height="160" rx="14" className="fill-[#EDE5DC] dark:fill-[#26211D]" />
+          <rect x="460" y="370" width="210" height="160" rx="14" className="fill-[#EDE5DC] dark:fill-[#26211D]" />
+          <rect x="40" y="560" width="390" height="120" rx="14" className="fill-[#EDE5DC] dark:fill-[#26211D]" />
+          <rect x="460" y="560" width="210" height="120" rx="14" className="fill-[#FBEAE3] dark:fill-[#2B1F1B]" />
+          {/* Avenidas principales */}
+          <path d="M0 175 L800 175" stroke="#F6C87A" strokeWidth="14" strokeLinecap="round" />
+          <path d="M0 355 L800 355" stroke="#FFFFFF" strokeWidth="10" className="dark:stroke-[#2F2A26]" />
+          <path d="M225 0 L225 720" stroke="#FFFFFF" strokeWidth="12" className="dark:stroke-[#2F2A26]" />
+          <path d="M445 0 L445 720" stroke="#F6C87A" strokeWidth="14" />
+          <path d="M0 545 L800 545" stroke="#FFFFFF" strokeWidth="10" className="dark:stroke-[#2F2A26]" />
+          {/* Etiquetas de calles */}
+          <text x="72" y="179" className="fill-[#8B5E1A] text-[11px] font-bold">Avenida Sucre</text>
+          <text x="480" y="179" className="fill-[#8B5E1A] text-[11px] font-bold">Plaza Sucre</text>
+          <text x="255" y="359" className="fill-[#6B7280] text-[10px] font-semibold">Calle El Comercio</text>
+        </svg>
+
+        {/* Punteros de ofertas y comercios sobre el mapa */}
+        <div className="pointer-events-none absolute inset-0">
+          <div className="absolute top-[22%] left-[36%] -translate-x-1/2 rounded-full bg-primary px-3 py-1 text-[11px] font-extrabold text-white shadow-lg">
+            0% inicial
           </div>
-          <h1 className="font-display text-3xl font-extrabold text-foreground">
-            Admin de Campo esmasbarato
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            Control de comercios, aprobación de ofertas, Stickers QR y Leads comerciales.
-          </p>
+          <div className="absolute top-[29%] left-[41%] rounded-full border border-border bg-white px-2.5 py-1 text-[11px] font-extrabold text-foreground shadow-md dark:bg-card">
+            Cashea
+          </div>
+          <div className="absolute top-[46%] left-[21%] rounded-full border border-border bg-white px-2.5 py-1 text-[11px] font-extrabold text-foreground shadow-md dark:bg-card">
+            Local
+          </div>
+          <div className="absolute top-[14%] left-[56%] rounded-full bg-success px-2.5 py-1 text-[11px] font-extrabold text-white shadow-md">
+            2x1 Hoy
+          </div>
+
+          {/* Tarjeta flotante de comercio estilo mapa */}
+          <div className="absolute bottom-10 left-8 flex w-[310px] items-center gap-3 rounded-2xl border border-border/80 bg-white/95 p-3 shadow-xl backdrop-blur-sm dark:bg-card/95">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FFE600] font-display text-lg font-extrabold text-[#111827]">
+              C
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-extrabold text-foreground">
+                Red Hiperlocal esmasbarato
+              </p>
+              <p className="truncate text-[11px] font-semibold text-muted-foreground">
+                Comercios, ofertas y mapa en tiempo real
+              </p>
+            </div>
+          </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-border-subtle bg-muted/50 p-1">
-          <button
-            type="button"
-            onClick={() => setMode('login')}
-            className={`cursor-pointer rounded-lg py-2 text-[11px] font-extrabold transition ${mode === 'login'
-              ? 'bg-card text-foreground shadow-[var(--shadow-soft)]'
-              : 'text-muted-foreground hover:text-foreground'
-              }`}
-          >
-            Ingresar
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('register')}
-            className={`cursor-pointer rounded-lg py-2 text-[11px] font-extrabold transition ${mode === 'register'
-              ? 'bg-primary text-primary-foreground shadow-xs'
-              : 'text-muted-foreground hover:text-foreground'
-              }`}
-          >
-            Registrar
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('recover')}
-            className={`cursor-pointer rounded-lg py-2 text-[11px] font-extrabold transition ${mode === 'recover'
-              ? 'bg-card text-foreground shadow-[var(--shadow-soft)]'
-              : 'text-muted-foreground hover:text-foreground'
-              }`}
-          >
-            Recuperar
-          </button>
-        </div>
+        {/* Difuminado suave a blanco hacia el formulario de login */}
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-44 bg-gradient-to-r from-transparent via-white/75 to-white dark:via-background/75 dark:to-background" />
+      </div>
 
-        {mode === 'login' ? (
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5" noValidate>
-            <div>
-              <label className="mb-1 block text-xs font-bold text-foreground">
-                Correo Admin
-              </label>
-              <input
-                {...register('email')}
-                type="email"
-                autoComplete="email"
-                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
-              />
-              {errors.email && (
-                <p className="mt-1 text-xs font-semibold text-accent-flash">
-                  {errors.email.message}
-                </p>
-              )}
+      {/* Columna derecha: Formulario sofisticado sin card contenedor */}
+      <div className="flex flex-1 items-center justify-center px-6 py-10 sm:px-12">
+        <div className="w-full max-w-[390px] space-y-6">
+          <div className="space-y-2">
+            <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-soft text-primary">
+              <ShieldCheck className="h-5 w-5" />
             </div>
+            <h1 className="font-display text-[28px] leading-tight font-extrabold tracking-tight text-foreground sm:text-[32px]">
+              {mode === 'login'
+                ? 'Consola Admin'
+                : mode === 'register'
+                  ? 'Registrar Administrador'
+                  : 'Recuperar Contraseña'}
+            </h1>
+            <p className="text-[13px] leading-relaxed text-muted-foreground">
+              {mode === 'login'
+                ? 'Control de comercios, aprobación de ofertas, Stickers QR y Leads comerciales.'
+                : mode === 'register'
+                  ? 'Crea una cuenta administrativa autorizada con la clave maestra.'
+                  : 'Restablece tu contraseña de acceso usando la clave maestra.'}
+            </p>
+          </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-bold text-foreground">
-                Contraseña
+          {mode === 'login' ? (
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-foreground">
+                  Correo Admin
+                </label>
+                <input
+                  {...register('email')}
+                  type="email"
+                  autoComplete="email"
+                  className="h-11 w-full rounded-xl border border-border bg-background-elevated px-3.5 text-sm text-foreground transition-colors focus:border-primary focus:bg-card focus:outline-none"
+                />
+                {errors.email && (
+                  <p className="mt-1 text-xs font-semibold text-accent-flash">
+                    {errors.email.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-foreground">
+                  Contraseña
+                </label>
+                <PasswordInput
+                  {...register('password')}
+                  autoComplete="current-password"
+                  placeholder="••••••••"
+                />
+                {errors.password && (
+                  <p className="mt-1 text-xs font-semibold text-accent-flash">
+                    {errors.password.message}
+                  </p>
+                )}
+              </div>
+
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={rememberEmail}
+                  onChange={(e) => setRememberEmail(e.target.checked)}
+                  className="h-4 w-4 accent-primary"
+                />
+                <span>Recordar correo en esta PC</span>
               </label>
-              <PasswordInput
-                {...register('password')}
-                autoComplete="current-password"
-                placeholder="••••••••"
-              />
-              {errors.password && (
-                <p className="mt-1 text-xs font-semibold text-accent-flash">
-                  {errors.password.message}
-                </p>
-              )}
-            </div>
 
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={rememberEmail}
-                onChange={(e) => setRememberEmail(e.target.checked)}
-                className="h-4 w-4 accent-primary"
-              />
-              <span>Recordar correo en esta PC</span>
-            </label>
-
-            <Button type="submit" variant="asphalt" size="lg" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? 'Ingresando...' : 'Ingresar a Consola Admin'}
-            </Button>
-
-            {lastLoginData && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="w-full"
-                onClick={() => downloadAdminCredentialsToPc(lastLoginData)}
-              >
-                <Download className="h-4 w-4" />
-                Guardar credenciales en PC (.txt)
+              <Button type="submit" variant="asphalt" size="lg" className="w-full" disabled={isSubmitting}>
+                {isSubmitting ? 'Ingresando...' : 'Ingresar a Consola Admin'}
               </Button>
-            )}
-          </form>
-        ) : mode === 'register' ? (
-          <RegisterAdminForm
-            requireSetupKey={true}
-            onSuccess={(payload) => {
-              const supa = getSupabaseClient();
-              if (supa) {
-                void supa.auth.getSession().then(({ data }) => {
-                  if (data.session) {
-                    setAdminSession({
-                      authenticated: true,
-                      role: payload.role ?? 'super_admin',
-                      email: payload.email,
-                      fullName: payload.fullName,
-                    });
-                  }
-                });
-              }
-            }}
-          />
-        ) : (
-          <RecoverAdminForm onRecovered={() => { }} />
-        )}
 
-        {import.meta.env.MODE === 'test' && repo.mode === 'demo' && (
-          <div className="border-t border-border-subtle pt-4">
-            <Button
-              variant="primary"
-              size="md"
-              className="w-full"
-              onClick={() =>
-                setAdminSession({
-                  authenticated: true,
-                  role: 'super_admin',
-                  email: 'admin@esmasbarato.com',
-                  fullName: 'Administrador Maestro Demo',
-                })
-              }
-            >
-              <Zap className="h-4 w-4" />
-              Entrar directo como Admin Demo (1 clic)
-            </Button>
+              {lastLoginData && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => downloadAdminCredentialsToPc(lastLoginData)}
+                >
+                  <Download className="h-4 w-4" />
+                  Guardar credenciales en PC (.txt)
+                </Button>
+              )}
+            </form>
+          ) : mode === 'register' ? (
+            <RegisterAdminForm
+              requireSetupKey={true}
+              onSuccess={(payload) => {
+                const supa = getSupabaseClient();
+                if (supa) {
+                  void supa.auth.getSession().then(({ data }) => {
+                    if (data.session) {
+                      setAdminSession({
+                        authenticated: true,
+                        role: payload.role ?? 'super_admin',
+                        email: payload.email,
+                        fullName: payload.fullName,
+                      });
+                    }
+                  });
+                }
+              }}
+            />
+          ) : (
+            <RecoverAdminForm onRecovered={() => { }} />
+          )}
+
+          {/* Links inferiores en lugar de tabs */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-4 text-xs font-bold">
+            {mode === 'login' ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setMode('register')}
+                  className="cursor-pointer text-primary hover:underline"
+                >
+                  Registrarse
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode('recover')}
+                  className="cursor-pointer text-muted-foreground hover:text-foreground hover:underline"
+                >
+                  Recuperar contraseña
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setMode('login')}
+                className="cursor-pointer text-primary hover:underline"
+              >
+                ← Volver a iniciar sesión
+              </button>
+            )}
           </div>
-        )}
+
+          {import.meta.env.MODE === 'test' && repo.mode === 'demo' && (
+            <div className="pt-1">
+              <Button
+                variant="primary"
+                size="md"
+                className="w-full"
+                onClick={() =>
+                  setAdminSession({
+                    authenticated: true,
+                    role: 'super_admin',
+                    email: 'admin@esmasbarato.com',
+                    fullName: 'Administrador Maestro Demo',
+                  })
+                }
+              >
+                <Zap className="h-4 w-4" />
+                Entrar directo como Admin Demo (1 clic)
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
