@@ -4,7 +4,6 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   BadgeCheck,
   BarChart3,
-  Camera,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -703,6 +702,27 @@ export function BusinessDetailPage() {
               >
                 <Heart className={`h-4.5 w-4.5 ${isFavorite ? 'fill-accent-flash' : ''}`} strokeWidth={2.2} />
               </button>
+
+              {/* Botones inferiores derechos sobre portada (Cómo llegar + Llamar en móvil) */}
+              <div className="absolute right-3 bottom-3 flex flex-wrap items-center gap-1.5">
+                {hasValidPhone && (
+                  <a
+                    href={`tel:${business.whatsapp_phone.replace(/[^\d+]/g, '')}`}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border/70 bg-card/95 px-3 text-[11.5px] font-extrabold text-foreground shadow-xs backdrop-blur-sm transition-colors hover:bg-muted lg:hidden"
+                  >
+                    <Phone className="h-3.5 w-3.5 text-primary" />
+                    Llamar
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => scrollToTab('como_llegar')}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-border/70 bg-card/95 px-3 text-[11.5px] font-extrabold text-foreground shadow-xs backdrop-blur-sm transition-colors hover:bg-muted"
+                >
+                  <MapPin className="h-3.5 w-3.5 text-primary" />
+                  Cómo llegar
+                </button>
+              </div>
             </div>
 
             {/* Cuerpo de Ficha de comercio */}
@@ -841,85 +861,8 @@ export function BusinessDetailPage() {
                   <ChevronRight className="h-4 w-4 shrink-0 text-primary" />
                 </button>
               )}
-
-              {/* Botones gemelos: Preguntar (verde) + Ver vitrina (blanco) */}
-              <div className="grid grid-cols-2 gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={
-                    business.is_verified && hasValidPhone
-                      ? handleWhatsAppDirect
-                      : () => openChat({ businessId: business.id, internalOnly: !business.is_verified })
-                  }
-                  className="flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[12px] border border-transparent bg-success px-3 text-[13.5px] font-extrabold text-success-foreground shadow-[0_5px_12px_rgba(11,122,86,0.2)] transition-transform active:scale-[0.98]"
-                >
-                  <MessageCircle className="h-4 w-4 shrink-0" />
-                  Preguntar
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => scrollToTab(heroOffer ? 'ofertas' : 'servicios')}
-                  className="flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[12px] border border-border bg-card px-3 text-[13.5px] font-extrabold text-foreground transition-colors hover:bg-muted active:scale-[0.98]"
-                >
-                  <Sparkles className="h-4 w-4 shrink-0 text-primary" />
-                  Ver vitrina
-                </button>
-              </div>
             </div>
           </section>
-
-          {/* ACCIONES RÁPIDAS (exacta img3) */}
-          <div className="space-y-2">
-            <p className="px-1 text-[10.5px] font-extrabold tracking-wider text-muted-foreground uppercase">
-              Acciones rápidas
-            </p>
-            <div className="no-scrollbar flex flex-wrap gap-2">
-              {hasValidPhone && (
-                <a
-                  href={`tel:${business.whatsapp_phone.replace(/[^\d+]/g, '')}`}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-[12px] font-bold text-foreground shadow-xs hover:bg-muted"
-                >
-                  <Phone className="h-3.5 w-3.5 text-primary" />
-                  Llamar
-                </a>
-              )}
-              <button
-                type="button"
-                onClick={() => scrollToTab('como_llegar')}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-[12px] font-bold text-foreground shadow-xs hover:bg-muted"
-              >
-                <MapPin className="h-3.5 w-3.5 text-primary" />
-                Cómo llegar
-              </button>
-              <button
-                type="button"
-                onClick={handleShareBusiness}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-[12px] font-bold text-foreground shadow-xs hover:bg-muted"
-              >
-                <Share2 className="h-3.5 w-3.5 text-primary" />
-                Compartir
-              </button>
-              {realBusinessPhotos.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => openImageViewer(realBusinessPhotos[0]!, business.name)}
-                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-[12px] font-bold text-foreground shadow-xs hover:bg-muted"
-                >
-                  <Camera className="h-3.5 w-3.5 text-primary" />
-                  Fotos ({realBusinessPhotos.length})
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => openChat({ businessId: business.id, internalOnly: !business.is_verified })}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-[12px] font-bold text-foreground shadow-xs hover:bg-muted"
-              >
-                <Inbox className="h-3.5 w-3.5 text-primary" />
-                Chat interno
-              </button>
-            </div>
-          </div>
 
           {/* ================================================================
               04 DETALLE DE OFERTA Y TABS DE VITRINA (exacto img3)
@@ -2008,6 +1951,15 @@ export function BusinessDetailPage() {
                 <ThumbsUp className={`h-3.5 w-3.5 ${isLiked ? 'fill-primary' : ''}`} />
                 Me gusta {likesCount > 0 ? `(${likesCount})` : ''}
               </button>
+              {hasValidPhone && (
+                <a
+                  href={`tel:${business.whatsapp_phone.replace(/[^\d+]/g, '')}`}
+                  className="hard-pill flex-1"
+                >
+                  <Phone className="h-3.5 w-3.5 text-primary" />
+                  Llamar
+                </a>
+              )}
             </div>
 
             <div className="border-t border-border-subtle pt-3">
