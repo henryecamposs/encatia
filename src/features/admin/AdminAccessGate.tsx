@@ -181,45 +181,41 @@ export function RegisterAdminForm({ requireSetupKey, onSuccess }: RegisterAdminF
           </Button>
         </div>
       ) : (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3" noValidate>
-          <div>
-            <label className="mb-1 block text-xs font-bold text-foreground">
-              Tipo de usuario a registrar
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-2.5" noValidate>
+          <div className="flex items-center justify-between gap-2">
+            <label className="text-[11px] font-bold text-foreground">
+              Tipo de usuario
             </label>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="inline-flex rounded-xl border border-border-subtle bg-muted/60 p-0.5">
               <button
                 type="button"
                 onClick={() => setRole('data_loader')}
-                className={`flex cursor-pointer flex-col items-start rounded-xl border p-2.5 text-left transition ${role === 'data_loader'
-                  ? 'border-primary bg-primary/10 text-foreground'
-                  : 'border-border-subtle bg-card text-muted-foreground hover:bg-muted'
-                  }`}
+                className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition ${
+                  role === 'data_loader'
+                    ? 'bg-primary text-primary-foreground shadow-xs'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
               >
-                <span className="inline-flex items-center gap-1 text-xs font-extrabold text-foreground">
-                  <Database className="h-3.5 w-3.5 text-primary" />
-                  Cargador de Datos
-                </span>
-                <span className="mt-0.5 text-[10px]">Carga manual de comercios y campo</span>
+                <Database className="h-3 w-3" />
+                Cargador
               </button>
               <button
                 type="button"
                 onClick={() => setRole('super_admin')}
-                className={`flex cursor-pointer flex-col items-start rounded-xl border p-2.5 text-left transition ${role === 'super_admin'
-                  ? 'border-primary bg-primary/10 text-foreground'
-                  : 'border-border-subtle bg-card text-muted-foreground hover:bg-muted'
-                  }`}
+                className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition ${
+                  role === 'super_admin'
+                    ? 'bg-primary text-primary-foreground shadow-xs'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
               >
-                <span className="inline-flex items-center gap-1 text-xs font-extrabold text-foreground">
-                  <Sliders className="h-3.5 w-3.5 text-primary" />
-                  Admin Maestro
-                </span>
-                <span className="mt-0.5 text-[10px]">Parametriza todo el sistema</span>
+                <Sliders className="h-3 w-3" />
+                Admin Maestro
               </button>
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold text-foreground">
+            <label className="mb-0.5 block text-[11px] font-bold text-foreground">
               Nombre completo
             </label>
             <input
@@ -227,7 +223,7 @@ export function RegisterAdminForm({ requireSetupKey, onSuccess }: RegisterAdminF
               type="text"
               autoComplete="name"
               placeholder="Ej: Henry Campos"
-              className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+              className="h-9 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground focus:border-primary focus:outline-none"
             />
             {errors.full_name && (
               <p className="mt-1 text-xs font-semibold text-accent-flash">
@@ -650,23 +646,33 @@ export function AdminAccessGate() {
         <div className="pointer-events-none absolute inset-y-0 right-0 w-44 bg-gradient-to-r from-transparent via-white/75 to-white dark:via-background/75 dark:to-background" />
       </div>
 
-      {/* Columna derecha: Formulario sofisticado sin card contenedor */}
-      <div className="flex flex-1 items-center justify-center px-6 py-10 sm:px-12">
-        <div className="w-full max-w-[390px] space-y-6">
-          <div className="space-y-2">
-            <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-soft text-primary">
-              <ShieldCheck className="h-5 w-5" />
+      {/* Columna derecha: Formulario sofisticado sin card contenedor, compacto para <= 600px */}
+      <div className="flex flex-1 items-center justify-center px-6 py-4 sm:px-10">
+        <div className="w-full max-w-[390px] space-y-3.5">
+          <div className="space-y-1">
+            {/* Marca esmasbarato: isotipo izquierda + logotipo derecha */}
+            <div className="flex items-center gap-2">
+              <img
+                src="/icons/icon-192.png"
+                alt="esmasbarato"
+                width={26}
+                height={26}
+                className="h-6.5 w-6.5 rounded-lg object-contain"
+              />
+              <span className="font-display text-base font-extrabold tracking-tight text-foreground">
+                esmas<span className="text-primary">barato</span>
+              </span>
             </div>
-            <h1 className="font-display text-[28px] leading-tight font-extrabold tracking-tight text-foreground sm:text-[32px]">
+            <h1 className="font-display text-xl leading-tight font-extrabold tracking-tight text-foreground sm:text-2xl">
               {mode === 'login'
                 ? 'Consola Admin'
                 : mode === 'register'
                   ? 'Registrar Administrador'
                   : 'Recuperar Contraseña'}
             </h1>
-            <p className="text-[13px] leading-relaxed text-muted-foreground">
+            <p className="text-[12px] leading-snug text-muted-foreground">
               {mode === 'login'
-                ? 'Control de comercios, aprobación de ofertas, Stickers QR y Leads comerciales.'
+                ? 'Control de comercios, aprobación de ofertas, Stickers QR y Leads.'
                 : mode === 'register'
                   ? 'Crea una cuenta administrativa autorizada con la clave maestra.'
                   : 'Restablece tu contraseña de acceso usando la clave maestra.'}
