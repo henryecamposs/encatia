@@ -1884,8 +1884,8 @@ export function HomePage() {
           </div>
 
           {loadingVerified ? (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {[1, 2, 3].map((n) => (
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+              {[1, 2, 3, 4].map((n) => (
                 <OfferCardSkeleton key={n} />
               ))}
             </div>
@@ -1916,7 +1916,7 @@ export function HomePage() {
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="flex flex-nowrap gap-3 overflow-x-auto pb-2 snap-x snap-mandatory no-scrollbar sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:pb-0 lg:grid-cols-3">
+              <div className="flex flex-nowrap gap-3 overflow-x-auto pb-2 snap-x snap-mandatory no-scrollbar sm:grid sm:grid-cols-2 sm:gap-3.5 sm:overflow-visible sm:pb-0 lg:grid-cols-4">
                 {visibleVerified.map((biz) => (
                   <div
                     key={biz.id}

@@ -112,7 +112,7 @@ export function BusinessCard({
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-[20px] border border-border bg-card shadow-[var(--shadow-card)] transition-all duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--line-2)]">
       {/* Cover superior estilo Yelp limpio */}
-      <div className="relative h-[112px] w-full overflow-hidden bg-soft-2 sm:h-[128px]">
+      <div className="relative h-[100px] w-full overflow-hidden bg-soft-2 sm:h-[112px]">
         <Link
           to={`/comercio/${business.slug}`}
           className="block h-full w-full"
@@ -157,19 +157,19 @@ export function BusinessCard({
         </button>
       </div>
 
-      {/* Cuerpo limpio */}
-      <div className="flex flex-1 flex-col p-4">
+      {/* Cuerpo limpio compacto */}
+      <div className="flex flex-1 flex-col p-3">
         <div className="flex items-start justify-between gap-2">
           <Link
             to={`/comercio/${business.slug}`}
-            className="font-display line-clamp-1 text-[19px] leading-[1.08] font-bold tracking-[-0.022em] text-foreground hover:text-primary sm:text-[20px]"
+            className="font-display line-clamp-1 text-[17px] leading-[1.08] font-bold tracking-[-0.022em] text-foreground hover:text-primary sm:text-[18px]"
           >
             {business.name}
           </Link>
           {showTypeBadge && <span className="enc-chip-type-biz shrink-0">NEGOCIO</span>}
         </div>
 
-        <p className="mt-1 line-clamp-1 text-[11px] font-semibold text-muted-foreground">
+        <p className="mt-0.5 line-clamp-1 text-[11px] font-semibold text-muted-foreground">
           {getCategoryShortLabel(business.category)}
           {business.tagline ? ` · ${business.tagline}` : ` · ${getSectorShortLabel(business.sector)}`}
         </p>
@@ -184,7 +184,7 @@ export function BusinessCard({
             })
           }
           aria-label={`Calificar a ${business.name}`}
-          className="mt-2 inline-flex w-fit cursor-pointer items-center gap-1.5 text-[11px] font-extrabold text-ink-2 hover:text-primary"
+          className="mt-1.5 inline-flex w-fit cursor-pointer items-center gap-1.5 text-[11px] font-extrabold text-ink-2 hover:text-primary"
         >
           <span className="inline-flex items-center gap-0.5" aria-hidden="true">
             {[1, 2, 3, 4, 5].map((i) => (
@@ -208,7 +208,7 @@ export function BusinessCard({
         </button>
 
         {/* Estado horario + distancia */}
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-ink-2">
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-ink-2">
           {hasConfiguredSchedule && (
             <span className={openNow ? 'enc-open font-extrabold' : 'inline-flex items-center gap-1 text-muted-foreground'}>
               <i
@@ -228,7 +228,7 @@ export function BusinessCard({
         </div>
 
         {/* Dirección */}
-        <div className="mt-1.5 flex items-start gap-1.5 text-[11px] leading-snug font-semibold text-muted-foreground">
+        <div className="mt-1 flex items-start gap-1.5 text-[11px] leading-snug font-semibold text-muted-foreground">
           <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-strong" />
           <span className="line-clamp-1">
             {cleanAddress} · {getSectorShortLabel(business.sector)}
@@ -237,11 +237,11 @@ export function BusinessCard({
 
         {/* Tags útiles de pago y servicio */}
         {displayTags.length > 0 && (
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
+          <div className="mt-2 flex flex-wrap gap-1">
             {displayTags.map((tag) => (
               <span
                 key={tag.label}
-                className={`inline-flex h-6 items-center rounded-[8px] border px-2 text-[10px] font-bold ${
+                className={`inline-flex h-5.5 items-center rounded-[7px] border px-2 text-[10px] font-bold ${
                   tag.isCashea
                     ? 'border-[#F0DD8A] bg-cashea text-cashea-ink'
                     : 'border-border bg-card text-ink-2'
@@ -257,10 +257,10 @@ export function BusinessCard({
         {activeOffersCount > 0 ? (
           <Link
             to={`/comercio/${business.slug}?tab=ofertas`}
-            className="mt-2.5 flex h-[38px] items-center gap-2 rounded-[12px] border border-brand-border bg-brand-soft px-2.5 transition-opacity hover:opacity-90"
+            className="mt-2 flex h-[34px] items-center gap-2 rounded-[10px] border border-brand-border bg-brand-soft px-2 transition-opacity hover:opacity-90"
           >
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-card text-brand-strong">
-              <Ticket className="h-3.5 w-3.5" />
+            <span className="flex h-5.5 w-5.5 shrink-0 items-center justify-center rounded-[6px] bg-card text-brand-strong">
+              <Ticket className="h-3 w-3" />
             </span>
             <span className="min-w-0 flex-1 truncate text-[10.5px] font-extrabold text-brand-strong">
               {activeOffersCount}{' '}
@@ -269,11 +269,11 @@ export function BusinessCard({
             <ChevronRight className="h-3.5 w-3.5 shrink-0 text-brand-strong" />
           </Link>
         ) : (
-          <div className="mt-2.5 h-[38px]" aria-hidden="true" />
+          <div className="mt-2 h-[34px]" aria-hidden="true" />
         )}
 
         {/* Acciones: Preguntar (WhatsApp verde) + Ver vitrina (blanco borde 1px) */}
-        <div className="mt-auto flex gap-2 pt-3.5">
+        <div className="mt-auto flex gap-2 pt-2.5">
           <button
             type="button"
             onClick={() => openChat({ businessId: business.id })}
