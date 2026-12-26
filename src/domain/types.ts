@@ -358,6 +358,8 @@ export interface BusinessMetadata {
     reviews_per_rating?: Record<string, number>;
     review_categories?: Array<{ name: string; count: number }>;
     reviews_link?: string;
+    last_synced_at?: string;
+    last_sync_source?: 'gosom' | 'google_places' | 'manual';
   };
   media?: {
     cover_url?: string;
@@ -840,6 +842,30 @@ export interface ResolvedGoogleBusinessData {
   about_raw?: Record<string, unknown> | Array<Record<string, unknown>>;
   raw_payload?: Record<string, unknown>;
   weekly_schedule?: WeeklySchedule;
+}
+
+export interface SyncGoogleBusinessRequest {
+  google_url?: string;
+  merchant_phone?: string;
+  merchant_pin?: string;
+  admin_access_token?: string;
+  force?: boolean;
+}
+
+export interface SyncGoogleBusinessResponse {
+  ok: boolean;
+  business_id: string;
+  source: 'gosom' | 'google_places';
+  place_id: string | null;
+  rating: number | null;
+  reviews_count: number;
+  google_reviews_saved: number;
+  google_reviews_new: number;
+  photos_added: number;
+  reviews_per_rating: Record<string, number>;
+  google_maps_reviews_url: string | null;
+  synced_at: string;
+  business: Business;
 }
 
 export type MessageChannel =

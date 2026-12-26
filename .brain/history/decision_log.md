@@ -1,5 +1,13 @@
 # Decision Log — `enCatia`
 
+## 2026-12-26 (`America/Caracas`, `UTC-4`) — Sincronización Completa desde Google Business (Vitrina + Admin por Sectores)
+
+57. **Sincronización Completa Google Business (`public-routes.ts`, `BusinessDetailPage.tsx`, `AdminPage.tsx`, `google-link.ts`, `queries.ts`):**
+    - Se agrega `POST /public/businesses/:businessId/sync-google-reviews` en `esmasbarato-orchestrator` (Opción A: Admin JWT o Comerciante dueño teléfono + PIN) para actualizar reseñas deduplicadas, rating, distribución `1–5 ★`, enlace Google, fotos HD/galería, horarios si faltan, descripción si falta y `metadata` sin borrar datos previos ni reseñas internas.
+    - En la vitrina (`/comercio/:slug`, pestaña `Reseñas`), botón **`Actualizar desde Google`** visible solo para Admin/dueño y restauración visual completa de **Valoración en Google Business** separada de **Valoraciones en &lt;Zona&gt; · esmasbarato**.
+    - En `/admin` → `Comercios`, botón **`Actualizar sector` / `Actualizar desde Google`** secuencial (concurrencia `1`) con progreso y cancelación.
+    - Fixes en `resolve-google-link` (`?q=lat,lng`, `enrichFullGbp: true`, fallback `reviews_link`), `verifyBusinessId` en `/public/merchants/register` y lectura de `VITE_SCANNER_API_URL` / `VITE_ESMASBARATO_API_URL` en `google-link.ts`.
+
 ## 2026-12-22 (`America/Caracas`, `UTC-4`) — Selector de Zonas, Header Adaptable, Mapa Doble Toque y Altura Uniforme
 
 55. **Header y Modal de Zonas (`AppShell.tsx`, `ZoneWelcomeSplash.tsx`):** Botón `Zonas` con globo, `Publica` en `bg-primary`, usuario solo icono, navbar adaptable a nombres largos y modal compacto `z-[800]` con `<select>` de estados (`Todos los estados` automático al buscar) y fix de `?zona=` al abrir.

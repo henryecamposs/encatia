@@ -1,7 +1,11 @@
 // Fecha y hora: 2026-12-02 14:22:30-04:00 (America/Caracas)
 import { hasSupabaseEnv } from '@/data/supabase-client';
 import { mapRawCategoryToBusinessCategory } from './geo-scanner';
-import type { ResolvedGoogleBusinessData } from './types';
+import type {
+  ResolvedGoogleBusinessData,
+  SyncGoogleBusinessRequest,
+  SyncGoogleBusinessResponse,
+} from './types';
 
 const ALLOWED_GOOGLE_HOSTS = new Set([
   'share.google',
@@ -114,13 +118,48 @@ export function parseDirectGoogleMapsUrl(rawUrl: string): Partial<ResolvedGoogle
 }
 
 function resolveScannerApiBaseUrl(): string {
-  const configured = (import.meta.env.VITE_GEO_SCANNER_URL as string | undefined)?.trim();
+  const configured = (
+    (import.meta.env.VITE_SCANNER_API_URL as string | undefined) ||
+    (import.meta.env.VITE_GEO_SCANNER_URL as string | undefined) ||
+    ''
+  ).trim();
   if (configured) return configured.replace(/\/+$/, '');
-  const supaUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim();
-  if (supaUrl && !supaUrl.includes('127.0.0.1')) {
-    return `${supaUrl.replace(/\/+$/, '')}/scanner/v1`;
+  const apiUrl = (
+    (import.meta.env.VITE_ESMASBARATO_API_URL as string | undefined) ||
+    (import.meta.env.VITE_SUPABASE_URL as string | undefined) ||
+    ''
+  ).trim();
+  if (apiUrl && !apiUrl.includes('127.0.0.1')) {
+    return `${apiUrl.replace(/\/+$/, '')}/scanner/v1`;
   }
   return 'https://api.esmasbarato.com/scanner/v1';
+}
+
+/**
+ * Sincroniza ficha completa (reseñas, calificación, fotos, horarios y metadata) desde Google Business.
+ * Requiere sesión Admin JWT o credenciales de Comerciante dueño (Opción A).
+ */
+export async function syncBusinessFromGoogleBusiness(
+  businessId: string,
+  payload: SyncGoogleBusinessRequest = {},
+): Promise<SyncGoogleBusinessResponse> {
+  const endpoint = `${resolveScannerApiBaseUrl()}/public/businesses/${encodeURIComponent(businessId)}/sync-google-reviews`;
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (payload.admin_access_token) {
+    headers.Authorization = `Bearer ${payload.admin_access_token}`;
+  }
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(payload),
+  });
+  const json = (await res.json().catch(() => ({}))) as SyncGoogleBusinessResponse & {
+    error?: string;
+  };
+  if (!res.ok) {
+    throw new Error(json.error || `No se pudo actualizar desde Google (HTTP ${res.status}).`);
+  }
+  return json;
 }
 
 /**

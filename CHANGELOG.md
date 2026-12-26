@@ -2,6 +2,23 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.48] - 2026-12-26 (`America/Caracas`, `UTC-4`)
+
+### Añadido y Modificado
+- **Sincronización Completa desde Google Business ([`public-routes.ts`](services/geo-scanner/orchestrator/src/public-routes.ts), [`google-link.ts`](src/domain/google-link.ts), [`queries.ts`](src/data/queries.ts), [`types.ts`](src/domain/types.ts)):**
+  - Nuevo endpoint `POST /public/businesses/:businessId/sync-google-reviews` en el orquestador (protegido Opción A: solo Admin JWT o Comerciante dueño vía teléfono + PIN).
+  - Actualiza **todo** desde la ficha de Google Business (`gosom`, `fast_mode: false`): reseñas deduplicadas, calificación, contador, distribución `1–5 ★`, enlace directo a reseñas, fotos HD / galería (`cover_image_url` si estaba vacía o genérica), horarios si faltan, descripción si falta, Plus Code, dirección y `metadata` sin borrar datos previos ni reseñas internas.
+  - Nuevo botón **`Actualizar desde Google`** en la pestaña **`Reseñas`** de [`BusinessDetailPage.tsx`](src/features/directory/BusinessDetailPage.tsx) (visible solo para Admin o comerciante dueño), con soporte para enlace manual (`share.google` / `maps.app.goo.gl`), fecha de última sincronización y restauración visual completa de **Valoración en Google Business** (estrellas por comentario, avatar, barras `1–5 ★`, aspectos evaluados, respuesta del propietario y enlace externo).
+  - Nuevo botón **`Actualizar sector` / `Actualizar desde Google`** en **`/admin` → Comercios** ([`AdminPage.tsx`](src/features/admin/AdminPage.tsx)) para sincronizar en secuencia (concurrencia `1`) con progreso en vivo y botón **Detener**.
+
+### Corregido
+- **Parser y Enriquecimiento en `resolve-google-link` ([`public-routes.ts`](services/geo-scanner/orchestrator/src/public-routes.ts)):** Añadido soporte de coordenadas `?q=lat,lng` / `?query=... lat,lng`, activado `enrichFullGbp: true` (`maxPhase2Places: 2`) y fallback de `reviews_link`.
+- **Persistencia en verificación de comercios ([`public-routes.ts`](services/geo-scanner/orchestrator/src/public-routes.ts)):** `POST /public/merchants/register` ahora guarda campos Google (`gbp_place_id`, `baseline_rating`, `baseline_reviews_count`, `google_reviews`, `google_reviews_per_rating`, `google_maps_reviews_url`) cuando actualiza una ficha existente (`verifyBusinessId`).
+- **Variables de entorno en `google-link.ts` ([`google-link.ts`](src/domain/google-link.ts)):** Lectura de `VITE_SCANNER_API_URL` y `VITE_ESMASBARATO_API_URL` además de fallbacks legacy.
+
+### Recomendaciones y Pruebas de QA
+- **Despliegue Orquestador:** Desplegar `services/geo-scanner/orchestrator` en el VPS Linveo y probar **`Actualizar desde Google`** en *El Campanario de catia* (y luego probar **`Actualizar sector`** en `/admin` → Comercios).
+
 ## [0.9.47] - 2026-12-22 (`America/Caracas`, `UTC-4`)
 
 ### Añadido y Modificado

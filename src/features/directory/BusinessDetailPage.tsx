@@ -19,6 +19,7 @@ import {
   MessageCircle,
   Phone,
   Receipt,
+  RefreshCw,
   Share2,
   ShieldAlert,
   Sparkles,
@@ -70,9 +71,11 @@ import {
   useCaptureLeadMutation,
   useRecordMetricMutation,
   useResolvedZone,
+  useSyncGoogleBusinessMutation,
   useToggleBusinessLikeMutation,
   useUpdateBusinessMutation,
 } from '@/data/queries';
+import { getSupabaseClient } from '@/data/supabase-client';
 import {
   collectBusinessImageUrls,
   isGenericCategoryFallbackUrl,
@@ -126,9 +129,16 @@ export function BusinessDetailPage() {
   const captureLead = useCaptureLeadMutation();
   const toggleLikeMutation = useToggleBusinessLikeMutation();
   const updateBusinessMutation = useUpdateBusinessMutation();
+  const syncGoogleMutation = useSyncGoogleBusinessMutation();
   const { dispatchMessage } = useProgrammedMessenger();
 
   const [coverNotice, setCoverNotice] = useState<string | null>(null);
+  const [googleSyncUrl, setGoogleSyncUrl] = useState('');
+  const [googleSyncBoxOpen, setGoogleSyncBoxOpen] = useState(false);
+  const [googleSyncNotice, setGoogleSyncNotice] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
   const [activeTab, setActiveTab] = useState<DetailTab>('ofertas');
   const [selectedHeroOfferId, setSelectedHeroOfferId] = useState<string | null>(null);
   const trackedRef = useRef<string | null>(null);
@@ -235,6 +245,48 @@ export function BusinessDetailPage() {
   const canSelectCover = Boolean(
     business && (adminAuthenticated || merchantSession?.businessId === business.id),
   );
+  const canSyncGoogle = canSelectCover;
+
+  const handleSyncFromGoogle = async () => {
+    if (!business) return;
+    setGoogleSyncNotice(null);
+    try {
+      let adminAccessToken: string | undefined;
+      if (adminAuthenticated) {
+        const supa = getSupabaseClient();
+        if (supa) {
+          const { data } = await supa.auth.getSession();
+          adminAccessToken = data.session?.access_token;
+        }
+      }
+      const res = await syncGoogleMutation.mutateAsync({
+        businessId: business.id,
+        slug: business.slug,
+        payload: {
+          google_url: googleSyncUrl.trim() || undefined,
+          force: adminAuthenticated,
+          admin_access_token: adminAccessToken,
+          ...(merchantSession?.businessId === business.id && merchantSession.pin
+            ? {
+                merchant_phone: merchantSession.phone,
+                merchant_pin: merchantSession.pin,
+              }
+            : {}),
+        },
+      });
+      setGoogleSyncBoxOpen(false);
+      setGoogleSyncUrl('');
+      setGoogleSyncNotice({
+        type: 'success',
+        text: `Ficha actualizada: ${res.rating ? `${res.rating.toFixed(1)} ★ · ` : ''}${res.reviews_count} opiniones (${res.google_reviews_new} reseñas nuevas, ${res.photos_added} fotos nuevas).`,
+      });
+    } catch (err) {
+      setGoogleSyncNotice({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'No se pudo actualizar desde Google Business.',
+      });
+    }
+  };
 
   const visibleOffers = useMemo(
     () =>
@@ -1450,7 +1502,7 @@ export function BusinessDetailPage() {
               )}
 
               {activeTab === 'opiniones' && (
-                <div className="space-y-3">
+                <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="font-display text-[30px] leading-none font-extrabold text-foreground">
@@ -1473,81 +1525,297 @@ export function BusinessDetailPage() {
                       </div>
                     </div>
 
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={() =>
-                        openReviewModal({
-                          businessId: business.id,
-                          businessName: business.name,
-                        })
-                      }
-                    >
-                      <Star className="h-3.5 w-3.5" />
-                      Escribir opinión
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {canSyncGoogle && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={syncGoogleMutation.isPending}
+                          onClick={() => void handleSyncFromGoogle()}
+                        >
+                          <RefreshCw
+                            className={`h-3.5 w-3.5 text-primary ${
+                              syncGoogleMutation.isPending ? 'animate-spin' : ''
+                            }`}
+                          />
+                          {syncGoogleMutation.isPending
+                            ? 'Actualizando...'
+                            : 'Actualizar desde Google'}
+                        </Button>
+                      )}
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() =>
+                          openReviewModal({
+                            businessId: business.id,
+                            businessName: business.name,
+                          })
+                        }
+                      >
+                        <Star className="h-3.5 w-3.5" />
+                        Escribir opinión
+                      </Button>
+                    </div>
                   </div>
 
-                  {hasGoogleBusinessData && googleReviews.length > 0 && (
-                    <div className="space-y-2">
-                      <p className="text-[11px] font-extrabold text-muted-foreground">
-                        En Google Business
-                      </p>
-                      {googleReviews.map((grev, idx) => (
-                        <div key={`${grev.author_name}-${idx}`} className="hard-card p-3 text-xs">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-extrabold text-foreground">
-                              {grev.author_name}
+                  {canSyncGoogle && (
+                    <div className="space-y-2 rounded-xl border border-border-subtle bg-background-elevated p-3 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold text-muted-foreground">
+                          {business.metadata?.reviews_summary?.last_synced_at
+                            ? `Última sincronización con Google: ${formatCaracasShortDate(business.metadata.reviews_summary.last_synced_at)}`
+                            : 'Sincroniza reseñas, calificación, fotos HD, horarios y datos de la ficha desde Google Business.'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setGoogleSyncBoxOpen((prev) => !prev)}
+                          className="cursor-pointer text-[11px] font-bold text-primary hover:underline"
+                        >
+                          {googleSyncBoxOpen ? 'Ocultar enlace manual' : 'Usar enlace Google'}
+                        </button>
+                      </div>
+
+                      {googleSyncBoxOpen && (
+                        <div className="flex flex-col gap-2 sm:flex-row">
+                          <input
+                            type="url"
+                            value={googleSyncUrl}
+                            onChange={(e) => setGoogleSyncUrl(e.target.value)}
+                            placeholder="Pega enlace share.google/... o maps.app.goo.gl/..."
+                            className="h-9 flex-1 rounded-lg border border-border bg-card px-2.5 text-xs text-foreground"
+                          />
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            disabled={syncGoogleMutation.isPending}
+                            onClick={() => void handleSyncFromGoogle()}
+                          >
+                            Sincronizar enlace
+                          </Button>
+                        </div>
+                      )}
+
+                      {googleSyncNotice && (
+                        <p
+                          className={`text-[11.5px] font-bold ${
+                            googleSyncNotice.type === 'success' ? 'text-success' : 'text-accent-flash'
+                          }`}
+                        >
+                          {googleSyncNotice.text}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {hasGoogleBusinessData && (
+                    <div className="space-y-3 rounded-2xl border border-border-subtle bg-card p-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2.5">
+                        <div>
+                          <p className="text-[12px] font-extrabold text-foreground">
+                            Valoración en Google Business
+                          </p>
+                          <div className="mt-0.5 flex items-center gap-1.5 text-xs">
+                            <span className="font-display text-lg font-extrabold text-foreground">
+                              {business.baseline_rating ? business.baseline_rating.toFixed(1) : '—'}
                             </span>
-                            {grev.relative_time && (
-                              <span className="text-[10px] text-muted-foreground">
-                                {grev.relative_time}
-                              </span>
-                            )}
+                            <div className="flex gap-0.5">
+                              {[1, 2, 3, 4, 5].map((s) => (
+                                <Star
+                                  key={s}
+                                  className={`h-3.5 w-3.5 ${
+                                    s <= Math.round(business.baseline_rating ?? 0)
+                                      ? 'fill-warning text-warning'
+                                      : 'text-muted-foreground/30'
+                                  }`}
+                                />
+                              ))}
+                            </div>
+                            <span className="text-[11px] font-semibold text-muted-foreground">
+                              ({business.baseline_reviews_count ?? googleReviews.length} opiniones)
+                            </span>
                           </div>
-                          {grev.comment && (
+                        </div>
+
+                        {(business.google_maps_reviews_url || business.gbp_review_url) && (
+                          <a
+                            href={business.google_maps_reviews_url || business.gbp_review_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[11.5px] font-extrabold text-primary hover:underline"
+                          >
+                            Ver todas en Google
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
+                      </div>
+
+                      {business.google_reviews_per_rating &&
+                        Object.keys(business.google_reviews_per_rating).length > 0 && (
+                          <div className="space-y-1">
+                            {([5, 4, 3, 2, 1] as const).map((star) => {
+                              const count = Number(
+                                business.google_reviews_per_rating?.[String(star)] ?? 0,
+                              );
+                              const totalDist = Math.max(
+                                1,
+                                Object.values(business.google_reviews_per_rating ?? {}).reduce(
+                                  (acc, n) => acc + Number(n || 0),
+                                  0,
+                                ),
+                              );
+                              const pct = Math.round((count / totalDist) * 100);
+                              return (
+                                <div key={star} className="flex items-center gap-2 text-[11px]">
+                                  <span className="w-6 font-bold text-foreground">{star}★</span>
+                                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                                    <div
+                                      className="h-full rounded-full bg-warning"
+                                      style={{ width: `${pct}%` }}
+                                    />
+                                  </div>
+                                  <span className="w-8 text-right font-mono text-[10px] text-muted-foreground">
+                                    {count}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                      {googleReviews.length > 0 ? (
+                        <div className="space-y-2 pt-1">
+                          {googleReviews.map((grev, idx) => (
+                            <div
+                              key={`${grev.review_id || grev.author_name}-${idx}`}
+                              className="hard-card space-y-1.5 p-3 text-xs"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex min-w-0 items-center gap-2">
+                                  {grev.author_avatar_url ? (
+                                    <img
+                                      src={grev.author_avatar_url}
+                                      alt={grev.author_name}
+                                      width={28}
+                                      height={28}
+                                      loading="lazy"
+                                      referrerPolicy="no-referrer"
+                                      className="h-7 w-7 shrink-0 rounded-full border border-border object-cover"
+                                    />
+                                  ) : (
+                                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-extrabold text-foreground">
+                                      {grev.author_name.slice(0, 1).toUpperCase()}
+                                    </span>
+                                  )}
+                                  <div className="min-w-0">
+                                    <span className="block truncate font-extrabold text-foreground">
+                                      {grev.author_name}
+                                    </span>
+                                    <div className="flex items-center gap-1">
+                                      <div className="flex gap-0.5">
+                                        {[1, 2, 3, 4, 5].map((s) => (
+                                          <Star
+                                            key={s}
+                                            className={`h-3 w-3 ${
+                                              s <= grev.rating
+                                                ? 'fill-warning text-warning'
+                                                : 'text-muted-foreground/30'
+                                            }`}
+                                          />
+                                        ))}
+                                      </div>
+                                      {grev.relative_time && (
+                                        <span className="text-[10px] text-muted-foreground">
+                                          · {grev.relative_time}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {grev.comment && (
+                                <p className="leading-relaxed text-muted-foreground">
+                                  {grev.comment}
+                                </p>
+                              )}
+
+                              {grev.review_categories && grev.review_categories.length > 0 && (
+                                <div className="flex flex-wrap gap-1 pt-0.5">
+                                  {grev.review_categories.map((cat, cIdx) => (
+                                    <span
+                                      key={`${cat.name}-${cIdx}`}
+                                      className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-bold text-foreground"
+                                    >
+                                      {cat.name}
+                                      {cat.rating ? ` ${cat.rating}★` : cat.value ? `: ${cat.value}` : ''}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+
+                              {grev.owner_reply && (
+                                <div className="rounded-lg border border-border-subtle bg-background-elevated p-2 text-[11px]">
+                                  <span className="font-extrabold text-foreground">
+                                    Respuesta del propietario:
+                                  </span>{' '}
+                                  <span className="text-muted-foreground">{grev.owner_reply}</span>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-[11px] font-medium text-muted-foreground">
+                          Este comercio tiene {business.baseline_reviews_count ?? 0} opiniones en
+                          Google, pero aún no se han descargado los comentarios individuales.
+                          {canSyncGoogle
+                            ? ' Pulsa "Actualizar desde Google" para importarlos.'
+                            : ''}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="space-y-2">
+                    <p className="text-[11.5px] font-extrabold text-foreground">
+                      Valoraciones en {activeZone.short_name} · esmasbarato ({reviews.length})
+                    </p>
+                    {reviews.length === 0 ? (
+                      <div className="hard-card p-5 text-center text-xs font-semibold text-muted-foreground">
+                        Sé el primero en compartir tu experiencia en {business.name}.
+                      </div>
+                    ) : (
+                      reviews.map((rev) => (
+                        <div key={rev.id} className="hard-card p-3 text-xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-extrabold text-foreground">{rev.author_name}</span>
+                            <span className="text-[10px] text-muted-foreground">
+                              {formatCaracasShortDate(rev.created_at)}
+                            </span>
+                          </div>
+                          <div className="mt-1 flex gap-0.5">
+                            {[1, 2, 3, 4, 5].map((s) => (
+                              <Star
+                                key={s}
+                                className={`h-3 w-3 ${
+                                  s <= rev.rating
+                                    ? 'fill-warning text-warning'
+                                    : 'text-muted-foreground/30'
+                                }`}
+                              />
+                            ))}
+                          </div>
+                          {rev.comment && (
                             <p className="mt-1 leading-relaxed text-muted-foreground">
-                              {grev.comment}
+                              {rev.comment}
                             </p>
                           )}
                         </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {reviews.length === 0 && (!hasGoogleBusinessData || googleReviews.length === 0) ? (
-                    <div className="hard-card p-5 text-center text-xs font-semibold text-muted-foreground">
-                      Sé el primero en compartir tu experiencia en {business.name}.
-                    </div>
-                  ) : (
-                    reviews.map((rev) => (
-                      <div key={rev.id} className="hard-card p-3 text-xs">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-extrabold text-foreground">{rev.author_name}</span>
-                          <span className="text-[10px] text-muted-foreground">
-                            {formatCaracasShortDate(rev.created_at)}
-                          </span>
-                        </div>
-                        <div className="mt-1 flex gap-0.5">
-                          {[1, 2, 3, 4, 5].map((s) => (
-                            <Star
-                              key={s}
-                              className={`h-3 w-3 ${
-                                s <= rev.rating
-                                  ? 'fill-warning text-warning'
-                                  : 'text-muted-foreground/30'
-                              }`}
-                            />
-                          ))}
-                        </div>
-                        {rev.comment && (
-                          <p className="mt-1 leading-relaxed text-muted-foreground">
-                            {rev.comment}
-                          </p>
-                        )}
-                      </div>
-                    ))
-                  )}
+                      ))
+                    )}
+                  </div>
                 </div>
               )}
 

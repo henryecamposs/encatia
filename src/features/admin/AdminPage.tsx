@@ -24,6 +24,7 @@ import {
   Plus,
   QrCode,
   Receipt,
+  RefreshCw,
   Rocket,
   RotateCcw,
   Send,
@@ -70,6 +71,7 @@ import {
   useMessageQueue,
   useRawBusinesses,
   useRotatePinMutation,
+  useSyncGoogleBusinessMutation,
   useUpdateAiposLeadStatusMutation,
   useUpdateBusinessMutation,
   useUpdateOfferMutation,
@@ -137,6 +139,16 @@ export function AdminPage() {
   const [bizSectorFilter, setBizSectorFilter] = useState<string>('all');
   const [bizBlockFilter, setBizBlockFilter] = useState<string>('all');
   const [exportingBizPdf, setExportingBizPdf] = useState(false);
+  const [sectorSyncState, setSectorSyncState] = useState<{
+    running: boolean;
+    done: number;
+    total: number;
+    updated: number;
+    errors: number;
+    currentName: string;
+    scopeLabel: string;
+  } | null>(null);
+  const sectorSyncCancelRef = useRef(false);
   const [offerCreateBiz, setOfferCreateBiz] = useState<Business | null>(null);
   const [statsBiz, setStatsBiz] = useState<Business | null>(null);
   const [detailBiz, setDetailBiz] = useState<Business | null>(null);
@@ -167,6 +179,83 @@ export function AdminPage() {
   const rotatePin = useRotatePinMutation();
   const updateOffer = useUpdateOfferMutation();
   const updateLeadStatus = useUpdateAiposLeadStatusMutation();
+  const syncGoogleBusiness = useSyncGoogleBusinessMutation();
+
+  const handleSyncBusinessesFromGoogle = async (rows: Business[], scopeLabel: string) => {
+    if (rows.length === 0 || sectorSyncState?.running) return;
+    sectorSyncCancelRef.current = false;
+
+    const prioritized = [...rows].sort((a, b) => {
+      const aMissing = !a.google_reviews || a.google_reviews.length === 0 ? 0 : 1;
+      const bMissing = !b.google_reviews || b.google_reviews.length === 0 ? 0 : 1;
+      if (aMissing !== bMissing) return aMissing - bMissing;
+      return (b.baseline_reviews_count ?? 0) - (a.baseline_reviews_count ?? 0);
+    });
+
+    let adminAccessToken: string | undefined;
+    const supa = getSupabaseClient();
+    if (supa) {
+      const { data } = await supa.auth.getSession();
+      adminAccessToken = data.session?.access_token;
+    }
+
+    let done = 0;
+    let updated = 0;
+    let errors = 0;
+    setSectorSyncState({
+      running: true,
+      done: 0,
+      total: prioritized.length,
+      updated: 0,
+      errors: 0,
+      currentName: prioritized[0]?.name ?? '',
+      scopeLabel,
+    });
+
+    for (const biz of prioritized) {
+      if (sectorSyncCancelRef.current) break;
+      setSectorSyncState({
+        running: true,
+        done,
+        total: prioritized.length,
+        updated,
+        errors,
+        currentName: biz.name,
+        scopeLabel,
+      });
+      try {
+        await syncGoogleBusiness.mutateAsync({
+          businessId: biz.id,
+          slug: biz.slug,
+          payload: {
+            force: true,
+            admin_access_token: adminAccessToken,
+          },
+        });
+        updated += 1;
+      } catch {
+        errors += 1;
+      }
+      done += 1;
+      setSectorSyncState({
+        running: true,
+        done,
+        total: prioritized.length,
+        updated,
+        errors,
+        currentName: biz.name,
+        scopeLabel,
+      });
+    }
+
+    const cancelled = sectorSyncCancelRef.current;
+    setSectorSyncState(null);
+    showToast(
+      cancelled
+        ? `Sincronización detenida (${scopeLabel}): ${updated} actualizados, ${errors} errores (${done}/${prioritized.length}).`
+        : `Sincronización completa (${scopeLabel}): ${updated} actualizados, ${errors} errores.`,
+    );
+  };
 
   const hubHost =
     typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';
@@ -1307,7 +1396,43 @@ export function AdminPage() {
               mapBusinessToExportRow(b, { zoneNameById, blockLabelById }),
             );
             return (
-              <>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={exportRows.length === 0 || Boolean(sectorSyncState?.running)}
+                  onClick={() => {
+                    const label =
+                      selectedBizSectorObj?.name ||
+                      (bizZoneFilter !== 'all' ? zoneNameById.get(bizZoneFilter) : undefined) ||
+                      'Todos los comercios';
+                    void handleSyncBusinessesFromGoogle(rows, label);
+                  }}
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 text-primary ${
+                      sectorSyncState?.running ? 'animate-spin' : ''
+                    }`}
+                  />
+                  {sectorSyncState?.running
+                    ? `Actualizando ${sectorSyncState.done}/${sectorSyncState.total}...`
+                    : selectedBizSectorObj
+                      ? `Actualizar sector (${exportRows.length})`
+                      : `Actualizar desde Google (${exportRows.length})`}
+                </Button>
+                {sectorSyncState?.running && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      sectorSyncCancelRef.current = true;
+                    }}
+                  >
+                    Detener
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="outline"
@@ -1343,7 +1468,13 @@ export function AdminPage() {
                   <FileText className="h-3.5 w-3.5 text-primary" />
                   {exportingBizPdf ? 'Generando PDF...' : 'Exportar PDF'}
                 </Button>
-              </>
+                {sectorSyncState?.running && (
+                  <span className="w-full text-[11px] font-semibold text-muted-foreground">
+                    Sincronizando <strong className="text-foreground">{sectorSyncState.currentName}</strong> ·{' '}
+                    {sectorSyncState.updated} OK · {sectorSyncState.errors} errores
+                  </span>
+                )}
+              </div>
             );
           }}
         />

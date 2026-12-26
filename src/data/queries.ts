@@ -22,11 +22,13 @@ import type {
   RawBusinessFilters,
   RawBusinessStatus,
   RunScanJobInput,
+  SyncGoogleBusinessRequest,
   UpdateMessageQueueInput,
   UpdateMessageTemplateInput,
   UpdatePublicidadInput,
   ZoneConfig,
 } from '@/domain/types';
+import { syncBusinessFromGoogleBusiness } from '@/domain/google-link';
 import { setDynamicCategoriesRegistry } from '@/domain/constants';
 import {
   buildBusinessIndexNowUrls,
@@ -1152,6 +1154,27 @@ export function useDeleteNewsletterSubscriberMutation() {
     mutationFn: (id: string) => getRepository().deleteNewsletterSubscriber(id),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['newsletter-subscribers'] });
+    },
+  });
+}
+
+export function useSyncGoogleBusinessMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (params: {
+      businessId: string;
+      slug?: string;
+      payload?: SyncGoogleBusinessRequest;
+    }) => syncBusinessFromGoogleBusiness(params.businessId, params.payload ?? {}),
+    onSuccess: (res, vars) => {
+      notifyServiceWorkerInvalidateCache();
+      if (vars.slug) {
+        qc.setQueryData(queryKeys.businessBySlug(vars.slug), res.business);
+      }
+      qc.setQueryData(queryKeys.businessById(vars.businessId), res.business);
+      void qc.invalidateQueries({ queryKey: ['businesses'] });
+      void qc.invalidateQueries({ queryKey: ['business', 'slug'] });
+      void qc.invalidateQueries({ queryKey: ['business', 'id', vars.businessId] });
     },
   });
 }
