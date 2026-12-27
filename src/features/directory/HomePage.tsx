@@ -4,6 +4,7 @@ import { Link, useNavigationType } from 'react-router-dom';
 import {
   ArrowRight,
   ArrowUp,
+  BadgeCheck,
   Building2,
   Bus,
   Car,
