@@ -1627,6 +1627,18 @@ export function HomePage() {
                 inlineOfferAds
                   .slice(0, 4 - visibleOffers.length)
                   .map((ad) => {
+                    const adBiz = businesses.find(
+                      (b) =>
+                        (ad.business_id && b.id === ad.business_id) ||
+                        (ad.business_slug && b.slug === ad.business_slug),
+                    );
+                    const adDistance = adBiz
+                      ? formatDistance(distanceTo(adBiz.latitude, adBiz.longitude))
+                      : null;
+                    const adOffersCount = adBiz ? (activeOffersCountByBiz.get(adBiz.id) ?? 0) : 0;
+                    const adLandmark = adBiz
+                      ? stripSystemGeoCodes(adBiz.landmark_reference)
+                      : '';
                     const targetHref = ad.business_slug
                       ? `/comercio/${ad.business_slug}`
                       : ad.target_url || '/publicar';
@@ -1658,6 +1670,23 @@ export function HomePage() {
                           <span className="absolute top-3 left-3 rounded-full bg-asphalt/80 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white uppercase backdrop-blur-xs">
                             {ad.badge_label || 'Publicidad'}
                           </span>
+                          {(adBiz?.plan === 'vip' || adBiz?.is_verified) && (
+                            <div className="absolute top-3 right-3 flex items-center gap-1">
+                              {adBiz.plan === 'vip' && (
+                                <span className="rounded-full bg-warning px-2 py-0.5 text-[10px] font-extrabold tracking-wide text-warning-foreground shadow-xs">
+                                  VIP
+                                </span>
+                              )}
+                              {adBiz.is_verified && (
+                                <span
+                                  title="Comercio verificado"
+                                  className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/95 text-blue shadow-xs"
+                                >
+                                  <BadgeCheck className="h-3.5 w-3.5" />
+                                </span>
+                              )}
+                            </div>
+                          )}
                           {ad.business_name && (
                             <span className="absolute right-3 bottom-2.5 left-3 truncate rounded-lg bg-asphalt/80 px-2.5 py-1 text-[11px] font-extrabold text-white backdrop-blur-xs">
                               {ad.business_name}
@@ -1672,6 +1701,27 @@ export function HomePage() {
                             <p className="mt-1 line-clamp-2 text-xs font-medium text-muted-foreground">
                               {ad.subtitle}
                             </p>
+                          )}
+                          {adBiz && (
+                            <div className="mt-2 space-y-1 text-[11px] text-muted-foreground">
+                              {adLandmark && (
+                                <p className="flex items-center gap-1 truncate font-semibold">
+                                  <MapPin className="h-3 w-3 shrink-0 text-primary" />
+                                  <span className="truncate">{adLandmark}</span>
+                                </p>
+                              )}
+                              <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-bold">
+                                <span>
+                                  {getSectorShortLabel(adBiz.sector)} · {activeZone.short_name}
+                                </span>
+                                {adDistance && <span>· {adDistance}</span>}
+                                {adOffersCount > 0 && (
+                                  <span className="text-primary">
+                                    · {adOffersCount} {adOffersCount === 1 ? 'oferta' : 'ofertas'}
+                                  </span>
+                                )}
+                              </p>
+                            </div>
                           )}
                           <span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs font-extrabold text-primary">
                             {ad.cta_label || 'Ver más'} →
