@@ -1626,46 +1626,57 @@ export function HomePage() {
                 visibleOffers.length < 4 &&
                 inlineOfferAds
                   .slice(0, 4 - visibleOffers.length)
-                  .map((ad) => (
-                    <a
-                      key={`offer-fill-ad-${ad.id}`}
-                      href={ad.target_url || '/publicar'}
-                      target={ad.target_url?.startsWith('http') ? '_blank' : undefined}
-                      rel={ad.target_url?.startsWith('http') ? 'noopener noreferrer' : undefined}
-                      className="group hidden h-full flex-col overflow-hidden rounded-[20px] border border-border bg-card shadow-[var(--shadow-card)] transition-all hover:border-primary sm:flex"
-                    >
-                      <div className="relative h-40 w-full overflow-hidden bg-muted">
-                        {(ad.web_banner_url || ad.mobile_banner_url || ad.image_url) ? (
-                          <img
-                            src={ad.web_banner_url || ad.mobile_banner_url || ad.image_url}
-                            alt={ad.title}
-                            loading="lazy"
-                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                          />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-soft via-soft to-amber-tint">
-                            <Store className="h-8 w-8 text-primary" />
-                          </div>
-                        )}
-                        <span className="absolute top-3 left-3 rounded-full bg-asphalt/80 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white uppercase backdrop-blur-xs">
-                          {ad.badge_label || 'Publicidad'}
-                        </span>
-                      </div>
-                      <div className="flex flex-1 flex-col p-4">
-                        <h3 className="font-display line-clamp-2 text-lg font-extrabold text-foreground group-hover:text-primary">
-                          {ad.title}
-                        </h3>
-                        {ad.subtitle && (
-                          <p className="mt-1 line-clamp-2 text-xs font-medium text-muted-foreground">
-                            {ad.subtitle}
-                          </p>
-                        )}
-                        <span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs font-extrabold text-primary">
-                          {ad.cta_label || 'Ver más'} →
-                        </span>
-                      </div>
-                    </a>
-                  ))}
+                  .map((ad) => {
+                    const targetHref = ad.business_slug
+                      ? `/comercio/${ad.business_slug}`
+                      : ad.target_url || '/publicar';
+                    const isExternal = targetHref.startsWith('http');
+                    return (
+                      <a
+                        key={`offer-fill-ad-${ad.id}`}
+                        href={targetHref}
+                        target={isExternal ? '_blank' : undefined}
+                        rel={isExternal ? 'noopener noreferrer' : undefined}
+                        className="group hidden h-full flex-col overflow-hidden rounded-[20px] border border-border bg-card shadow-[var(--shadow-card)] transition-all hover:border-primary sm:flex"
+                      >
+                        <div className="relative h-40 w-full overflow-hidden bg-muted">
+                          {(ad.web_banner_url || ad.mobile_banner_url || ad.image_url) ? (
+                            <img
+                              src={ad.web_banner_url || ad.mobile_banner_url || ad.image_url}
+                              alt={ad.title}
+                              loading="lazy"
+                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-soft via-soft to-amber-tint">
+                              <Store className="h-8 w-8 text-primary" />
+                            </div>
+                          )}
+                          <span className="absolute top-3 left-3 rounded-full bg-asphalt/80 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white uppercase backdrop-blur-xs">
+                            {ad.badge_label || 'Publicidad'}
+                          </span>
+                          {ad.business_name && (
+                            <span className="absolute right-3 bottom-2.5 left-3 truncate rounded-lg bg-asphalt/80 px-2.5 py-1 text-[11px] font-extrabold text-white backdrop-blur-xs">
+                              {ad.business_name}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex flex-1 flex-col p-4">
+                          <h3 className="font-display line-clamp-2 text-lg font-extrabold text-foreground group-hover:text-primary">
+                            {ad.title}
+                          </h3>
+                          {ad.subtitle && (
+                            <p className="mt-1 line-clamp-2 text-xs font-medium text-muted-foreground">
+                              {ad.subtitle}
+                            </p>
+                          )}
+                          <span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs font-extrabold text-primary">
+                            {ad.cta_label || 'Ver más'} →
+                          </span>
+                        </div>
+                      </a>
+                    );
+                  })}
             </div>
 
             {hasMoreOffers && (
