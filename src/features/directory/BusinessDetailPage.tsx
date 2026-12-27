@@ -69,6 +69,7 @@ import {
   useBusinessReviews,
   useCaptureLeadMutation,
   useInfiniteGoogleReviews,
+  usePublicidades,
   useRecordMetricMutation,
   useResolvedZone,
   useSyncGoogleBusinessMutation,
@@ -85,7 +86,7 @@ import { BusinessStatsCards } from '@/components/ui/BusinessStatsCards';
 import { Button } from '@/components/ui/Button';
 import { WhatsAppIcon } from '@/components/ui/WhatsAppIcon';
 
-type DetailTab = 'ofertas' | 'servicios' | 'caracteristicas' | 'opiniones' | 'como_llegar';
+type DetailTab = 'ofertas' | 'servicios' | 'caracteristicas' | 'opiniones' | 'como_llegar' | 'publicidades';
 
 export function BusinessDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -107,6 +108,17 @@ export function BusinessDetailPage() {
   );
   const { data: offers = [] } = useBusinessOffers(business?.id);
   const { data: reviews = [] } = useBusinessReviews(business?.id);
+  const { data: allPublicidades = [] } = usePublicidades(business?.zone_id);
+  const businessAds = useMemo(
+    () =>
+      allPublicidades.filter(
+        (ad) =>
+          ad.is_active &&
+          ((business?.id && ad.business_id === business.id) ||
+            (business?.slug && ad.business_slug === business.slug)),
+      ),
+    [allPublicidades, business?.id, business?.slug],
+  );
 
   const activeZoneSlug = useAppStore((s) => s.activeZoneSlug);
   const { data: activeZone = EMPTY_ZONE_PLACEHOLDER } = useResolvedZone(activeZoneSlug);
@@ -993,6 +1005,10 @@ export function BusinessDetailPage() {
                   { id: 'caracteristicas', label: 'Características' },
                   { id: 'opiniones', label: `Reseñas (${totalReviewsCount})` },
                   { id: 'como_llegar', label: 'Cómo llegar' },
+                  {
+                    id: 'publicidades',
+                    label: businessAds.length > 0 ? `Publicidades (${businessAds.length})` : 'Publicidades',
+                  },
                 ] as const
               ).map((tab) => {
                 const isActive = activeTab === tab.id;
@@ -1919,6 +1935,47 @@ export function BusinessDetailPage() {
                     <p className="text-center text-xs font-medium text-muted-foreground">
                       Usa la referencia {cleanAddress} en {getSectorLabel(business.sector, business.custom_sector)}.
                     </p>
+                  )}
+                </div>
+              )}
+
+              {activeTab === 'publicidades' && (
+                <div className="space-y-3">
+                  {businessAds.length === 0 ? (
+                    <div className="hard-card p-5 text-center text-xs font-semibold text-muted-foreground">
+                      Este comercio no tiene campañas publicitarias activas en este momento.
+                    </div>
+                  ) : (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {businessAds.map((ad) => (
+                        <div
+                          key={ad.id}
+                          className="overflow-hidden rounded-[16px] border border-border-subtle bg-background-elevated"
+                        >
+                          {(ad.web_banner_url || ad.mobile_banner_url) && (
+                            <div className="relative h-36 w-full overflow-hidden bg-muted">
+                              <img
+                                src={ad.web_banner_url || ad.mobile_banner_url}
+                                alt={ad.title}
+                                loading="lazy"
+                                className="h-full w-full object-cover"
+                              />
+                              <span className="absolute top-2.5 left-2.5 rounded-full bg-asphalt/80 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white uppercase">
+                                {ad.badge_label || 'Publicidad'}
+                              </span>
+                            </div>
+                          )}
+                          <div className="space-y-1 p-3">
+                            <p className="font-display text-sm font-extrabold text-foreground">
+                              {ad.title}
+                            </p>
+                            {ad.subtitle && (
+                              <p className="text-xs text-muted-foreground">{ad.subtitle}</p>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   )}
                 </div>
               )}
