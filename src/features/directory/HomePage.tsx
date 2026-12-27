@@ -222,8 +222,8 @@ export function HomePage() {
   }, [allPublicidades, zoneFilterId]);
   const inlineOfferAds = useMemo(() => {
     const list = filterActivePublicidades(allPublicidades, zoneFilterId, 'inline');
-    if (list.length > 0) return list;
-    return allPublicidades.filter((a) => a.is_active);
+    const source = list.length > 0 ? list : allPublicidades.filter((a) => a.is_active);
+    return [...source].sort((a, b) => (b.priority_weight ?? 0) - (a.priority_weight ?? 0));
   }, [allPublicidades, zoneFilterId]);
   const {
     data: rankedOffers = [],

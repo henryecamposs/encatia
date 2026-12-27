@@ -212,7 +212,8 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
 
   const filteredAds = useMemo(() => {
     const q = listSearch.trim().toLowerCase();
-    return ads.filter((ad) => {
+    return ads
+      .filter((ad) => {
       if (placementFilter !== 'all' && ad.placement !== placementFilter) return false;
       if (statusFilter === 'active' && !ad.is_active) return false;
       if (statusFilter === 'paused' && ad.is_active) return false;
@@ -224,7 +225,8 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
         ad.subtitle.toLowerCase().includes(q) ||
         (ad.notes ?? '').toLowerCase().includes(q)
       );
-    });
+    })
+      .sort((a, b) => (b.priority_weight ?? 0) - (a.priority_weight ?? 0));
   }, [ads, placementFilter, statusFilter, listSearch]);
 
   const handleSelectBusiness = (bizId: string) => {
