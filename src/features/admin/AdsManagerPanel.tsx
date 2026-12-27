@@ -5,6 +5,7 @@ import {
   Clock,
   DollarSign,
   Eye,
+  GripVertical,
   ImagePlus,
   Megaphone,
   MousePointerClick,
@@ -173,6 +174,8 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
   const [placementFilter, setPlacementFilter] = useState<PublicidadPlacement | 'all'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'paused' | 'pending_billing'>('all');
   const [uploadingSlot, setUploadingSlot] = useState<'mobile' | 'web' | null>(null);
+  const [draggingAdId, setDraggingAdId] = useState<string | null>(null);
+  const [dragOverAdId, setDragOverAdId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
   const zoneMap = useMemo(() => {
@@ -240,6 +243,42 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
       zone_id: chosen.zone_id ?? prev.zone_id,
       target_category: chosen.category ?? prev.target_category,
     }));
+  };
+
+  const handleDropReorder = async (targetAdId: string) => {
+    if (!draggingAdId || draggingAdId === targetAdId) {
+      setDraggingAdId(null);
+      setDragOverAdId(null);
+      return;
+    }
+    const list = [...filteredAds];
+    const fromIdx = list.findIndex((a) => a.id === draggingAdId);
+    const toIdx = list.findIndex((a) => a.id === targetAdId);
+    setDraggingAdId(null);
+    setDragOverAdId(null);
+    if (fromIdx < 0 || toIdx < 0) return;
+
+    const [moved] = list.splice(fromIdx, 1);
+    if (!moved) return;
+    list.splice(toIdx, 0, moved);
+
+    // Asignar prioridades en saltos de 10 (N*10, ..., 20, 10)
+    const total = list.length;
+    try {
+      await Promise.all(
+        list.map((item, idx) => {
+          const nextWeight = (total - idx) * 10;
+          if (item.priority_weight === nextWeight) return Promise.resolve();
+          return updateAd.mutateAsync({
+            id: item.id,
+            input: { priority_weight: nextWeight },
+          });
+        }),
+      );
+      onNotify(`Orden actualizado (${moved.title} → posición #${toIdx + 1}).`);
+    } catch {
+      onNotify('No se pudo guardar el nuevo orden.');
+    }
   };
 
   const handleBannerUpload = async (
@@ -462,24 +501,6 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={seedAds.isPending}
-            onClick={() => {
-              seedAds.mutate(undefined, {
-                onSuccess: (items) =>
-                  onNotify(`Sincronizadas ${items.length} publicidades semilla en el catálogo.`),
-                onError: (err) =>
-                  onNotify(err instanceof Error ? err.message : 'Error al sembrar publicidades'),
-              });
-            }}
-          >
-            <Sparkles className="h-3.5 w-3.5 text-primary" />
-            {seedAds.isPending ? 'Sembrando...' : 'Cargar 20 semilla'}
-          </Button>
-
           <Button type="button" variant="primary" size="sm" onClick={openNewForm}>
             <Plus className="h-3.5 w-3.5" />
             Nueva publicidad
@@ -864,17 +885,43 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
         </div>
       ) : (
         <div className="grid gap-2.5">
-          {filteredAds.map((ad) => {
+          {filteredAds.map((ad, idx) => {
             const ctr =
               ad.impressions_count > 0
                 ? ((ad.clicks_count / ad.impressions_count) * 100).toFixed(1)
                 : '0.0';
+            const isDragOver = dragOverAdId === ad.id && draggingAdId !== ad.id;
             return (
               <div
                 key={ad.id}
-                className="urban-card-sm flex flex-col gap-3 bg-card p-3 sm:flex-row sm:items-center sm:justify-between"
+                draggable
+                onDragStart={() => setDraggingAdId(ad.id)}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (dragOverAdId !== ad.id) setDragOverAdId(ad.id);
+                }}
+                onDragLeave={() => {
+                  if (dragOverAdId === ad.id) setDragOverAdId(null);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  void handleDropReorder(ad.id);
+                }}
+                onDragEnd={() => {
+                  setDraggingAdId(null);
+                  setDragOverAdId(null);
+                }}
+                className={`urban-card-sm flex flex-col gap-3 bg-card p-3 transition-all sm:flex-row sm:items-center sm:justify-between ${
+                  isDragOver ? 'border-primary ring-2 ring-primary/30' : ''
+                } ${draggingAdId === ad.id ? 'opacity-60' : ''}`}
               >
                 <div className="flex min-w-0 flex-1 items-start gap-3">
+                  <div className="flex shrink-0 cursor-grab flex-col items-center gap-1 pt-1 text-muted-foreground active:cursor-grabbing">
+                    <GripVertical className="h-4 w-4" />
+                    <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-foreground">
+                      #{idx + 1}
+                    </span>
+                  </div>
                   <div className="flex shrink-0 gap-1.5">
                     <img
                       src={ad.mobile_banner_url}
