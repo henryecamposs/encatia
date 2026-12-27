@@ -1637,6 +1637,9 @@ export function HomePage() {
                         href={targetHref}
                         target={isExternal ? '_blank' : undefined}
                         rel={isExternal ? 'noopener noreferrer' : undefined}
+                        onClick={() => {
+                          void getRepository().recordPublicidadEvent(ad.id, 'click').catch(() => {});
+                        }}
                         className="group hidden h-full flex-col overflow-hidden rounded-[20px] border border-border bg-card shadow-[var(--shadow-card)] transition-all hover:border-primary sm:flex"
                       >
                         <div className="relative h-40 w-full overflow-hidden bg-muted">
