@@ -670,7 +670,10 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
                   </select>
                 </div>
               </div>
+            </div>
 
+            {/* Pauta, Tiempo, Prioridad, Costo y Cobro (columna derecha) */}
+            <div className="space-y-2.5">
               <div className="grid grid-cols-3 gap-1.5">
                 <div>
                   <label className="text-[10px] font-extrabold text-foreground">
@@ -718,7 +721,10 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
                   />
                 </div>
               </div>
+            </div>
 
+            {/* Pauta, Tiempo, Prioridad, Costo y Cobro (columna derecha) */}
+            <div className="space-y-2.5">
               <div className="grid grid-cols-3 gap-1.5">
                 <div>
                   <label className="text-[10px] font-extrabold text-foreground">
@@ -801,22 +807,6 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
                 placeholder="/ads/hero-mobile-seed.jpg"
                 className="h-8 w-full rounded-lg border border-border-subtle bg-background px-2 font-mono text-[11px]"
               />
-              <div className="flex flex-wrap gap-1">
-                {[
-                  { label: 'Semilla Móvil', url: SEED_AD_IMAGES.heroMobile },
-                  { label: 'Semilla Pollo', url: SEED_AD_IMAGES.heroWeb },
-                  { label: 'Semilla Inline', url: SEED_AD_IMAGES.inlineFeed },
-                ].map((preset) => (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => setForm((p) => ({ ...p, mobile_banner_url: preset.url }))}
-                    className="rounded border border-border-subtle bg-muted/60 px-1.5 py-0.5 text-[10px] font-semibold hover:border-primary"
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
               {form.mobile_banner_url && (
                 <img
                   src={form.mobile_banner_url}
@@ -849,22 +839,6 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
                 placeholder="/ads/hero-web-seed.jpg"
                 className="h-8 w-full rounded-lg border border-border-subtle bg-background px-2 font-mono text-[11px]"
               />
-              <div className="flex flex-wrap gap-1">
-                {[
-                  { label: 'Semilla Web', url: SEED_AD_IMAGES.heroWeb },
-                  { label: 'Semilla Barber', url: SEED_AD_IMAGES.heroMobile },
-                  { label: 'Semilla Inline', url: SEED_AD_IMAGES.inlineFeed },
-                ].map((preset) => (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => setForm((p) => ({ ...p, web_banner_url: preset.url }))}
-                    className="rounded border border-border-subtle bg-muted/60 px-1.5 py-0.5 text-[10px] font-semibold hover:border-primary"
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
               {form.web_banner_url && (
                 <img
                   src={form.web_banner_url}
