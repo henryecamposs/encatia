@@ -229,7 +229,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
         (ad.notes ?? '').toLowerCase().includes(q)
       );
     })
-      .sort((a, b) => (b.priority_weight ?? 0) - (a.priority_weight ?? 0));
+      .sort((a, b) => (a.priority_weight ?? 9999) - (b.priority_weight ?? 9999));
   }, [ads, placementFilter, statusFilter, listSearch]);
 
   const handleSelectBusiness = (bizId: string) => {
@@ -262,12 +262,11 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
     if (!moved) return;
     list.splice(toIdx, 0, moved);
 
-    // Asignar prioridades en saltos de 10 (N*10, ..., 20, 10)
-    const total = list.length;
+    // Asignar prioridades en orden ascendente de 10 en 10 (10, 20, 30, ...)
     try {
       await Promise.all(
         list.map((item, idx) => {
-          const nextWeight = (total - idx) * 10;
+          const nextWeight = (idx + 1) * 10;
           if (item.priority_weight === nextWeight) return Promise.resolve();
           return updateAd.mutateAsync({
             id: item.id,
@@ -275,7 +274,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
           });
         }),
       );
-      onNotify(`Orden actualizado (${moved.title} → posición #${toIdx + 1}).`);
+      onNotify(`Orden actualizado (${moved.title} → posición #${toIdx + 1}, prioridad ${(toIdx + 1) * 10}).`);
     } catch {
       onNotify('No se pudo guardar el nuevo orden.');
     }
@@ -892,29 +891,32 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
                 : '0.0';
             const isDragOver = dragOverAdId === ad.id && draggingAdId !== ad.id;
             return (
-              <div
-                key={ad.id}
-                draggable
-                onDragStart={() => setDraggingAdId(ad.id)}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  if (dragOverAdId !== ad.id) setDragOverAdId(ad.id);
-                }}
-                onDragLeave={() => {
-                  if (dragOverAdId === ad.id) setDragOverAdId(null);
-                }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  void handleDropReorder(ad.id);
-                }}
-                onDragEnd={() => {
-                  setDraggingAdId(null);
-                  setDragOverAdId(null);
-                }}
-                className={`urban-card-sm flex flex-col gap-3 bg-card p-3 transition-all sm:flex-row sm:items-center sm:justify-between ${
-                  isDragOver ? 'border-primary ring-2 ring-primary/30' : ''
-                } ${draggingAdId === ad.id ? 'opacity-60' : ''}`}
-              >
+              <div key={ad.id} className="relative">
+                {isDragOver && (
+                  <div className="mb-1.5 h-1 w-full rounded-full bg-primary shadow-[0_0_8px_rgba(201,52,14,0.45)]" />
+                )}
+                <div
+                  draggable
+                  onDragStart={() => setDraggingAdId(ad.id)}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (dragOverAdId !== ad.id) setDragOverAdId(ad.id);
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverAdId === ad.id) setDragOverAdId(null);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    void handleDropReorder(ad.id);
+                  }}
+                  onDragEnd={() => {
+                    setDraggingAdId(null);
+                    setDragOverAdId(null);
+                  }}
+                  className={`urban-card-sm flex flex-col gap-3 bg-card p-3 transition-all sm:flex-row sm:items-center sm:justify-between ${
+                    draggingAdId === ad.id ? 'opacity-50' : ''
+                  }`}
+                >
                 <div className="flex min-w-0 flex-1 items-start gap-3">
                   <div className="flex shrink-0 cursor-grab flex-col items-center gap-1 pt-1 text-muted-foreground active:cursor-grabbing">
                     <GripVertical className="h-4 w-4" />
@@ -1019,6 +1021,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
                   >
                     <Trash2 className="h-3.5 w-3.5 text-accent-flash" />
                   </Button>
+                </div>
                 </div>
               </div>
             );
