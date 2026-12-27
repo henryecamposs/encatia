@@ -66,6 +66,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { DataTable, type RowActionItem } from '@/components/ui/DataTable';
 import { Dialog } from '@/components/ui/Dialog';
+import { Sheet } from '@/components/ui/Sheet';
 
 interface MessagingTemplatesPanelProps {
   onToast: (msg: string) => void;
@@ -1167,8 +1168,8 @@ export function MessagingTemplatesPanel({
         </div>
       )}
 
-      {/* MODAL DE EDICIÓN DE PLANTILLA PROGRAMABLE */}
-      <Dialog
+      {/* SHEET DE EDICIÓN DE PLANTILLA PROGRAMABLE */}
+      <Sheet
         open={Boolean(editTarget)}
         onClose={() => setEditTarget(null)}
         title={editTarget ? `Editar: ${editTarget.name}` : 'Editar Plantilla'}
@@ -1346,7 +1347,7 @@ export function MessagingTemplatesPanel({
             </div>
           </form>
         )}
-      </Dialog>
+      </Sheet>
 
       {/* MODAL VISTA PREVIA RÁPIDA */}
       <Dialog

@@ -21,7 +21,7 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { Dialog } from '@/components/ui/Dialog';
+import { Sheet } from '@/components/ui/Sheet';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { getMergedBusinessCategories } from '@/domain/constants';
@@ -415,10 +415,10 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
   };
 
   return (
-    <Dialog
+    <Sheet
       open={Boolean(prospect)}
       onClose={onClose}
-      maxWidthClass="max-w-5xl"
+      maxWidthClass="max-w-3xl"
       title={`Editar Prospecto: ${prospect.name}`}
       subtitle="Todos los cambios permanecen en el área de escaneo hasta que apruebes y publiques el comercio en el directorio."
     >
@@ -952,6 +952,6 @@ export function ProspectEditDialog({ prospect, onClose, onSaved }: ProspectEditD
           </Button>
         </div>
       </form>
-    </Dialog>
+    </Sheet>
   );
 }

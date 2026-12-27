@@ -26,6 +26,7 @@ import type { ZoneBounds, ZoneConfig } from '@/domain/types';
 import { useGeoStates, useUpsertZoneMutation, useZones } from '@/data/queries';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { Sheet } from '@/components/ui/Sheet';
 
 interface NominatimPlaceResult {
   place_id: number;
@@ -449,22 +450,39 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
         </div>
       </div>
 
-      {editingZone && (
-        <div
-          ref={configuratorRef}
-          id="zone-configurator-anchor"
-          className="urban-card space-y-5 scroll-mt-4 rounded-2xl border-primary p-5"
-        >
-          <div className="flex items-center justify-between border-b border-border-subtle pb-3">
-            <h3 className="font-display text-2xl font-extrabold text-primary">
-              Configurando {editingZone.name}
-            </h3>
-            <Button variant="ghost" size="sm" onClick={() => setEditingZone(null)}>
-              Cancelar
-            </Button>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <Sheet
+        open={Boolean(editingZone)}
+        onClose={() => setEditingZone(null)}
+        title={editingZone ? `Configurando ${editingZone.name}` : 'Configurar zona'}
+        subtitle="Edita estado, dominio, cerco geográfico y datos de pago."
+        maxWidthClass="max-w-3xl"
+        footer={
+          editingZone ? (
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" size="sm" onClick={() => setEditingZone(null)}>
+                Cancelar
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                disabled={Boolean(duplicateZoneMatch) || upsertZone.isPending}
+                onClick={() => void handleSave()}
+              >
+                <Save className="h-4 w-4" />
+                {upsertZone.isPending ? 'Guardando...' : 'Guardar configuración de zona'}
+              </Button>
+            </div>
+          ) : undefined
+        }
+      >
+        {editingZone && (
+          <div
+            ref={configuratorRef}
+            id="zone-configurator-anchor"
+            className="space-y-5"
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-bold text-foreground">
                 Estado / Región
@@ -913,21 +931,9 @@ export function ZonesMasterPanel({ onSaved }: { onSaved?: (msg: string) => void 
               {saveError}
             </div>
           )}
-
-          <div className="flex justify-end">
-            <Button
-              type="button"
-              variant="primary"
-              size="md"
-              disabled={Boolean(duplicateZoneMatch) || upsertZone.isPending}
-              onClick={() => void handleSave()}
-            >
-              <Save className="h-4 w-4" />
-              {upsertZone.isPending ? 'Guardando...' : 'Guardar configuración de zona'}
-            </Button>
-          </div>
         </div>
-      )}
+        )}
+      </Sheet>
     </div>
   );
 }

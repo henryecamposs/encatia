@@ -40,6 +40,7 @@ import type {
 } from '@/domain/types';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { Sheet } from '@/components/ui/Sheet';
 import { SectionHeaderBanner } from '@/features/directory/SectionHeaderBanner';
 
 interface AdsManagerPanelProps {
@@ -484,29 +485,50 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
         </div>
       </div>
 
-      {/* Formulario Crear / Editar Publicidad */}
-      {formOpen && (
-        <div className="urban-card space-y-4 border-primary bg-card p-4">
-          <div className="flex items-center justify-between gap-2 border-b border-border-subtle pb-2">
-            <h3 className="enc-display text-lg font-extrabold text-foreground">
-              {form.id ? 'Editar campaña publicitaria' : 'Crear nueva publicidad'}
-            </h3>
-            <button
-              type="button"
-              onClick={() => setFormOpen(false)}
-              className="text-xs font-bold text-muted-foreground hover:text-foreground"
-            >
-              Cerrar ✕
-            </button>
+      {/* Formulario Crear / Editar Publicidad en Sheet lateral */}
+      <Sheet
+        open={formOpen}
+        onClose={() => setFormOpen(false)}
+        title={form.id ? 'Editar campaña publicitaria' : 'Crear nueva publicidad'}
+        subtitle="Edita título, comercio origen, ubicación, pauta y banners móvil/web."
+        maxWidthClass="max-w-2xl"
+        footer={
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-foreground">
+              <input
+                type="checkbox"
+                checked={form.is_active}
+                onChange={(e) => setForm((p) => ({ ...p, is_active: e.target.checked }))}
+                className="h-4 w-4 accent-primary"
+              />
+              Publicidad activa en el sitio
+            </label>
+            <div className="flex items-center gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setFormOpen(false)}>
+                Cancelar
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                disabled={createAd.isPending || updateAd.isPending}
+                onClick={() => void handleSave()}
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                {form.id ? 'Guardar cambios' : 'Publicar anuncio'}
+              </Button>
+            </div>
           </div>
-
+        }
+      >
+        <div className="space-y-4">
           {formError && (
             <div className="rounded-xl border border-accent-flash bg-red-tint px-3 py-2 text-xs font-bold text-accent-flash">
               {formError}
             </div>
           )}
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             {/* Comercio origen */}
             <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
               <label className="text-[11px] font-extrabold text-foreground">
@@ -852,35 +874,8 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
               )}
             </div>
           </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-foreground">
-              <input
-                type="checkbox"
-                checked={form.is_active}
-                onChange={(e) => setForm((p) => ({ ...p, is_active: e.target.checked }))}
-                className="h-4 w-4 accent-primary"
-              />
-              Publicidad activa en el sitio
-            </label>
-            <div className="flex items-center gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setFormOpen(false)}>
-                Cancelar
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                disabled={createAd.isPending || updateAd.isPending}
-                onClick={() => void handleSave()}
-              >
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                {form.id ? 'Guardar cambios' : 'Publicar anuncio'}
-              </Button>
-            </div>
-          </div>
         </div>
-      )}
+      </Sheet>
 
       {/* Listado de campañas */}
       {isLoading ? (

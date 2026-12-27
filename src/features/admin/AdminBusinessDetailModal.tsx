@@ -50,7 +50,7 @@ import {
 } from '@/data/queries';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Dialog } from '@/components/ui/Dialog';
+import { Sheet } from '@/components/ui/Sheet';
 import { ImageUploadField } from '@/components/ui/ImageUploadField';
 import { SearchableCategorySelect } from '@/components/ui/SearchableCategorySelect';
 import { ZoneMapPicker } from '@/components/ui/ZoneMapPicker';
@@ -348,7 +348,7 @@ export function AdminBusinessDetailModal({
   };
 
   return (
-    <Dialog
+    <Sheet
       open={Boolean(business)}
       onClose={onClose}
       title={`Detalles · ${business.name}`}
@@ -1325,6 +1325,6 @@ export function AdminBusinessDetailModal({
         zoneName={modalZone.name}
         autoApprove
       />
-    </Dialog>
+    </Sheet>
   );
 }
