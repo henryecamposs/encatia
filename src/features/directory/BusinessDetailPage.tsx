@@ -1940,42 +1940,44 @@ export function BusinessDetailPage() {
               )}
 
               {activeTab === 'publicidades' && (
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {businessAds.length === 0 ? (
                     <div className="hard-card p-5 text-center text-xs font-semibold text-muted-foreground">
                       Este comercio no tiene campañas publicitarias activas en este momento.
                     </div>
                   ) : (
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      {businessAds.map((ad) => (
+                    [...businessAds]
+                      .sort((a, b) => (a.priority_weight ?? 9999) - (b.priority_weight ?? 9999))
+                      .map((ad) => (
                         <div
                           key={ad.id}
-                          className="overflow-hidden rounded-[16px] border border-border-subtle bg-background-elevated"
+                          className="flex flex-col gap-3 rounded-[14px] border border-border-subtle bg-background-elevated p-3 sm:flex-row sm:items-center"
                         >
                           {(ad.web_banner_url || ad.mobile_banner_url) && (
-                            <div className="relative h-36 w-full overflow-hidden bg-muted">
-                              <img
-                                src={ad.web_banner_url || ad.mobile_banner_url}
-                                alt={ad.title}
-                                loading="lazy"
-                                className="h-full w-full object-cover"
-                              />
-                              <span className="absolute top-2.5 left-2.5 rounded-full bg-asphalt/80 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white uppercase">
+                            <img
+                              src={ad.web_banner_url || ad.mobile_banner_url}
+                              alt={ad.title}
+                              loading="lazy"
+                              className="h-24 w-full shrink-0 rounded-[10px] border border-border object-cover sm:h-16 sm:w-28"
+                            />
+                          )}
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="rounded-full bg-asphalt/85 px-2 py-0.5 text-[10px] font-extrabold tracking-wide text-white uppercase">
                                 {ad.badge_label || 'Publicidad'}
                               </span>
+                              <span className="font-display truncate text-sm font-extrabold text-foreground">
+                                {ad.title}
+                              </span>
                             </div>
-                          )}
-                          <div className="space-y-1 p-3">
-                            <p className="font-display text-sm font-extrabold text-foreground">
-                              {ad.title}
-                            </p>
                             {ad.subtitle && (
-                              <p className="text-xs text-muted-foreground">{ad.subtitle}</p>
+                              <p className="line-clamp-2 text-xs text-muted-foreground">
+                                {ad.subtitle}
+                              </p>
                             )}
                           </div>
                         </div>
-                      ))}
-                    </div>
+                      ))
                   )}
                 </div>
               )}
