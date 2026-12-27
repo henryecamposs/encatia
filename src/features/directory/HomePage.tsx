@@ -224,7 +224,7 @@ export function HomePage() {
   const inlineOfferAds = useMemo(() => {
     const list = filterActivePublicidades(allPublicidades, zoneFilterId, 'inline');
     const source = list.length > 0 ? list : allPublicidades.filter((a) => a.is_active);
-    return [...source].sort((a, b) => (b.priority_weight ?? 0) - (a.priority_weight ?? 0));
+    return [...source].sort((a, b) => (a.priority_weight ?? 9999) - (b.priority_weight ?? 9999));
   }, [allPublicidades, zoneFilterId]);
   const {
     data: rankedOffers = [],
