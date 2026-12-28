@@ -955,6 +955,10 @@ export function HomePage() {
       {/* Servicio silencioso GPS en background */}
       <RadarBanner />
 
+      {!isSearchFocusedView && heroQueue.orderedAds.length > 0 && (
+        <AdHeroCarousel ads={heroQueue.orderedAds} businesses={businesses} />
+      )}
+
       {/* ================================================================
           HERO ESCRITORIO (100% sitio-web.html)
           ================================================================ */}
@@ -1132,10 +1136,6 @@ export function HomePage() {
           )}
         </div>
       </section>
-
-      {!isSearchFocusedView && heroQueue.orderedAds.length > 0 && (
-        <AdHeroCarousel ads={heroQueue.orderedAds} businesses={businesses} />
-      )}
 
       {/* Barra de filtros activos (en móvil se despliega al tocar el botón dentro del buscador) */}
       {hasActiveFilters && (
