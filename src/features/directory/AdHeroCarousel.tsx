@@ -154,14 +154,14 @@ export function AdHeroCarousel({ ads, businesses, zoneId }: AdHeroCarouselProps)
             </div>
           </div>
 
-          {/* Fila inferior: Texto compacto en una fila bien distribuido + CTA */}
-          <div className="flex items-center justify-between gap-3 rounded-[16px] border border-white/15 bg-black/45 px-3 py-2 backdrop-blur-md sm:px-4 sm:py-2.5">
-            <div className="flex min-w-0 flex-1 items-center gap-2 text-white">
-              <span className="truncate text-[12.5px] font-extrabold tracking-[-0.01em] sm:text-[14.5px]">
+          {/* Fila inferior: Texto en una fila sin fondo oscuro + fuentes más grandes + CTA */}
+          <div className="flex items-center justify-between gap-3 py-1">
+            <div className="flex min-w-0 flex-1 items-center gap-2 text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
+              <span className="truncate text-[15px] font-extrabold tracking-[-0.01em] sm:text-[18px]">
                 {currentAd.title}
               </span>
               {currentAd.subtitle && (
-                <span className="hidden truncate text-[12px] font-medium text-white/80 md:inline">
+                <span className="hidden truncate text-[13px] font-semibold text-white/95 md:inline sm:text-[14px]">
                   · {currentAd.subtitle}
                 </span>
               )}
