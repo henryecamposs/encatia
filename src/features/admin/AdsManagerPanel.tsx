@@ -601,15 +601,10 @@ is_system_ad: form.is_system_ad,
           )}
 
           {/* 1. Comercio y Contenido */}
-          <section className="space-y-3 rounded-2xl border border-border-subtle bg-background p-4">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-extrabold tracking-wide text-foreground uppercase">
-                1. Comercio y contenido
-              </h3>
-              <span className="text-[10.5px] font-semibold text-muted-foreground">
-                Datos principales del anuncio
-              </span>
-            </div>
+          <section className="space-y-2.5 rounded-2xl border border-border-subtle bg-background p-3.5">
+            <h3 className="text-xs font-extrabold tracking-wide text-foreground uppercase">
+              1. Comercio y contenido
+            </h3>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
@@ -697,20 +692,15 @@ is_system_ad: form.is_system_ad,
             </div>
           </section>
 
-          {/* 2. Destinos de exhibición y formato adaptativo */}
-          <section className="space-y-3 rounded-2xl border border-border-subtle bg-background p-4">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-extrabold tracking-wide text-foreground uppercase">
-                2. ¿Dónde se muestra? y formato adaptativo
-              </h3>
-              <span className="text-[10.5px] font-semibold text-muted-foreground">
-                El sistema adapta el diseño automáticamente
-              </span>
-            </div>
+          {/* 2. Destinos de exhibición */}
+          <section className="space-y-2.5 rounded-2xl border border-border-subtle bg-background p-3.5">
+            <h3 className="text-xs font-extrabold tracking-wide text-foreground uppercase">
+              2. ¿Dónde se muestra?
+            </h3>
 
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               <label
-                className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition-colors ${
+                className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 transition-colors ${
                   form.show_in_hero_banner
                     ? 'border-primary bg-orange-tint/45'
                     : 'border-border-subtle bg-card hover:border-border'
@@ -722,21 +712,16 @@ is_system_ad: form.is_system_ad,
                   onChange={(e) =>
                     setForm((p) => ({ ...p, show_in_hero_banner: e.target.checked }))
                   }
-                  className="mt-0.5 h-4 w-4 accent-primary"
+                  className="h-4 w-4 shrink-0 accent-primary"
                 />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-foreground">
-                    <SparklesIcon className="h-3.5 w-3.5 text-primary" />
-                    Sección Banner Hero
-                  </div>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    Carrusel superior y tarjeta destacada del Hero principal.
-                  </p>
-                </div>
+                <span className="flex items-center gap-1.5 text-xs font-extrabold text-foreground">
+                  <SparklesIcon className="h-3.5 w-3.5 shrink-0 text-primary" />
+                  Banner Hero
+                </span>
               </label>
 
               <label
-                className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition-colors ${
+                className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 transition-colors ${
                   form.show_in_extra_2col
                     ? 'border-primary bg-orange-tint/45'
                     : 'border-border-subtle bg-card hover:border-border'
@@ -748,21 +733,16 @@ is_system_ad: form.is_system_ad,
                   onChange={(e) =>
                     setForm((p) => ({ ...p, show_in_extra_2col: e.target.checked }))
                   }
-                  className="mt-0.5 h-4 w-4 accent-primary"
+                  className="h-4 w-4 shrink-0 accent-primary"
                 />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-foreground">
-                    <Columns2 className="h-3.5 w-3.5 text-primary" />
-                    Publicidad Extra 2 Columnas
-                  </div>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    Sección de 2 columnas sobre Otros Comercios con contador.
-                  </p>
-                </div>
+                <span className="flex items-center gap-1.5 text-xs font-extrabold text-foreground">
+                  <Columns2 className="h-3.5 w-3.5 shrink-0 text-primary" />
+                  Extra 2 Columnas
+                </span>
               </label>
 
               <label
-                className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition-colors ${
+                className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 transition-colors ${
                   form.show_in_verified
                     ? 'border-primary bg-orange-tint/45'
                     : 'border-border-subtle bg-card hover:border-border'
@@ -774,21 +754,16 @@ is_system_ad: form.is_system_ad,
                   onChange={(e) =>
                     setForm((p) => ({ ...p, show_in_verified: e.target.checked }))
                   }
-                  className="mt-0.5 h-4 w-4 accent-primary"
+                  className="h-4 w-4 shrink-0 accent-primary"
                 />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-foreground">
-                    <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-                    Mostrar en Verificados
-                  </div>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    Tarjeta adaptada en la grilla de Comercios Verificados.
-                  </p>
-                </div>
+                <span className="flex items-center gap-1.5 text-xs font-extrabold text-foreground">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-primary" />
+                  Verificados
+                </span>
               </label>
 
               <label
-                className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition-colors ${
+                className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 transition-colors ${
                   form.show_in_inline_feed
                     ? 'border-primary bg-orange-tint/45'
                     : 'border-border-subtle bg-card hover:border-border'
@@ -800,30 +775,46 @@ is_system_ad: form.is_system_ad,
                   onChange={(e) =>
                     setForm((p) => ({ ...p, show_in_inline_feed: e.target.checked }))
                   }
-                  className="mt-0.5 h-4 w-4 accent-primary"
+                  className="h-4 w-4 shrink-0 accent-primary"
                 />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-foreground">
-                    <LayoutGrid className="h-3.5 w-3.5 text-primary" />
-                    Feed Inline y Relleno de Ofertas
-                  </div>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    Intercalado en Otros Comercios y espacios de Ofertas.
-                  </p>
-                </div>
+                <span className="flex items-center gap-1.5 text-xs font-extrabold text-foreground">
+                  <LayoutGrid className="h-3.5 w-3.5 shrink-0 text-primary" />
+                  Inline y Ofertas
+                </span>
+              </label>
+
+              <label
+                className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 transition-colors ${
+                  form.is_system_ad
+                    ? 'border-primary bg-orange-tint/45'
+                    : 'border-border-subtle bg-card hover:border-border'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={form.is_system_ad}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, is_system_ad: e.target.checked }))
+                  }
+                  className="h-4 w-4 shrink-0 accent-primary"
+                />
+                <span className="flex items-center gap-1.5 text-xs font-extrabold text-foreground">
+                  <Megaphone className="h-3.5 w-3.5 shrink-0 text-primary" />
+                  Sistema
+                </span>
               </label>
             </div>
           </section>
 
-          {/* 3. Orden, Tiempo y Pauta */}
-          <section className="space-y-3 rounded-2xl border border-border-subtle bg-background p-4">
+          {/* 3. Orden, Tiempo y Pauta (6 columnas compactas) */}
+          <section className="space-y-2.5 rounded-2xl border border-border-subtle bg-background p-3.5">
             <h3 className="text-xs font-extrabold tracking-wide text-foreground uppercase">
-              3. Orden, tiempo de exposición y pauta
+              3. Orden, tiempo y pauta
             </h3>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
               <div>
-                <label className="text-[11px] font-extrabold text-foreground">
-                  Prioridad (Posición)
+                <label className="block truncate text-[10.5px] font-extrabold text-foreground">
+                  Prioridad
                 </label>
                 <input
                   type="number"
@@ -833,15 +824,12 @@ is_system_ad: form.is_system_ad,
                   onChange={(e) =>
                     setForm((p) => ({ ...p, priority_weight: Number(e.target.value) }))
                   }
-                  className="mt-1 h-9 w-full rounded-xl border border-border-subtle bg-card px-3 font-mono text-xs font-bold"
+                  className="mt-1 h-8 w-full rounded-lg border border-border-subtle bg-card px-2 font-mono text-xs font-bold"
                 />
-                <p className="mt-0.5 text-[10px] text-muted-foreground">
-                  Menor número = sale primero
-                </p>
               </div>
               <div>
-                <label className="text-[11px] font-extrabold text-foreground">
-                  Tiempo visible (seg)
+                <label className="block truncate text-[10.5px] font-extrabold text-foreground">
+                  Tiempo (seg)
                 </label>
                 <input
                   type="number"
@@ -851,15 +839,12 @@ is_system_ad: form.is_system_ad,
                   onChange={(e) =>
                     setForm((p) => ({ ...p, display_duration_sec: Number(e.target.value) }))
                   }
-                  className="mt-1 h-9 w-full rounded-xl border border-border-subtle bg-card px-3 font-mono text-xs font-bold"
+                  className="mt-1 h-8 w-full rounded-lg border border-border-subtle bg-card px-2 font-mono text-xs font-bold"
                 />
-                <p className="mt-0.5 text-[10px] text-muted-foreground">
-                  Rotación automática (2–60s)
-                </p>
               </div>
               <div>
-                <label className="text-[11px] font-extrabold text-foreground">
-                  Días de pauta
+                <label className="block truncate text-[10.5px] font-extrabold text-foreground">
+                  Días pauta
                 </label>
                 <input
                   type="number"
@@ -869,12 +854,12 @@ is_system_ad: form.is_system_ad,
                   onChange={(e) =>
                     setForm((p) => ({ ...p, duration_days: Number(e.target.value) }))
                   }
-                  className="mt-1 h-9 w-full rounded-xl border border-border-subtle bg-card px-3 font-mono text-xs font-bold"
+                  className="mt-1 h-8 w-full rounded-lg border border-border-subtle bg-card px-2 font-mono text-xs font-bold"
                 />
               </div>
               <div>
-                <label className="text-[11px] font-extrabold text-foreground">
-                  Costo (USD)
+                <label className="block truncate text-[10.5px] font-extrabold text-foreground">
+                  Costo ($)
                 </label>
                 <input
                   type="number"
@@ -884,12 +869,12 @@ is_system_ad: form.is_system_ad,
                   onChange={(e) =>
                     setForm((p) => ({ ...p, cost_usd: Number(e.target.value) }))
                   }
-                  className="mt-1 h-9 w-full rounded-xl border border-border-subtle bg-card px-3 font-mono text-xs font-bold"
+                  className="mt-1 h-8 w-full rounded-lg border border-border-subtle bg-card px-2 font-mono text-xs font-bold"
                 />
               </div>
               <div>
-                <label className="text-[11px] font-extrabold text-foreground">
-                  Estado de cobro
+                <label className="block truncate text-[10.5px] font-extrabold text-foreground">
+                  Cobro
                 </label>
                 <select
                   value={form.billing_status}
@@ -899,7 +884,7 @@ is_system_ad: form.is_system_ad,
                       billing_status: e.target.value as PublicidadBillingStatus,
                     }))
                   }
-                  className="mt-1 h-9 w-full rounded-xl border border-border-subtle bg-card px-2.5 text-xs font-bold"
+                  className="mt-1 h-8 w-full rounded-lg border border-border-subtle bg-card px-2 text-xs font-bold"
                 >
                   <option value="paid">Pagada</option>
                   <option value="pending">Por cobrar</option>
@@ -908,13 +893,13 @@ is_system_ad: form.is_system_ad,
                 </select>
               </div>
               <div>
-                <label className="text-[11px] font-extrabold text-foreground">
-                  Rubro objetivo
+                <label className="block truncate text-[10.5px] font-extrabold text-foreground">
+                  Rubro
                 </label>
                 <select
                   value={form.target_category}
                   onChange={(e) => setForm((p) => ({ ...p, target_category: e.target.value }))}
-                  className="mt-1 h-9 w-full rounded-xl border border-border-subtle bg-card px-2.5 text-xs"
+                  className="mt-1 h-8 w-full rounded-lg border border-border-subtle bg-card px-2 text-xs"
                 >
                   <option value="">Cualquiera</option>
                   {BUSINESS_CATEGORIES.map((c) => (
