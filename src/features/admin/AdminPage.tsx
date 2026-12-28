@@ -183,7 +183,7 @@ export function AdminPage() {
   const updateLeadStatus = useUpdateAiposLeadStatusMutation();
   const syncGoogleBusiness = useSyncGoogleBusinessMutation();
 
-  const handleSyncBusinessesFromGoogle = async (rows: Business[], scopeLabel: string) => {
+  const _handleSyncBusinessesFromGoogle = async (rows: Business[], scopeLabel: string) => {
     if (rows.length === 0 || sectorSyncState?.running) return;
     sectorSyncCancelRef.current = false;
 
@@ -258,6 +258,7 @@ export function AdminPage() {
         : `Sincronización completa (${scopeLabel}): ${updated} actualizados, ${errors} errores.`,
     );
   };
+  void _handleSyncBusinessesFromGoogle;
 
   const hubHost =
     typeof window !== 'undefined' ? window.location.hostname : 'esmasbarato.com';

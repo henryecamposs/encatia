@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Database, Download, KeyRound, ShieldCheck, Sliders, UserPlus, Zap } from 'lucide-react';
+import { Database, Download, KeyRound, Sliders, UserPlus, Zap } from 'lucide-react';
 import {
   adminLoginSchema,
   adminRecoverSchema,
