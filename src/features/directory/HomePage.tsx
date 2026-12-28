@@ -4,18 +4,19 @@ import { Link, useNavigationType } from 'react-router-dom';
 import {
   ArrowRight,
   ArrowUp,
-  BadgeCheck,
   Building2,
   Bus,
   Car,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Cog,
   Fuel,
   Gamepad2,
   Home as HomeIcon,
   LayoutGrid,
   MapPin,
+  Megaphone,
   Mic,
   Navigation,
   Pill,
@@ -64,7 +65,8 @@ import {
   useVerifiedBusinesses,
   useZones,
 } from '@/data/queries';
-import { filterActivePublicidades } from '@/data/seed-ads';
+import { syncSectionQueuesOnBoot } from '@/domain/ad-rotation-storage';
+import { useAdRotationQueue } from '@/hooks/useAdRotationQueue';
 import {
   loadLastSavedDeviceLocation,
   saveDeviceLocationIfStale,
@@ -79,6 +81,8 @@ import {
   OfferCardSkeleton,
 } from './DirectorySkeletons';
 import { HomeDesktopHero } from './HomeDesktopHero';
+import { AdaptiveAdCard } from './AdaptiveAdCard';
+import { AdHeroCarousel } from './AdHeroCarousel';
 import { OfferCard } from './OfferCard';
 import { ZoneConnectedMapSection } from './ZoneConnectedMapSection';
 import { RadarBanner } from '@/features/radar/RadarBanner';
@@ -216,16 +220,22 @@ export function HomePage() {
 
   const zoneFilterId = isAllZonesMode || isStateHubMode ? undefined : activeZone.id || undefined;
   const { data: allPublicidades = [] } = usePublicidades(zoneFilterId);
-  const heroFallbackAd = useMemo(() => {
-    const heroList = filterActivePublicidades(allPublicidades, zoneFilterId, 'hero');
-    if (heroList.length > 0) return heroList[0];
-    return allPublicidades.find((a) => a.is_active) ?? allPublicidades[0];
+
+  useEffect(() => {
+    if (allPublicidades.length > 0) {
+      syncSectionQueuesOnBoot(allPublicidades, zoneFilterId);
+    }
   }, [allPublicidades, zoneFilterId]);
-  const inlineOfferAds = useMemo(() => {
-    const list = filterActivePublicidades(allPublicidades, zoneFilterId, 'inline');
-    const source = list.length > 0 ? list : allPublicidades.filter((a) => a.is_active);
-    return [...source].sort((a, b) => (a.priority_weight ?? 9999) - (b.priority_weight ?? 9999));
-  }, [allPublicidades, zoneFilterId]);
+
+  const heroQueue = useAdRotationQueue(allPublicidades, 'hero_banner', zoneFilterId, 1);
+  const extra2ColQueue = useAdRotationQueue(allPublicidades, 'extra_2col', zoneFilterId, 2);
+  const verifiedAdsQueue = useAdRotationQueue(allPublicidades, 'verified', zoneFilterId, 2);
+  const offersFillQueue = useAdRotationQueue(allPublicidades, 'offers_fill', zoneFilterId, 4);
+
+  const heroFallbackAd = useMemo(
+    () => heroQueue.visibleAds[0] ?? allPublicidades.find((a) => a.is_active) ?? allPublicidades[0],
+    [heroQueue.visibleAds, allPublicidades],
+  );
   const {
     data: rankedOffers = [],
     isLoading: loadingOffers,
@@ -992,6 +1002,10 @@ export function HomePage() {
           onToggleNearMe={() => setFilter('nearMe', !filters.nearMe)}
           offers={zoneOffers}
           fallbackAd={heroFallbackAd}
+          fallbackAdRemainingSec={heroQueue.remainingSec}
+          fallbackAdTotalSec={heroQueue.totalDurationSec}
+          onFallbackMouseEnter={() => heroQueue.setPaused(true)}
+          onFallbackMouseLeave={() => heroQueue.setPaused(false)}
           getDistance={(lat, lng) => formatDistance(distanceTo(lat, lng)) ?? undefined}
           favoriteOfferIds={favoriteOfferIds}
           onToggleFeaturedFavorite={(offerId) => toggleFavoriteOffer(offerId)}
@@ -1118,6 +1132,10 @@ export function HomePage() {
           )}
         </div>
       </section>
+
+      {!isSearchFocusedView && heroQueue.orderedAds.length > 0 && (
+        <AdHeroCarousel ads={heroQueue.orderedAds} businesses={businesses} />
+      )}
 
       {/* Barra de filtros activos (en móvil se despliega al tocar el botón dentro del buscador) */}
       {hasActiveFilters && (
@@ -1625,110 +1643,32 @@ export function HomePage() {
               ))}
               {visibleOffers.length > 0 &&
                 visibleOffers.length < 4 &&
-                inlineOfferAds
+                offersFillQueue.visibleAds
                   .slice(0, 4 - visibleOffers.length)
-                  .map((ad) => {
+                  .map((ad, idx) => {
                     const adBiz = businesses.find(
                       (b) =>
                         (ad.business_id && b.id === ad.business_id) ||
                         (ad.business_slug && b.slug === ad.business_slug),
                     );
-                    const adDistance = adBiz
-                      ? formatDistance(distanceTo(adBiz.latitude, adBiz.longitude))
-                      : null;
-                    const adOffersCount = adBiz ? (activeOffersCountByBiz.get(adBiz.id) ?? 0) : 0;
-                    const adLandmark = adBiz
-                      ? stripSystemGeoCodes(adBiz.landmark_reference)
-                      : '';
-                    const targetHref = ad.business_slug
-                      ? `/comercio/${ad.business_slug}`
-                      : ad.target_url || '/publicar';
-                    const isExternal = targetHref.startsWith('http');
                     return (
-                      <a
+                      <AdaptiveAdCard
                         key={`offer-fill-ad-${ad.id}`}
-                        href={targetHref}
-                        target={isExternal ? '_blank' : undefined}
-                        rel={isExternal ? 'noopener noreferrer' : undefined}
-                        onClick={() => {
-                          void getRepository().recordPublicidadEvent(ad.id, 'click').catch(() => {});
-                        }}
-                        className="group hidden h-full flex-col overflow-hidden rounded-[20px] border border-border bg-card shadow-[var(--shadow-card)] transition-all hover:border-primary sm:flex"
-                      >
-                        <div className="relative h-40 w-full overflow-hidden bg-muted">
-                          {(ad.web_banner_url || ad.mobile_banner_url || ad.image_url) ? (
-                            <img
-                              src={ad.web_banner_url || ad.mobile_banner_url || ad.image_url}
-                              alt={ad.title}
-                              loading="lazy"
-                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                            />
-                          ) : (
-                            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-soft via-soft to-amber-tint">
-                              <Store className="h-8 w-8 text-primary" />
-                            </div>
-                          )}
-                          <span className="absolute top-3 left-3 rounded-full bg-asphalt/80 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white uppercase backdrop-blur-xs">
-                            {ad.badge_label || 'Publicidad'}
-                          </span>
-                          {(adBiz?.plan === 'vip' || adBiz?.is_verified) && (
-                            <div className="absolute top-3 right-3 flex items-center gap-1">
-                              {adBiz.plan === 'vip' && (
-                                <span className="rounded-full bg-warning px-2 py-0.5 text-[10px] font-extrabold tracking-wide text-warning-foreground shadow-xs">
-                                  VIP
-                                </span>
-                              )}
-                              {adBiz.is_verified && (
-                                <span
-                                  title="Comercio verificado"
-                                  className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/95 text-blue shadow-xs"
-                                >
-                                  <BadgeCheck className="h-3.5 w-3.5" />
-                                </span>
-                              )}
-                            </div>
-                          )}
-                          {ad.business_name && (
-                            <span className="absolute right-3 bottom-2.5 left-3 truncate rounded-lg bg-asphalt/80 px-2.5 py-1 text-[11px] font-extrabold text-white backdrop-blur-xs">
-                              {ad.business_name}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex flex-1 flex-col p-4">
-                          <h3 className="font-display line-clamp-2 text-lg font-extrabold text-foreground group-hover:text-primary">
-                            {ad.title}
-                          </h3>
-                          {ad.subtitle && (
-                            <p className="mt-1 line-clamp-2 text-xs font-medium text-muted-foreground">
-                              {ad.subtitle}
-                            </p>
-                          )}
-                          {adBiz && (
-                            <div className="mt-2 space-y-1 text-[11px] text-muted-foreground">
-                              {adLandmark && (
-                                <p className="flex items-center gap-1 truncate font-semibold">
-                                  <MapPin className="h-3 w-3 shrink-0 text-primary" />
-                                  <span className="truncate">{adLandmark}</span>
-                                </p>
-                              )}
-                              <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-bold">
-                                <span>
-                                  {getSectorShortLabel(adBiz.sector)} · {activeZone.short_name}
-                                </span>
-                                {adDistance && <span>· {adDistance}</span>}
-                                {adOffersCount > 0 && (
-                                  <span className="text-primary">
-                                    · {adOffersCount} {adOffersCount === 1 ? 'oferta' : 'ofertas'}
-                                  </span>
-                                )}
-                              </p>
-                            </div>
-                          )}
-                          <span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs font-extrabold text-primary">
-                            {ad.cta_label || 'Ver más'} →
-                          </span>
-                        </div>
-                      </a>
+                        ad={ad}
+                        variant="offer_fill_card"
+                        businesses={businesses}
+                        zoneShortName={activeZone.short_name}
+                        activeOffersCount={adBiz ? (activeOffersCountByBiz.get(adBiz.id) ?? 0) : 0}
+                        distanceLabel={
+                          adBiz
+                            ? formatDistance(distanceTo(adBiz.latitude, adBiz.longitude)) ?? undefined
+                            : undefined
+                        }
+                        remainingSec={idx === 0 ? offersFillQueue.remainingSec : undefined}
+                        totalDurationSec={idx === 0 ? offersFillQueue.totalDurationSec : undefined}
+                        onMouseEnter={() => offersFillQueue.setPaused(true)}
+                        onMouseLeave={() => offersFillQueue.setPaused(false)}
+                      />
                     );
                   })}
             </div>
@@ -2045,6 +1985,36 @@ export function HomePage() {
                     />
                   </div>
                 ))}
+                {verifiedAdsQueue.visibleAds.map((ad, idx) => {
+                  const adBiz = businesses.find(
+                    (b) =>
+                      (ad.business_id && b.id === ad.business_id) ||
+                      (ad.business_slug && b.slug === ad.business_slug),
+                  );
+                  return (
+                    <div
+                      key={`verified-ad-${ad.id}`}
+                      className="w-[84vw] max-w-[330px] shrink-0 snap-start sm:w-auto sm:max-w-none"
+                    >
+                      <AdaptiveAdCard
+                        ad={ad}
+                        variant="verified_card"
+                        businesses={businesses}
+                        zoneShortName={activeZone.short_name}
+                        activeOffersCount={adBiz ? (activeOffersCountByBiz.get(adBiz.id) ?? 0) : 0}
+                        distanceLabel={
+                          adBiz
+                            ? formatDistance(distanceTo(adBiz.latitude, adBiz.longitude)) ?? undefined
+                            : undefined
+                        }
+                        remainingSec={idx === 0 ? verifiedAdsQueue.remainingSec : undefined}
+                        totalDurationSec={idx === 0 ? verifiedAdsQueue.totalDurationSec : undefined}
+                        onMouseEnter={() => verifiedAdsQueue.setPaused(true)}
+                        onMouseLeave={() => verifiedAdsQueue.setPaused(false)}
+                      />
+                    </div>
+                  );
+                })}
               </div>
 
               {hasMoreVerified && (
@@ -2135,6 +2105,85 @@ export function HomePage() {
             >
               Conocer planes
             </Link>
+          </div>
+        </section>
+      )}
+
+      {/* ================================================================
+          SECCIÓN 3.5: PUBLICIDAD EXTRA 2 COLUMNAS (ordenada + temporizador)
+          ================================================================ */}
+      {!isSearchFocusedView && extra2ColQueue.visibleAds.length > 0 && (
+        <section
+          aria-label="Publicidad destacada en 2 columnas"
+          className="space-y-3"
+          onMouseEnter={() => extra2ColQueue.setPaused(true)}
+          onMouseLeave={() => extra2ColQueue.setPaused(false)}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-[10px] font-extrabold tracking-[0.06em] text-brand-strong uppercase">
+                <Megaphone className="h-3 w-3" />
+                Publicidad destacada
+              </span>
+              <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-muted-foreground">
+                <Clock className="h-3 w-3 text-primary" />
+                {extra2ColQueue.remainingSec}s
+              </span>
+            </div>
+            {extra2ColQueue.orderedAds.length > 2 && (
+              <div className="flex items-center gap-1.5">
+                <span className="font-mono text-[11px] font-bold text-muted-foreground">
+                  {extra2ColQueue.cursor + 1}/{extra2ColQueue.orderedAds.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={extra2ColQueue.prev}
+                  aria-label="Publicidad anterior"
+                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-border bg-card text-foreground hover:border-primary hover:text-primary"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={extra2ColQueue.next}
+                  aria-label="Siguiente publicidad"
+                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-border bg-card text-foreground hover:border-primary hover:text-primary"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div
+            className={`grid grid-cols-1 gap-3.5 ${
+              extra2ColQueue.visibleAds.length > 1 ? 'md:grid-cols-2' : ''
+            }`}
+          >
+            {extra2ColQueue.visibleAds.map((ad, idx) => {
+              const adBiz = businesses.find(
+                (b) =>
+                  (ad.business_id && b.id === ad.business_id) ||
+                  (ad.business_slug && b.slug === ad.business_slug),
+              );
+              return (
+                <AdaptiveAdCard
+                  key={`extra-2col-${ad.id}`}
+                  ad={ad}
+                  variant="extra_2col"
+                  businesses={businesses}
+                  zoneShortName={activeZone.short_name}
+                  activeOffersCount={adBiz ? (activeOffersCountByBiz.get(adBiz.id) ?? 0) : 0}
+                  distanceLabel={
+                    adBiz
+                      ? formatDistance(distanceTo(adBiz.latitude, adBiz.longitude)) ?? undefined
+                      : undefined
+                  }
+                  remainingSec={idx === 0 ? extra2ColQueue.remainingSec : undefined}
+                  totalDurationSec={idx === 0 ? extra2ColQueue.totalDurationSec : undefined}
+                />
+              );
+            })}
           </div>
         </section>
       )}

@@ -421,6 +421,11 @@ export function createSeedPublicidades(now: Date = new Date()): PublicidadAd[] {
     badge_label: bp.badge_label,
     placement: bp.placement,
     col_span: bp.col_span ?? (bp.id.endsWith('0') || bp.id.endsWith('3') || bp.id.endsWith('7') || bp.id.endsWith('8') ? 1 : bp.id.endsWith('2') || bp.id.endsWith('5') ? 2 : 4),
+    show_in_hero_banner: bp.placement === 'hero' || bp.placement === 'both',
+    show_in_extra_2col:
+      (bp.col_span ?? (bp.id.endsWith('2') || bp.id.endsWith('5') ? 2 : 4)) === 2 &&
+      (bp.placement === 'inline' || bp.placement === 'both'),
+    show_in_verified: bp.id === 'ad-seed-01' || bp.id === 'ad-seed-02' || bp.id === 'ad-seed-04',
     mobile_banner_url: bp.mobile_banner_url,
     web_banner_url: bp.web_banner_url,
     display_duration_sec: bp.display_duration_sec,
@@ -489,7 +494,15 @@ export function filterActivePublicidades(
       if (!Number.isNaN(expMs) && nowMs > expMs) return false;
       return true;
     })
-    .sort((a, b) => b.priority_weight - a.priority_weight);
+    .sort((a, b) => {
+      const pa = a.priority_weight ?? 9999;
+      const pb = b.priority_weight ?? 9999;
+      if (pa !== pb) return pa - pb;
+      const ca = Date.parse(a.created_at) || 0;
+      const cb = Date.parse(b.created_at) || 0;
+      if (cb !== ca) return cb - ca;
+      return a.id.localeCompare(b.id);
+    });
 }
 
 /**

@@ -3,10 +3,12 @@ import { useMemo, useState, type ChangeEvent } from 'react';
 import {
   CheckCircle2,
   Clock,
+  Columns2,
   DollarSign,
   Eye,
   GripVertical,
   ImagePlus,
+  LayoutGrid,
   Megaphone,
   MousePointerClick,
   PauseCircle,
@@ -14,7 +16,8 @@ import {
   PlayCircle,
   Plus,
   Search,
-  Sparkles,
+  ShieldCheck,
+  Sparkles as SparklesIcon,
   Trash2,
 } from 'lucide-react';
 import { uploadOptimizedImage } from '@/data/media-upload';
@@ -23,7 +26,6 @@ import {
   useDeletePublicidadMutation,
   usePublicidades,
   useSectionBanners,
-  useSeedPublicidadesMutation,
   useUpdatePublicidadMutation,
   useUpsertSectionBannerMutation,
 } from '@/data/queries';
@@ -42,6 +44,7 @@ import type {
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Sheet } from '@/components/ui/Sheet';
+import { AdaptiveAdCard } from '@/features/directory/AdaptiveAdCard';
 import { SectionHeaderBanner } from '@/features/directory/SectionHeaderBanner';
 
 interface AdsManagerPanelProps {
@@ -62,6 +65,10 @@ interface AdFormState {
   badge_label: string;
   placement: PublicidadPlacement;
   col_span: PublicidadColSpan;
+  show_in_hero_banner: boolean;
+  show_in_extra_2col: boolean;
+  show_in_verified: boolean;
+  show_in_inline_feed: boolean;
   mobile_banner_url: string;
   web_banner_url: string;
   display_duration_sec: number;
@@ -87,6 +94,10 @@ const EMPTY_FORM = (defaultZoneId: string): AdFormState => ({
   badge_label: 'PATROCINADO',
   placement: 'both',
   col_span: 4,
+  show_in_hero_banner: true,
+  show_in_extra_2col: false,
+  show_in_verified: false,
+  show_in_inline_feed: true,
   mobile_banner_url: SEED_AD_IMAGES.heroMobile,
   web_banner_url: SEED_AD_IMAGES.heroWeb,
   display_duration_sec: 6,
@@ -118,7 +129,6 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
   const createAd = useCreatePublicidadMutation();
   const updateAd = useUpdatePublicidadMutation();
   const deleteAd = useDeletePublicidadMutation();
-  const seedAds = useSeedPublicidadesMutation();
   const { data: sectionBannersData = [] } = useSectionBanners();
   const upsertSectionBanner = useUpsertSectionBannerMutation();
 
@@ -270,7 +280,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
           if (item.priority_weight === nextWeight) return Promise.resolve();
           return updateAd.mutateAsync({
             id: item.id,
-            input: { priority_weight: nextWeight },
+            patch: { priority_weight: nextWeight },
           });
         }),
       );
@@ -329,6 +339,13 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
       badge_label: ad.badge_label,
       placement: ad.placement,
       col_span: ad.col_span ?? 4,
+      show_in_hero_banner:
+        ad.show_in_hero_banner ?? (ad.placement === 'hero' || ad.placement === 'both'),
+      show_in_extra_2col:
+        ad.show_in_extra_2col ??
+        ((ad.col_span ?? 4) === 2 && (ad.placement === 'inline' || ad.placement === 'both')),
+      show_in_verified: ad.show_in_verified ?? false,
+      show_in_inline_feed: ad.placement === 'inline' || ad.placement === 'both',
       mobile_banner_url: ad.mobile_banner_url,
       web_banner_url: ad.web_banner_url,
       display_duration_sec: ad.display_duration_sec,
@@ -356,6 +373,17 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
     }
     setFormError(null);
 
+    const hasHero = form.show_in_hero_banner;
+    const hasInline =
+      form.show_in_inline_feed || form.show_in_extra_2col || form.show_in_verified;
+    const derivedPlacement: PublicidadPlacement =
+      hasHero && hasInline ? 'both' : hasHero ? 'hero' : 'inline';
+
+    if (!hasHero && !hasInline) {
+      setFormError('Activa al menos una sección donde mostrar esta publicidad.');
+      return;
+    }
+
     try {
       if (form.id) {
         await updateAd.mutateAsync({
@@ -369,8 +397,11 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
             subtitle: form.subtitle.trim(),
             cta_label: form.cta_label.trim() || 'Ver comercio',
             badge_label: form.badge_label.trim() || 'PATROCINADO',
-            placement: form.placement,
+            placement: derivedPlacement,
             col_span: form.col_span,
+            show_in_hero_banner: form.show_in_hero_banner,
+            show_in_extra_2col: form.show_in_extra_2col,
+            show_in_verified: form.show_in_verified,
             mobile_banner_url: form.mobile_banner_url.trim(),
             web_banner_url: form.web_banner_url.trim(),
             display_duration_sec: Number(form.display_duration_sec) || 6,
@@ -394,8 +425,11 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
           subtitle: form.subtitle.trim(),
           cta_label: form.cta_label.trim() || 'Ver comercio',
           badge_label: form.badge_label.trim() || 'PATROCINADO',
-          placement: form.placement,
+          placement: derivedPlacement,
           col_span: form.col_span,
+          show_in_hero_banner: form.show_in_hero_banner,
+          show_in_extra_2col: form.show_in_extra_2col,
+          show_in_verified: form.show_in_verified,
           mobile_banner_url: form.mobile_banner_url.trim(),
           web_banner_url: form.web_banner_url.trim(),
           display_duration_sec: Number(form.display_duration_sec) || 6,
@@ -507,13 +541,13 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
         </div>
       </div>
 
-      {/* Formulario Crear / Editar Publicidad en Sheet lateral */}
+      {/* Formulario Crear / Editar Publicidad en Sheet lateral rediseñado */}
       <Sheet
         open={formOpen}
         onClose={() => setFormOpen(false)}
         title={form.id ? 'Editar campaña publicitaria' : 'Crear nueva publicidad'}
-        subtitle="Edita título, comercio origen, ubicación, pauta y banners móvil/web."
-        maxWidthClass="max-w-2xl"
+        subtitle="Configura comercio, destinos en el portal, formato adaptativo, prioridad y creativos."
+        maxWidthClass="max-w-3xl"
         footer={
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-foreground">
@@ -543,333 +577,501 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
           </div>
         }
       >
-        <div className="space-y-4">
+        <div className="space-y-5">
           {formError && (
             <div className="rounded-xl border border-accent-flash bg-red-tint px-3 py-2 text-xs font-bold text-accent-flash">
               {formError}
             </div>
           )}
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            {/* Comercio origen */}
-            <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
-              <label className="text-[11px] font-extrabold text-foreground">
-                Comercio origen
-              </label>
-              <input
-                type="text"
-                value={bizSearch}
-                onChange={(e) => setBizSearch(e.target.value)}
-                placeholder="Buscar comercio..."
-                className="h-8 w-full rounded-lg border border-border-subtle bg-background px-2.5 text-xs"
-              />
-              <select
-                value={form.business_id}
-                onChange={(e) => handleSelectBusiness(e.target.value)}
-                className="h-9 w-full rounded-xl border border-border-subtle bg-background px-2.5 text-xs font-semibold text-foreground"
+          {/* 1. Comercio y Contenido */}
+          <section className="space-y-3 rounded-2xl border border-border-subtle bg-background p-4">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-extrabold tracking-wide text-foreground uppercase">
+                1. Comercio y contenido
+              </h3>
+              <span className="text-[10.5px] font-semibold text-muted-foreground">
+                Datos principales del anuncio
+              </span>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-extrabold text-foreground">
+                  Comercio origen
+                </label>
+                <input
+                  type="text"
+                  value={bizSearch}
+                  onChange={(e) => setBizSearch(e.target.value)}
+                  placeholder="Filtrar comercio por nombre o sector..."
+                  className="h-9 w-full rounded-xl border border-border-subtle bg-card px-3 text-xs"
+                />
+                <select
+                  value={form.business_id}
+                  onChange={(e) => handleSelectBusiness(e.target.value)}
+                  className="h-9 w-full rounded-xl border border-border-subtle bg-card px-3 text-xs font-semibold text-foreground"
+                >
+                  <option value="">-- Selecciona un comercio ({matchingBusinesses.length}) --</option>
+                  {matchingBusinesses.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name} ({b.sector})
+                    </option>
+                  ))}
+                </select>
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={form.business_name}
+                    onChange={(e) => setForm((p) => ({ ...p, business_name: e.target.value }))}
+                    placeholder="Nombre visible"
+                    className="h-8 rounded-lg border border-border-subtle bg-card px-2.5 text-xs font-semibold"
+                  />
+                  <input
+                    type="text"
+                    value={form.business_slug}
+                    onChange={(e) => setForm((p) => ({ ...p, business_slug: e.target.value }))}
+                    placeholder="slug-del-comercio"
+                    className="h-8 rounded-lg border border-border-subtle bg-card px-2.5 font-mono text-[11px]"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-extrabold text-foreground">
+                  Título y gancho del anuncio
+                </label>
+                <input
+                  type="text"
+                  value={form.title}
+                  onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
+                  placeholder="Ej. Pollo Asado Familiar + Hallaquitas"
+                  className="h-9 w-full rounded-xl border border-border-subtle bg-card px-3 text-xs font-semibold"
+                />
+                <input
+                  type="text"
+                  value={form.subtitle}
+                  onChange={(e) => setForm((p) => ({ ...p, subtitle: e.target.value }))}
+                  placeholder="Subtítulo o descripción corta..."
+                  className="h-9 w-full rounded-xl border border-border-subtle bg-card px-3 text-xs"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={form.cta_label}
+                    onChange={(e) => setForm((p) => ({ ...p, cta_label: e.target.value }))}
+                    placeholder="Botón CTA (Ver oferta)"
+                    className="h-8 rounded-lg border border-border-subtle bg-card px-2.5 text-xs font-bold"
+                  />
+                  <input
+                    type="text"
+                    value={form.badge_label}
+                    onChange={(e) => setForm((p) => ({ ...p, badge_label: e.target.value }))}
+                    placeholder="Etiqueta (VIP TOP)"
+                    className="h-8 rounded-lg border border-border-subtle bg-card px-2.5 text-xs font-bold"
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 2. Destinos de exhibición y formato adaptativo */}
+          <section className="space-y-3 rounded-2xl border border-border-subtle bg-background p-4">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-extrabold tracking-wide text-foreground uppercase">
+                2. ¿Dónde se muestra? y formato adaptativo
+              </h3>
+              <span className="text-[10.5px] font-semibold text-muted-foreground">
+                El sistema adapta el diseño automáticamente
+              </span>
+            </div>
+
+            <div className="grid gap-2 sm:grid-cols-2">
+              <label
+                className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition-colors ${
+                  form.show_in_hero_banner
+                    ? 'border-primary bg-orange-tint/45'
+                    : 'border-border-subtle bg-card hover:border-border'
+                }`}
               >
-                <option value="">-- Selecciona un comercio ({matchingBusinesses.length}) --</option>
-                {matchingBusinesses.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name} ({b.sector})
-                  </option>
-                ))}
-              </select>
-              <div className="grid grid-cols-2 gap-1.5">
                 <input
-                  type="text"
-                  value={form.business_name}
-                  onChange={(e) => setForm((p) => ({ ...p, business_name: e.target.value }))}
-                  placeholder="Nombre visible"
-                  className="h-8 rounded-lg border border-border-subtle bg-background px-2 text-xs"
+                  type="checkbox"
+                  checked={form.show_in_hero_banner}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, show_in_hero_banner: e.target.checked }))
+                  }
+                  className="mt-0.5 h-4 w-4 accent-primary"
                 />
-                <input
-                  type="text"
-                  value={form.business_slug}
-                  onChange={(e) => setForm((p) => ({ ...p, business_slug: e.target.value }))}
-                  placeholder="slug-del-comercio"
-                  className="h-8 rounded-lg border border-border-subtle bg-background px-2 font-mono text-[11px]"
-                />
-              </div>
-            </div>
-
-            {/* Copy principal */}
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-extrabold text-foreground">
-                Título del anuncio
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-foreground">
+                    <SparklesIcon className="h-3.5 w-3.5 text-primary" />
+                    Sección Banner Hero
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    Carrusel superior y tarjeta destacada del Hero principal.
+                  </p>
+                </div>
               </label>
-              <input
-                type="text"
-                value={form.title}
-                onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-                placeholder="Ej. Pollo Asado Familiar + Hallaquitas"
-                className="h-9 w-full rounded-xl border border-border-subtle bg-background px-2.5 text-xs font-semibold"
-              />
-              <label className="text-[11px] font-extrabold text-foreground">
-                Subtítulo / Gancho
+
+              <label
+                className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition-colors ${
+                  form.show_in_extra_2col
+                    ? 'border-primary bg-orange-tint/45'
+                    : 'border-border-subtle bg-card hover:border-border'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={form.show_in_extra_2col}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, show_in_extra_2col: e.target.checked }))
+                  }
+                  className="mt-0.5 h-4 w-4 accent-primary"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-foreground">
+                    <Columns2 className="h-3.5 w-3.5 text-primary" />
+                    Publicidad Extra 2 Columnas
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    Sección de 2 columnas sobre Otros Comercios con contador.
+                  </p>
+                </div>
               </label>
-              <input
-                type="text"
-                value={form.subtitle}
-                onChange={(e) => setForm((p) => ({ ...p, subtitle: e.target.value }))}
-                placeholder="Ej. Pide hoy con Cashea sin inicial..."
-                className="h-9 w-full rounded-xl border border-border-subtle bg-background px-2.5 text-xs"
-              />
-              <div className="grid grid-cols-2 gap-1.5">
+
+              <label
+                className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition-colors ${
+                  form.show_in_verified
+                    ? 'border-primary bg-orange-tint/45'
+                    : 'border-border-subtle bg-card hover:border-border'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={form.show_in_verified}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, show_in_verified: e.target.checked }))
+                  }
+                  className="mt-0.5 h-4 w-4 accent-primary"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-foreground">
+                    <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                    Mostrar en Verificados
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    Tarjeta adaptada en la grilla de Comercios Verificados.
+                  </p>
+                </div>
+              </label>
+
+              <label
+                className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition-colors ${
+                  form.show_in_inline_feed
+                    ? 'border-primary bg-orange-tint/45'
+                    : 'border-border-subtle bg-card hover:border-border'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={form.show_in_inline_feed}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, show_in_inline_feed: e.target.checked }))
+                  }
+                  className="mt-0.5 h-4 w-4 accent-primary"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-foreground">
+                    <LayoutGrid className="h-3.5 w-3.5 text-primary" />
+                    Feed Inline y Relleno de Ofertas
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    Intercalado en Otros Comercios y espacios de Ofertas.
+                  </p>
+                </div>
+              </label>
+            </div>
+
+            <div className="grid gap-3 pt-1 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-extrabold text-foreground">
+                  Formato de columnas (Inline)
+                </label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {([1, 2, 4] as PublicidadColSpan[]).map((span) => (
+                    <button
+                      key={span}
+                      type="button"
+                      onClick={() => setForm((p) => ({ ...p, col_span: span }))}
+                      className={`h-9 cursor-pointer rounded-xl border text-xs font-extrabold transition-colors ${
+                        form.col_span === span
+                          ? 'border-primary bg-primary text-primary-foreground shadow-xs'
+                          : 'border-border-subtle bg-card text-foreground hover:border-primary/50'
+                      }`}
+                    >
+                      {span === 1 ? '1 col' : span === 2 ? '2 col' : '4 col'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-extrabold text-foreground">
+                  Zona de publicación
+                </label>
+                <select
+                  value={form.zone_id}
+                  onChange={(e) => setForm((p) => ({ ...p, zone_id: e.target.value }))}
+                  className="h-9 w-full rounded-xl border border-border-subtle bg-card px-3 text-xs font-semibold text-foreground"
+                >
+                  <option value="all">Todas las zonas</option>
+                  {zones.map((z) => (
+                    <option key={z.id} value={z.id}>
+                      {z.short_name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </section>
+
+          {/* 3. Orden, Tiempo y Pauta */}
+          <section className="space-y-3 rounded-2xl border border-border-subtle bg-background p-4">
+            <h3 className="text-xs font-extrabold tracking-wide text-foreground uppercase">
+              3. Orden, tiempo de exposición y pauta
+            </h3>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div>
+                <label className="text-[11px] font-extrabold text-foreground">
+                  Prioridad (Posición)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={999}
+                  value={form.priority_weight}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, priority_weight: Number(e.target.value) }))
+                  }
+                  className="mt-1 h-9 w-full rounded-xl border border-border-subtle bg-card px-3 font-mono text-xs font-bold"
+                />
+                <p className="mt-0.5 text-[10px] text-muted-foreground">
+                  Menor número = sale primero
+                </p>
+              </div>
+              <div>
+                <label className="text-[11px] font-extrabold text-foreground">
+                  Tiempo visible (seg)
+                </label>
+                <input
+                  type="number"
+                  min={2}
+                  max={60}
+                  value={form.display_duration_sec}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, display_duration_sec: Number(e.target.value) }))
+                  }
+                  className="mt-1 h-9 w-full rounded-xl border border-border-subtle bg-card px-3 font-mono text-xs font-bold"
+                />
+                <p className="mt-0.5 text-[10px] text-muted-foreground">
+                  Rotación automática (2–60s)
+                </p>
+              </div>
+              <div>
+                <label className="text-[11px] font-extrabold text-foreground">
+                  Días de pauta
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={365}
+                  value={form.duration_days}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, duration_days: Number(e.target.value) }))
+                  }
+                  className="mt-1 h-9 w-full rounded-xl border border-border-subtle bg-card px-3 font-mono text-xs font-bold"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-extrabold text-foreground">
+                  Costo (USD)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.5"
+                  value={form.cost_usd}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, cost_usd: Number(e.target.value) }))
+                  }
+                  className="mt-1 h-9 w-full rounded-xl border border-border-subtle bg-card px-3 font-mono text-xs font-bold"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-extrabold text-foreground">
+                  Estado de cobro
+                </label>
+                <select
+                  value={form.billing_status}
+                  onChange={(e) =>
+                    setForm((p) => ({
+                      ...p,
+                      billing_status: e.target.value as PublicidadBillingStatus,
+                    }))
+                  }
+                  className="mt-1 h-9 w-full rounded-xl border border-border-subtle bg-card px-2.5 text-xs font-bold"
+                >
+                  <option value="paid">Pagada</option>
+                  <option value="pending">Por cobrar</option>
+                  <option value="courtesy">Cortesía</option>
+                  <option value="expired">Vencida</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-[11px] font-extrabold text-foreground">
+                  Rubro objetivo
+                </label>
+                <select
+                  value={form.target_category}
+                  onChange={(e) => setForm((p) => ({ ...p, target_category: e.target.value }))}
+                  className="mt-1 h-9 w-full rounded-xl border border-border-subtle bg-card px-2.5 text-xs"
+                >
+                  <option value="">Cualquiera</option>
+                  {BUSINESS_CATEGORIES.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.shortLabel}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </section>
+
+          {/* 4. Creativos (Móvil / Web) y Vista Previa Adaptativa */}
+          <section className="space-y-3 rounded-2xl border border-border-subtle bg-background p-4">
+            <h3 className="text-xs font-extrabold tracking-wide text-foreground uppercase">
+              4. Banners (Móvil y Web) + Vista previa adaptativa
+            </h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[11px] font-extrabold text-foreground">
+                    Banner para Móvil
+                  </label>
+                  <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-border-subtle bg-muted px-2 py-1 text-[10.5px] font-bold hover:border-primary">
+                    <ImagePlus className="h-3 w-3 text-primary" />
+                    {uploadingSlot === 'mobile' ? 'Subiendo...' : 'Subir imagen'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => void handleBannerUpload('mobile', e)}
+                    />
+                  </label>
+                </div>
                 <input
                   type="text"
-                  value={form.cta_label}
-                  onChange={(e) => setForm((p) => ({ ...p, cta_label: e.target.value }))}
-                  placeholder="Botón CTA"
-                  className="h-8 rounded-lg border border-border-subtle bg-background px-2 text-xs font-bold"
+                  value={form.mobile_banner_url}
+                  onChange={(e) => setForm((p) => ({ ...p, mobile_banner_url: e.target.value }))}
+                  placeholder="/ads/hero-mobile-seed.jpg"
+                  className="h-8 w-full rounded-lg border border-border-subtle bg-card px-2 font-mono text-[11px]"
                 />
+                {form.mobile_banner_url && (
+                  <img
+                    src={form.mobile_banner_url}
+                    alt="Vista previa móvil"
+                    className="h-24 w-full rounded-xl border border-border-subtle object-cover"
+                  />
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[11px] font-extrabold text-foreground">
+                    Banner para Web
+                  </label>
+                  <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-border-subtle bg-muted px-2 py-1 text-[10.5px] font-bold hover:border-primary">
+                    <ImagePlus className="h-3 w-3 text-primary" />
+                    {uploadingSlot === 'web' ? 'Subiendo...' : 'Subir imagen'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => void handleBannerUpload('web', e)}
+                    />
+                  </label>
+                </div>
                 <input
                   type="text"
-                  value={form.badge_label}
-                  onChange={(e) => setForm((p) => ({ ...p, badge_label: e.target.value }))}
-                  placeholder="Badge (VIP)"
-                  className="h-8 rounded-lg border border-border-subtle bg-background px-2 text-xs font-bold"
+                  value={form.web_banner_url}
+                  onChange={(e) => setForm((p) => ({ ...p, web_banner_url: e.target.value }))}
+                  placeholder="/ads/hero-web-seed.jpg"
+                  className="h-8 w-full rounded-lg border border-border-subtle bg-card px-2 font-mono text-[11px]"
                 />
+                {form.web_banner_url && (
+                  <img
+                    src={form.web_banner_url}
+                    alt="Vista previa web"
+                    className="h-24 w-full rounded-xl border border-border-subtle object-cover"
+                  />
+                )}
               </div>
             </div>
 
-            {/* Parámetros de muestra, costo y zona */}
-            <div className="space-y-1.5">
-              <div className="grid grid-cols-3 gap-1.5">
-                <div>
-                  <label className="text-[10.5px] font-extrabold text-foreground">
-                    Ubicación
-                  </label>
-                  <select
-                    value={form.placement}
-                    onChange={(e) =>
-                      setForm((p) => ({
-                        ...p,
-                        placement: e.target.value as PublicidadPlacement,
-                      }))
+            {form.title.trim() && (
+              <div className="space-y-1.5 border-t border-border-subtle pt-3">
+                <span className="text-[10.5px] font-extrabold tracking-wide text-muted-foreground uppercase">
+                  Vista previa adaptativa ({form.show_in_extra_2col ? 'Extra 2 columnas' : form.show_in_verified ? 'Verificados' : 'Hero Banner'})
+                </span>
+                <div className="pointer-events-none">
+                  <AdaptiveAdCard
+                    ad={{
+                      id: form.id ?? 'preview',
+                      business_id: form.business_id || null,
+                      business_name: form.business_name || 'Comercio',
+                      business_slug: form.business_slug || 'comercio',
+                      zone_id: form.zone_id,
+                      title: form.title,
+                      subtitle: form.subtitle,
+                      cta_label: form.cta_label || 'Ver más',
+                      badge_label: form.badge_label || 'PATROCINADO',
+                      placement: form.show_in_hero_banner ? 'both' : 'inline',
+                      col_span: form.col_span,
+                      show_in_hero_banner: form.show_in_hero_banner,
+                      show_in_extra_2col: form.show_in_extra_2col,
+                      show_in_verified: form.show_in_verified,
+                      mobile_banner_url: form.mobile_banner_url,
+                      web_banner_url: form.web_banner_url,
+                      display_duration_sec: form.display_duration_sec,
+                      starts_at: new Date().toISOString(),
+                      expires_at: new Date().toISOString(),
+                      cost_usd: form.cost_usd,
+                      currency: form.currency,
+                      billing_status: form.billing_status,
+                      priority_weight: form.priority_weight,
+                      target_category: form.target_category || null,
+                      impressions_count: 0,
+                      clicks_count: 0,
+                      is_active: form.is_active,
+                      notes: form.notes || null,
+                      created_at: new Date().toISOString(),
+                      updated_at: new Date().toISOString(),
+                    }}
+                    variant={
+                      form.show_in_extra_2col
+                        ? 'extra_2col'
+                        : form.show_in_verified
+                          ? 'verified_card'
+                          : 'hero_banner'
                     }
-                    className="h-9 w-full rounded-xl border border-border-subtle bg-background px-2 text-xs font-semibold"
-                  >
-                    <option value="both">Hero + Inline</option>
-                    <option value="hero">Hero Carrusel</option>
-                    <option value="inline">Entre Otros Negocios</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-[10.5px] font-extrabold text-foreground">
-                    Columnas
-                  </label>
-                  <select
-                    value={form.col_span}
-                    onChange={(e) =>
-                      setForm((p) => ({
-                        ...p,
-                        col_span: Number(e.target.value) as PublicidadColSpan,
-                      }))
-                    }
-                    className="h-9 w-full rounded-xl border border-border-subtle bg-background px-2 text-xs font-semibold"
-                  >
-                    <option value={4}>4 columnas (completo)</option>
-                    <option value={2}>2 columnas</option>
-                    <option value={1}>1 columna</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-[10.5px] font-extrabold text-foreground">
-                    Zona
-                  </label>
-                  <select
-                    value={form.zone_id}
-                    onChange={(e) => setForm((p) => ({ ...p, zone_id: e.target.value }))}
-                    className="h-9 w-full rounded-xl border border-border-subtle bg-background px-2 text-xs font-semibold"
-                  >
-                    <option value="all">Todas las zonas</option>
-                    {zones.map((z) => (
-                      <option key={z.id} value={z.id}>
-                        {z.short_name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            {/* Pauta, Tiempo, Prioridad, Costo y Cobro (columna derecha) */}
-            <div className="space-y-2.5">
-              <div className="grid grid-cols-3 gap-1.5">
-                <div>
-                  <label className="text-[10px] font-extrabold text-foreground">
-                    Tiempo (seg)
-                  </label>
-                  <input
-                    type="number"
-                    min={2}
-                    max={60}
-                    value={form.display_duration_sec}
-                    onChange={(e) =>
-                      setForm((p) => ({ ...p, display_duration_sec: Number(e.target.value) }))
-                    }
-                    className="h-8 w-full rounded-lg border border-border-subtle bg-background px-2 font-mono text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] font-extrabold text-foreground">
-                    Días pauta
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={365}
-                    value={form.duration_days}
-                    onChange={(e) =>
-                      setForm((p) => ({ ...p, duration_days: Number(e.target.value) }))
-                    }
-                    className="h-8 w-full rounded-lg border border-border-subtle bg-background px-2 font-mono text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] font-extrabold text-foreground">
-                    Prioridad
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={100}
-                    value={form.priority_weight}
-                    onChange={(e) =>
-                      setForm((p) => ({ ...p, priority_weight: Number(e.target.value) }))
-                    }
-                    className="h-8 w-full rounded-lg border border-border-subtle bg-background px-2 font-mono text-xs"
+                    businesses={businesses}
+                    remainingSec={form.display_duration_sec}
+                    totalDurationSec={form.display_duration_sec}
                   />
                 </div>
               </div>
-            </div>
-
-            {/* Pauta, Tiempo, Prioridad, Costo y Cobro (columna derecha) */}
-            <div className="space-y-2.5">
-              <div className="grid grid-cols-3 gap-1.5">
-                <div>
-                  <label className="text-[10px] font-extrabold text-foreground">
-                    Costo ($)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.5"
-                    value={form.cost_usd}
-                    onChange={(e) =>
-                      setForm((p) => ({ ...p, cost_usd: Number(e.target.value) }))
-                    }
-                    className="h-8 w-full rounded-lg border border-border-subtle bg-background px-2 font-mono text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] font-extrabold text-foreground">
-                    Cobro
-                  </label>
-                  <select
-                    value={form.billing_status}
-                    onChange={(e) =>
-                      setForm((p) => ({
-                        ...p,
-                        billing_status: e.target.value as PublicidadBillingStatus,
-                      }))
-                    }
-                    className="h-8 w-full rounded-lg border border-border-subtle bg-background px-1.5 text-[11px] font-bold"
-                  >
-                    <option value="paid">Pagada</option>
-                    <option value="pending">Por cobrar</option>
-                    <option value="courtesy">Cortesía</option>
-                    <option value="expired">Vencida</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-[10px] font-extrabold text-foreground">
-                    Rubro
-                  </label>
-                  <select
-                    value={form.target_category}
-                    onChange={(e) => setForm((p) => ({ ...p, target_category: e.target.value }))}
-                    className="h-8 w-full rounded-lg border border-border-subtle bg-background px-1.5 text-[11px]"
-                  >
-                    <option value="">Cualquiera</option>
-                    {BUSINESS_CATEGORIES.map((c) => (
-                      <option key={c.value} value={c.value}>
-                        {c.shortLabel}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Banners Móvil + Web con carga y vista previa */}
-          <div className="grid gap-3 border-t border-border-subtle pt-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <label className="text-[11px] font-extrabold text-foreground">
-                  Banner para Móvil
-                </label>
-                <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-border-subtle bg-muted px-2 py-1 text-[10.5px] font-bold hover:border-primary">
-                  <ImagePlus className="h-3 w-3 text-primary" />
-                  {uploadingSlot === 'mobile' ? 'Subiendo...' : 'Subir imagen'}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => void handleBannerUpload('mobile', e)}
-                  />
-                </label>
-              </div>
-              <input
-                type="text"
-                value={form.mobile_banner_url}
-                onChange={(e) => setForm((p) => ({ ...p, mobile_banner_url: e.target.value }))}
-                placeholder="/ads/hero-mobile-seed.jpg"
-                className="h-8 w-full rounded-lg border border-border-subtle bg-background px-2 font-mono text-[11px]"
-              />
-              {form.mobile_banner_url && (
-                <img
-                  src={form.mobile_banner_url}
-                  alt="Vista previa móvil"
-                  className="h-24 w-full rounded-xl border border-border-subtle object-cover"
-                />
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <label className="text-[11px] font-extrabold text-foreground">
-                  Banner para Web
-                </label>
-                <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-border-subtle bg-muted px-2 py-1 text-[10.5px] font-bold hover:border-primary">
-                  <ImagePlus className="h-3 w-3 text-primary" />
-                  {uploadingSlot === 'web' ? 'Subiendo...' : 'Subir imagen'}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => void handleBannerUpload('web', e)}
-                  />
-                </label>
-              </div>
-              <input
-                type="text"
-                value={form.web_banner_url}
-                onChange={(e) => setForm((p) => ({ ...p, web_banner_url: e.target.value }))}
-                placeholder="/ads/hero-web-seed.jpg"
-                className="h-8 w-full rounded-lg border border-border-subtle bg-background px-2 font-mono text-[11px]"
-              />
-              {form.web_banner_url && (
-                <img
-                  src={form.web_banner_url}
-                  alt="Vista previa web"
-                  className="h-24 w-full rounded-xl border border-border-subtle object-cover"
-                />
-              )}
-            </div>
-          </div>
+            )}
+          </section>
         </div>
       </Sheet>
 
@@ -948,6 +1150,9 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
                       <Badge variant="warning">
                         {PLACEMENT_LABELS[ad.placement]} · {ad.col_span ?? 4} col
                       </Badge>
+                      {ad.show_in_hero_banner && <Badge variant="muted">Hero</Badge>}
+                      {ad.show_in_extra_2col && <Badge variant="muted">Extra 2 col</Badge>}
+                      {ad.show_in_verified && <Badge variant="verified">Verificados</Badge>}
                       <Badge variant={ad.billing_status === 'paid' ? 'open' : 'muted'}>
                         ${Number(ad.cost_usd).toFixed(2)} · {BILLING_LABELS[ad.billing_status]}
                       </Badge>

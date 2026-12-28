@@ -22,6 +22,7 @@ import { formatOfferPriceDisplay, offerHasNoInitial } from '@/domain/semantic-se
 import { isBusinessOpenNow } from '@/domain/time-caracas';
 import type { PublicidadAd, RankedOffer } from '@/domain/types';
 import { isGenericCategoryFallbackUrl } from '@/components/ui/SmartBusinessImage';
+import { AdaptiveAdCard } from './AdaptiveAdCard';
 
 interface HomeDesktopHeroProps {
   zoneShortName: string;
@@ -36,6 +37,10 @@ interface HomeDesktopHeroProps {
   onToggleNearMe: () => void;
   offers: RankedOffer[];
   fallbackAd?: PublicidadAd;
+  fallbackAdRemainingSec?: number;
+  fallbackAdTotalSec?: number;
+  onFallbackMouseEnter?: () => void;
+  onFallbackMouseLeave?: () => void;
   getDistance: (lat?: number, lng?: number) => string | undefined;
   favoriteOfferIds: string[];
   onToggleFeaturedFavorite: (offerId: string) => void;
@@ -57,6 +62,10 @@ export function HomeDesktopHero({
   onToggleNearMe,
   offers,
   fallbackAd,
+  fallbackAdRemainingSec,
+  fallbackAdTotalSec,
+  onFallbackMouseEnter,
+  onFallbackMouseLeave,
   getDistance,
   favoriteOfferIds,
   onToggleFeaturedFavorite,
@@ -501,41 +510,18 @@ export function HomeDesktopHero({
               className="pointer-events-none absolute -top-2 right-2.5 h-[360px] w-[360px] rounded-full bg-gradient-to-br from-[#FFE7DB] via-[#FFF1EB] to-transparent dark:from-brand-soft/60 dark:to-transparent"
             />
             {fallbackAd ? (
-              <Link
-                to={fallbackAd.business_slug ? `/comercio/${fallbackAd.business_slug}` : '/publicar'}
-                className="group relative z-10 ml-auto block w-full max-w-[490px] overflow-hidden rounded-[22px] border border-border bg-card shadow-[0_16px_40px_rgba(16,24,40,0.12)] transition-transform hover:-translate-y-0.5"
-              >
-                <div className="relative h-[220px] overflow-hidden bg-soft-2">
-                  <img
-                    src={fallbackAd.web_banner_url || '/ads/hero-web-seed.jpg'}
-                    alt={fallbackAd.title}
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                  <span className="absolute top-3.5 left-3.5 inline-flex h-[26px] items-center gap-1 rounded-[8px] bg-primary px-2.5 text-[10px] font-extrabold text-primary-foreground shadow-sm">
-                    <Megaphone className="h-3 w-3" />
-                    {fallbackAd.badge_label || 'PUBLICIDAD'}
-                  </span>
-                </div>
-                <div className="space-y-2 p-5">
-                  <p className="text-[11px] font-extrabold tracking-[0.04em] text-brand-strong uppercase">
-                    {fallbackAd.business_name}
-                  </p>
-                  <h2 className="font-display text-2xl leading-tight font-bold text-foreground">
-                    {fallbackAd.title}
-                  </h2>
-                  {fallbackAd.subtitle && (
-                    <p className="line-clamp-2 text-xs font-medium text-muted-foreground">
-                      {fallbackAd.subtitle}
-                    </p>
-                  )}
-                  <div className="pt-2">
-                    <span className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[12px] bg-primary px-4 text-xs font-extrabold text-primary-foreground shadow-[0_6px_14px_rgba(201,52,14,0.22)]">
-                      {fallbackAd.cta_label || 'Ver más'}
-                      <ArrowRight className="h-4 w-4" />
-                    </span>
-                  </div>
-                </div>
-              </Link>
+              <div className="relative z-10 ml-auto w-full max-w-[490px]">
+                <AdaptiveAdCard
+                  ad={fallbackAd}
+                  variant="hero_banner"
+                  businesses={[]}
+                  zoneShortName={zoneShortName}
+                  remainingSec={fallbackAdRemainingSec}
+                  totalDurationSec={fallbackAdTotalSec}
+                  onMouseEnter={onFallbackMouseEnter}
+                  onMouseLeave={onFallbackMouseLeave}
+                />
+              </div>
             ) : (
               <div className="relative z-10 ml-auto flex w-full max-w-[490px] flex-col justify-between gap-4 overflow-hidden rounded-[22px] border border-[#FFDDD0] bg-gradient-to-br from-[#FFF5F0] via-[#FFEDE4] to-[#FFE2D4] p-7 shadow-[var(--shadow-card)] dark:border-brand-border dark:from-[#261813] dark:to-[#1C1310]">
                 <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-card px-3 py-1 text-[10px] font-extrabold tracking-[0.06em] text-brand-strong uppercase">

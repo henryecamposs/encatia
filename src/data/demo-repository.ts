@@ -2197,6 +2197,13 @@ export class DemoLocalRepository implements EnCatiaRepository {
       badge_label: input.badge_label ?? 'PATROCINADO',
       placement: input.placement ?? 'both',
       col_span: input.col_span ?? 4,
+      show_in_hero_banner:
+        input.show_in_hero_banner ??
+        (input.placement === 'hero' || input.placement === 'both'),
+      show_in_extra_2col:
+        input.show_in_extra_2col ??
+        ((input.col_span ?? 4) === 2 && (input.placement === 'inline' || input.placement === 'both')),
+      show_in_verified: input.show_in_verified ?? false,
       mobile_banner_url: input.mobile_banner_url,
       web_banner_url: input.web_banner_url,
       display_duration_sec: input.display_duration_sec ?? 6,

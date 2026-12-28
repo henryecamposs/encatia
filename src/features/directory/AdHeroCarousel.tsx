@@ -1,7 +1,7 @@
 // Fecha y hora: 2026-12-19 08:12:00-04:00 (America/Caracas)
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronLeft, ChevronRight, Megaphone } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Clock, Megaphone } from 'lucide-react';
 import { useRecordPublicidadEventMutation } from '@/data/queries';
 import { resolvePublicidadTargetSlug } from '@/data/seed-ads';
 import type { Business, PublicidadAd } from '@/domain/types';
@@ -20,6 +20,14 @@ export function AdHeroCarousel({ ads, businesses }: AdHeroCarouselProps) {
 
   const safeIndex = ads.length > 0 ? index % ads.length : 0;
   const currentAd = ads[safeIndex] ?? null;
+  const durationSec = currentAd
+    ? Math.min(60, Math.max(2, currentAd.display_duration_sec || 6))
+    : 6;
+  const [remainingSec, setRemainingSec] = useState<number>(durationSec);
+
+  useEffect(() => {
+    setRemainingSec(durationSec);
+  }, [currentAd?.id, durationSec, safeIndex]);
 
   useEffect(() => {
     if (!currentAd) return;
@@ -31,12 +39,17 @@ export function AdHeroCarousel({ ads, businesses }: AdHeroCarouselProps) {
 
   useEffect(() => {
     if (ads.length <= 1 || paused || !currentAd) return;
-    const ms = Math.min(60_000, Math.max(2_000, (currentAd.display_duration_sec || 6) * 1000));
-    const timer = window.setTimeout(() => {
-      setIndex((prev) => (prev + 1) % ads.length);
-    }, ms);
-    return () => window.clearTimeout(timer);
-  }, [ads.length, currentAd, paused, safeIndex]);
+    const interval = window.setInterval(() => {
+      setRemainingSec((prevSec) => {
+        if (prevSec <= 1) {
+          setIndex((prev) => (prev + 1) % ads.length);
+          return durationSec;
+        }
+        return prevSec - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [ads.length, currentAd, paused, durationSec]);
 
   const targetSlug = useMemo(
     () => (currentAd ? resolvePublicidadTargetSlug(currentAd, businesses) : ''),
@@ -44,8 +57,6 @@ export function AdHeroCarousel({ ads, businesses }: AdHeroCarouselProps) {
   );
 
   if (!currentAd) return null;
-
-  const durationSec = Math.min(60, Math.max(2, currentAd.display_duration_sec || 6));
 
   return (
     <section
@@ -110,9 +121,15 @@ export function AdHeroCarousel({ ads, businesses }: AdHeroCarouselProps) {
               </h2>
             </div>
 
-            <span className="hidden rounded-full border border-white/25 bg-black/35 px-2.5 py-0.5 text-[10px] font-bold text-white/90 backdrop-blur-sm sm:inline-flex">
-              Publicidad · {safeIndex + 1}/{ads.length}
-            </span>
+            <div className="flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-black/45 px-2.5 py-0.5 font-mono text-[10px] font-bold text-white backdrop-blur-sm">
+                <Clock className="h-2.5 w-2.5 text-primary" />
+                {remainingSec}s
+              </span>
+              <span className="hidden rounded-full border border-white/25 bg-black/35 px-2.5 py-0.5 text-[10px] font-bold text-white/90 backdrop-blur-sm sm:inline-flex">
+                Publicidad · {safeIndex + 1}/{ads.length}
+              </span>
+            </div>
           </div>
 
           {/* Fila inferior: Texto compacto en una fila bien distribuido + CTA */}

@@ -2,6 +2,19 @@
 
 Todos los cambios notables de este proyecto se documentan aquí en formato incremental (Keep a Changelog).
 
+## [0.9.49] - 2026-12-27 (`America/Caracas`, `UTC-4`)
+
+### Añadido y Modificado
+- **Publicidad Extra 2 Columnas, Destinos Hero/Verificados y Cola en `localStorage` ([`33-publicidades-secciones-cola-storage-y-editor.spec.md`](specs/33-publicidades-secciones-cola-storage-y-editor.spec.md)):**
+  - Nueva migración [`20261227200230_publicidades_section_flags.sql`](supabase/migrations/20261227200230_publicidades_section_flags.sql) con banderas booleanas `show_in_hero_banner`, `show_in_extra_2col` y `show_in_verified` + respaldo local automático en [`supabase-repository.ts`](src/data/supabase-repository.ts) y [`demo-repository.ts`](src/data/demo-repository.ts).
+  - Motor de cola ordenada por sección en `localStorage` ([`ad-rotation-storage.ts`](src/domain/ad-rotation-storage.ts), [`useAdRotationQueue.ts`](src/hooks/useAdRotationQueue.ts)): sincroniza las colas al iniciar sesión, respeta `priority_weight ASC` (menor número = mayor prioridad), reordena automáticamente cuando entran nuevas campañas de prioridad superior y rota cada anuncio según `display_duration_sec` con contador y barra de progreso.
+  - Nuevo componente adaptativo [`AdaptiveAdCard.tsx`](src/features/directory/AdaptiveAdCard.tsx) e integración en [`HomePage.tsx`](src/features/directory/HomePage.tsx), [`HomeDesktopHero.tsx`](src/features/directory/HomeDesktopHero.tsx) y [`AdHeroCarousel.tsx`](src/features/directory/AdHeroCarousel.tsx) (nueva sección de 2 columnas entre *Para comercios* y *Otros comercios*, rotación en *Banner Hero*, tarjetas adaptadas en *Comercios Verificados* y relleno en *Ofertas*).
+  - Editor de campañas rediseñado en [`AdsManagerPanel.tsx`](src/features/admin/AdsManagerPanel.tsx) con tarjetas toggle por destino, selector visual de columnas (`1 | 2 | 4`), vista previa adaptativa y corrección de bugs en drag-and-drop y tipos.
+
+### Recomendaciones y Pruebas de QA
+- Ejecutar la migración `supabase/migrations/20261227200230_publicidades_section_flags.sql` en Supabase SQL Editor.
+- Probar en `/admin` → **Publicidad & Ads** el editor rediseñado marcando **Banner Hero**, **Publicidad Extra 2 Columnas** y **Mostrar en Verificados**, y verificar en `/` la rotación con temporizador y el reordenamiento en `localStorage`.
+
 ## [0.9.48] - 2026-12-26 (`America/Caracas`, `UTC-4`)
 
 ### Añadido y Modificado

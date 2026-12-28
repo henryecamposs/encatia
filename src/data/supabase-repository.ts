@@ -1726,6 +1726,50 @@ export class SupabaseRepository implements EnCatiaRepository {
     }
   }
 
+  private loadLocalSectionFlags(): Record<
+    string,
+    { show_in_hero_banner?: boolean; show_in_extra_2col?: boolean; show_in_verified?: boolean }
+  > {
+    if (typeof window === 'undefined' || !window.localStorage) return {};
+    try {
+      const raw = window.localStorage.getItem('encatia_publicidades_flags_v1');
+      if (!raw) return {};
+      const parsed = JSON.parse(raw) as Record<
+        string,
+        { show_in_hero_banner?: boolean; show_in_extra_2col?: boolean; show_in_verified?: boolean }
+      >;
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  private saveLocalSectionFlag(
+    adId: string,
+    flags: { show_in_hero_banner?: boolean; show_in_extra_2col?: boolean; show_in_verified?: boolean },
+  ): void {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    try {
+      const current = this.loadLocalSectionFlags();
+      current[adId] = { ...current[adId], ...flags };
+      window.localStorage.setItem('encatia_publicidades_flags_v1', JSON.stringify(current));
+    } catch {
+      // ignore storage quota
+    }
+  }
+
+  private isMissingPublicidadColumnError(err: { code?: string; message?: string } | null): boolean {
+    if (!err) return false;
+    const msg = (err.message ?? '').toLowerCase();
+    return (
+      err.code === '42703' ||
+      err.code === 'PGRST204' ||
+      msg.includes('show_in_hero_banner') ||
+      msg.includes('show_in_extra_2col') ||
+      msg.includes('show_in_verified')
+    );
+  }
+
   private isMissingPublicidadesTableError(err: { code?: string; message?: string } | null): boolean {
     if (!err) return false;
     const msg = (err.message ?? '').toLowerCase();
@@ -1736,7 +1780,7 @@ export class SupabaseRepository implements EnCatiaRepository {
     let query = this.client
       .from('publicidades')
       .select('*')
-      .order('priority_weight', { ascending: false })
+      .order('priority_weight', { ascending: true })
       .order('created_at', { ascending: false });
     if (zoneId && zoneId !== 'all') {
       query = query.or(`zone_id.eq.${zoneId},zone_id.eq.all`);
@@ -1758,35 +1802,54 @@ export class SupabaseRepository implements EnCatiaRepository {
         ? local.filter((a) => a.zone_id === zoneId || a.zone_id === 'all')
         : local;
     }
-    return rows.map((r) => ({
-      id: String(r.id),
-      business_id: (r.business_id as string | null) ?? null,
-      business_name: String(r.business_name ?? ''),
-      business_slug: String(r.business_slug ?? ''),
-      zone_id: String(r.zone_id ?? 'zone-catia'),
-      title: String(r.title ?? ''),
-      subtitle: String(r.subtitle ?? ''),
-      cta_label: String(r.cta_label ?? 'Ver comercio'),
-      badge_label: String(r.badge_label ?? 'PATROCINADO'),
-      placement: (r.placement as PublicidadAd['placement']) ?? 'both',
-      col_span: (Number(r.col_span) === 1 || Number(r.col_span) === 2 ? Number(r.col_span) : 4) as PublicidadAd['col_span'],
-      mobile_banner_url: String(r.mobile_banner_url ?? '/ads/hero-mobile-seed.jpg'),
-      web_banner_url: String(r.web_banner_url ?? '/ads/hero-web-seed.jpg'),
-      display_duration_sec: Number(r.display_duration_sec ?? 6),
-      starts_at: String(r.starts_at ?? new Date().toISOString()),
-      expires_at: String(r.expires_at ?? new Date().toISOString()),
-      cost_usd: Number(r.cost_usd ?? 0),
-      currency: String(r.currency ?? 'USD'),
-      billing_status: (r.billing_status as PublicidadAd['billing_status']) ?? 'paid',
-      priority_weight: Number(r.priority_weight ?? 10),
-      target_category: (r.target_category as string | null) ?? null,
-      impressions_count: Number(r.impressions_count ?? 0),
-      clicks_count: Number(r.clicks_count ?? 0),
-      is_active: Boolean(r.is_active ?? true),
-      notes: (r.notes as string | null) ?? null,
-      created_at: String(r.created_at ?? new Date().toISOString()),
-      updated_at: String(r.updated_at ?? new Date().toISOString()),
-    }));
+    const localFlags = this.loadLocalSectionFlags();
+    return rows.map((r) => {
+      const id = String(r.id);
+      const placement = ((r.placement as PublicidadAd['placement']) ?? 'both');
+      const colSpan = ((Number(r.col_span) === 1 || Number(r.col_span) === 2 ? Number(r.col_span) : 4) as PublicidadAd['col_span']);
+      const flags = localFlags[id];
+      return {
+        id,
+        business_id: (r.business_id as string | null) ?? null,
+        business_name: String(r.business_name ?? ''),
+        business_slug: String(r.business_slug ?? ''),
+        zone_id: String(r.zone_id ?? 'zone-catia'),
+        title: String(r.title ?? ''),
+        subtitle: String(r.subtitle ?? ''),
+        cta_label: String(r.cta_label ?? 'Ver comercio'),
+        badge_label: String(r.badge_label ?? 'PATROCINADO'),
+        placement,
+        col_span: colSpan,
+        show_in_hero_banner:
+          r.show_in_hero_banner !== undefined
+            ? Boolean(r.show_in_hero_banner)
+            : (flags?.show_in_hero_banner ?? (placement === 'hero' || placement === 'both')),
+        show_in_extra_2col:
+          r.show_in_extra_2col !== undefined
+            ? Boolean(r.show_in_extra_2col)
+            : (flags?.show_in_extra_2col ?? (colSpan === 2 && (placement === 'inline' || placement === 'both'))),
+        show_in_verified:
+          r.show_in_verified !== undefined
+            ? Boolean(r.show_in_verified)
+            : (flags?.show_in_verified ?? false),
+        mobile_banner_url: String(r.mobile_banner_url ?? '/ads/hero-mobile-seed.jpg'),
+        web_banner_url: String(r.web_banner_url ?? '/ads/hero-web-seed.jpg'),
+        display_duration_sec: Number(r.display_duration_sec ?? 6),
+        starts_at: String(r.starts_at ?? new Date().toISOString()),
+        expires_at: String(r.expires_at ?? new Date().toISOString()),
+        cost_usd: Number(r.cost_usd ?? 0),
+        currency: String(r.currency ?? 'USD'),
+        billing_status: (r.billing_status as PublicidadAd['billing_status']) ?? 'paid',
+        priority_weight: Number(r.priority_weight ?? 10),
+        target_category: (r.target_category as string | null) ?? null,
+        impressions_count: Number(r.impressions_count ?? 0),
+        clicks_count: Number(r.clicks_count ?? 0),
+        is_active: Boolean(r.is_active ?? true),
+        notes: (r.notes as string | null) ?? null,
+        created_at: String(r.created_at ?? new Date().toISOString()),
+        updated_at: String(r.updated_at ?? new Date().toISOString()),
+      };
+    });
   }
 
   async createPublicidad(input: CreatePublicidadInput): Promise<PublicidadAd> {
@@ -1796,6 +1859,8 @@ export class SupabaseRepository implements EnCatiaRepository {
     const expiresAt =
       input.expires_at ??
       new Date(Date.parse(startsAt) + durationDays * 24 * 60 * 60 * 1000).toISOString();
+    const placement = input.placement ?? 'both';
+    const colSpan = input.col_span ?? 4;
     const payload: PublicidadAd = {
       id: `ad-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       business_id: input.business_id ?? null,
@@ -1806,8 +1871,13 @@ export class SupabaseRepository implements EnCatiaRepository {
       subtitle: input.subtitle.trim(),
       cta_label: input.cta_label?.trim() || 'Ver comercio',
       badge_label: input.badge_label?.trim() || 'PATROCINADO',
-      placement: input.placement ?? 'both',
-      col_span: input.col_span ?? 4,
+      placement,
+      col_span: colSpan,
+      show_in_hero_banner:
+        input.show_in_hero_banner ?? (placement === 'hero' || placement === 'both'),
+      show_in_extra_2col:
+        input.show_in_extra_2col ?? (colSpan === 2 && (placement === 'inline' || placement === 'both')),
+      show_in_verified: input.show_in_verified ?? false,
       mobile_banner_url: input.mobile_banner_url.trim() || '/ads/hero-mobile-seed.jpg',
       web_banner_url: input.web_banner_url.trim() || '/ads/hero-web-seed.jpg',
       display_duration_sec: Math.min(60, Math.max(2, Number(input.display_duration_sec) || 6)),
@@ -1828,6 +1898,21 @@ export class SupabaseRepository implements EnCatiaRepository {
 
     const { error } = await this.client.from('publicidades').insert(payload);
     if (error) {
+      if (this.isMissingPublicidadColumnError(error)) {
+        const {
+          show_in_hero_banner,
+          show_in_extra_2col,
+          show_in_verified,
+          ...legacyPayload
+        } = payload;
+        this.saveLocalSectionFlag(payload.id, {
+          show_in_hero_banner,
+          show_in_extra_2col,
+          show_in_verified,
+        });
+        const retry = await this.client.from('publicidades').insert(legacyPayload);
+        if (!retry.error) return payload;
+      }
       if (this.isMissingPublicidadesTableError(error)) {
         const current = this.loadLocalPublicidades();
         this.saveLocalPublicidades([payload, ...current]);
@@ -1847,6 +1932,39 @@ export class SupabaseRepository implements EnCatiaRepository {
       .select('*')
       .maybeSingle();
 
+    if (error && this.isMissingPublicidadColumnError(error)) {
+      const {
+        show_in_hero_banner,
+        show_in_extra_2col,
+        show_in_verified,
+        ...legacyPatch
+      } = patch;
+      this.saveLocalSectionFlag(id, {
+        ...(show_in_hero_banner !== undefined ? { show_in_hero_banner } : {}),
+        ...(show_in_extra_2col !== undefined ? { show_in_extra_2col } : {}),
+        ...(show_in_verified !== undefined ? { show_in_verified } : {}),
+      });
+      const retry = await this.client
+        .from('publicidades')
+        .update({ ...legacyPatch, updated_at: nowIso })
+        .eq('id', id)
+        .select('*')
+        .maybeSingle();
+      if (!retry.error && retry.data) {
+        const r = retry.data as Record<string, unknown>;
+        return {
+          ...(r as unknown as PublicidadAd),
+          show_in_hero_banner:
+            show_in_hero_banner ??
+            (r.placement === 'hero' || r.placement === 'both'),
+          show_in_extra_2col:
+            show_in_extra_2col ??
+            (Number(r.col_span) === 2 && (r.placement === 'inline' || r.placement === 'both')),
+          show_in_verified: show_in_verified ?? false,
+        };
+      }
+    }
+
     if (error || !data) {
       if (!error || this.isMissingPublicidadesTableError(error)) {
         const current = this.loadLocalPublicidades();
@@ -1862,7 +1980,20 @@ export class SupabaseRepository implements EnCatiaRepository {
       throw new Error('Publicidad no encontrada.');
     }
 
-    return data as PublicidadAd;
+    const row = data as Record<string, unknown>;
+    return {
+      ...(row as unknown as PublicidadAd),
+      show_in_hero_banner:
+        row.show_in_hero_banner !== undefined
+          ? Boolean(row.show_in_hero_banner)
+          : (row.placement === 'hero' || row.placement === 'both'),
+      show_in_extra_2col:
+        row.show_in_extra_2col !== undefined
+          ? Boolean(row.show_in_extra_2col)
+          : (Number(row.col_span) === 2 && (row.placement === 'inline' || row.placement === 'both')),
+      show_in_verified:
+        row.show_in_verified !== undefined ? Boolean(row.show_in_verified) : false,
+    };
   }
 
   async deletePublicidad(id: string): Promise<void> {

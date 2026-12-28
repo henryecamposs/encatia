@@ -1373,6 +1373,12 @@ export interface BotDpanaSoftStatus {
 export type PublicidadPlacement = 'hero' | 'inline' | 'both';
 export type PublicidadBillingStatus = 'pending' | 'paid' | 'courtesy' | 'expired';
 export type PublicidadColSpan = 1 | 2 | 4;
+export type PublicidadSectionKey =
+  | 'hero_banner'
+  | 'extra_2col'
+  | 'verified'
+  | 'offers_fill'
+  | 'inline_community';
 
 export interface PublicidadAd {
   id: string;
@@ -1386,6 +1392,9 @@ export interface PublicidadAd {
   badge_label: string;
   placement: PublicidadPlacement;
   col_span: PublicidadColSpan;
+  show_in_hero_banner: boolean;
+  show_in_extra_2col: boolean;
+  show_in_verified: boolean;
   mobile_banner_url: string;
   web_banner_url: string;
   display_duration_sec: number;
@@ -1415,6 +1424,9 @@ export interface CreatePublicidadInput {
   badge_label?: string;
   placement: PublicidadPlacement;
   col_span?: PublicidadColSpan;
+  show_in_hero_banner?: boolean;
+  show_in_extra_2col?: boolean;
+  show_in_verified?: boolean;
   mobile_banner_url: string;
   web_banner_url: string;
   display_duration_sec: number;
