@@ -1,7 +1,7 @@
 // Fecha y hora: 2026-12-19 08:12:00-04:00 (America/Caracas)
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronLeft, ChevronRight, Clock, Megaphone } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Megaphone } from 'lucide-react';
 import { useRecordPublicidadEventMutation } from '@/data/queries';
 import { resolvePublicidadTargetSlug } from '@/data/seed-ads';
 import type { Business, PublicidadAd } from '@/domain/types';
@@ -23,7 +23,7 @@ export function AdHeroCarousel({ ads, businesses }: AdHeroCarouselProps) {
   const durationSec = currentAd
     ? Math.min(60, Math.max(2, currentAd.display_duration_sec || 6))
     : 6;
-  const [remainingSec, setRemainingSec] = useState<number>(durationSec);
+  const [_remainingSec, setRemainingSec] = useState<number>(durationSec);
 
   useEffect(() => {
     setRemainingSec(durationSec);
@@ -122,10 +122,6 @@ export function AdHeroCarousel({ ads, businesses }: AdHeroCarouselProps) {
             </div>
 
             <div className="flex items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-black/45 px-2.5 py-0.5 font-mono text-[10px] font-bold text-white backdrop-blur-sm">
-                <Clock className="h-2.5 w-2.5 text-primary" />
-                {remainingSec}s
-              </span>
               <span className="hidden rounded-full border border-white/25 bg-black/35 px-2.5 py-0.5 text-[10px] font-bold text-white/90 backdrop-blur-sm sm:inline-flex">
                 Publicidad · {safeIndex + 1}/{ads.length}
               </span>

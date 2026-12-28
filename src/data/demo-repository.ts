@@ -2204,6 +2204,7 @@ export class DemoLocalRepository implements EnCatiaRepository {
         input.show_in_extra_2col ??
         ((input.col_span ?? 4) === 2 && (input.placement === 'inline' || input.placement === 'both')),
       show_in_verified: input.show_in_verified ?? false,
+      is_system_ad: input.is_system_ad ?? false,
       mobile_banner_url: input.mobile_banner_url,
       web_banner_url: input.web_banner_url,
       display_duration_sec: input.display_duration_sec ?? 6,

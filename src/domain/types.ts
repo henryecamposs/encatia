@@ -1378,7 +1378,8 @@ export type PublicidadSectionKey =
   | 'extra_2col'
   | 'verified'
   | 'offers_fill'
-  | 'inline_community';
+  | 'inline_community'
+  | 'system_ads';
 
 export interface PublicidadAd {
   id: string;
@@ -1395,6 +1396,7 @@ export interface PublicidadAd {
   show_in_hero_banner: boolean;
   show_in_extra_2col: boolean;
   show_in_verified: boolean;
+  is_system_ad: boolean;
   mobile_banner_url: string;
   web_banner_url: string;
   display_duration_sec: number;
@@ -1427,6 +1429,7 @@ export interface CreatePublicidadInput {
   show_in_hero_banner?: boolean;
   show_in_extra_2col?: boolean;
   show_in_verified?: boolean;
+  is_system_ad?: boolean;
   mobile_banner_url: string;
   web_banner_url: string;
   display_duration_sec: number;

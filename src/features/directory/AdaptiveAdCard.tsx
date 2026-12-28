@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   BadgeCheck,
-  Clock,
   MapPin,
   Megaphone,
   Store,
@@ -46,8 +45,6 @@ export function AdaptiveAdCard({
   zoneShortName = 'Catia',
   activeOffersCount = 0,
   distanceLabel,
-  remainingSec,
-  totalDurationSec,
   colSpan,
   onMouseEnter,
   onMouseLeave,
@@ -96,32 +93,8 @@ export function AdaptiveAdCard({
   const bannerImg = ad.web_banner_url || ad.mobile_banner_url || '/ads/hero-web-seed.jpg';
   const mobileImg = ad.mobile_banner_url || ad.web_banner_url || '/ads/hero-mobile-seed.jpg';
 
-  const hasTimer =
-    typeof remainingSec === 'number' &&
-    typeof totalDurationSec === 'number' &&
-    totalDurationSec > 0;
-  const progressPct = hasTimer
-    ? Math.min(100, Math.max(0, Math.round(((totalDurationSec - remainingSec) / totalDurationSec) * 100)))
-    : 0;
-
-  const timerPill = hasTimer ? (
-    <span
-      title="Tiempo restante de exposición"
-      className="inline-flex items-center gap-1 rounded-full bg-asphalt/80 px-2 py-0.5 font-mono text-[10px] font-bold text-white backdrop-blur-xs"
-    >
-      <Clock className="h-2.5 w-2.5 text-primary" />
-      {remainingSec}s
-    </span>
-  ) : null;
-
-  const progressBar = hasTimer ? (
-    <div className="h-1 w-full overflow-hidden bg-muted">
-      <div
-        className="h-full bg-primary transition-[width] duration-700 ease-linear"
-        style={{ width: `${progressPct}%` }}
-      />
-    </div>
-  ) : null;
+  const timerPill = null;
+  const progressBar = null;
 
   // 1. Formato Banner Hero (tarjeta principal derecha del Hero)
   if (variant === 'hero_banner') {

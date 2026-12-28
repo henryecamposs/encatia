@@ -426,6 +426,7 @@ export function createSeedPublicidades(now: Date = new Date()): PublicidadAd[] {
       (bp.col_span ?? (bp.id.endsWith('2') || bp.id.endsWith('5') ? 2 : 4)) === 2 &&
       (bp.placement === 'inline' || bp.placement === 'both'),
     show_in_verified: bp.id === 'ad-seed-01' || bp.id === 'ad-seed-02' || bp.id === 'ad-seed-04',
+    is_system_ad: bp.id === 'ad-seed-04',
     mobile_banner_url: bp.mobile_banner_url,
     web_banner_url: bp.web_banner_url,
     display_duration_sec: bp.display_duration_sec,

@@ -69,6 +69,7 @@ interface AdFormState {
   show_in_extra_2col: boolean;
   show_in_verified: boolean;
   show_in_inline_feed: boolean;
+  is_system_ad: boolean;
   mobile_banner_url: string;
   web_banner_url: string;
   display_duration_sec: number;
@@ -98,6 +99,7 @@ const EMPTY_FORM = (defaultZoneId: string): AdFormState => ({
   show_in_extra_2col: false,
   show_in_verified: false,
   show_in_inline_feed: true,
+  is_system_ad: false,
   mobile_banner_url: SEED_AD_IMAGES.heroMobile,
   web_banner_url: SEED_AD_IMAGES.heroWeb,
   display_duration_sec: 6,
@@ -346,6 +348,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
         ((ad.col_span ?? 4) === 2 && (ad.placement === 'inline' || ad.placement === 'both')),
       show_in_verified: ad.show_in_verified ?? false,
       show_in_inline_feed: ad.placement === 'inline' || ad.placement === 'both',
+      is_system_ad: ad.is_system_ad ?? false,
       mobile_banner_url: ad.mobile_banner_url,
       web_banner_url: ad.web_banner_url,
       display_duration_sec: ad.display_duration_sec,
@@ -402,6 +405,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
             show_in_hero_banner: form.show_in_hero_banner,
             show_in_extra_2col: form.show_in_extra_2col,
             show_in_verified: form.show_in_verified,
+is_system_ad: form.is_system_ad,
             mobile_banner_url: form.mobile_banner_url.trim(),
             web_banner_url: form.web_banner_url.trim(),
             display_duration_sec: Number(form.display_duration_sec) || 6,
@@ -430,6 +434,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
           show_in_hero_banner: form.show_in_hero_banner,
           show_in_extra_2col: form.show_in_extra_2col,
           show_in_verified: form.show_in_verified,
+is_system_ad: form.is_system_ad,
           mobile_banner_url: form.mobile_banner_url.trim(),
           web_banner_url: form.web_banner_url.trim(),
           display_duration_sec: Number(form.display_duration_sec) || 6,
@@ -550,15 +555,26 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
         maxWidthClass="max-w-3xl"
         footer={
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-foreground">
-              <input
-                type="checkbox"
-                checked={form.is_active}
-                onChange={(e) => setForm((p) => ({ ...p, is_active: e.target.checked }))}
-                className="h-4 w-4 accent-primary"
-              />
-              Publicidad activa en el sitio
-            </label>
+            <div className="flex flex-wrap items-center gap-4">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-foreground">
+                <input
+                  type="checkbox"
+                  checked={form.is_active}
+                  onChange={(e) => setForm((p) => ({ ...p, is_active: e.target.checked }))}
+                  className="h-4 w-4 accent-primary"
+                />
+                Publicidad activa en el sitio
+              </label>
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-foreground">
+                <input
+                  type="checkbox"
+                  checked={form.is_system_ad}
+                  onChange={(e) => setForm((p) => ({ ...p, is_system_ad: e.target.checked }))}
+                  className="h-4 w-4 accent-primary"
+                />
+                Publicidad del sistema
+              </label>
+            </div>
             <div className="flex items-center gap-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setFormOpen(false)}>
                 Cancelar
@@ -1004,6 +1020,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
                       show_in_hero_banner: form.show_in_hero_banner,
                       show_in_extra_2col: form.show_in_extra_2col,
                       show_in_verified: form.show_in_verified,
+is_system_ad: form.is_system_ad,
                       mobile_banner_url: form.mobile_banner_url,
                       web_banner_url: form.web_banner_url,
                       display_duration_sec: form.display_duration_sec,
@@ -1117,6 +1134,7 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
                       {ad.show_in_hero_banner && <Badge variant="muted">Hero</Badge>}
                       {ad.show_in_extra_2col && <Badge variant="muted">Extra 2 col</Badge>}
                       {ad.show_in_verified && <Badge variant="verified">Verificados</Badge>}
+                      {ad.is_system_ad && <Badge variant="warning">Sistema</Badge>}
                       <Badge variant={ad.billing_status === 'paid' ? 'open' : 'muted'}>
                         ${Number(ad.cost_usd).toFixed(2)} · {BILLING_LABELS[ad.billing_status]}
                       </Badge>

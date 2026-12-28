@@ -9,7 +9,6 @@ import {
   Car,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Cog,
   Fuel,
   Gamepad2,
@@ -229,6 +228,9 @@ export function HomePage() {
 
   const heroQueue = useAdRotationQueue(allPublicidades, 'hero_banner', zoneFilterId, 1);
   const extra2ColQueue = useAdRotationQueue(allPublicidades, 'extra_2col', zoneFilterId, 2);
+  const systemAdsQueue = useAdRotationQueue(allPublicidades, 'system_ads', zoneFilterId, 2);
+  const active2ColQueue =
+    extra2ColQueue.visibleAds.length > 0 ? extra2ColQueue : systemAdsQueue;
   const verifiedAdsQueue = useAdRotationQueue(allPublicidades, 'verified', zoneFilterId, 2);
   const offersFillQueue = useAdRotationQueue(allPublicidades, 'offers_fill', zoneFilterId, 4);
 
@@ -2110,34 +2112,32 @@ export function HomePage() {
       )}
 
       {/* ================================================================
-          SECCIÓN 3.5: PUBLICIDAD EXTRA 2 COLUMNAS (ordenada + temporizador)
+          SECCIÓN 3.5: PUBLICIDAD EXTRA 2 COLUMNAS (ordenada + cola sistema)
           ================================================================ */}
-      {!isSearchFocusedView && extra2ColQueue.visibleAds.length > 0 && (
+      {!isSearchFocusedView && active2ColQueue.visibleAds.length > 0 && (
         <section
           aria-label="Publicidad destacada en 2 columnas"
           className="space-y-3"
-          onMouseEnter={() => extra2ColQueue.setPaused(true)}
-          onMouseLeave={() => extra2ColQueue.setPaused(false)}
+          onMouseEnter={() => active2ColQueue.setPaused(true)}
+          onMouseLeave={() => active2ColQueue.setPaused(false)}
         >
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-[10px] font-extrabold tracking-[0.06em] text-brand-strong uppercase">
                 <Megaphone className="h-3 w-3" />
-                Publicidad destacada
-              </span>
-              <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-muted-foreground">
-                <Clock className="h-3 w-3 text-primary" />
-                {extra2ColQueue.remainingSec}s
+                {extra2ColQueue.visibleAds.length > 0
+                  ? 'Publicidad destacada'
+                  : 'Publicidad del sistema'}
               </span>
             </div>
-            {extra2ColQueue.orderedAds.length > 2 && (
+            {active2ColQueue.orderedAds.length > 2 && (
               <div className="flex items-center gap-1.5">
                 <span className="font-mono text-[11px] font-bold text-muted-foreground">
-                  {extra2ColQueue.cursor + 1}/{extra2ColQueue.orderedAds.length}
+                  {active2ColQueue.cursor + 1}/{active2ColQueue.orderedAds.length}
                 </span>
                 <button
                   type="button"
-                  onClick={extra2ColQueue.prev}
+                  onClick={active2ColQueue.prev}
                   aria-label="Publicidad anterior"
                   className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-border bg-card text-foreground hover:border-primary hover:text-primary"
                 >
@@ -2145,7 +2145,7 @@ export function HomePage() {
                 </button>
                 <button
                   type="button"
-                  onClick={extra2ColQueue.next}
+                  onClick={active2ColQueue.next}
                   aria-label="Siguiente publicidad"
                   className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-border bg-card text-foreground hover:border-primary hover:text-primary"
                 >
@@ -2157,10 +2157,10 @@ export function HomePage() {
 
           <div
             className={`grid grid-cols-1 gap-3.5 ${
-              extra2ColQueue.visibleAds.length > 1 ? 'md:grid-cols-2' : ''
+              active2ColQueue.visibleAds.length > 1 ? 'md:grid-cols-2' : ''
             }`}
           >
-            {extra2ColQueue.visibleAds.map((ad, idx) => {
+            {active2ColQueue.visibleAds.map((ad) => {
               const adBiz = businesses.find(
                 (b) =>
                   (ad.business_id && b.id === ad.business_id) ||
@@ -2179,8 +2179,6 @@ export function HomePage() {
                       ? formatDistance(distanceTo(adBiz.latitude, adBiz.longitude)) ?? undefined
                       : undefined
                   }
-                  remainingSec={idx === 0 ? extra2ColQueue.remainingSec : undefined}
-                  totalDurationSec={idx === 0 ? extra2ColQueue.totalDurationSec : undefined}
                 />
               );
             })}

@@ -16,6 +16,7 @@ export const ALL_AD_SECTIONS: PublicidadSectionKey[] = [
   'verified',
   'offers_fill',
   'inline_community',
+  'system_ads',
 ];
 
 const STORAGE_PREFIX = 'encatia_ad_rotation_queue_v1:';
@@ -53,14 +54,16 @@ export function isAdEligibleForSection(
 
   switch (section) {
     case 'hero_banner':
-      return Boolean(ad.show_in_hero_banner);
+      return Boolean(ad.show_in_hero_banner) && !ad.is_system_ad;
     case 'extra_2col':
-      return Boolean(ad.show_in_extra_2col);
+      return Boolean(ad.show_in_extra_2col) && !ad.is_system_ad;
     case 'verified':
-      return Boolean(ad.show_in_verified);
+      return Boolean(ad.show_in_verified) && !ad.is_system_ad;
     case 'offers_fill':
     case 'inline_community':
-      return ad.placement === 'inline' || ad.placement === 'both';
+      return (ad.placement === 'inline' || ad.placement === 'both') && !ad.is_system_ad;
+    case 'system_ads':
+      return Boolean(ad.is_system_ad);
     default:
       return false;
   }

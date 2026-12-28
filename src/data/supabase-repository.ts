@@ -1728,7 +1728,12 @@ export class SupabaseRepository implements EnCatiaRepository {
 
   private loadLocalSectionFlags(): Record<
     string,
-    { show_in_hero_banner?: boolean; show_in_extra_2col?: boolean; show_in_verified?: boolean }
+    {
+      show_in_hero_banner?: boolean;
+      show_in_extra_2col?: boolean;
+      show_in_verified?: boolean;
+      is_system_ad?: boolean;
+    }
   > {
     if (typeof window === 'undefined' || !window.localStorage) return {};
     try {
@@ -1736,7 +1741,12 @@ export class SupabaseRepository implements EnCatiaRepository {
       if (!raw) return {};
       const parsed = JSON.parse(raw) as Record<
         string,
-        { show_in_hero_banner?: boolean; show_in_extra_2col?: boolean; show_in_verified?: boolean }
+        {
+          show_in_hero_banner?: boolean;
+          show_in_extra_2col?: boolean;
+          show_in_verified?: boolean;
+          is_system_ad?: boolean;
+        }
       >;
       return parsed && typeof parsed === 'object' ? parsed : {};
     } catch {
@@ -1746,7 +1756,12 @@ export class SupabaseRepository implements EnCatiaRepository {
 
   private saveLocalSectionFlag(
     adId: string,
-    flags: { show_in_hero_banner?: boolean; show_in_extra_2col?: boolean; show_in_verified?: boolean },
+    flags: {
+      show_in_hero_banner?: boolean;
+      show_in_extra_2col?: boolean;
+      show_in_verified?: boolean;
+      is_system_ad?: boolean;
+    },
   ): void {
     if (typeof window === 'undefined' || !window.localStorage) return;
     try {
@@ -1766,7 +1781,8 @@ export class SupabaseRepository implements EnCatiaRepository {
       err.code === 'PGRST204' ||
       msg.includes('show_in_hero_banner') ||
       msg.includes('show_in_extra_2col') ||
-      msg.includes('show_in_verified')
+      msg.includes('show_in_verified') ||
+      msg.includes('is_system_ad')
     );
   }
 
@@ -1832,6 +1848,10 @@ export class SupabaseRepository implements EnCatiaRepository {
           r.show_in_verified !== undefined
             ? Boolean(r.show_in_verified)
             : (flags?.show_in_verified ?? false),
+        is_system_ad:
+          r.is_system_ad !== undefined
+            ? Boolean(r.is_system_ad)
+            : (flags?.is_system_ad ?? false),
         mobile_banner_url: String(r.mobile_banner_url ?? '/ads/hero-mobile-seed.jpg'),
         web_banner_url: String(r.web_banner_url ?? '/ads/hero-web-seed.jpg'),
         display_duration_sec: Number(r.display_duration_sec ?? 6),
@@ -1878,6 +1898,7 @@ export class SupabaseRepository implements EnCatiaRepository {
       show_in_extra_2col:
         input.show_in_extra_2col ?? (colSpan === 2 && (placement === 'inline' || placement === 'both')),
       show_in_verified: input.show_in_verified ?? false,
+      is_system_ad: input.is_system_ad ?? false,
       mobile_banner_url: input.mobile_banner_url.trim() || '/ads/hero-mobile-seed.jpg',
       web_banner_url: input.web_banner_url.trim() || '/ads/hero-web-seed.jpg',
       display_duration_sec: Math.min(60, Math.max(2, Number(input.display_duration_sec) || 6)),
@@ -1903,12 +1924,14 @@ export class SupabaseRepository implements EnCatiaRepository {
           show_in_hero_banner,
           show_in_extra_2col,
           show_in_verified,
+          is_system_ad,
           ...legacyPayload
         } = payload;
         this.saveLocalSectionFlag(payload.id, {
           show_in_hero_banner,
           show_in_extra_2col,
           show_in_verified,
+          is_system_ad,
         });
         const retry = await this.client.from('publicidades').insert(legacyPayload);
         if (!retry.error) return payload;
@@ -1937,12 +1960,14 @@ export class SupabaseRepository implements EnCatiaRepository {
         show_in_hero_banner,
         show_in_extra_2col,
         show_in_verified,
+        is_system_ad,
         ...legacyPatch
       } = patch;
       this.saveLocalSectionFlag(id, {
         ...(show_in_hero_banner !== undefined ? { show_in_hero_banner } : {}),
         ...(show_in_extra_2col !== undefined ? { show_in_extra_2col } : {}),
         ...(show_in_verified !== undefined ? { show_in_verified } : {}),
+        ...(is_system_ad !== undefined ? { is_system_ad } : {}),
       });
       const retry = await this.client
         .from('publicidades')
@@ -1961,6 +1986,7 @@ export class SupabaseRepository implements EnCatiaRepository {
             show_in_extra_2col ??
             (Number(r.col_span) === 2 && (r.placement === 'inline' || r.placement === 'both')),
           show_in_verified: show_in_verified ?? false,
+          is_system_ad: is_system_ad ?? false,
         };
       }
     }
@@ -1993,6 +2019,8 @@ export class SupabaseRepository implements EnCatiaRepository {
           : (Number(row.col_span) === 2 && (row.placement === 'inline' || row.placement === 'both')),
       show_in_verified:
         row.show_in_verified !== undefined ? Boolean(row.show_in_verified) : false,
+      is_system_ad:
+        row.is_system_ad !== undefined ? Boolean(row.is_system_ad) : false,
     };
   }
 
