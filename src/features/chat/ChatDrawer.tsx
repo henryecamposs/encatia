@@ -294,10 +294,17 @@ export function ChatDrawer() {
           </div>
         </header>
 
-        {/* Strip crema de oferta anclada */}
-        {activeOffer && (
+        {/* Strip de oferta anclada o portada del comercio */}
+        {activeOffer ? (
           <div className="px-3.5 pt-2.5">
             <div className="flex items-center gap-2.5 rounded-[14px] border border-border bg-amber-tint p-2">
+              {(activeOffer.image_url || realCover) && (
+                <img
+                  src={activeOffer.image_url || realCover!}
+                  alt={activeOffer.title}
+                  className="h-11 w-11 shrink-0 rounded-[10px] border border-border object-cover"
+                />
+              )}
               <span className="inline-flex shrink-0 items-center justify-center rounded-[8px] bg-accent-flash px-2 py-1.5 font-display text-[12px] font-extrabold tracking-wide text-white">
                 {offerHasNoInitial(activeOffer) ? '0% inicial' : activeOffer.badge_label}
               </span>
@@ -334,7 +341,34 @@ export function ChatDrawer() {
               </Link>
             </div>
           </div>
-        )}
+        ) : realCover ? (
+          <div className="px-3.5 pt-2.5">
+            <Link
+              to={`/comercio/${business.slug}`}
+              onClick={closeChat}
+              className="group relative block h-24 w-full overflow-hidden rounded-[14px] border border-border bg-soft-2"
+            >
+              <img
+                src={realCover}
+                alt={business.name}
+                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+              <div className="absolute right-3 bottom-2 left-3 flex items-end justify-between gap-2 text-white">
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-extrabold">{business.name}</p>
+                  <p className="truncate text-[10.5px] font-medium text-white/85">
+                    {getSectorShortLabel(business.sector)}
+                    {business.tagline ? ` · ${business.tagline}` : ''}
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-lg bg-white/95 px-2 py-1 text-[10px] font-extrabold text-foreground">
+                  Ver vitrina
+                </span>
+              </div>
+            </Link>
+          </div>
+        ) : null}
 
         {/* Hilo de mensajes */}
         <div
