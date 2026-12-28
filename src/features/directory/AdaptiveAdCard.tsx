@@ -164,9 +164,6 @@ export function AdaptiveAdCard({
             <span className="truncate text-[11px] font-extrabold tracking-[0.04em] text-brand-strong uppercase">
               {ad.business_name}
             </span>
-            <span className="font-mono text-[10px] font-bold text-muted-foreground">
-              Pos. #{ad.priority_weight}
-            </span>
           </div>
           <h2 className="font-display line-clamp-1 text-xl leading-tight font-bold text-foreground sm:text-2xl">
             {ad.title}
@@ -286,10 +283,7 @@ export function AdaptiveAdCard({
                 </p>
               )}
 
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[10px] font-bold text-muted-foreground">
-                  Orden #{ad.priority_weight}
-                </span>
+              <div className="flex items-center justify-end gap-2">
                 <span className="inline-flex items-center gap-1 text-xs font-extrabold text-primary">
                   {ad.cta_label || 'Ver más'}
                   <ArrowRight className="h-3.5 w-3.5" />

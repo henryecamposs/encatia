@@ -625,15 +625,21 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
                     value={form.business_name}
                     onChange={(e) => setForm((p) => ({ ...p, business_name: e.target.value }))}
                     placeholder="Nombre visible"
-                    className="h-8 rounded-lg border border-border-subtle bg-card px-2.5 text-xs font-semibold"
+                    className="h-9 rounded-xl border border-border-subtle bg-card px-2.5 text-xs font-semibold"
                   />
-                  <input
-                    type="text"
-                    value={form.business_slug}
-                    onChange={(e) => setForm((p) => ({ ...p, business_slug: e.target.value }))}
-                    placeholder="slug-del-comercio"
-                    className="h-8 rounded-lg border border-border-subtle bg-card px-2.5 font-mono text-[11px]"
-                  />
+                  <select
+                    aria-label="Zona de publicación"
+                    value={form.zone_id}
+                    onChange={(e) => setForm((p) => ({ ...p, zone_id: e.target.value }))}
+                    className="h-9 w-full rounded-xl border border-border-subtle bg-card px-2.5 text-xs font-semibold text-foreground"
+                  >
+                    <option value="all">Todas las zonas</option>
+                    {zones.map((z) => (
+                      <option key={z.id} value={z.id}>
+                        {z.short_name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
@@ -790,48 +796,6 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
                   </p>
                 </div>
               </label>
-            </div>
-
-            <div className="grid gap-3 pt-1 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-extrabold text-foreground">
-                  Formato de columnas (Inline)
-                </label>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {([1, 2, 4] as PublicidadColSpan[]).map((span) => (
-                    <button
-                      key={span}
-                      type="button"
-                      onClick={() => setForm((p) => ({ ...p, col_span: span }))}
-                      className={`h-9 cursor-pointer rounded-xl border text-xs font-extrabold transition-colors ${
-                        form.col_span === span
-                          ? 'border-primary bg-primary text-primary-foreground shadow-xs'
-                          : 'border-border-subtle bg-card text-foreground hover:border-primary/50'
-                      }`}
-                    >
-                      {span === 1 ? '1 col' : span === 2 ? '2 col' : '4 col'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-extrabold text-foreground">
-                  Zona de publicación
-                </label>
-                <select
-                  value={form.zone_id}
-                  onChange={(e) => setForm((p) => ({ ...p, zone_id: e.target.value }))}
-                  className="h-9 w-full rounded-xl border border-border-subtle bg-card px-3 text-xs font-semibold text-foreground"
-                >
-                  <option value="all">Todas las zonas</option>
-                  {zones.map((z) => (
-                    <option key={z.id} value={z.id}>
-                      {z.short_name}
-                    </option>
-                  ))}
-                </select>
-              </div>
             </div>
           </section>
 
