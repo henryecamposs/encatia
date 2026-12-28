@@ -10,9 +10,10 @@ import { sentenceCaseBannerText } from './SectionHeaderBanner';
 interface AdHeroCarouselProps {
   ads: PublicidadAd[];
   businesses: Business[];
+  zoneId?: string;
 }
 
-export function AdHeroCarousel({ ads, businesses }: AdHeroCarouselProps) {
+export function AdHeroCarousel({ ads, businesses, zoneId }: AdHeroCarouselProps) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const { mutate: recordAdEvent } = useRecordPublicidadEventMutation();
@@ -33,9 +34,28 @@ export function AdHeroCarousel({ ads, businesses }: AdHeroCarouselProps) {
     if (!currentAd) return;
     if (!impressedIdsRef.current.has(currentAd.id)) {
       impressedIdsRef.current.add(currentAd.id);
-      recordAdEvent({ adId: currentAd.id, event: 'impression' });
+      recordAdEvent({
+        adId: currentAd.id,
+        event: 'impression',
+        meta: { zoneId: zoneId ?? 'all', section: 'hero_banner' },
+      });
     }
-  }, [currentAd, recordAdEvent]);
+    const mountedAt = Date.now();
+    return () => {
+      const elapsedSec = Math.round((Date.now() - mountedAt) / 1000);
+      if (elapsedSec >= 1) {
+        recordAdEvent({
+          adId: currentAd.id,
+          event: 'view_time',
+          meta: {
+            zoneId: zoneId ?? 'all',
+            section: 'hero_banner',
+            viewSeconds: Math.min(elapsedSec, durationSec),
+          },
+        });
+      }
+    };
+  }, [currentAd, durationSec, zoneId, recordAdEvent]);
 
   useEffect(() => {
     if (ads.length <= 1 || paused || !currentAd) return;
@@ -67,7 +87,13 @@ export function AdHeroCarousel({ ads, businesses }: AdHeroCarouselProps) {
     >
       <Link
         to={`/comercio/${targetSlug}`}
-        onClick={() => recordAdEvent({ adId: currentAd.id, event: 'click' })}
+        onClick={() =>
+          recordAdEvent({
+            adId: currentAd.id,
+            event: 'click',
+            meta: { zoneId: zoneId ?? 'all', section: 'hero_banner' },
+          })
+        }
         className="group relative block h-[240px] w-full overflow-hidden focus:outline-none sm:h-[310px] lg:h-[360px]"
       >
         {/* Slides con transición cross-fade + zoom suave */}

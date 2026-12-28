@@ -1409,6 +1409,7 @@ export interface PublicidadAd {
   target_category?: string | null;
   impressions_count: number;
   clicks_count: number;
+  total_view_seconds?: number;
   is_active: boolean;
   notes?: string | null;
   created_at: string;
@@ -1446,6 +1447,39 @@ export interface CreatePublicidadInput {
 }
 
 export type UpdatePublicidadInput = Partial<CreatePublicidadInput>;
+
+export type PublicidadEventType = 'impression' | 'click' | 'view_time';
+
+export interface PublicidadEventMeta {
+  zoneId?: string;
+  section?: PublicidadSectionKey;
+  viewSeconds?: number;
+}
+
+export interface PublicidadZoneStat {
+  zone_id: string;
+  impressions_count: number;
+  view_seconds_total: number;
+  clicks_count: number;
+}
+
+export interface PublicidadAdStat {
+  ad_id: string;
+  title: string;
+  business_name: string;
+  impressions_count: number;
+  view_seconds_total: number;
+  clicks_count: number;
+  zones_seen: string[];
+}
+
+export interface PublicidadAnalyticsSummary {
+  total_impressions: number;
+  total_view_seconds: number;
+  total_clicks: number;
+  by_zone: PublicidadZoneStat[];
+  by_ad: PublicidadAdStat[];
+}
 
 export type PortalSectionKey = 'ofertas' | 'comercios' | 'otros_comercios';
 

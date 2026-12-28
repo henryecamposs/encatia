@@ -61,6 +61,11 @@ import type {
   PreloadGeoLibraryResult,
   PreloadGeoLibrarySelection,
   PublicidadAd,
+  PublicidadAdStat,
+  PublicidadAnalyticsSummary,
+  PublicidadEventMeta,
+  PublicidadEventType,
+  PublicidadZoneStat,
   RankedOffer,
   RawBusiness,
   RawBusinessFilters,
@@ -1864,6 +1869,7 @@ export class SupabaseRepository implements EnCatiaRepository {
         target_category: (r.target_category as string | null) ?? null,
         impressions_count: Number(r.impressions_count ?? 0),
         clicks_count: Number(r.clicks_count ?? 0),
+        total_view_seconds: Number(r.total_view_seconds ?? 0),
         is_active: Boolean(r.is_active ?? true),
         notes: (r.notes as string | null) ?? null,
         created_at: String(r.created_at ?? new Date().toISOString()),
@@ -1911,6 +1917,7 @@ export class SupabaseRepository implements EnCatiaRepository {
       target_category: input.target_category ?? null,
       impressions_count: 0,
       clicks_count: 0,
+      total_view_seconds: 0,
       is_active: input.is_active ?? true,
       notes: input.notes ?? null,
       created_at: nowIso,
@@ -2033,12 +2040,83 @@ export class SupabaseRepository implements EnCatiaRepository {
     this.saveLocalPublicidades(current.filter((a) => a.id !== id));
   }
 
-  async recordPublicidadEvent(adId: string, event: 'impression' | 'click'): Promise<void> {
-    const { error } = await this.client.rpc('record_publicidad_event_rpc', {
+  private loadLocalPublicidadAnalytics(): Array<{
+    ad_id: string;
+    zone_id: string;
+    section: string;
+    event_type: PublicidadEventType;
+    view_seconds: number;
+    created_at: string;
+  }> {
+    if (typeof window === 'undefined' || !window.localStorage) return [];
+    try {
+      const raw = window.localStorage.getItem('encatia_publicidades_analytics_v1');
+      if (!raw) return [];
+      const parsed = JSON.parse(raw) as Array<{
+        ad_id: string;
+        zone_id: string;
+        section: string;
+        event_type: PublicidadEventType;
+        view_seconds: number;
+        created_at: string;
+      }>;
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private appendLocalPublicidadAnalytics(entry: {
+    ad_id: string;
+    zone_id: string;
+    section: string;
+    event_type: PublicidadEventType;
+    view_seconds: number;
+    created_at: string;
+  }): void {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    try {
+      const list = this.loadLocalPublicidadAnalytics();
+      const next = [...list, entry].slice(-800);
+      window.localStorage.setItem('encatia_publicidades_analytics_v1', JSON.stringify(next));
+    } catch {
+      // ignore storage quota
+    }
+  }
+
+  async recordPublicidadEvent(
+    adId: string,
+    event: PublicidadEventType,
+    meta?: PublicidadEventMeta,
+  ): Promise<void> {
+    const viewSec = Math.max(0, Math.min(300, Math.round(meta?.viewSeconds ?? 0)));
+    const zoneId = meta?.zoneId?.trim() || 'all';
+    const section = meta?.section ?? 'extra_2col';
+
+    this.appendLocalPublicidadAnalytics({
+      ad_id: adId,
+      zone_id: zoneId,
+      section,
+      event_type: event,
+      view_seconds: event === 'view_time' ? viewSec : 0,
+      created_at: new Date().toISOString(),
+    });
+
+    const { error: v2Error } = await this.client.rpc('record_publicidad_event_v2_rpc', {
       p_ad_id: adId,
       p_event: event,
+      p_zone_id: zoneId,
+      p_section: section,
+      p_view_seconds: viewSec,
     });
-    if (error) {
+
+    if (v2Error) {
+      if (event === 'impression' || event === 'click') {
+        await this.client.rpc('record_publicidad_event_rpc', {
+          p_ad_id: adId,
+          p_event: event,
+        });
+      }
       const current = this.loadLocalPublicidades();
       const idx = current.findIndex((a) => a.id === adId);
       if (idx !== -1) {
@@ -2048,10 +2126,100 @@ export class SupabaseRepository implements EnCatiaRepository {
           impressions_count:
             event === 'impression' ? target.impressions_count + 1 : target.impressions_count,
           clicks_count: event === 'click' ? target.clicks_count + 1 : target.clicks_count,
+          total_view_seconds:
+            event === 'view_time'
+              ? (target.total_view_seconds ?? 0) + viewSec
+              : (target.total_view_seconds ?? 0),
         };
         this.saveLocalPublicidades(current);
       }
     }
+  }
+
+  async getPublicidadAnalyticsSummary(days = 30): Promise<PublicidadAnalyticsSummary> {
+    const ads = await this.listPublicidades();
+    const cutoffIso = new Date(Date.now() - Math.max(1, days) * 24 * 3600 * 1000).toISOString();
+
+    let events: Array<{
+      ad_id: string;
+      zone_id: string;
+      event_type: PublicidadEventType;
+      view_seconds: number;
+      created_at: string;
+    }> = [];
+
+    const { data, error } = await this.client
+      .from('publicidad_analytics_events')
+      .select('ad_id, zone_id, event_type, view_seconds, created_at')
+      .gte('created_at', cutoffIso)
+      .order('created_at', { ascending: false })
+      .limit(2000);
+
+    if (!error && Array.isArray(data) && data.length > 0) {
+      events = data.map((r) => ({
+        ad_id: String(r.ad_id),
+        zone_id: String(r.zone_id || 'all'),
+        event_type: (r.event_type as PublicidadEventType) ?? 'impression',
+        view_seconds: Number(r.view_seconds ?? 0),
+        created_at: String(r.created_at),
+      }));
+    } else {
+      events = this.loadLocalPublicidadAnalytics().filter((e) => e.created_at >= cutoffIso);
+    }
+
+    const zoneMap = new Map<string, PublicidadZoneStat>();
+    const adMap = new Map<string, PublicidadAdStat & { _zones: Set<string>; _evViewSec: number }>();
+
+    for (const ad of ads) {
+      adMap.set(ad.id, {
+        ad_id: ad.id,
+        title: ad.title,
+        business_name: ad.business_name,
+        impressions_count: ad.impressions_count,
+        view_seconds_total: ad.total_view_seconds ?? 0,
+        clicks_count: ad.clicks_count,
+        zones_seen: [],
+        _zones: new Set(),
+        _evViewSec: 0,
+      });
+    }
+
+    for (const ev of events) {
+      const z = zoneMap.get(ev.zone_id) ?? {
+        zone_id: ev.zone_id,
+        impressions_count: 0,
+        view_seconds_total: 0,
+        clicks_count: 0,
+      };
+      if (ev.event_type === 'impression') z.impressions_count += 1;
+      if (ev.event_type === 'click') z.clicks_count += 1;
+      if (ev.event_type === 'view_time') z.view_seconds_total += ev.view_seconds;
+      zoneMap.set(ev.zone_id, z);
+
+      const adStat = adMap.get(ev.ad_id);
+      if (adStat) {
+        adStat._zones.add(ev.zone_id);
+        if (ev.event_type === 'view_time') adStat._evViewSec += ev.view_seconds;
+      }
+    }
+
+    const by_ad: PublicidadAdStat[] = Array.from(adMap.values())
+      .map(({ _zones, _evViewSec, ...rest }) => ({
+        ...rest,
+        view_seconds_total: Math.max(rest.view_seconds_total, _evViewSec),
+        zones_seen: Array.from(_zones),
+      }))
+      .sort((a, b) => b.impressions_count + b.view_seconds_total - (a.impressions_count + a.view_seconds_total));
+
+    const by_zone = Array.from(zoneMap.values()).sort(
+      (a, b) => b.impressions_count - a.impressions_count,
+    );
+
+    const total_impressions = by_ad.reduce((s, a) => s + a.impressions_count, 0);
+    const total_view_seconds = by_ad.reduce((s, a) => s + a.view_seconds_total, 0);
+    const total_clicks = by_ad.reduce((s, a) => s + a.clicks_count, 0);
+
+    return { total_impressions, total_view_seconds, total_clicks, by_zone, by_ad };
   }
 
   async seedPublicidades(): Promise<PublicidadAd[]> {

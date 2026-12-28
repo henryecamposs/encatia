@@ -2217,6 +2217,7 @@ export class DemoLocalRepository implements EnCatiaRepository {
       target_category: input.target_category ?? null,
       impressions_count: 0,
       clicks_count: 0,
+      total_view_seconds: 0,
       is_active: input.is_active ?? true,
       notes: input.notes ?? null,
       created_at: nowIso,
@@ -2245,7 +2246,31 @@ export class DemoLocalRepository implements EnCatiaRepository {
     this.publicidadesStore = this.publicidadesStore.filter((a) => a.id !== id);
   }
 
-  async recordPublicidadEvent(adId: string, event: 'impression' | 'click'): Promise<void> {
+  private publicidadAnalyticsLog: Array<{
+    ad_id: string;
+    zone_id: string;
+    section: string;
+    event_type: import('@/domain/types').PublicidadEventType;
+    view_seconds: number;
+    created_at: string;
+  }> = [];
+
+  async recordPublicidadEvent(
+    adId: string,
+    event: import('@/domain/types').PublicidadEventType,
+    meta?: import('@/domain/types').PublicidadEventMeta,
+  ): Promise<void> {
+    const viewSec = Math.max(0, Math.round(meta?.viewSeconds ?? 0));
+    const zoneId = meta?.zoneId?.trim() || 'all';
+    const section = meta?.section ?? 'extra_2col';
+    this.publicidadAnalyticsLog.push({
+      ad_id: adId,
+      zone_id: zoneId,
+      section,
+      event_type: event,
+      view_seconds: event === 'view_time' ? viewSec : 0,
+      created_at: new Date().toISOString(),
+    });
     const idx = this.publicidadesStore.findIndex((a) => a.id === adId);
     if (idx === -1) return;
     const target = this.publicidadesStore[idx]!;
@@ -2254,6 +2279,66 @@ export class DemoLocalRepository implements EnCatiaRepository {
       impressions_count:
         event === 'impression' ? target.impressions_count + 1 : target.impressions_count,
       clicks_count: event === 'click' ? target.clicks_count + 1 : target.clicks_count,
+      total_view_seconds:
+        event === 'view_time'
+          ? (target.total_view_seconds ?? 0) + viewSec
+          : (target.total_view_seconds ?? 0),
+    };
+  }
+
+  async getPublicidadAnalyticsSummary(
+    days = 30,
+  ): Promise<import('@/domain/types').PublicidadAnalyticsSummary> {
+    const cutoff = Date.now() - Math.max(1, days) * 24 * 3600 * 1000;
+    const zoneMap = new Map<string, import('@/domain/types').PublicidadZoneStat>();
+    const adMap = new Map<string, import('@/domain/types').PublicidadAdStat & { _zones: Set<string> }>();
+
+    for (const ad of this.publicidadesStore) {
+      adMap.set(ad.id, {
+        ad_id: ad.id,
+        title: ad.title,
+        business_name: ad.business_name,
+        impressions_count: ad.impressions_count,
+        view_seconds_total: ad.total_view_seconds ?? 0,
+        clicks_count: ad.clicks_count,
+        zones_seen: [],
+        _zones: new Set(),
+      });
+    }
+
+    for (const ev of this.publicidadAnalyticsLog) {
+      if (Date.parse(ev.created_at) < cutoff) continue;
+      const z = zoneMap.get(ev.zone_id) ?? {
+        zone_id: ev.zone_id,
+        impressions_count: 0,
+        view_seconds_total: 0,
+        clicks_count: 0,
+      };
+      if (ev.event_type === 'impression') z.impressions_count += 1;
+      if (ev.event_type === 'click') z.clicks_count += 1;
+      if (ev.event_type === 'view_time') z.view_seconds_total += ev.view_seconds;
+      zoneMap.set(ev.zone_id, z);
+
+      const adStat = adMap.get(ev.ad_id);
+      if (adStat) adStat._zones.add(ev.zone_id);
+    }
+
+    const by_ad = Array.from(adMap.values())
+      .map(({ _zones, ...rest }) => ({ ...rest, zones_seen: Array.from(_zones) }))
+      .sort((a, b) => b.impressions_count - a.impressions_count);
+    const by_zone = Array.from(zoneMap.values()).sort(
+      (a, b) => b.impressions_count - a.impressions_count,
+    );
+
+    return {
+      total_impressions: this.publicidadesStore.reduce((s, a) => s + a.impressions_count, 0),
+      total_view_seconds: this.publicidadesStore.reduce(
+        (s, a) => s + (a.total_view_seconds ?? 0),
+        0,
+      ),
+      total_clicks: this.publicidadesStore.reduce((s, a) => s + a.clicks_count, 0),
+      by_zone,
+      by_ad,
     };
   }
 

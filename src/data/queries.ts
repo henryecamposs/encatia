@@ -21,6 +21,8 @@ import type {
   MigrateRawBusinessOverrides,
   PortalSectionBanner,
   PreloadGeoLibrarySelection,
+  PublicidadEventMeta,
+  PublicidadEventType,
   RawBusinessFilters,
   RawBusinessStatus,
   RunScanJobInput,
@@ -1081,8 +1083,19 @@ export function useSeedPublicidadesMutation() {
 
 export function useRecordPublicidadEventMutation() {
   return useMutation({
-    mutationFn: (params: { adId: string; event: 'impression' | 'click' }) =>
-      getRepository().recordPublicidadEvent(params.adId, params.event),
+    mutationFn: (params: {
+      adId: string;
+      event: PublicidadEventType;
+      meta?: PublicidadEventMeta;
+    }) => getRepository().recordPublicidadEvent(params.adId, params.event, params.meta),
+  });
+}
+
+export function usePublicidadAnalyticsSummary(days = 30) {
+  return useQuery({
+    queryKey: ['publicidades-analytics', days] as const,
+    queryFn: () => getRepository().getPublicidadAnalyticsSummary(days),
+    staleTime: 30_000,
   });
 }
 

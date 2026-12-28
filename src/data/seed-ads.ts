@@ -439,6 +439,7 @@ export function createSeedPublicidades(now: Date = new Date()): PublicidadAd[] {
     target_category: bp.target_category,
     impressions_count: 0,
     clicks_count: 0,
+    total_view_seconds: 0,
     is_active: true,
     notes: bp.notes,
     created_at: createdAt,

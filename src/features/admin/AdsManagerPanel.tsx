@@ -9,6 +9,7 @@ import {
   GripVertical,
   ImagePlus,
   LayoutGrid,
+  MapPin,
   Megaphone,
   MousePointerClick,
   PauseCircle,
@@ -24,6 +25,7 @@ import { uploadOptimizedImage } from '@/data/media-upload';
 import {
   useCreatePublicidadMutation,
   useDeletePublicidadMutation,
+  usePublicidadAnalyticsSummary,
   usePublicidades,
   useSectionBanners,
   useUpdatePublicidadMutation,
@@ -128,6 +130,7 @@ const PLACEMENT_LABELS: Record<PublicidadPlacement, string> = {
 
 export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanelProps) {
   const { data: ads = [], isLoading } = usePublicidades();
+  const { data: analyticsSummary } = usePublicidadAnalyticsSummary(30);
   const createAd = useCreatePublicidadMutation();
   const updateAd = useUpdatePublicidadMutation();
   const deleteAd = useDeletePublicidadMutation();
@@ -215,15 +218,29 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
     let totalRevenueUsd = 0;
     let totalImpressions = 0;
     let totalClicks = 0;
+    let totalViewSeconds = 0;
     for (const ad of ads) {
       if (ad.is_active) activeCount += 1;
       if (ad.billing_status === 'paid') totalRevenueUsd += Number(ad.cost_usd || 0);
       totalImpressions += ad.impressions_count;
       totalClicks += ad.clicks_count;
+      totalViewSeconds += ad.total_view_seconds ?? 0;
     }
-    const ctr = totalImpressions > 0 ? ((totalClicks / totalImpressions) * 100).toFixed(1) : '0.0';
-    return { activeCount, totalRevenueUsd, totalImpressions, totalClicks, ctr };
-  }, [ads]);
+    const mergedViewSec = Math.max(
+      totalViewSeconds,
+      analyticsSummary?.total_view_seconds ?? 0,
+    );
+    const mergedImp = Math.max(totalImpressions, analyticsSummary?.total_impressions ?? 0);
+    const ctr = mergedImp > 0 ? ((totalClicks / mergedImp) * 100).toFixed(1) : '0.0';
+    return {
+      activeCount,
+      totalRevenueUsd,
+      totalImpressions: mergedImp,
+      totalClicks,
+      totalViewSeconds: mergedViewSec,
+      ctr,
+    };
+  }, [ads, analyticsSummary]);
 
   const filteredAds = useMemo(() => {
     const q = listSearch.trim().toLowerCase();
@@ -458,7 +475,7 @@ is_system_ad: form.is_system_ad,
   return (
     <div className="space-y-4">
       {/* Cabecera + KPIs */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
         <div className="urban-card-sm bg-card p-3">
           <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
             <Megaphone className="h-3.5 w-3.5 text-primary" />
@@ -480,13 +497,24 @@ is_system_ad: form.is_system_ad,
         <div className="urban-card-sm bg-card p-3">
           <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
             <Eye className="h-3.5 w-3.5 text-primary" />
-            Impresiones
+            Veces Mostrada
           </div>
           <p className="mt-1 font-mono text-xl font-extrabold text-foreground">
             {stats.totalImpressions.toLocaleString('es-VE')}
           </p>
         </div>
         <div className="urban-card-sm bg-card p-3">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
+            <Clock className="h-3.5 w-3.5 text-primary" />
+            Tiempo Mostrado
+          </div>
+          <p className="mt-1 font-mono text-xl font-extrabold text-foreground">
+            {stats.totalViewSeconds >= 60
+              ? `${Math.floor(stats.totalViewSeconds / 60)}m ${stats.totalViewSeconds % 60}s`
+              : `${stats.totalViewSeconds}s`}
+          </p>
+        </div>
+        <div className="urban-card-sm col-span-2 bg-card p-3 sm:col-span-1">
           <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
             <MousePointerClick className="h-3.5 w-3.5 text-accent-flash" />
             Clics (CTR {stats.ctr}%)
@@ -496,6 +524,53 @@ is_system_ad: form.is_system_ad,
           </p>
         </div>
       </div>
+
+      {/* Analíticas de Publicidades Vistas y Zonas donde se ven */}
+      {analyticsSummary && (analyticsSummary.by_zone.length > 0 || analyticsSummary.by_ad.length > 0) && (
+        <div className="urban-card-sm space-y-2.5 bg-card p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="flex items-center gap-1.5 text-xs font-extrabold tracking-wide text-foreground uppercase">
+              <MapPin className="h-3.5 w-3.5 text-primary" />
+              Analíticas de exposición por Zona (últimos 30 días)
+            </h3>
+            <span className="font-mono text-[11px] font-bold text-muted-foreground">
+              {analyticsSummary.total_impressions} vistas · {analyticsSummary.total_view_seconds}s · {analyticsSummary.total_clicks} clics
+            </span>
+          </div>
+          {analyticsSummary.by_zone.length > 0 ? (
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {analyticsSummary.by_zone.map((zs) => {
+                const zCtr =
+                  zs.impressions_count > 0
+                    ? ((zs.clicks_count / zs.impressions_count) * 100).toFixed(1)
+                    : '0.0';
+                return (
+                  <div
+                    key={zs.zone_id}
+                    className="rounded-xl border border-border-subtle bg-background p-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="truncate text-xs font-extrabold text-foreground">
+                        {zs.zone_id === 'all' ? 'Portal General' : zoneMap.get(zs.zone_id) ?? zs.zone_id}
+                      </span>
+                      <span className="font-mono text-[10px] font-bold text-primary">
+                        {zCtr}% CTR
+                      </span>
+                    </div>
+                    <p className="mt-1 font-mono text-[11px] font-semibold text-muted-foreground">
+                      {zs.impressions_count} vistas · {zs.view_seconds_total}s · {zs.clicks_count} clics
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Aún no hay eventos geolocalizados por zona registrados en esta sesión.
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Barra de herramientas */}
       <div className="urban-card-sm flex flex-wrap items-center justify-between gap-2 bg-card p-3">
@@ -1031,8 +1106,6 @@ is_system_ad: form.is_system_ad,
                           : 'hero_banner'
                     }
                     businesses={businesses}
-                    remainingSec={form.display_duration_sec}
-                    totalDurationSec={form.display_duration_sec}
                   />
                 </div>
               </div>
@@ -1140,7 +1213,7 @@ is_system_ad: form.is_system_ad,
                         Vence: {new Date(ad.expires_at).toLocaleDateString('es-VE')}
                       </span>
                       <span className="font-mono text-foreground">
-                        {ad.impressions_count} imp · {ad.clicks_count} clics ({ctr}% CTR)
+                        {ad.impressions_count} vistas · {ad.total_view_seconds ?? 0}s tiempo · {ad.clicks_count} clics ({ctr}% CTR)
                       </span>
                     </div>
                   </div>

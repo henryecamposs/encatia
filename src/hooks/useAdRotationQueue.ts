@@ -144,3 +144,189 @@ export function useAdRotationQueue(
     prev,
   };
 }
+
+interface SlotItem {
+  ad: PublicidadAd;
+  remainingSec: number;
+  isSystem: boolean;
+}
+
+export interface UseExtra2ColQueueResult {
+  visibleSlots: SlotItem[];
+  totalExtraCount: number;
+  showingSystemOnly: boolean;
+  isPaused: boolean;
+  setPaused: (paused: boolean) => void;
+}
+
+export function useExtra2ColWithSystemFallback(
+  ads: PublicidadAd[],
+  zoneId?: string,
+): UseExtra2ColQueueResult {
+  const [isPaused, setPaused] = useState(false);
+  const [tabHidden, setTabHidden] = useState(
+    typeof document !== 'undefined' ? document.visibilityState === 'hidden' : false,
+  );
+
+  const extraReconciled = useMemo(() => {
+    const eligible = filterEligibleAdsForSection(ads, 'extra_2col', zoneId);
+    return reconcileStoredQueue(loadSectionQueue(zoneId, 'extra_2col'), eligible);
+  }, [ads, zoneId]);
+
+  const systemReconciled = useMemo(() => {
+    const eligible = filterEligibleAdsForSection(ads, 'system_ads', zoneId);
+    return reconcileStoredQueue(loadSectionQueue(zoneId, 'system_ads'), eligible);
+  }, [ads, zoneId]);
+
+  const extraAds = extraReconciled.orderedAds;
+  const systemAds = systemReconciled.orderedAds;
+
+  const extraKey = extraAds.map((a) => `${a.id}:${a.priority_weight}:${a.display_duration_sec}`).join('|');
+  const sysKey = systemAds.map((a) => `${a.id}:${a.priority_weight}:${a.display_duration_sec}`).join('|');
+
+  const durationOf = (ad: PublicidadAd) =>
+    Math.min(60, Math.max(2, Number(ad.display_duration_sec) || 6));
+
+  const [state, setState] = useState<{
+    slots: [SlotItem | null, SlotItem | null];
+    nextExtraIdx: number;
+    nextSysIdx: number;
+  }>(() => ({
+    slots: [null, null],
+    nextExtraIdx: 0,
+    nextSysIdx: 0,
+  }));
+
+  useEffect(() => {
+    saveSectionQueue(zoneId, 'extra_2col', extraReconciled.queue);
+    saveSectionQueue(zoneId, 'system_ads', systemReconciled.queue);
+
+    let exIdx = extraReconciled.queue.cursor < extraAds.length ? extraReconciled.queue.cursor : 0;
+    let syIdx = systemReconciled.queue.cursor < systemAds.length ? systemReconciled.queue.cursor : 0;
+
+    const pickInitialSlot = (otherId?: string): SlotItem | null => {
+      if (exIdx < extraAds.length) {
+        const ad = extraAds[exIdx++]!;
+        return { ad, remainingSec: durationOf(ad), isSystem: false };
+      }
+      if (systemAds.length > 0) {
+        const candidate = systemAds[syIdx % systemAds.length]!;
+        if (otherId && candidate.id === otherId && systemAds.length === 1) {
+          return null;
+        }
+        if (otherId && candidate.id === otherId && systemAds.length > 1) {
+          syIdx += 1;
+        }
+        const ad = systemAds[syIdx % systemAds.length]!;
+        syIdx += 1;
+        return { ad, remainingSec: durationOf(ad), isSystem: true };
+      }
+      return null;
+    };
+
+    const s0 = pickInitialSlot();
+    const s1 = pickInitialSlot(s0?.ad.id);
+
+    setState({
+      slots: [s0, s1],
+      nextExtraIdx: exIdx,
+      nextSysIdx: syIdx,
+    });
+  }, [zoneId, extraKey, sysKey, extraReconciled.queue, systemReconciled.queue, extraAds, systemAds]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const onVisChange = () => setTabHidden(document.visibilityState === 'hidden');
+    document.addEventListener('visibilitychange', onVisChange);
+    return () => document.removeEventListener('visibilitychange', onVisChange);
+  }, []);
+
+  useEffect(() => {
+    if (isPaused || tabHidden) return;
+    const hasActive = Boolean(state.slots[0] || state.slots[1]);
+    if (!hasActive) return;
+
+    const timer = window.setInterval(() => {
+      setState((prev) => {
+        let nextEx = prev.nextExtraIdx;
+        let nextSy = prev.nextSysIdx;
+        const nextSlots: [SlotItem | null, SlotItem | null] = [prev.slots[0], prev.slots[1]];
+        let changed = false;
+
+        for (let i = 0; i < 2; i += 1) {
+          const slot = prev.slots[i];
+          if (!slot) continue;
+
+          if (slot.remainingSec > 1) {
+            nextSlots[i] = { ...slot, remainingSec: slot.remainingSec - 1 };
+            changed = true;
+          } else {
+            // Expiró el tiempo de este anuncio: tomar el siguiente en cola extra o pasar a cola sistema
+            const otherId = nextSlots[i === 0 ? 1 : 0]?.ad.id;
+            if (nextEx < extraAds.length) {
+              const nextAd = extraAds[nextEx]!;
+              nextEx += 1;
+              nextSlots[i] = { ad: nextAd, remainingSec: durationOf(nextAd), isSystem: false };
+              saveSectionQueue(zoneId, 'extra_2col', {
+                ...extraReconciled.queue,
+                cursor: nextEx % extraAds.length,
+                updatedAt: new Date().toISOString(),
+              });
+              changed = true;
+            } else if (systemAds.length > 0) {
+              // Solo mostrar publicidad del sistema
+              if (slot.isSystem && systemAds.length === 1) {
+                nextSlots[i] = { ...slot, remainingSec: durationOf(slot.ad) };
+                changed = true;
+              } else {
+                let candidate = systemAds[nextSy % systemAds.length]!;
+                if (otherId && candidate.id === otherId) {
+                  if (systemAds.length === 1) {
+                    nextSlots[i] = null;
+                    changed = true;
+                    continue;
+                  }
+                  nextSy += 1;
+                  candidate = systemAds[nextSy % systemAds.length]!;
+                }
+                nextSy += 1;
+                nextSlots[i] = {
+                  ad: candidate,
+                  remainingSec: durationOf(candidate),
+                  isSystem: true,
+                };
+                saveSectionQueue(zoneId, 'system_ads', {
+                  ...systemReconciled.queue,
+                  cursor: nextSy % systemAds.length,
+                  updatedAt: new Date().toISOString(),
+                });
+                changed = true;
+              }
+            } else {
+              // No hay más en cola ni publicidades del sistema
+              nextSlots[i] = null;
+              changed = true;
+            }
+          }
+        }
+
+        if (!changed) return prev;
+        return { slots: nextSlots, nextExtraIdx: nextEx, nextSysIdx: nextSy };
+      });
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [isPaused, tabHidden, state.slots, extraAds, systemAds, zoneId, extraReconciled.queue, systemReconciled.queue]);
+
+  const visibleSlots = state.slots.filter((s): s is SlotItem => Boolean(s));
+  const showingSystemOnly =
+    visibleSlots.length > 0 && visibleSlots.every((s) => s.isSystem);
+
+  return {
+    visibleSlots,
+    totalExtraCount: extraAds.length,
+    showingSystemOnly,
+    isPaused,
+    setPaused,
+  };
+}

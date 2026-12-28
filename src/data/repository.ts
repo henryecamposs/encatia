@@ -42,6 +42,9 @@ import type {
   PreloadGeoLibraryResult,
   PreloadGeoLibrarySelection,
   PublicidadAd,
+  PublicidadAnalyticsSummary,
+  PublicidadEventMeta,
+  PublicidadEventType,
   RankedOffer,
   RawBusiness,
   RawBusinessFilters,
@@ -347,7 +350,12 @@ export interface EnCatiaRepository {
   createPublicidad(input: CreatePublicidadInput): Promise<PublicidadAd>;
   updatePublicidad(id: string, patch: UpdatePublicidadInput): Promise<PublicidadAd>;
   deletePublicidad(id: string): Promise<void>;
-  recordPublicidadEvent(adId: string, event: 'impression' | 'click'): Promise<void>;
+  recordPublicidadEvent(
+    adId: string,
+    event: PublicidadEventType,
+    meta?: PublicidadEventMeta,
+  ): Promise<void>;
+  getPublicidadAnalyticsSummary(days?: number): Promise<PublicidadAnalyticsSummary>;
   seedPublicidades(): Promise<PublicidadAd[]>;
   listSectionBanners(): Promise<PortalSectionBanner[]>;
   upsertSectionBanner(banner: PortalSectionBanner): Promise<PortalSectionBanner>;

@@ -13,7 +13,12 @@ import { resolvePublicidadBusiness, resolvePublicidadTargetSlug } from '@/data/s
 import { getCategoryShortLabel, getSectorShortLabel } from '@/domain/constants';
 import { stripSystemGeoCodes } from '@/domain/geo-scanner';
 import { isBusinessOpenNow } from '@/domain/time-caracas';
-import type { Business, PublicidadAd, PublicidadColSpan } from '@/domain/types';
+import type {
+  Business,
+  PublicidadAd,
+  PublicidadColSpan,
+  PublicidadSectionKey,
+} from '@/domain/types';
 import { InlineAdBanner } from './InlineAdBanner';
 
 export type AdaptiveAdVariant =
@@ -27,12 +32,11 @@ interface AdaptiveAdCardProps {
   ad: PublicidadAd;
   variant: AdaptiveAdVariant;
   businesses: Business[];
+  zoneId?: string;
   zoneShortName?: string;
+  section?: PublicidadSectionKey;
   activeOffersCount?: number;
   distanceLabel?: string;
-  remainingSec?: number;
-  totalDurationSec?: number;
-  isPaused?: boolean;
   colSpan?: PublicidadColSpan;
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
@@ -42,7 +46,9 @@ export function AdaptiveAdCard({
   ad,
   variant,
   businesses,
+  zoneId,
   zoneShortName = 'Catia',
+  section,
   activeOffersCount = 0,
   distanceLabel,
   colSpan,
@@ -51,14 +57,44 @@ export function AdaptiveAdCard({
 }: AdaptiveAdCardProps) {
   const { mutate: recordAdEvent } = useRecordPublicidadEventMutation();
   const impressedKeyRef = useRef<string | null>(null);
+  const resolvedSection: PublicidadSectionKey =
+    section ??
+    (variant === 'hero_banner'
+      ? 'hero_banner'
+      : variant === 'verified_card'
+        ? 'verified'
+        : variant === 'offer_fill_card'
+          ? 'offers_fill'
+          : variant === 'inline_community'
+            ? 'inline_community'
+            : 'extra_2col');
 
   useEffect(() => {
-    const key = `${variant}:${ad.id}`;
+    const key = `${resolvedSection}:${ad.id}`;
     if (impressedKeyRef.current !== key) {
       impressedKeyRef.current = key;
-      recordAdEvent({ adId: ad.id, event: 'impression' });
+      recordAdEvent({
+        adId: ad.id,
+        event: 'impression',
+        meta: { zoneId: zoneId ?? 'all', section: resolvedSection },
+      });
     }
-  }, [ad.id, variant, recordAdEvent]);
+    const mountedAt = Date.now();
+    return () => {
+      const elapsedSec = Math.round((Date.now() - mountedAt) / 1000);
+      if (elapsedSec >= 1) {
+        recordAdEvent({
+          adId: ad.id,
+          event: 'view_time',
+          meta: {
+            zoneId: zoneId ?? 'all',
+            section: resolvedSection,
+            viewSeconds: Math.min(elapsedSec, ad.display_duration_sec || 60),
+          },
+        });
+      }
+    };
+  }, [ad.id, ad.display_duration_sec, resolvedSection, zoneId, recordAdEvent]);
 
   const matchedBiz = useMemo(
     () => resolvePublicidadBusiness(ad, businesses),
@@ -101,7 +137,13 @@ export function AdaptiveAdCard({
     return (
       <Link
         to={targetSlug ? `/comercio/${targetSlug}` : '/publicar'}
-        onClick={() => recordAdEvent({ adId: ad.id, event: 'click' })}
+        onClick={() =>
+          recordAdEvent({
+            adId: ad.id,
+            event: 'click',
+            meta: { zoneId: zoneId ?? 'all', section: resolvedSection },
+          })
+        }
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
         className="group relative block overflow-hidden rounded-[22px] border border-border bg-card shadow-[0_16px_40px_rgba(16,24,40,0.12)] transition-transform hover:-translate-y-0.5"
@@ -163,7 +205,13 @@ export function AdaptiveAdCard({
     return (
       <Link
         to={targetSlug ? `/comercio/${targetSlug}` : '/publicar'}
-        onClick={() => recordAdEvent({ adId: ad.id, event: 'click' })}
+        onClick={() =>
+          recordAdEvent({
+            adId: ad.id,
+            event: 'click',
+            meta: { zoneId: zoneId ?? 'all', section: resolvedSection },
+          })
+        }
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
         className="group flex h-full flex-col overflow-hidden rounded-[20px] border border-border bg-card shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-primary"
@@ -243,17 +291,27 @@ export function AdaptiveAdCard({
             </div>
 
             <div className="space-y-2 border-t border-border-subtle pt-2.5">
-              {(cleanLandmark || sectorLabel || distanceLabel) && (
-                <p className="flex items-center gap-1 truncate text-[11px] font-semibold text-muted-foreground">
-                  <MapPin className="h-3 w-3 shrink-0 text-primary" />
-                  <span className="truncate">
-                    {cleanLandmark ? `${cleanLandmark} · ` : ''}
-                    {sectorLabel ? `${sectorLabel} · ` : ''}
-                    {zoneShortName}
-                    {distanceLabel ? ` · ${distanceLabel}` : ''}
-                    {activeOffersCount > 0 ? ` · ${activeOffersCount} ofertas` : ''}
-                  </span>
-                </p>
+              {(cleanLandmark || sectorLabel || distanceLabel || activeOffersCount > 0) && (
+                <div className="space-y-0.5 text-[11px] text-muted-foreground">
+                  {cleanLandmark && (
+                    <p className="flex items-center gap-1 truncate font-semibold">
+                      <MapPin className="h-3 w-3 shrink-0 text-primary" />
+                      <span className="truncate">{cleanLandmark}</span>
+                    </p>
+                  )}
+                  <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-bold">
+                    <span>
+                      {sectorLabel ? `${sectorLabel} · ` : ''}
+                      {zoneShortName}
+                    </span>
+                    {distanceLabel && <span>· {distanceLabel}</span>}
+                    {activeOffersCount > 0 && (
+                      <span className="text-primary">
+                        · {activeOffersCount} {activeOffersCount === 1 ? 'oferta' : 'ofertas'}
+                      </span>
+                    )}
+                  </p>
+                </div>
               )}
 
               <div className="flex items-center justify-end gap-2">

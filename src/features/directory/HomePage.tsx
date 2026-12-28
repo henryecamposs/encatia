@@ -64,7 +64,10 @@ import {
   useZones,
 } from '@/data/queries';
 import { syncSectionQueuesOnBoot } from '@/domain/ad-rotation-storage';
-import { useAdRotationQueue } from '@/hooks/useAdRotationQueue';
+import {
+  useAdRotationQueue,
+  useExtra2ColWithSystemFallback,
+} from '@/hooks/useAdRotationQueue';
 import {
   loadLastSavedDeviceLocation,
   saveDeviceLocationIfStale,
@@ -226,10 +229,7 @@ export function HomePage() {
   }, [allPublicidades, zoneFilterId]);
 
   const heroQueue = useAdRotationQueue(allPublicidades, 'hero_banner', zoneFilterId, 1);
-  const extra2ColQueue = useAdRotationQueue(allPublicidades, 'extra_2col', zoneFilterId, 2);
-  const systemAdsQueue = useAdRotationQueue(allPublicidades, 'system_ads', zoneFilterId, 2);
-  const active2ColQueue =
-    extra2ColQueue.visibleAds.length > 0 ? extra2ColQueue : systemAdsQueue;
+  const extra2ColState = useExtra2ColWithSystemFallback(allPublicidades, zoneFilterId);
   const verifiedAdsQueue = useAdRotationQueue(allPublicidades, 'verified', zoneFilterId, 2);
   const offersFillQueue = useAdRotationQueue(allPublicidades, 'offers_fill', zoneFilterId, 4);
 
@@ -957,7 +957,11 @@ export function HomePage() {
       <RadarBanner />
 
       {!isSearchFocusedView && heroQueue.orderedAds.length > 0 && (
-        <AdHeroCarousel ads={heroQueue.orderedAds} businesses={businesses} />
+        <AdHeroCarousel
+          ads={heroQueue.orderedAds}
+          businesses={businesses}
+          zoneId={zoneFilterId ?? 'all'}
+        />
       )}
 
       {/* ================================================================
@@ -1007,8 +1011,6 @@ export function HomePage() {
           onToggleNearMe={() => setFilter('nearMe', !filters.nearMe)}
           offers={zoneOffers}
           fallbackAd={heroFallbackAd}
-          fallbackAdRemainingSec={heroQueue.remainingSec}
-          fallbackAdTotalSec={heroQueue.totalDurationSec}
           onFallbackMouseEnter={() => heroQueue.setPaused(true)}
           onFallbackMouseLeave={() => heroQueue.setPaused(false)}
           getDistance={(lat, lng) => formatDistance(distanceTo(lat, lng)) ?? undefined}
@@ -1646,7 +1648,7 @@ export function HomePage() {
                 visibleOffers.length < 4 &&
                 offersFillQueue.visibleAds
                   .slice(0, 4 - visibleOffers.length)
-                  .map((ad, idx) => {
+                  .map((ad) => {
                     const adBiz = businesses.find(
                       (b) =>
                         (ad.business_id && b.id === ad.business_id) ||
@@ -1658,15 +1660,15 @@ export function HomePage() {
                         ad={ad}
                         variant="offer_fill_card"
                         businesses={businesses}
+                        zoneId={zoneFilterId ?? 'all'}
                         zoneShortName={activeZone.short_name}
+                        section="offers_fill"
                         activeOffersCount={adBiz ? (activeOffersCountByBiz.get(adBiz.id) ?? 0) : 0}
                         distanceLabel={
                           adBiz
                             ? formatDistance(distanceTo(adBiz.latitude, adBiz.longitude)) ?? undefined
                             : undefined
                         }
-                        remainingSec={idx === 0 ? offersFillQueue.remainingSec : undefined}
-                        totalDurationSec={idx === 0 ? offersFillQueue.totalDurationSec : undefined}
                         onMouseEnter={() => offersFillQueue.setPaused(true)}
                         onMouseLeave={() => offersFillQueue.setPaused(false)}
                       />
@@ -1986,7 +1988,7 @@ export function HomePage() {
                     />
                   </div>
                 ))}
-                {verifiedAdsQueue.visibleAds.map((ad, idx) => {
+                {verifiedAdsQueue.visibleAds.map((ad) => {
                   const adBiz = businesses.find(
                     (b) =>
                       (ad.business_id && b.id === ad.business_id) ||
@@ -2001,15 +2003,15 @@ export function HomePage() {
                         ad={ad}
                         variant="verified_card"
                         businesses={businesses}
+                        zoneId={zoneFilterId ?? 'all'}
                         zoneShortName={activeZone.short_name}
+                        section="verified"
                         activeOffersCount={adBiz ? (activeOffersCountByBiz.get(adBiz.id) ?? 0) : 0}
                         distanceLabel={
                           adBiz
                             ? formatDistance(distanceTo(adBiz.latitude, adBiz.longitude)) ?? undefined
                             : undefined
                         }
-                        remainingSec={idx === 0 ? verifiedAdsQueue.remainingSec : undefined}
-                        totalDurationSec={idx === 0 ? verifiedAdsQueue.totalDurationSec : undefined}
                         onMouseEnter={() => verifiedAdsQueue.setPaused(true)}
                         onMouseLeave={() => verifiedAdsQueue.setPaused(false)}
                       />
@@ -2107,45 +2109,22 @@ export function HomePage() {
       )}
 
       {/* ================================================================
-          SECCIÓN 3.5: PUBLICIDAD EXTRA 2 COLUMNAS (ordenada + cola sistema)
+          SECCIÓN 3.5: PUBLICIDAD EXTRA 2 COLUMNAS (visibilidad limitada por tiempo + cola sistema)
           ================================================================ */}
-      {!isSearchFocusedView && active2ColQueue.visibleAds.length > 0 && (
+      {!isSearchFocusedView && extra2ColState.visibleSlots.length > 0 && (
         <section
           aria-label="Publicidad destacada en 2 columnas"
           className="space-y-3"
-          onMouseEnter={() => active2ColQueue.setPaused(true)}
-          onMouseLeave={() => active2ColQueue.setPaused(false)}
+          onMouseEnter={() => extra2ColState.setPaused(true)}
+          onMouseLeave={() => extra2ColState.setPaused(false)}
         >
-          {active2ColQueue.orderedAds.length > 2 && (
-            <div className="flex items-center justify-end gap-1.5">
-              <span className="font-mono text-[11px] font-bold text-muted-foreground">
-                {active2ColQueue.cursor + 1}/{active2ColQueue.orderedAds.length}
-              </span>
-              <button
-                type="button"
-                onClick={active2ColQueue.prev}
-                aria-label="Publicidad anterior"
-                className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-border bg-card text-foreground hover:border-primary hover:text-primary"
-              >
-                <ChevronLeft className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={active2ColQueue.next}
-                aria-label="Siguiente publicidad"
-                className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-border bg-card text-foreground hover:border-primary hover:text-primary"
-              >
-                <ChevronRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          )}
-
           <div
             className={`grid grid-cols-1 gap-3.5 ${
-              active2ColQueue.visibleAds.length > 1 ? 'md:grid-cols-2' : ''
+              extra2ColState.visibleSlots.length > 1 ? 'md:grid-cols-2' : ''
             }`}
           >
-            {active2ColQueue.visibleAds.map((ad) => {
+            {extra2ColState.visibleSlots.map((slot) => {
+              const ad = slot.ad;
               const adBiz = businesses.find(
                 (b) =>
                   (ad.business_id && b.id === ad.business_id) ||
@@ -2153,11 +2132,13 @@ export function HomePage() {
               );
               return (
                 <AdaptiveAdCard
-                  key={`extra-2col-${ad.id}`}
+                  key={`extra-2col-${slot.isSystem ? 'sys' : 'ad'}-${ad.id}`}
                   ad={ad}
                   variant="extra_2col"
                   businesses={businesses}
+                  zoneId={zoneFilterId ?? 'all'}
                   zoneShortName={activeZone.short_name}
+                  section={slot.isSystem ? 'system_ads' : 'extra_2col'}
                   activeOffersCount={adBiz ? (activeOffersCountByBiz.get(adBiz.id) ?? 0) : 0}
                   distanceLabel={
                     adBiz

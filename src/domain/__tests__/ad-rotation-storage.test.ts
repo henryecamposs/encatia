@@ -23,6 +23,7 @@ function makeAd(overrides: Partial<PublicidadAd> & { id: string }): PublicidadAd
     show_in_hero_banner: true,
     show_in_extra_2col: true,
     show_in_verified: false,
+    is_system_ad: false,
     mobile_banner_url: '/ads/hero-mobile-seed.jpg',
     web_banner_url: '/ads/hero-web-seed.jpg',
     display_duration_sec: 6,

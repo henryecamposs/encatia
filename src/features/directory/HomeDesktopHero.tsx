@@ -37,8 +37,6 @@ interface HomeDesktopHeroProps {
   onToggleNearMe: () => void;
   offers: RankedOffer[];
   fallbackAd?: PublicidadAd;
-  fallbackAdRemainingSec?: number;
-  fallbackAdTotalSec?: number;
   onFallbackMouseEnter?: () => void;
   onFallbackMouseLeave?: () => void;
   getDistance: (lat?: number, lng?: number) => string | undefined;
@@ -62,8 +60,6 @@ export function HomeDesktopHero({
   onToggleNearMe,
   offers,
   fallbackAd,
-  fallbackAdRemainingSec,
-  fallbackAdTotalSec,
   onFallbackMouseEnter,
   onFallbackMouseLeave,
   getDistance,
@@ -516,8 +512,6 @@ export function HomeDesktopHero({
                   variant="hero_banner"
                   businesses={[]}
                   zoneShortName={zoneShortName}
-                  remainingSec={fallbackAdRemainingSec}
-                  totalDurationSec={fallbackAdTotalSec}
                   onMouseEnter={onFallbackMouseEnter}
                   onMouseLeave={onFallbackMouseLeave}
                 />
