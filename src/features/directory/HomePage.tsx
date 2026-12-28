@@ -15,7 +15,6 @@ import {
   Home as HomeIcon,
   LayoutGrid,
   MapPin,
-  Megaphone,
   Mic,
   Navigation,
   Pill,
@@ -2080,11 +2079,7 @@ export function HomePage() {
             className="pointer-events-none absolute -top-24 right-52 hidden h-64 w-64 rounded-full bg-white/45 lg:block dark:bg-white/5"
           />
           <div className="relative z-10">
-            <span className="inline-flex h-[28px] items-center gap-1.5 rounded-full border border-[#FFD3C3] bg-card px-3 text-[10px] font-extrabold tracking-[0.07em] text-brand-strong uppercase dark:border-brand-border">
-              <Store className="h-3.5 w-3.5" />
-              Para comercios
-            </span>
-            <h2 className="font-display mt-3 max-w-[640px] text-[22px] leading-[1.1] font-bold tracking-[-0.028em] text-foreground sm:text-[30px]">
+            <h2 className="font-display max-w-[640px] text-[22px] leading-[1.1] font-bold tracking-[-0.028em] text-foreground sm:text-[30px]">
               ¿Tienes un negocio en {activeZone.short_name}? Haz que los vecinos te encuentren.
             </h2>
             <p className="mt-2 hidden max-w-[600px] text-xs leading-relaxed font-medium text-[#6B4A3E] sm:block sm:text-[13px] dark:text-muted-foreground">
@@ -2121,39 +2116,29 @@ export function HomePage() {
           onMouseEnter={() => active2ColQueue.setPaused(true)}
           onMouseLeave={() => active2ColQueue.setPaused(false)}
         >
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-[10px] font-extrabold tracking-[0.06em] text-brand-strong uppercase">
-                <Megaphone className="h-3 w-3" />
-                {extra2ColQueue.visibleAds.length > 0
-                  ? 'Publicidad destacada'
-                  : 'Publicidad del sistema'}
+          {active2ColQueue.orderedAds.length > 2 && (
+            <div className="flex items-center justify-end gap-1.5">
+              <span className="font-mono text-[11px] font-bold text-muted-foreground">
+                {active2ColQueue.cursor + 1}/{active2ColQueue.orderedAds.length}
               </span>
+              <button
+                type="button"
+                onClick={active2ColQueue.prev}
+                aria-label="Publicidad anterior"
+                className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-border bg-card text-foreground hover:border-primary hover:text-primary"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={active2ColQueue.next}
+                aria-label="Siguiente publicidad"
+                className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-border bg-card text-foreground hover:border-primary hover:text-primary"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
             </div>
-            {active2ColQueue.orderedAds.length > 2 && (
-              <div className="flex items-center gap-1.5">
-                <span className="font-mono text-[11px] font-bold text-muted-foreground">
-                  {active2ColQueue.cursor + 1}/{active2ColQueue.orderedAds.length}
-                </span>
-                <button
-                  type="button"
-                  onClick={active2ColQueue.prev}
-                  aria-label="Publicidad anterior"
-                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-border bg-card text-foreground hover:border-primary hover:text-primary"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={active2ColQueue.next}
-                  aria-label="Siguiente publicidad"
-                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-border bg-card text-foreground hover:border-primary hover:text-primary"
-                >
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            )}
-          </div>
+          )}
 
           <div
             className={`grid grid-cols-1 gap-3.5 ${
