@@ -27,16 +27,12 @@ import {
   useDeletePublicidadMutation,
   usePublicidadAnalyticsSummary,
   usePublicidades,
-  useSectionBanners,
   useUpdatePublicidadMutation,
-  useUpsertSectionBannerMutation,
 } from '@/data/queries';
-import { createDefaultSectionBanners, SEED_AD_IMAGES } from '@/data/seed-ads';
+import { SEED_AD_IMAGES } from '@/data/seed-ads';
 import { BUSINESS_CATEGORIES } from '@/domain/constants';
 import type {
   Business,
-  PortalSectionBanner,
-  PortalSectionKey,
   PublicidadAd,
   PublicidadBillingStatus,
   PublicidadColSpan,
@@ -47,7 +43,6 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Sheet } from '@/components/ui/Sheet';
 import { AdaptiveAdCard } from '@/features/directory/AdaptiveAdCard';
-import { SectionHeaderBanner } from '@/features/directory/SectionHeaderBanner';
 
 interface AdsManagerPanelProps {
   businesses: Business[];
@@ -134,52 +129,6 @@ export function AdsManagerPanel({ businesses, zones, onNotify }: AdsManagerPanel
   const createAd = useCreatePublicidadMutation();
   const updateAd = useUpdatePublicidadMutation();
   const deleteAd = useDeletePublicidadMutation();
-  const { data: sectionBannersData = [] } = useSectionBanners();
-  const upsertSectionBanner = useUpsertSectionBannerMutation();
-
-  const [sectionDrafts, setSectionDrafts] = useState<
-    Partial<Record<PortalSectionKey, PortalSectionBanner>>
-  >({});
-  const [uploadingSectionKey, setUploadingSectionKey] = useState<PortalSectionKey | null>(null);
-
-  const resolvedSectionBanners = useMemo(() => {
-    const map = createDefaultSectionBanners();
-    for (const item of sectionBannersData) {
-      map[item.section_key] = item;
-    }
-    return map;
-  }, [sectionBannersData]);
-
-  const getSectionDraft = (key: PortalSectionKey): PortalSectionBanner =>
-    sectionDrafts[key] ?? resolvedSectionBanners[key];
-
-  const patchSectionDraft = (key: PortalSectionKey, patch: Partial<PortalSectionBanner>) => {
-    setSectionDrafts((prev) => ({
-      ...prev,
-      [key]: { ...getSectionDraft(key), ...patch },
-    }));
-  };
-
-  const handleSectionBgUpload = async (
-    key: PortalSectionKey,
-    event: ChangeEvent<HTMLInputElement>,
-  ) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    setUploadingSectionKey(key);
-    try {
-      const uploaded = await uploadOptimizedImage(file, {
-        folder: 'portadas',
-        entityId: `section-${key}`,
-      });
-      patchSectionDraft(key, { bg_image_url: uploaded.url });
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'No se pudo subir imagen del banner');
-    } finally {
-      setUploadingSectionKey(null);
-      event.target.value = '';
-    }
-  };
 
   const defaultZoneId = zones[0]?.id ?? 'zone-catia';
   const [formOpen, setFormOpen] = useState(false);
@@ -1273,134 +1222,6 @@ is_system_ad: form.is_system_ad,
           })}
         </div>
       )}
-
-      {/* Configurador de Banners Header por Sección (Ofertas, Comercios, Otros Comercios) */}
-      <div className="urban-card space-y-4 bg-card p-4">
-        <div>
-          <h3 className="enc-display text-lg font-extrabold text-foreground">
-            Banners de Encabezado por Sección (Portal Activo)
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            Personaliza el fondo, imagen, etiqueta, título y subtítulo de los encabezados de Ofertas Calientes, Comercios y Otros Comercios.
-          </p>
-        </div>
-
-        <div className="grid gap-4 lg:grid-cols-3">
-          {(['ofertas', 'comercios', 'otros_comercios'] as PortalSectionKey[]).map((key) => {
-            const draft = getSectionDraft(key);
-            const labelMap: Record<PortalSectionKey, string> = {
-              ofertas: 'Ofertas Calientes',
-              comercios: 'Comercios Recomendados',
-              otros_comercios: 'Otros Comercios',
-            };
-            return (
-              <div
-                key={key}
-                className="flex flex-col justify-between gap-3 rounded-2xl border border-border-subtle bg-background p-3"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-extrabold text-primary">
-                      {labelMap[key]}
-                    </span>
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-bold text-foreground">
-                      <input
-                        type="checkbox"
-                        checked={draft.is_active}
-                        onChange={(e) => patchSectionDraft(key, { is_active: e.target.checked })}
-                        className="h-3.5 w-3.5 accent-primary"
-                      />
-                      Banner activo
-                    </label>
-                  </div>
-
-                  <SectionHeaderBanner banner={draft} />
-
-                  <input
-                    type="text"
-                    value={draft.title}
-                    onChange={(e) => patchSectionDraft(key, { title: e.target.value })}
-                    placeholder="Título de la sección"
-                    className="h-8 w-full rounded-lg border border-border-subtle bg-card px-2.5 text-xs font-bold"
-                  />
-                  <input
-                    type="text"
-                    value={draft.subtitle}
-                    onChange={(e) => patchSectionDraft(key, { subtitle: e.target.value })}
-                    placeholder="Subtítulo descriptivo"
-                    className="h-8 w-full rounded-lg border border-border-subtle bg-card px-2.5 text-xs"
-                  />
-
-                  <div className="grid grid-cols-3 gap-1.5">
-                    <input
-                      type="text"
-                      value={draft.badge_text}
-                      onChange={(e) => patchSectionDraft(key, { badge_text: e.target.value })}
-                      placeholder="Badge"
-                      className="h-8 rounded-lg border border-border-subtle bg-card px-2 text-[11px] font-bold"
-                    />
-                    <label className="flex h-8 items-center gap-1 rounded-lg border border-border-subtle bg-card px-2 text-[10.5px] font-semibold">
-                      Fondo
-                      <input
-                        type="color"
-                        value={draft.bg_color}
-                        onChange={(e) => patchSectionDraft(key, { bg_color: e.target.value })}
-                        className="ml-auto h-5 w-6 cursor-pointer border-0 bg-transparent p-0"
-                      />
-                    </label>
-                    <label className="flex h-8 items-center gap-1 rounded-lg border border-border-subtle bg-card px-2 text-[10.5px] font-semibold">
-                      Texto
-                      <input
-                        type="color"
-                        value={draft.text_color}
-                        onChange={(e) => patchSectionDraft(key, { text_color: e.target.value })}
-                        className="ml-auto h-5 w-6 cursor-pointer border-0 bg-transparent p-0"
-                      />
-                    </label>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <input
-                      type="text"
-                      value={draft.bg_image_url}
-                      onChange={(e) => patchSectionDraft(key, { bg_image_url: e.target.value })}
-                      placeholder="URL imagen de fondo"
-                      className="h-8 min-w-0 flex-1 rounded-lg border border-border-subtle bg-card px-2 font-mono text-[10.5px]"
-                    />
-                    <label className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-border-subtle bg-muted px-2 text-[10.5px] font-bold hover:border-primary">
-                      <ImagePlus className="h-3 w-3 text-primary" />
-                      {uploadingSectionKey === key ? '...' : 'Subir'}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => void handleSectionBgUpload(key, e)}
-                      />
-                    </label>
-                  </div>
-                </div>
-
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  disabled={upsertSectionBanner.isPending}
-                  onClick={() =>
-                    upsertSectionBanner.mutate(draft, {
-                      onSuccess: () => onNotify(`Banner de "${labelMap[key]}" guardado.`),
-                      onError: (err) =>
-                        onNotify(err instanceof Error ? err.message : 'Error al guardar banner'),
-                    })
-                  }
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  Guardar banner
-                </Button>
-              </div>
-            );
-          })}
-        </div>
-      </div>
     </div>
   );
 }
