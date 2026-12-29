@@ -1975,42 +1975,6 @@ export function BusinessDetailPage() {
                                 {ad.subtitle}
                               </p>
                             )}
-                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[11px] font-medium text-muted-foreground">
-                              <span>
-                                Posición:{' '}
-                                <strong className="font-semibold text-foreground">
-                                  #{ad.priority_weight ?? '—'}
-                                </strong>
-                              </span>
-                              <span>
-                                Fecha:{' '}
-                                <strong className="font-semibold text-foreground">
-                                  {ad.starts_at || ad.created_at
-                                    ? new Date(ad.starts_at || ad.created_at!).toLocaleDateString('es-VE')
-                                    : '—'}
-                                </strong>
-                              </span>
-                              <span>
-                                Vencimiento:{' '}
-                                <strong className="font-semibold text-foreground">
-                                  {ad.expires_at
-                                    ? new Date(ad.expires_at).toLocaleDateString('es-VE')
-                                    : 'Sin vencimiento'}
-                                </strong>
-                              </span>
-                              <span>
-                                Tiempo:{' '}
-                                <strong className="font-semibold text-foreground">
-                                  {ad.display_duration_sec ? `${ad.display_duration_sec}s` : '—'}
-                                </strong>
-                              </span>
-                              <span>
-                                Clics:{' '}
-                                <strong className="font-semibold text-foreground">
-                                  {ad.clicks_count ?? 0}
-                                </strong>
-                              </span>
-                            </div>
                           </div>
                         </div>
                       ))
